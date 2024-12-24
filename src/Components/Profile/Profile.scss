@@ -1,0 +1,1127 @@
+@import "../../SCSS/variables";
+
+.maxWidthContainer {
+    width: 90%;
+    max-width: 1140px;
+    margin: auto;
+}
+
+.bnnrProfile {
+    background-color: $primary_color;
+    padding: 3rem 0 1rem;
+
+    h1 {
+        font-size: 72px;
+        font-weight: 900;
+        text-transform: uppercase;
+        color: #fff;
+    }
+}
+
+.photo-section {
+    background-color: $background_color;
+    padding: 1rem;
+    box-sizing: content-box;
+
+    .profile-cont {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2rem;
+
+        .photo-cont {
+            width: 395px;
+            height: 280px;
+            // background-color: rgba(155, 148, 148, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 2rem;
+            border-radius: 10px;
+
+            img {
+                width: 100%;
+                max-height: 100%;
+                border-radius: 10px;
+
+            }
+
+            label {
+                position: absolute;
+                top: 50px;
+                right: 50px;
+                cursor: pointer;
+
+            }
+
+            input {
+                width: 0px;
+                height: 0px;
+                opacity: 0;
+            }
+        }
+
+
+        .profile-info-cont {
+            height: 280px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 1rem;
+            flex-grow: 1;
+
+            h1 {
+                font-size: 40px;
+                font-weight: 800;
+            }
+
+            span {
+                background-color: $secondary_color;
+                padding: 1rem 2rem;
+                box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+                border-radius: 10px;
+                font-weight: 600;
+                font-size: 20px;
+            }
+        }
+    }
+
+}
+
+.inputs-section {
+    background-color: $primary_color;
+    min-height: 100%;
+    padding: 1rem;
+
+    .input-cont-one {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .input-field-cont {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        margin-inline: 1rem;
+        margin-bottom: 1.2rem;
+
+        label {
+            color: white;
+            font-weight: bolder;
+            margin-bottom: 10px;
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        input {
+            padding: 0.5rem;
+            outline: none;
+            border-radius: 10px;
+            border: none;
+            text-align: center;
+            font-size: 24px;
+            color: $black_text_color;
+            font-weight: 500;
+            cursor: pointer;
+
+            &:focus {
+                background-color: $secondary_color;
+            }
+        }
+
+        textarea {
+            padding: 0.5rem;
+            outline: none;
+            border-radius: 10px;
+            border: none;
+            font-size: 24px;
+            color: text_color;
+            font-weight: 500;
+            cursor: pointer;
+
+            &:focus {
+                background-color: $secondary_color;
+            }
+        }
+
+        ul {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+
+            li {
+                background-color: white;
+
+                padding: 1rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                font-size: 24px;
+                font-weight: 500;
+                color: $black_text_color;
+                text-align: center;
+                cursor: pointer;
+            }
+
+            .active {
+                background-color: $secondary_color;
+                color: black;
+                // border: 1px solid #fff;
+            }
+        }
+
+        select {
+
+            padding: 0.5rem;
+            outline: none;
+            border-radius: 10px;
+            border: none;
+            text-align: center;
+            font-size: 24px;
+            color: $black_text_color;
+            font-weight: 500;
+            cursor: pointer;
+
+            &:focus {
+                background-color: $secondary_color;
+            }
+        }
+    }
+
+    .mobile-number-field-con {
+        background-color: #fff;
+        display: flex;
+        border-radius: 10px;
+
+        select,
+        input {
+            border-radius: 10px;
+            box-shadow: 0px 0px 0px;
+            cursor: pointer;
+
+            &:hover {
+                cursor: auto;
+                /* Override cursor to default on hover */
+            }
+        }
+
+        div {
+            border: 1px solid gray;
+        }
+
+    }
+
+    .button-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        button {
+            background-color: $secondary_color;
+            padding: 0.5rem 3rem;
+            border-radius: 5px;
+            font-size: 24px;
+            font-weight: 500;
+        }
+    }
+
+}
+
+.error-msg {
+    color: red;
+    height: 20vh;
+    text-align: center;
+    padding-top: 50px;
+}
+
+@media screen and (max-width: 1399px) {}
+
+
+@media screen and (max-width: 1199px) {
+    .maxWidthContainer {
+        width: 90%;
+        max-width: 1140px;
+        margin: auto;
+    }
+
+    .bnnrProfile {
+        background-color: $primary_color;
+        padding: 2rem 0 1rem;
+
+        h1 {
+            font-size: 60px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #fff;
+        }
+    }
+
+    .photo-section {
+        padding: 0.5rem;
+
+        .profile-cont {
+            gap: 1rem;
+
+            .photo-cont {
+                width: 395px;
+                height: 280px;
+                padding: 2rem;
+
+            }
+
+
+            .profile-info-cont {
+                height: 280px;
+                gap: 1rem;
+                flex-grow: 1;
+
+                h1 {
+                    font-size: 40px;
+                }
+
+                span {
+                    padding: 1rem 2rem;
+                    font-size: 18px;
+                }
+            }
+        }
+
+    }
+
+    .inputs-section {
+        padding: 1rem;
+
+        .input-cont-one {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .input-field-cont {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-inline: 1rem;
+            margin-bottom: 1.2rem;
+
+            label {
+                margin-bottom: 10px;
+                font-size: 24px;
+            }
+
+            input {
+                padding: 0.5rem;
+                border-radius: 10px;
+                text-align: center;
+                font-size: 24px;
+                color: $black_text_color;
+
+
+            }
+
+            textarea {
+                font-size: 24px;
+                color: $black_text_color;
+                cursor: pointer;
+            }
+
+            ul {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+
+                li {
+                    background-color: white;
+                    padding: 1rem;
+                    border-radius: 10px;
+                    font-size: 24px;
+                    color: $black_text_color;
+                    cursor: pointer;
+                }
+
+                .active {
+                    background-color: $secondary_color;
+                    color: $black_text_color;
+                }
+            }
+
+            select {
+
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                text-align: center;
+                font-size: 24px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+        }
+
+        .mobile-number-field-con {
+            background-color: #fff;
+            display: flex;
+            border-radius: 10px;
+
+            select,
+            input {
+                border-radius: 10px;
+                box-shadow: 0px 0px 0px;
+                cursor: pointer;
+
+                &:hover {
+                    cursor: auto;
+                    /* Override cursor to default on hover */
+                }
+            }
+
+            div {
+                border: 1px solid gray;
+            }
+
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            button {
+                background-color: $secondary_color;
+                padding: 0.5rem 3rem;
+                border-radius: 5px;
+                font-size: 24px;
+                font-weight: 500;
+            }
+        }
+
+    }
+
+    .error-msg {
+        color: red;
+        height: 20vh;
+        text-align: center;
+        padding-top: 50px;
+    }
+}
+
+
+@media screen and (max-width: 991px) {
+    .maxWidthContainer {
+        width: 90%;
+        max-width: 1140px;
+        margin: auto;
+    }
+
+    .bnnrProfile {
+        background-color: $primary_color;
+        padding: 2rem 0 0.5rem;
+
+        h1 {
+            font-size: 60px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #fff;
+        }
+    }
+
+    .photo-section {
+        background-color: $background_color;
+        padding: 1rem;
+        box-sizing: content-box;
+
+        .profile-cont {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+
+            .photo-cont {
+                width: 395px;
+                height: 280px;
+                // background-color: rgba(155, 148, 148, 0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                position: relative;
+                padding: 2rem;
+                border-radius: 10px;
+
+                img {
+                    width: 100%;
+                    max-height: 100%;
+                    border-radius: 10px;
+
+                }
+
+                label {
+                    position: absolute;
+                    top: 50px;
+                    right: 50px;
+                    cursor: pointer;
+
+                }
+
+                input {
+                    width: 0px;
+                    height: 0px;
+                }
+            }
+
+
+            .profile-info-cont {
+                height: 280px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 1rem;
+                flex-grow: 1;
+
+                h1 {
+                    font-size: 36px;
+                    font-weight: 800;
+                }
+
+                span {
+                    background-color: $secondary_color;
+                    padding: 1rem 2rem;
+                    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+                    border-radius: 10px;
+                    font-weight: 600;
+                    font-size: 16px;
+                }
+            }
+        }
+
+    }
+
+    .inputs-section {
+        background-color: $primary_color;
+        min-height: 100%;
+        padding: 1rem;
+
+        .input-cont-one {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .input-field-cont {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            margin-inline: 1rem;
+            margin-bottom: 1.2rem;
+
+            label {
+                color: white;
+                font-weight: bolder;
+                margin-bottom: 10px;
+                font-size: 20px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            input {
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                text-align: center;
+                font-size: 20px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+
+            textarea {
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                font-size: 20px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+
+            ul {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+
+                li {
+                    background-color: white;
+
+                    padding: 1rem;
+                    outline: none;
+                    border-radius: 10px;
+                    border: none;
+                    font-size: 20px;
+                    font-weight: 500;
+                    color: $background_color;
+                    text-align: center;
+                    cursor: pointer;
+                }
+
+                .active {
+                    background-color: $secondary_color;
+                    color: black;
+                    // border: 1px solid #fff;
+                }
+            }
+
+            select {
+
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                text-align: center;
+                font-size: 20px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+        }
+
+        .mobile-number-field-con {
+            background-color: #fff;
+            display: flex;
+            border-radius: 10px;
+
+            select,
+            input {
+                border-radius: 10px;
+                box-shadow: 0px 0px 0px;
+                cursor: pointer;
+
+                &:hover {
+                    cursor: auto;
+                    /* Override cursor to default on hover */
+                }
+            }
+
+            div {
+                border: 1px solid gray;
+            }
+
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            button {
+                background-color: $secondary_color;
+                padding: 0.5rem 3rem;
+                border-radius: 5px;
+                font-size: 24px;
+                font-weight: 500;
+            }
+        }
+
+    }
+
+    .error-msg {
+        color: red;
+        height: 20vh;
+        text-align: center;
+        padding-top: 50px;
+    }
+}
+
+@media screen and (max-width: 767px) {
+    .maxWidthContainer {
+        width: 90%;
+        max-width: 1140px;
+        margin: auto;
+    }
+
+    .bnnrProfile {
+        background-color: $primary_color;
+        padding: 3rem 0 0.5rem;
+
+        h1 {
+            font-size: 42px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #fff;
+        }
+    }
+
+    .photo-section {
+        background-color: $background_color;
+        padding: 1rem;
+        box-sizing: content-box;
+
+        .profile-cont {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+
+            .photo-cont {
+                width: 300px;
+                height: 240px;
+                // background-color: rgba(155, 148, 148, 0.5);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                position: relative;
+                padding: 2rem;
+                border-radius: 10px;
+
+                img {
+                    width: 100%;
+                    max-height: 100%;
+                    border-radius: 10px;
+
+                }
+
+                label {
+                    position: absolute;
+                    top: 50px;
+                    right: 50px;
+                    cursor: pointer;
+
+                }
+
+                input {
+                    width: 0px;
+                    height: 0px;
+                }
+            }
+
+
+            .profile-info-cont {
+                height: 280px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 1rem;
+                flex-grow: 1;
+
+                h1 {
+                    font-size: 30px;
+                    font-weight: 800;
+                }
+
+                span {
+                    background-color: $secondary_color;
+                    padding: 1rem 2rem;
+                    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+                    border-radius: 10px;
+                    font-weight: 600;
+                    font-size: 14px;
+                }
+            }
+        }
+
+    }
+
+    .inputs-section {
+        background-color: $primary_color;
+        min-height: 100%;
+        padding: 1rem;
+
+        .input-cont-one {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .input-field-cont {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            margin-inline: 0.5rem;
+            margin-bottom: 1rem;
+
+            label {
+                color: white;
+                font-weight: bolder;
+                margin-bottom: 5px;
+                font-size: 20px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            input {
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                text-align: center;
+                font-size: 16px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+
+            textarea {
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                font-size: 16px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+
+            ul {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+
+                li {
+                    background-color: white;
+
+                    padding: 1rem;
+                    outline: none;
+                    border-radius: 10px;
+                    border: none;
+                    font-size: 16px;
+                    font-weight: 500;
+                    color: $background_color;
+                    text-align: center;
+                    cursor: pointer;
+                }
+
+                .active {
+                    background-color: $secondary_color;
+                    color: black;
+                    // border: 1px solid #fff;
+                }
+            }
+
+            select {
+
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                text-align: center;
+                font-size: 16px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+        }
+
+        .mobile-number-field-con {
+            background-color: #fff;
+            display: flex;
+            border-radius: 10px;
+
+            select,
+            input {
+                border-radius: 10px;
+                box-shadow: 0px 0px 0px;
+                cursor: pointer;
+                font-size: 16px;
+
+                &:hover {
+                    cursor: auto;
+                    /* Override cursor to default on hover */
+                }
+            }
+
+            div {
+                border: 1px solid gray;
+            }
+
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            button {
+                background-color: $secondary_color;
+                padding: 0.5rem 3rem;
+                border-radius: 5px;
+                font-size: 16px;
+                font-weight: 500;
+            }
+        }
+
+    }
+
+    .error-msg {
+        color: red;
+        height: 20vh;
+        text-align: center;
+        padding-top: 50px;
+    }
+}
+
+@media screen and (max-width: 575px) {
+    .maxWidthContainer {
+        width: 90%;
+        max-width: 1140px;
+        margin: auto;
+    }
+
+    .bnnrProfile {
+        background-color: $primary_color;
+        padding: 3rem 0 0.5rem;
+
+        h1 {
+            font-size: 32px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #fff;
+        }
+    }
+
+    .photo-section {
+        background-color: $background_color;
+        padding: 0.1rem;
+        box-sizing: content-box;
+
+        .profile-cont {
+            display: flex;
+            flex-direction: column-reverse;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0rem;
+
+            .photo-cont {
+                width: 220px;
+                height: 180px;
+                // background-color: rgba(155, 148, 148, 0.5);
+                display: flex;
+                justify-content: flex-start;
+                align-items: center;
+                position: relative;
+                padding: 1rem;
+                border-radius: 10px;
+
+                img {
+                    width: 100%;
+                    max-height: 100%;
+                    border-radius: 10px;
+
+                }
+
+                label {
+                    position: absolute;
+                    top: 50px;
+                    right: 50px;
+                    cursor: pointer;
+
+                }
+
+                input {
+                    width: 0px;
+                    height: 0px;
+                }
+            }
+
+
+            .profile-info-cont {
+                height: 120px;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                gap: 1rem;
+                flex-grow: 1;
+
+                h1 {
+                    font-size: 22px;
+                    font-weight: 800;
+                }
+
+                span {
+                    background-color: $secondary_color;
+                    padding: 1rem 2rem;
+                    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+                    border-radius: 10px;
+                    font-weight: 600;
+                    font-size: 12px;
+                }
+            }
+        }
+
+    }
+
+    .inputs-section {
+        background-color: $primary_color;
+        min-height: 100%;
+        padding: 1rem;
+
+        .input-cont-one {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+        }
+
+        .input-field-cont {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            margin-inline: 0.5rem;
+            margin-bottom: 1rem;
+
+            label {
+                color: white;
+                font-weight: bolder;
+                margin-bottom: 5px;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+
+            input {
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                text-align: center;
+                font-size: 12px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+
+            textarea {
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                font-size: 12px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+
+            ul {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 1rem;
+
+                li {
+                    background-color: white;
+
+                    padding: 1rem;
+                    outline: none;
+                    border-radius: 10px;
+                    border: none;
+                    font-size: 12px;
+                    font-weight: 500;
+                    color: $background_color;
+                    text-align: center;
+                    cursor: pointer;
+                }
+
+                .active {
+                    background-color: $secondary_color;
+                    color: black;
+                    // border: 1px solid #fff;
+                }
+            }
+
+            select {
+
+                padding: 0.5rem;
+                outline: none;
+                border-radius: 10px;
+                border: none;
+                text-align: center;
+                font-size: 12px;
+                color: $black_text_color;
+                font-weight: 500;
+                cursor: pointer;
+
+                &:focus {
+                    background-color: $secondary_color;
+                }
+            }
+        }
+
+        .mobile-number-field-con {
+            background-color: #fff;
+            display: flex;
+            border-radius: 10px;
+
+            select,
+            input {
+                border-radius: 10px;
+                box-shadow: 0px 0px 0px;
+                cursor: pointer;
+                font-size: 12px;
+
+                &:hover {
+                    cursor: auto;
+                    /* Override cursor to default on hover */
+                }
+            }
+
+            div {
+                border: 1px solid gray;
+            }
+
+        }
+
+        .button-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            button {
+                background-color: $secondary_color;
+                padding: 0.5rem 3rem;
+                border-radius: 5px;
+                font-size: 12px;
+                font-weight: 500;
+            }
+        }
+
+    }
+
+    .error-msg {
+        color: red;
+        height: 20vh;
+        text-align: center;
+        padding-top: 50px;
+    }
+}

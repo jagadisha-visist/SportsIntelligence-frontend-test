@@ -1,0 +1,99 @@
+* {
+  font-family: "Montserrat", sans-serif;
+  margin: 0;
+  padding: 0;
+
+}
+
+:root {
+  scroll-behavior: smooth;
+}
+
+
+
+body {
+  padding-top: 70px;
+  font-family: "Montserrat", sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+li,
+button {
+  font-family: "Montserrat", sans-serif;
+}
+
+// ul {
+//   margin: 0;
+//   padding: 0;
+// }
+
+ol {
+  list-style-type: decimal !important;
+}
+
+
+.slick-dots {
+  display: flex;
+  justify-content: center;
+  list-style: none;
+  padding: 0;
+  z-index: 99999;
+}
+
+.slick-dots li {
+  margin: 0 5px;
+}
+
+.slick-dots li button {
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.452);
+  cursor: pointer;
+}
+
+.slick-dots li.slick-active button {
+  background-color: #fff;
+}
+
+.slick-dots li.slick-active button:before {
+  color: rgb(2, 65, 2);
+  font-size: 12px;
+}
+
+.slick-dots li button:before {
+  font-size: 12px;
+}
+.video-js{
+  width: 100% !important;
+  height: 65vh;
+}
+
+.video-js .vjs-big-play-button {
+  font-size: 3em;
+  line-height: 1.5em;
+  height: 1.63332em;
+  width: 3em;
+  display: block;
+  position: absolute;
+  top: 50% !important;
+  left: 50% !important;
+  padding: 0;
+  margin-top: -0.81666em;
+  margin-left: -1.5em;
+  cursor: pointer;
+  opacity: 1;
+  border: 0.06666em solid #fff;
+  background-color: #2B333F;
+  background-color: rgba(43, 51, 63, 0.7);
+  border-radius: 0.3em;
+  transition: all 0.4s;
+}

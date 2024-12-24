@@ -1,0 +1,15 @@
+.GamePostOutlet {
+    padding-inline: 1rem;
+    display: flex;
+    min-height: 50dvh;
+
+    .sidebar {
+        border-right: 1px solid rgb(211, 208, 208);
+    }
+
+    .Outlet {
+        padding: 1rem;
+        width: 100%;
+    }
+
+}

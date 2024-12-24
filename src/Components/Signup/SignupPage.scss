@@ -1,0 +1,902 @@
+@import "../../assets/variables.scss";
+@import "../../SCSS/variables";
+
+.signup-container {
+  padding: 3rem 10rem;
+
+  .button-container {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+
+    button {
+      background-color: transparent;
+      color: #000;
+      font-size: 24px;
+      font-weight: 500;
+      padding: 0;
+      border: none;
+
+      i {
+        padding-right: 0.5rem;
+      }
+    }
+
+    .exit {
+      text-decoration: underline;
+    }
+
+  }
+
+  .error {
+    font-size: 14px;
+    color: red;
+    margin-top: 10px;
+  }
+
+
+  .progress-bar-container {
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  .progress-bar {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    flex: 1;
+    background-color: transparent;
+
+    .step {
+      flex: 1;
+      text-align: center;
+      font-weight: bold;
+      padding: 4px 30px;
+      background-color: #B1B1B1;
+      margin: 0 0.5rem;
+    }
+
+    .step.active {
+      background-color: green;
+      /* Active step color */
+      color: #fff;
+    }
+  }
+
+  .step-content {
+    margin-top: 2rem;
+
+    .heading {
+      margin-bottom: 8rem;
+      font-size: 36px;
+      font-weight: 600;
+    }
+  }
+
+  .button-bottom {
+    margin-top: 20px;
+    text-align: center;
+    // display: flex;
+    // justify-content: center;
+    // align-items: center;
+
+    button {
+      padding: 0.5rem 5rem;
+      background-color: $cta_color;
+      color: $white_text_color;
+      border: none;
+      font-size: 18px;
+
+      i {
+        padding-left: 0.5rem;
+        color: $white_text_color;
+
+      }
+    }
+
+    p {
+      padding: 0px;
+      margin: 0px;
+      font-size: 14px;
+      margin-left: 1rem;
+    }
+
+  }
+
+  .gender-box {
+
+    outline: none;
+    cursor: pointer;
+    padding: 10px;
+    margin: 5px;
+    margin-bottom: 2rem;
+    width: 100%;
+    height: 100px;
+    border-radius: 5px;
+    background-color: $background_color;
+    color: #000;
+    border: 2px solid $cta_color;
+    border-radius: 10px;
+    font-size: 24px;
+
+  }
+
+  .gender-box.selected {
+    background-color: $lightgreen;
+    color: $primary_color;
+    font-weight: 500;
+  }
+}
+
+
+:global {
+  .css-mhc70k-MuiGrid-root {
+    justify-content: space-between !important;
+  }
+}
+
+@media screen and (max-width: 1399px) {
+  .signup-container {
+    padding: 3rem 10rem;
+
+    .button-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+
+      button {
+        background-color: transparent;
+        color: #000;
+        font-size: 22px;
+        font-weight: 500;
+        padding: 0;
+        border: none;
+
+        i {
+          padding-right: 0.5rem;
+        }
+      }
+
+      .exit {
+        text-decoration: underline;
+      }
+
+    }
+
+    .error {
+      font-size: 14px;
+      color: red;
+      margin-top: 10px;
+    }
+
+
+    .progress-bar-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      flex: 1;
+      background-color: transparent;
+
+      .step {
+        flex: 1;
+        text-align: center;
+        font-weight: bold;
+        padding: 3.5px 30px;
+        background-color: #B1B1B1;
+        margin: 0 0.5rem;
+      }
+
+      .step.active {
+        background-color: green;
+        color: #fff;
+      }
+    }
+
+
+
+
+
+    .step-content {
+      margin-top: 2rem;
+
+      .heading {
+        margin-bottom: 7rem;
+        font-size: 32px;
+        font-weight: 600;
+      }
+    }
+
+    .button-bottom {
+      margin-top: 20px;
+      text-align: center;
+
+      button {
+        padding: 0.5rem 4.5rem;
+        background-color: $cta_color;
+        color: $white_text_color;
+        border: none;
+        font-size: 18px;
+
+        i {
+          padding-left: 0.5rem;
+          color: $white_text_color;
+
+        }
+      }
+
+      p {
+        padding: 0px;
+        margin: 0px;
+        font-size: 14px;
+        margin-left: 1rem;
+      }
+
+    }
+
+    .gender-box {
+
+      outline: none;
+      cursor: pointer;
+      padding: 10px;
+      margin: 10px;
+      margin-bottom: 2rem;
+      width: 95%;
+      height: 85px;
+      border-radius: 5px;
+      background-color: $background_color;
+      color: #000;
+      border: 2px solid $cta_color;
+      border-radius: 10px;
+      font-size: 22px;
+
+    }
+
+    .gender-box.selected {
+      background-color: $lightgreen;
+      color: $primary_color;
+      font-weight: 500;
+    }
+  }
+}
+
+
+@media screen and (max-width: 1199px) {
+  .signup-container {
+    padding: 3rem 9rem;
+
+    .button-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+
+      button {
+        background-color: transparent;
+        color: #000;
+        font-size: 21px;
+        font-weight: 500;
+        padding: 0;
+        border: none;
+
+        i {
+          padding-right: 0.5rem;
+        }
+      }
+
+      .exit {
+        text-decoration: underline;
+      }
+
+    }
+
+    .error {
+      font-size: 14px;
+      color: red;
+      margin-top: 10px;
+    }
+
+
+    .progress-bar-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      flex: 1;
+      background-color: transparent;
+
+      .step {
+        flex: 1;
+        text-align: center;
+        font-weight: bold;
+        padding: 3px 30px;
+        background-color: #B1B1B1;
+        margin: 0 0.5rem;
+      }
+
+      .step.active {
+        background-color: green;
+        color: #fff;
+      }
+    }
+
+
+
+
+
+    .step-content {
+      margin-top: 2rem;
+
+      .heading {
+        margin-bottom: 7rem;
+        font-size: 28px;
+        font-weight: 600;
+      }
+    }
+
+    .button-bottom {
+      margin-top: 20px;
+      text-align: center;
+
+      button {
+        padding: 0.5rem 4.5rem;
+        background-color: $cta_color;
+        color: $white_text_color;
+        border: none;
+        font-size: 18px;
+
+        i {
+          padding-left: 0.5rem;
+          color: $white_text_color;
+
+        }
+      }
+
+      p {
+        padding: 0px;
+        margin: 0px;
+        font-size: 14px;
+        margin-left: 1rem;
+      }
+
+    }
+
+    .gender-box {
+      outline: none;
+      cursor: pointer;
+      padding: 10px;
+      margin: 10px;
+      margin-bottom: 2rem;
+      width: 90%;
+      height: 75px;
+      border-radius: 5px;
+      background-color: $background_color;
+      color: #000;
+      border: 2px solid $cta_color;
+      border-radius: 10px;
+      font-size: 20px;
+
+    }
+
+    .gender-box.selected {
+      background-color: $lightgreen;
+      color: $primary_color;
+      font-weight: 500;
+    }
+  }
+}
+
+
+@media screen and (max-width: 991px) {
+  .signup-container {
+    padding: 3rem 7rem;
+
+    .button-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+
+      button {
+        background-color: transparent;
+        color: #000;
+        font-size: 18px;
+        font-weight: 500;
+        padding: 0;
+        border: none;
+
+        i {
+          padding-right: 0.5rem;
+        }
+      }
+
+      .exit {
+        text-decoration: underline;
+      }
+
+    }
+
+    .error {
+      font-size: 14px;
+      color: red;
+      margin-top: 10px;
+    }
+
+
+    .progress-bar-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      flex: 1;
+      background-color: transparent;
+
+      .step {
+        flex: 1;
+        text-align: center;
+        font-weight: bold;
+        padding: 2.8px 22px;
+        background-color: #B1B1B1;
+        margin: 0 0.5rem;
+      }
+
+      .step.active {
+        background-color: green;
+        color: #fff;
+      }
+    }
+
+
+
+
+
+    .step-content {
+      margin-top: 2rem;
+
+      .heading {
+        margin-bottom: 6rem;
+        font-size: 24px;
+        font-weight: 600;
+      }
+    }
+
+    .button-bottom {
+      margin-top: 20px;
+      text-align: center;
+
+      button {
+        padding: 0.5rem 4rem;
+        background-color: $cta_color;
+        color: $white_text_color;
+        border: none;
+        font-size: 16px;
+
+        i {
+          padding-left: 0.5rem;
+          color: $white_text_color;
+
+        }
+      }
+
+      p {
+        padding: 0px;
+        margin: 0px;
+        font-size: 14px;
+        margin-left: 1rem;
+      }
+
+    }
+
+    .gender-box {
+      outline: none;
+      cursor: pointer;
+      padding: 10px;
+      margin: 10px;
+      margin-bottom: 2rem;
+      width: 85%;
+      height: 60px;
+      border-radius: 5px;
+      background-color: $background_color;
+      color: #000;
+      border: 2px solid $cta_color;
+      border-radius: 10px;
+      font-size: 18px;
+
+    }
+
+    .gender-box.selected {
+      background-color: $lightgreen;
+      color: $primary_color;
+      font-weight: 500;
+    }
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .signup-container {
+    padding: 5rem 4rem;
+
+    .button-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+
+      button {
+        background-color: transparent;
+        color: #000;
+        font-size: 18px;
+        font-weight: 500;
+        padding: 0;
+        border: none;
+
+        i {
+          padding-right: 0.5rem;
+        }
+      }
+
+      .exit {
+        text-decoration: underline;
+      }
+
+    }
+
+    .error {
+      font-size: 14px;
+      color: red;
+      margin-top: 10px;
+    }
+
+
+    .progress-bar-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      flex: 1;
+      background-color: transparent;
+
+      .step {
+        flex: 1;
+        text-align: center;
+        font-weight: bold;
+        padding: 2.5px 16px;
+        background-color: #B1B1B1;
+        margin: 0 0.5rem;
+      }
+
+      .step.active {
+        background-color: green;
+        color: #fff;
+      }
+    }
+
+    .step-content {
+      margin-top: 2rem;
+
+      .heading {
+        margin-bottom: 6rem;
+        font-size: 20px;
+        font-weight: 600;
+      }
+    }
+
+    .button-bottom {
+      margin-top: 20px;
+      text-align: center;
+
+      button {
+        padding: 0.5rem 4rem;
+        background-color: $cta_color;
+        color: $white_text_color;
+        border: none;
+        font-size: 16px;
+
+        i {
+          padding-left: 0.5rem;
+          color: $white_text_color;
+
+        }
+      }
+
+      p {
+        padding: 0px;
+        margin: 0px;
+        font-size: 14px;
+        margin-left: 1rem;
+      }
+
+    }
+
+    .gender-box {
+      outline: none;
+      cursor: pointer;
+      padding: 10px;
+      margin: 10px;
+      margin-bottom: 2rem;
+      width: 80%;
+      height: 50px;
+      border-radius: 5px;
+      background-color: $background_color;
+      color: #000;
+      border: 2px solid $cta_color;
+      border-radius: 10px;
+      font-size: 16px;
+
+    }
+
+    .gender-box.selected {
+      background-color: $lightgreen;
+      color: $primary_color;
+      font-weight: 500;
+    }
+  }
+}
+
+@media screen and (max-width: 576px) {
+  .signup-container {
+    padding: 4rem 2rem;
+
+    .button-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+
+      button {
+        background-color: transparent;
+        color: #000;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 0;
+        border: none;
+
+        i {
+          padding-right: 0.5rem;
+        }
+      }
+
+      .exit {
+        text-decoration: underline;
+      }
+
+    }
+
+    .error {
+      font-size: 14px;
+      color: red;
+      margin-top: 10px;
+    }
+
+
+    .progress-bar-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      flex: 1;
+      background-color: transparent;
+
+      .step {
+        flex: 1;
+        text-align: center;
+        font-weight: bold;
+        padding: 1.6px 5px;
+        background-color: #B1B1B1;
+        margin: 0 0.2rem;
+      }
+
+      .step.active {
+        background-color: green;
+        color: #fff;
+      }
+    }
+
+    .step-content {
+      margin-top: 2rem;
+
+      .heading {
+        margin-bottom: 3.5rem;
+        font-size: 18px;
+        font-weight: 600;
+      }
+    }
+
+    .button-bottom {
+      margin-top: 20px;
+      text-align: center;
+
+      button {
+        padding: 0.2rem 2rem;
+        background-color: $cta_color;
+        color: $white_text_color;
+        border: none;
+        font-size: 14px;
+
+        i {
+          padding-left: 0.5rem;
+          color: $white_text_color;
+
+        }
+      }
+
+      p {
+        padding: 0px;
+        margin: 0px;
+        font-size: 14px;
+        margin-left: 1rem;
+      }
+
+    }
+
+    .gender-box {
+      outline: none;
+      cursor: pointer;
+      padding: 10px;
+      margin: 10px;
+      margin-bottom: 2rem;
+      width: 80%;
+      height: 50px;
+      border-radius: 5px;
+      background-color: $background_color;
+      color: #000;
+      border: 2px solid $cta_color;
+      border-radius: 10px;
+      font-size: 16px;
+
+    }
+
+    .gender-box.selected {
+      background-color: $lightgreen;
+      color: $primary_color;
+      font-weight: 500;
+    }
+  }
+}
+
+@media screen and (max-width: 400px) {
+  .signup-container {
+    padding: 3rem 2rem;
+
+    .button-container {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+
+      button {
+        background-color: transparent;
+        color: #000;
+        font-size: 14px;
+        font-weight: 500;
+        padding: 0;
+        border: none;
+
+        i {
+          padding-right: 0.5rem;
+        }
+      }
+
+      .exit {
+        text-decoration: underline;
+      }
+
+    }
+
+    .error {
+      font-size: 14px;
+      color: red;
+      margin-top: 10px;
+    }
+
+
+    .progress-bar-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .progress-bar {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+      flex: 1;
+      background-color: transparent;
+
+      .step {
+        flex: 1;
+        text-align: center;
+        font-weight: bold;
+        padding: 1.6px 5px;
+        background-color: #B1B1B1;
+        margin: 0 0.2rem;
+      }
+
+      .step.active {
+        background-color: green;
+        color: #fff;
+      }
+    }
+
+    .step-content {
+      margin-top: 2rem;
+
+      .heading {
+        margin-bottom: 3.5rem;
+        font-size: 16px;
+        font-weight: 600;
+      }
+    }
+
+    .button-bottom {
+      margin-top: 20px;
+      text-align: center;
+
+      button {
+        padding: 0.3rem 1.8rem;
+        background-color: $cta_color;
+        color: $white_text_color;
+        border: none;
+        font-size: 12px;
+
+        i {
+          padding-left: 0.5rem;
+          color: $white_text_color;
+
+        }
+      }
+
+      p {
+        padding: 0px;
+        margin: 0px;
+        font-size: 14px;
+        margin-left: 1rem;
+      }
+
+    }
+
+    .gender-box {
+      outline: none;
+      cursor: pointer;
+      padding: 10px;
+      margin: 10px;
+      margin-bottom: 1.5rem;
+      width: 80%;
+      height: 40px;
+      border-radius: 5px;
+      background-color: $background_color;
+      color: #000;
+      border: 1px solid $cta_color;
+      border-radius: 10px;
+      font-size: 12px;
+
+    }
+
+    .gender-box.selected {
+      background-color: $lightgreen;
+      color: $primary_color;
+      font-weight: 500;
+    }
+  }
+}

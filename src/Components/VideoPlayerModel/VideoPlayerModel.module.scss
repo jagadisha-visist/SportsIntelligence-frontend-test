@@ -1,0 +1,77 @@
+@import "../../SCSS/variables";
+
+.videoContainer{
+    position: relative;
+    .custom_loader {
+        position: relative;
+        // top: 00%;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 80vh;
+        background-color: rgb(255, 255, 255);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        z-index: 10;
+        color: $primary_color;
+      }
+    
+      .custom_loader .spinner {
+        width: 50px;
+        height: 50px;
+        border: 5px solid #247e4568;
+        border-top-color:$primary_color;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      
+    @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+}
+
+.playerContainer {
+    background-color: white;
+    padding: 0.3rem;
+    width: 100%;
+    height: 100%;
+
+
+    video {
+        width: 100%;
+        height: 65vh;
+    }
+
+    .buttonContainer {
+        display: flex;
+        justify-content: space-between;
+        padding-inline: 1rem;
+        padding-block: 1rem;
+
+        button {
+            padding: 1rem 2rem;
+            font-size: 18px;
+            font-weight: 600;
+            border: none;
+            outline: none;
+            border-radius: 5px;
+        }
+
+        .buttonOutline {
+            border: 1px solid $cta_color;
+            color: $cta_color;
+            background-color: white;
+        }
+
+        
+   
+        .buttonPrimary {
+            background-color: $cta_color;
+            color: white;
+        }
+    }
+}
