@@ -498,7 +498,7 @@ export default function Home() {
               Get in-depth, personalized feedback of your videos from badminton
               professionals.
             </p>
-            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>GET STARTED {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
+            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>
           <button className="arrow_dwn" onMouseEnter={handleArrowButtonMouseEnter}
             onMouseLeave={handleArrowButtonMouseLeave} onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
@@ -531,7 +531,7 @@ export default function Home() {
         </div>
       </section >
 
-      <section className="our_experts">
+      {/* <section className="our_experts">
         <div className="container">
           <div className="heading">
             <h1> <span>Our</span>Experts</h1>
@@ -554,7 +554,7 @@ export default function Home() {
             })}
           </div>
         </div>
-      </section>
+      </section> */}
 
       <section className="homeBlog">
         <div className="container">
