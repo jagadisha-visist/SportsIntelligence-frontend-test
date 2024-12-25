@@ -1,0 +1,228 @@
+@import '../../../SCSS/variables';
+
+
+
+.head{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    margin: 20px;
+    h1{
+        margin: 10px;
+        font-size:$h1_font_size;
+        font-weight: $h1_font_weight;
+    }
+}
+
+#dailog{
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  margin-left: 15px;
+  .box-3{
+    padding: 20px; 
+    height: auto;
+    border: 1px solid  $cta_color;
+    // background: linear-gradient(to bottom, white, rgb(201, 230, 241));
+    box-shadow: 1px 1px 2px $cta_color;
+    border-radius: 5px;
+    width: 90%;
+    transition: box-shadow 0.3s ease; /* Smooth hover effect */
+    &:hover{
+      box-shadow: 3px 3px 5px $cta_color;
+    }
+   a>span{
+    line-height: 1rem;
+   }
+    .head-start{
+        margin: 10px 0px;
+      }
+      button{
+        background-color: $cta_color;
+        color: white;
+        font-size: 15px;
+        font-weight: 400;
+        padding: 10px 10px; /* Adjusted for better spacing */
+        border-radius: 50px;
+        width: 140px;
+        border: none; /* Remove default border */
+        display: inline-flex; /* Align content properly */
+        align-items: center;
+        // justify-content: center;
+        cursor: pointer; 
+        position: relative;
+        span:first-child{
+            position: relative;
+            left: 10px;
+            font-weight: 600;
+        }
+        .greater {
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            right: 6px;
+           margin-left: 20px;
+            width: 30px; 
+            height: 30px; 
+            background-color: rgb(245, 245, 245,0.8); 
+            border-radius: 50%; 
+            font-size: 28px; 
+            color: $cta_color; 
+        //    padding-bottom: 5px;
+            font-weight: 700;
+          }
+         
+    }
+  
+    .light-line {
+        border: none; /* Removes default border */
+        border-top: 3px solid #d2cdcd; /* Light gray line */
+        margin: 20px 0; /* Optional spacing above and below */
+        width: 90%; /* Adjust width if needed */
+        opacity: 0.7; /* Optional: Slight transparency */
+      }
+      .features{
+        display: flex;
+        flex-direction: column;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        line-height: 1.6rem;
+        padding: 3px;
+        gap: 20px;
+      }
+  }
+}
+
+#button-outer{
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    .buttons{
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: rgb(231, 225, 225);
+        opacity: 0.8;
+        width: 300px;
+        height: 60px;
+        border-radius: 20px;
+        margin: 30px 30px;
+        padding: 20px 30px;
+    }
+     button{
+        border-radius: 25px;
+        margin: 8px 6px;
+        padding:5px 6px ;
+       &:hover{
+        background-color: $cta_color;
+        color: $white;
+        border: 0px;
+       }
+    }
+  
+}
+
+#athlets{
+  display: flex;
+  // flex-direction: column;
+  flex-wrap: wrap; 
+  width: 100%;
+  height: auto;
+  justify-content: space-between;
+  align-items: center;
+  overflow: visible;
+  .box-2{
+    position: relative;
+    display: block;
+    width: 360px; /* Fixed width for consistency */
+    height: auto;
+    border: 1px solid $cta_color;
+    border-radius: 5px;
+    padding: 20px; /* Add inner spacing */
+    box-shadow: 1px 1px 2px $cta_color;
+    overflow: visible; /* Ensure no clipping */
+    transition: box-shadow 0.3s ease; /* Smooth hover effect */
+    &:hover{
+      box-shadow: 3px 3px 5px $cta_color;
+    }
+    .rupee{
+        font-size: 40px;
+        font-weight: 700;
+    }
+    .head-start{
+        margin: 10px 0px;
+      }
+     
+    .popular-badge {
+      position: absolute;
+      top: -12px; /* Adjusted for better visibility */
+      left: 20px;
+      background-color: $cta_color;
+      color: white;
+      font-size: 0.9rem;
+      font-weight: bold;
+      padding: 5px 24px;
+      border-radius: 15px;
+      z-index: 2; /* Ensure it appears above other elements */
+      width: auto;
+    }
+    button{
+        background-color: $cta_color;
+        color: white;
+        font-size: 15px;
+        font-weight: 400;
+        padding: 10px 10px; /* Adjusted for better spacing */
+        border-radius: 50px;
+        width: 140px;
+        border: none; /* Remove default border */
+        display: inline-flex; /* Align content properly */
+        align-items: center;
+        // justify-content: center;
+        cursor: pointer; 
+        position: relative;
+        span:first-child{
+            position: relative;
+            left: 10px;
+            font-weight: 600;
+        }
+        .greater {
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            position: absolute;
+            right: 6px;
+           margin-left: 20px;
+            width: 30px; 
+            height: 30px; 
+            background-color: rgb(245, 245, 245,0.8); 
+            border-radius: 50%; 
+            font-size: 28px; 
+            color: $cta_color; 
+        //    padding-bottom: 5px;
+            font-weight: 700;
+          }
+         
+    }
+
+    .light-line {
+        border: none; /* Removes default border */
+        border-top: 3px solid #d2cdcd; /* Light gray line */
+        margin: 20px 0; /* Optional spacing above and below */
+        width: 90%; /* Adjust width if needed */
+        opacity: 0.7; /* Optional: Slight transparency */
+      }
+      .features{
+        display: flex;
+        flex-direction: column;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        line-height: 1.6rem;
+        padding: 3px;
+        gap: 20px;
+      }
+}
+}
+                    

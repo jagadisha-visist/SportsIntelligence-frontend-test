@@ -1,0 +1,151 @@
+@import '../../../SCSS/variables';
+:root{
+    --border-radius:10px;
+   
+}
+
+#membership-outer {
+  width: 100%;
+  // padding-left: 0px;
+    #membership {
+      margin-top: 10px;
+      width: 95%;
+      height: 60%;
+      display: flex;
+      // padding: 0px 10px;
+      background-color:$white;
+      flex-direction: column;
+   
+      #memb-head {
+        color:$cta_color ;
+        font-size: $h3_font_size;
+        font-weight: $h3_font_weight;
+  
+       
+        span {
+          color: grey;
+          font-size:$h2_font_size;
+          font-weight: $h9_font_weight;
+        }
+      }
+  
+      #memb-plan {
+        display: flex;
+        justify-content: space-between;
+  
+        > h2 {
+          padding: 1rem;
+          font-size: 2.1rem;
+          font-weight: 600;
+          margin-bottom: 0px;
+          color: $black;
+          @media screen and (max-width:1000px){
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin: 8px;
+        }
+        }
+       
+      }
+  
+      #memb-body {
+        flex-direction: column;
+      }
+        .memb-body {
+          display: flex;
+          background-color: $white;
+          border-radius: var(--border-radius);
+          padding: 20px;
+          width: 100%;
+          // flex-direction: column;
+          border: 1px solid $black;
+          margin: 10px 0 0 0;
+  
+          @media screen and (max-width:1000px){
+            padding: 30px;
+           font-size:  1.5rem;
+
+        }
+        @media screen and (max-width:850px){
+            padding: 20px;
+        font-size: 12px;
+
+        }
+        @media screen and (max-width:700px){
+            padding: 15px;
+        font-size: 10px;
+
+        }
+
+          > div {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+          }
+  
+          > ul {
+            padding-left: 40px;
+            font-size: 20px;
+
+            @media screen and (max-width:1000px){
+                padding-left: 30px;
+            font-size: 12px;
+
+            }
+          }
+        }
+      
+  
+    
+        }
+      #memb-payment {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+  
+        p:first-child {
+          font-size: 2.2em;
+        }
+      }
+  
+      .memb-head {
+        color: $cta_color;
+      }
+    }
+  
+    #memb-button {
+      display: flex;
+      // flex-direction: ;
+      justify-content: space-around;
+      padding: 20px;
+
+      button {
+        background-color:$cta_color;
+        border: 1px solid $white;
+        border-radius: 10px;
+        color:$white;
+        cursor: pointer;
+        font-family: "Montserrat", sans-serif;
+        font-weight: 500;
+        font-style: normal;
+        width: 250px;
+        height: 65px;
+        font-weight: 700;
+        font-size: 20px;
+        padding: 0.3rem 2rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+
+        &:hover {
+          transition: all 0.1s ease-in 0.1s;
+          background-color: $white;
+          color:$cta_color;
+          border: 1px solid $cta_color;
+        }
+      }
+    }
+
+    
