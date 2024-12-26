@@ -23,7 +23,29 @@ export default function Requestfeedback() {
     useEffect(() => {
         window.scrollTo(0, 0);
     }, []);
+    
+    useEffect(() => {
+        const handleBeforeUnload = () => {
+            // Store the reload event in sessionStorage when the page is about to be reloaded
+            sessionStorage.setItem('isReloaded', 'true');
+        };
 
+        // Detect reloads
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        // Check if the page was reloaded
+        if (sessionStorage.getItem('isReloaded')) {
+            // Navigate to the other page (e.g., '/other-page')
+            navigate('/game-posts/game-videos');
+            // Clear the sessionStorage flag after navigation
+            sessionStorage.removeItem('isReloaded');
+        }
+
+        // Clean up the event listener
+        return () => {
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [navigate]);
 
     const videoRef = useRef(null);
     const playerRef = useRef(null);
@@ -36,14 +58,14 @@ export default function Requestfeedback() {
                 preload: "auto",
                 playbackRates: [0.5, 1, 1.5, 2],
                 controlBar: {
-                  stayActive: true,
-                  fullscreenToggle: false,
-                  pictureInPictureToggle: false,
-      
+                    stayActive: true,
+                    fullscreenToggle: false,
+                    pictureInPictureToggle: false,
+
                 },
                 userActions: {
-                  doubleClick: false,
-                  hotkeys: false,
+                    doubleClick: false,
+                    hotkeys: false,
                 },
                 inactivityTimeout: 0,
             });
@@ -107,7 +129,7 @@ export default function Requestfeedback() {
                     <p style={{ color: "red" }}>{videoContent.videoContentError}</p>
                 ) : (
                     <div className={styles.playerContainer}>
-                        <video ref={videoRef}  className="video-js vjs-default-skin">
+                        <video ref={videoRef} className="video-js vjs-default-skin">
                             <source src={env === "standalone" ? "/video_js.mp4" : videoContent.videoContentUrl} type="video/mp4"></source>
                         </video>
 

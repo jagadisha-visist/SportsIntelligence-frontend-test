@@ -4,15 +4,15 @@ import { NavLink, Outlet } from 'react-router-dom';
 
 export default function LandingPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const toggleMenu = () => {
+    setIsMenuOpen(!isMenuOpen);
+  };
 
   const sidemenu = [
     { url: 'pending-video', name: 'Video Queue' },
     { url: 'reviewd-video', name: 'My Reviews' },
   ];
 
-  const toggleMenu = () => {
-    setIsMenuOpen(!isMenuOpen);
-  };
 
   const handleButtonClick = (name) => {
     alert(`Button clicked for ${name}`);
@@ -21,8 +21,6 @@ export default function LandingPage() {
   return (
     <div className='wrp'>
       {/* Hamburger Menu Icon */}
-
-
       {/* Sidebar */}
       <nav className={`sidenav ${isMenuOpen ? 'open' : ''}`}>
         {/* <button className='hamburger-menu' onClick={toggleMenu}>

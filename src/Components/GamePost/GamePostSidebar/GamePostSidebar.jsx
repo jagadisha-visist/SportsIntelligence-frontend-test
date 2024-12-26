@@ -12,7 +12,7 @@ const guidelines = [
     { id: "3", guideline: "Record videos (MP4, MOV, or MKV format), keeping them under 200 MB or 10mins duration, and upload here!" },
 ];
 
-const GamePostSidebar = () => {
+const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
     const dispatch = useDispatch()
     const { pathname } = useLocation()
     const isGameVideoPath = pathname.includes("game-videos")
@@ -22,11 +22,12 @@ const GamePostSidebar = () => {
     }
 
     return (
-        <div className={styles.GamePostSidebar}>
+        <div className={`${styles.GamePostSidebar} ${isMenuOpen ? styles.open : ''}`}>
             <ul >
                 <li>
                     <NavLink
                         to="game-videos"
+                        onClick={toggleMenu}
                         className={({ isActive }) => (isActive ? styles.active : "")}
                     >
                         <i className="fa-solid fa-video"></i>
@@ -35,6 +36,7 @@ const GamePostSidebar = () => {
                 <li>
                     <NavLink
                         to="game-reports"
+                        onClick={toggleMenu}
                         className={({ isActive }) => (isActive ? styles.active : "")}
                     >
                         <i className="fa-solid fa-bars"></i>
@@ -43,6 +45,7 @@ const GamePostSidebar = () => {
                 <li>
                     <NavLink
                         to="game-membership"
+                        onClick={toggleMenu}
                         className={({ isActive }) => (isActive ? styles.active : "")}>
                         <i className="fa-solid fa-desktop"></i>
                         Membership
@@ -51,6 +54,7 @@ const GamePostSidebar = () => {
                 <li>
                     <NavLink
                         to="game-supports"
+                        onClick={toggleMenu}
                         className={({ isActive }) => (isActive ? styles.active : "")}
                     >
                         <i className="fa-solid fa-phone"></i>
