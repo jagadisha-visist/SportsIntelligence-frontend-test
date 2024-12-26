@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import videojs from "video.js";
 import "video.js/dist/video-js.css";
 import "videojs-markers/dist/videojs.markers.css";
 import "videojs-markers";
 import { Stage, Layer, Rect } from "react-konva";
 import { toast, ToastContainer } from "react-toastify";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from "react-redux";
 import { changeVideoPostStatus, createUpdateFeedback, getCoachFeedback } from "../../redux/network/coachAPI";
@@ -26,18 +26,18 @@ const Feedback = () => {
   const navigate = useNavigate();
   const videoContent = useSelector(state => state.video.videoContent);
   const dispatch = useDispatch();
-  const userId = localStorage.getItem("BQS__ID");
-  const jwtToken = localStorage.getItem("BQS_TOKEN");
   const [videoDimensions, setVideoDimensions] = useState({});
   const standAloneFeedbacks = useSelector(state => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
   console.log(newAnnotation);
   const [skipMarkers, setSkipMarkers] = useState(false);
-  console.log("skipMarkers=====", skipMarkers)
-
+  const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
+  const controlBarHeight = 20
+  const userId = localStorage.getItem("BQS__ID");
+  const jwtToken = localStorage.getItem("BQS_TOKEN");
   const firstname = localStorage.getItem('firstname');
   const lastname = localStorage.getItem('lastname');
-
+  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"))
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -57,11 +57,35 @@ const Feedback = () => {
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
 
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      // Store the reload event in sessionStorage when the page is about to be reloaded
+      sessionStorage.setItem('isReloaded', 'true');
+    };
+
+    // Detect reloads
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    // Check if the page was reloaded
+    if (sessionStorage.getItem('isReloaded')) {
+      // Navigate to the other page (e.g., '/other-page')
+      navigate('/coach_flow/pending-video');
+      // Clear the sessionStorage flag after navigation
+      sessionStorage.removeItem('isReloaded');
+    }
+
+    // Clean up the event listener
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     try {
+
       // Check if the player instance is available
       if (playerRef.current) {
+
         if (annotations.length > 0) {
           console.log("Initializing markers with annotations:", annotations);
           playerMarkers(annotations); // Initialize markers with annotations
@@ -76,9 +100,104 @@ const Feedback = () => {
       }
     } catch (error) {
       console.error("Error while initializing markers:", error.message);
-      // toast.error("Failed to initialize video markers. Please try again.");
     }
   }, [annotations]);
+
+  useEffect(() => {
+    const updateDimensions = () => {
+      if (videoRef.current) {
+        setVideoDimensions({
+          width: videoRef.current.clientWidth,
+          height: videoRef.current.clientHeight,
+        });
+      }
+    };
+    const resizeObserver = new ResizeObserver(() => {
+      updateDimensions();
+    });
+
+    if (videoRef.current) {
+      resizeObserver.observe(videoRef.current);
+    }
+    return () => {
+      if (videoRef.current) {
+        resizeObserver.unobserve(videoRef.current);
+      }
+    };
+  }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
+
+  const loadVideo = useCallback(() => {
+    if (videoRef.current && !playerRef.current) {
+      try {
+        const player = videojs(videoRef.current, {
+          controls: true,
+          preload: "auto",
+          playbackRates: [0.5, 1, 1.5, 2],
+          controlBar: {
+            stayActive: true,
+            fullscreenToggle: false,
+            pictureInPictureToggle: false,
+          },
+          userActions: {
+            doubleClick: false,
+            hotkeys: false,
+          },
+          inactivityTimeout: 0,
+        });
+
+        const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+        player.src({
+          src: videoUrl,
+          type: "video/mp4",
+        });
+
+        playerRef.current = player;
+
+        playerRef.current.on("play", () => {
+          console.log("Video started playing.");
+          setNewAnnotation(null);
+        });
+
+        playerRef.current.on("pause", () => {
+          console.log("Video paused.");
+        });
+
+        player.on("error", () => {
+          const error = player.error();
+          if (error) {
+            switch (error.code) {
+              case 2: // MEDIA_ERR_NETWORK
+                console.error("Network error: The video could not be loaded.");
+                toast.error("Network error: Please check your internet connection.");
+                break;
+              case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
+                console.error("Media not supported: The video format is not compatible.");
+                toast.error("Media not supported: Please try a different video.");
+                break;
+              default:
+                console.error("An unknown error occurred.");
+                toast.error("An error occurred while playing the video.");
+                break;
+            }
+          }
+        });
+        playerRef.current.on("timeupdate", () => {
+          try {
+            if (typeof player.currentTime === "function") {
+              setCurrentTime(playerRef.current.currentTime());
+            }
+          } catch (timeUpdateError) {
+            console.warn("Error while updating current time:", timeUpdateError);
+          }
+        });
+      } catch (initializationError) {
+        console.error("Error initializing Video.js player:", initializationError);
+        toast.error("Failed to initialize the video player. Please contact support.");
+      }
+    } else {
+      console.warn("Video reference is not available. Skipping player initialization.");
+    }
+  }, [env, videoContent, videoRef]);
 
   useEffect(() => {
     const fetchAnnotations = async () => {
@@ -125,81 +244,20 @@ const Feedback = () => {
         playerRef.current = null;
       }
     };
-  }, [videoContent]);
-
-  const loadVideo = () => {
-    if (videoRef.current && !playerRef.current) {
-      try {
-
-        const player = videojs(videoRef.current, {
-          controls: true,
-          preload: "auto",
-          playbackRates: [0.5, 1, 1.5, 2],
-          controlBar: {
-            stayActive: true,
-            fullscreenToggle: false,
-            pictureInPictureToggle: false,
-
-          },
-          userActions: {
-            doubleClick: false,
-            hotkeys: false,
-          },
-          inactivityTimeout: 0,
-        });
-
-        playerRef.current = player;
-
-        playerRef.current.on("play", () => {
-          console.log("Video started playing.");
-          setNewAnnotation(null)
-        });
-
-        playerRef.current.on("pause", () => {
-          console.log("Video paused.");
-        });
-
-        playerRef.current.on("timeupdate", () => {
-          try {
-            if (typeof player.currentTime === "function") {
-              setCurrentTime(playerRef.current.currentTime());
-            }
-          } catch (timeUpdateError) {
-            console.warn("Error while updating current time:", timeUpdateError);
-          }
-        });
-
-        return () => {
-          try {
-            if (playerRef.current) {
-              playerRef.current.dispose();
-              playerRef.current = null;
-            }
-          } catch (disposeError) {
-            console.error("Error during player cleanup:", disposeError);
-          }
-        };
-
-      } catch (initializationError) {
-        console.error("Error initializing Video.js player:", initializationError);
-        toast.error("Failed to initialize the video player. Please contact support.");
-      }
-    } else {
-      console.warn("Video reference is not available. Skipping player initialization.");
-    }
-  }
+  }, [videoContent, env, videoId, jwtToken, standAloneFeedbacks, loadVideo]);
 
   const playerMarkers = (annotations) => {
     if (!playerRef.current) {
       console.error("Player instance is not available.");
       return;
     }
-  
+    const fps = 30; 
     const markersToAdd = annotations.map((annotation) => ({
       time: annotation?.timeRange?.startTime,
-      text: annotation?.comments?.[0]?.body || "Annotation", // Tooltip text
+      text: annotation?.comments?.[0]?.body || "Annotation",
+      frame: Math.round(videoRef.current * fps),
     }));
-  
+
     playerRef.current.markers({
       markers: markersToAdd,
       markerStyle: {
@@ -212,40 +270,52 @@ const Feedback = () => {
       },
       markerTip: {
         display: true,
-        text: (marker) => marker.text, // Show only the annotation text
+        text: (marker) => marker.text,
       },
       onMarkerReached: (marker) => {
+        const exactTime = marker.time;
+        const tolerance = 0.05;
+        if (
+          Math.abs(playerRef.current.currentTime - exactTime) <= tolerance
+        ) {
           playerRef.current.pause();
+          console.log(
+            `Paused at marker: ${marker.text}, Time: ${exactTime}s`
+          );
+        } else {
+          playerRef.current.currentTime(exactTime);
+          playerRef.current.pause();
+        }
       },
     });
   };
-  
+
   const handleSaveAnnotation = async () => {
     if (!newAnnotation || !comment.trim()) {
       toast.error("Please provide a comment and select an area for annotation.");
       return;
     }
-
-    const fps = playerRef.current?.fps || 30;
+  
     const currentTime = playerRef.current?.currentTime();
-    const alignedTime = alignToFPS(currentTime, fps);
-    
-
-    if (!alignedTime) {
+  
+    if (!currentTime) {
       toast.error("Failed to retrieve current time. Please try again.");
       return;
     }
-
+  
+    // Calculate percentages relative to video dimensions
+    const relativeCoordinates = {
+      x1: newAnnotation.x / videoDimensions.width,
+      y1: newAnnotation.y / videoDimensions.height,
+      x2: newAnnotation.width / videoDimensions.width,
+      y2: newAnnotation.height / videoDimensions.height,
+    };
+  
     const annotationData = {
       id: annotations.length + 1,
       timeRange: { startTime: currentTime, endTime: currentTime },
       markerDetails: {
-        coordinates: {
-          x1: newAnnotation.x,
-          y1: newAnnotation.y,
-          x2: newAnnotation.width,
-          y2: newAnnotation.height,
-        },
+        coordinates: relativeCoordinates, // Store percentages
       },
       comments: [
         {
@@ -254,15 +324,14 @@ const Feedback = () => {
         },
       ],
     };
-
+  
     const updatedAnnotations = [...annotations, annotationData];
     setAnnotations(updatedAnnotations);
     saveFeedback(updatedAnnotations);
     setNewAnnotation(null);
     setComment("");
-    // setIsPaused(false);
     setSkipMarkers(true);
-
+  
     if (playerRef.current && playerRef.current.markers) {
       playerRef.current.markers.add(
         updatedAnnotations.map((annotation) => ({
@@ -272,16 +341,8 @@ const Feedback = () => {
         }))
       );
     }
-    setTimeout(() => {
-      setSkipMarkers(false);
-    }, 5000);
   };
-
-  const alignToFPS = (time, fps) => {
-    const frameDuration = 1 / fps; // Duration of a single frame in seconds
-    return Math.round(time / frameDuration) * frameDuration;
-  };
-
+  
   const saveFeedback = async (updatedAnnotations) => {
     if (!updatedAnnotations) {
       toast.error("Please add Makers and commnets");
@@ -330,16 +391,6 @@ const Feedback = () => {
       currentTime <= annotation.timeRange.startTime + 0.3
     );
   };
-
-  useEffect(() => {
-    if (videoRef.current) {
-      setVideoDimensions({
-        width: videoRef.current.clientWidth,
-        height: videoRef.current.clientHeight,
-      });
-    }
-  }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
-  
 
   const handleStartDrawing = (e) => {
     const { x, y } = e.target.getStage().getPointerPosition();
@@ -425,26 +476,30 @@ const Feedback = () => {
   const handleVideoEnd = () => {
     setIsPaused(false); // Set paused to false when the video ends
   };
-  const controlBarHeight = 20
-  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"))
+
   const filteredAnnotations = [...annotations].filter((annotation) => {
     const currentTime = playerRef.current?.currentTime();
-    const startTime = annotation?.timeRange?.startTime;
+    const fps = 30; // Default to 30 FPS if not provided
 
-    const isSingleFrame = startTime;
-
-    if (isSingleFrame) {
-      const isVisible = currentTime >= startTime && currentTime < startTime + 0.3;
-
-      return isVisible; // Only return annotations that are visible
+    if (!currentTime || !annotation?.timeRange?.startTime) {
+      return false; // Skip annotations without valid time or player state
     }
+
+    const frameDuration = 1 / fps; // Time duration for each frame
+    const startTime = annotation.timeRange.startTime;
+
+    // Check if the current time is within the annotation's frame
+    const isVisible = currentTime >= startTime && currentTime < startTime + frameDuration;
+
+    return isVisible; // Only return annotations visible in the current frame
   });
-  const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
 
   const toggleComment = (id) => {
     console.log("Id here", id);
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
+
+
   return (
     <>
       <section className={styles.feedback_video}>
@@ -467,14 +522,9 @@ const Feedback = () => {
                     onPause={handlePauseVideo}
                     onPlay={handlePlayVideo}
                     onEnded={handleVideoEnd}
-                    controls
-                  >
-                    <source
-                      src={env === 'standalone' ? '/video_js.mp4' : videoContent?.videoContentUrl}
-                      type="video/mp4"
-                    />
-                    Your browser does not support the video tag.
-                  </video>
+                    style={{objectFit:"fill"}}
+
+                  />
                   <Stage
                     width={videoDimensions.width}
                     height={videoDimensions.height - controlBarHeight}
@@ -489,13 +539,18 @@ const Feedback = () => {
                       {filteredAnnotations.map((annotation, index) => {
                         const isSingleFrame = annotation?.timeRange?.startTime;
 
+                        const x = annotation?.markerDetails?.coordinates?.x1 * videoDimensions.width;
+                        const y = annotation?.markerDetails?.coordinates?.y1 * videoDimensions.height;
+                        const width = annotation?.markerDetails?.coordinates?.x2 * videoDimensions.width;
+                        const height = annotation?.markerDetails?.coordinates?.y2 * videoDimensions.height;
+
                         return (
                           <Rect
                             key={index}
-                            x={annotation?.markerDetails?.coordinates?.x1}
-                            y={annotation?.markerDetails?.coordinates?.y1}
-                            width={annotation?.markerDetails?.coordinates?.x2}
-                            height={annotation?.markerDetails?.coordinates?.y2}
+                            x={x}
+                            y={y}
+                            width={width}
+                            height={height}
                             fill={isSingleFrame ? "rgba(255, 255, 0, 0.01)" : "rgba(255, 255, 0, 0)"}
                             stroke={isSingleFrame ? "yellow" : "yellow"}
                           />
@@ -515,6 +570,7 @@ const Feedback = () => {
                       )}
                     </Layer>
                   </Stage>
+
                 </>
               )
             }

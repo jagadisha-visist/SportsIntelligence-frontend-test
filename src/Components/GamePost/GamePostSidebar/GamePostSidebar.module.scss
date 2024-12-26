@@ -3,10 +3,7 @@
 .GamePostSidebar {
     padding-right: 1rem;
     width: 320px;
-    min-height: 80dvh;
-
- 
-
+    height: 100%;
     ul {
         list-style-type: none;
         padding: 0px;
@@ -100,4 +97,30 @@
 
         }
     }
+}
+
+@media screen and (max-width: 768px) {
+    .GamePostSidebar {
+        padding-right: 0;
+        width: 100%;
+        transition: 0.8s;
+        position: fixed;
+        background-color: #fff;
+        z-index: 3;
+        bottom: 0;
+        height: 100%;
+        transition: all 0.8s;
+
+        .open {
+            transform: translate(0%) !important;
+            transition: 0.8s;
+            display: block;
+        }
+        ul{margin-top: 7rem;}
+        .content_wrap{
+            background: #ffffff;
+            height: 100%;
+        }
+    }
+    
 }

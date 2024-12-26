@@ -5,14 +5,11 @@ import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { Provider } from 'react-redux';
 import store from './redux/store'
-
 const root = ReactDOM.createRoot(document.getElementById('root'));
+console.log = console.warn = console.error = console.info = console.debug = function () {};
 root.render(
 
   <Provider store={store}>
-    {/* <React.StrictMode>
-      <App />
-    </React.StrictMode> */}
     <App />
   </Provider>
 
