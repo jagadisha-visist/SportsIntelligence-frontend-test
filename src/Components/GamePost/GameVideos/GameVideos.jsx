@@ -237,6 +237,8 @@ const GameVideos = () => {
 
 
         const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+
+        
         dispatch(isStarted_GetFetchVideoContent());
 
 
