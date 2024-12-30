@@ -1,902 +1,682 @@
-@import "../../assets/variables.scss";
-@import "../../SCSS/variables";
+@import '../../SCSS/variables';
 
-.signup-container {
-  padding: 3rem 10rem;
-
-  .button-container {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-
-    button {
-      background-color: transparent;
-      color: #000;
-      font-size: 24px;
-      font-weight: 500;
-      padding: 0;
-      border: none;
-
-      i {
-        padding-right: 0.5rem;
-      }
-    }
-
-    .exit {
-      text-decoration: underline;
-    }
-
-  }
-
-  .error {
-    font-size: 14px;
-    color: red;
-    margin-top: 10px;
-  }
-
-
-  .progress-bar-container {
+.personalDetails_con {
     width: 100%;
-    display: flex;
-    align-items: center;
-  }
-
-  .progress-bar {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    flex: 1;
-    background-color: transparent;
-
-    .step {
-      flex: 1;
-      text-align: center;
-      font-weight: bold;
-      padding: 4px 30px;
-      background-color: #B1B1B1;
-      margin: 0 0.5rem;
-    }
-
-    .step.active {
-      background-color: green;
-      /* Active step color */
-      color: #fff;
-    }
-  }
-
-  .step-content {
-    margin-top: 2rem;
+    padding: 2rem 3rem;
 
     .heading {
-      margin-bottom: 8rem;
-      font-size: 36px;
-      font-weight: 600;
-    }
-  }
-
-  .button-bottom {
-    margin-top: 20px;
-    text-align: center;
-    // display: flex;
-    // justify-content: center;
-    // align-items: center;
-
-    button {
-      padding: 0.5rem 5rem;
-      background-color: $cta_color;
-      color: $white_text_color;
-      border: none;
-      font-size: 18px;
-
-      i {
-        padding-left: 0.5rem;
-        color: $white_text_color;
-
-      }
+        text-transform: uppercase;
+        font-size: 5rem;
+        font-weight: 800;
+        color: $cta_color;
     }
 
-    p {
-      padding: 0px;
-      margin: 0px;
-      font-size: 14px;
-      margin-left: 1rem;
+    .content_con {
+        width: 100%;
+        margin-top: 1.5rem;
+
+        .content_box {
+            border: 1px solid $cta_color;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1), 3px 2px 13px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+
+            .personal-fields-container {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                margin-top: 2rem;
+            }
+
+            .input-field-cont {
+                display: flex;
+                flex-direction: column;
+                gap: 0.6rem;
+                margin-inline: 1rem;
+                margin-bottom: 1.2rem;
+
+                label {
+                    font-weight: bolder;
+                    margin-bottom: 10px;
+                    font-size: 20px;
+                    font-weight: 700;
+                    cursor: pointer;
+                    color: $cta_color;
+                }
+
+                input,
+                select {
+                    padding: 0.5rem 1rem;
+                    outline: none;
+                    border-radius: 10px;
+                    border: 1px solid grey;
+                    text-align: start;
+                    font-size: 24px;
+                    color: $black_text_color;
+                    font-weight: 500;
+                    cursor: pointer;
+
+                    &:focus {
+                        background-color: $secondary_color;
+                    }
+                }
+
+
+            }
+
+            .mobile-number-field-con {
+                background-color: $white;
+                display: flex;
+                border-radius: 10px;
+
+                select,
+                input {
+                    border-radius: 10px;
+                    box-shadow: 0px 0px 0px;
+                    cursor: pointer;
+
+                    &:hover {
+                        cursor: auto;
+                        /* Override cursor to default on hover */
+                    }
+                }
+
+
+            }
+
+            .button-container {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                button {
+                    width: 100%; /* Adjust as needed */
+                    padding: 0.5rem 3rem;
+                    background-color: $primary_color !important; /* Ensure this variable is defined */
+                    color: $white; /* Set text color explicitly */
+                    border: none; /* Remove default border if needed */
+                    border-radius: 5px;
+                    font-size: 24px;
+                    font-weight: 700;
+                    text-align: center;
+                    box-shadow: none;
+                    background-image: none;
+
+                    &:hover {
+                      transition: all 0.1s ease-in 0.1s;
+                      background-color: $white !important;
+                      color: $cta_color;
+                      border: 1px solid $cta_color;
+                      }
+                }
+            }
+        }
     }
-
-  }
-
-  .gender-box {
-
-    outline: none;
-    cursor: pointer;
-    padding: 10px;
-    margin: 5px;
-    margin-bottom: 2rem;
-    width: 100%;
-    height: 100px;
-    border-radius: 5px;
-    background-color: $background_color;
-    color: #000;
-    border: 2px solid $cta_color;
-    border-radius: 10px;
-    font-size: 24px;
-
-  }
-
-  .gender-box.selected {
-    background-color: $lightgreen;
-    color: $primary_color;
-    font-weight: 500;
-  }
 }
 
-
-:global {
-  .css-mhc70k-MuiGrid-root {
-    justify-content: space-between !important;
-  }
-}
 
 @media screen and (max-width: 1399px) {
-  .signup-container {
-    padding: 3rem 10rem;
+    .personalDetails_con {
+        width: 100%;
+        padding: 1rem 3rem;
 
-    .button-container {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-
-      button {
-        background-color: transparent;
-        color: #000;
-        font-size: 22px;
-        font-weight: 500;
-        padding: 0;
-        border: none;
-
-        i {
-          padding-right: 0.5rem;
+        .heading {
+            font-size: 4.5rem;
         }
-      }
 
-      .exit {
-        text-decoration: underline;
-      }
+        .content_con {
+            margin-top: 1.5rem;
 
-    }
+            .content_box {
+                padding: 2rem;
+                margin-bottom: 2rem;
 
-    .error {
-      font-size: 14px;
-      color: red;
-      margin-top: 10px;
-    }
+                .personal-fields-container {
+                    grid-template-columns: repeat(2, 1fr);
+                    margin-top: 2rem;
+                }
+
+                .input-field-cont {
+                    flex-direction: column;
+                    gap: 0.4rem;
+                    margin-inline: 1rem;
+                    margin-bottom: 1.2rem;
+
+                    label {
+                        font-weight: bolder;
+                        margin-bottom: 5px;
+                        font-size: 22px;
+                    }
+
+                    input,
+                    select {
+                        padding: 0.5rem 1rem;
+                        border-radius: 10px;
+                        text-align: start;
+                        font-size: 20px;
+
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
+
+                }
+
+                .mobile-number-field-con {
+
+                    select,
+                    input {
+                        box-shadow: 0px 0px 0px;
+                        cursor: pointer;
+                        width: 100%; 
+
+                        &:hover {
+                            cursor: auto;
+                        }
+                    }
 
 
-    .progress-bar-container {
-      width: 100%;
-      display: flex;
-      align-items: center;
-    }
+                }
 
-    .progress-bar {
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      flex: 1;
-      background-color: transparent;
+                .button-container {
+                    display: flex;
+  justify-content: center;
+  align-items: center;
 
-      .step {
-        flex: 1;
-        text-align: center;
-        font-weight: bold;
-        padding: 3.5px 30px;
-        background-color: #B1B1B1;
-        margin: 0 0.5rem;
-      }
-
-      .step.active {
-        background-color: green;
-        color: #fff;
-      }
-    }
-
-
-
-
-
-    .step-content {
-      margin-top: 2rem;
-
-      .heading {
-        margin-bottom: 7rem;
-        font-size: 32px;
-        font-weight: 600;
-      }
-    }
-
-    .button-bottom {
-      margin-top: 20px;
-      text-align: center;
-
-      button {
-        padding: 0.5rem 4.5rem;
-        background-color: $cta_color;
-        color: $white_text_color;
-        border: none;
-        font-size: 18px;
-
-        i {
-          padding-left: 0.5rem;
-          color: $white_text_color;
-
+                    button {
+                        width: 100%; /* Adjust as needed */
+                        padding: 0.5rem 3rem;
+                        background-color: $primary_color !important; /* Ensure this variable is defined */
+                        color: $white; /* Set text color explicitly */
+                        border: none; /* Remove default border if needed */
+                        border-radius: 5px;
+                        font-size: 24px;
+                        font-weight: 700;
+                        text-align: center;
+                        box-shadow: none;
+                        &:hover {
+                            transition: all 0.1s ease-in 0.1s;
+                            background-color: $white !important;
+                            color: $cta_color;
+                            border: 1px solid $cta_color;
+                            }
+      
+                    }
+                }
+            }
         }
-      }
-
-      p {
-        padding: 0px;
-        margin: 0px;
-        font-size: 14px;
-        margin-left: 1rem;
-      }
-
     }
-
-    .gender-box {
-
-      outline: none;
-      cursor: pointer;
-      padding: 10px;
-      margin: 10px;
-      margin-bottom: 2rem;
-      width: 95%;
-      height: 85px;
-      border-radius: 5px;
-      background-color: $background_color;
-      color: #000;
-      border: 2px solid $cta_color;
-      border-radius: 10px;
-      font-size: 22px;
-
-    }
-
-    .gender-box.selected {
-      background-color: $lightgreen;
-      color: $primary_color;
-      font-weight: 500;
-    }
-  }
 }
-
 
 @media screen and (max-width: 1199px) {
-  .signup-container {
-    padding: 3rem 9rem;
+    .personalDetails_con {
+        width: 100%;
+        padding: 1rem 2.5rem;
 
-    .button-container {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-
-      button {
-        background-color: transparent;
-        color: #000;
-        font-size: 21px;
-        font-weight: 500;
-        padding: 0;
-        border: none;
-
-        i {
-          padding-right: 0.5rem;
+        .heading {
+            font-size: 3.8rem;
         }
-      }
 
-      .exit {
-        text-decoration: underline;
-      }
+        .content_con {
+            margin-top: 1.5rem;
 
-    }
+            .content_box {
+                padding: 1.5rem;
+                margin-bottom: 2rem;
 
-    .error {
-      font-size: 14px;
-      color: red;
-      margin-top: 10px;
-    }
+                .personal-fields-container {
+                    grid-template-columns: repeat(2, 1fr);
+                    margin-top: 2rem;
+                }
+
+                .input-field-cont {
+                    flex-direction: column;
+                    gap: 0.4rem;
+                    margin-inline: 1rem;
+                    margin-bottom: 1.2rem;
+
+                    label {
+                        font-weight: bolder;
+                        margin-bottom: 5px;
+                        font-size: 18px;
+                    }
+
+                    input,
+                    select {
+                        padding: 0.5rem 1rem;
+                        border-radius: 10px;
+                        text-align: start;
+                        font-size: 18px;
+
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
+
+                }
+
+                .mobile-number-field-con {
+
+                    select,
+                    input {
+                        box-shadow: 0px 0px 0px;
+                        cursor: pointer;
+
+                        &:hover {
+                            cursor: auto;
+                        }
+                    }
 
 
-    .progress-bar-container {
-      width: 100%;
-      display: flex;
-      align-items: center;
-    }
+                }
 
-    .progress-bar {
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      flex: 1;
-      background-color: transparent;
+                .button-container {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
 
-      .step {
-        flex: 1;
-        text-align: center;
-        font-weight: bold;
-        padding: 3px 30px;
-        background-color: #B1B1B1;
-        margin: 0 0.5rem;
-      }
-
-      .step.active {
-        background-color: green;
-        color: #fff;
-      }
-    }
-
-
-
-
-
-    .step-content {
-      margin-top: 2rem;
-
-      .heading {
-        margin-bottom: 7rem;
-        font-size: 28px;
-        font-weight: 600;
-      }
-    }
-
-    .button-bottom {
-      margin-top: 20px;
-      text-align: center;
-
-      button {
-        padding: 0.5rem 4.5rem;
-        background-color: $cta_color;
-        color: $white_text_color;
-        border: none;
-        font-size: 18px;
-
-        i {
-          padding-left: 0.5rem;
-          color: $white_text_color;
-
+                    button {
+                        width: 100%; /* Adjust as needed */
+                        padding: 0.5rem 3rem;
+                        background-color: $primary_color !important; /* Ensure this variable is defined */
+                        color: $white; /* Set text color explicitly */
+                        border: none; /* Remove default border if needed */
+                        border-radius: 5px;
+                        font-size: 24px;
+                        font-weight: 700;
+                        text-align: center;
+                        box-shadow: none;
+                        &:hover {
+                            transition: all 0.1s ease-in 0.1s;
+                            background-color: $white !important;
+                            color: $cta_color;
+                            border: 1px solid $cta_color;
+                            }
+      
+                    }
+                }
+            }
         }
-      }
-
-      p {
-        padding: 0px;
-        margin: 0px;
-        font-size: 14px;
-        margin-left: 1rem;
-      }
-
     }
-
-    .gender-box {
-      outline: none;
-      cursor: pointer;
-      padding: 10px;
-      margin: 10px;
-      margin-bottom: 2rem;
-      width: 90%;
-      height: 75px;
-      border-radius: 5px;
-      background-color: $background_color;
-      color: #000;
-      border: 2px solid $cta_color;
-      border-radius: 10px;
-      font-size: 20px;
-
-    }
-
-    .gender-box.selected {
-      background-color: $lightgreen;
-      color: $primary_color;
-      font-weight: 500;
-    }
-  }
 }
-
 
 @media screen and (max-width: 991px) {
-  .signup-container {
-    padding: 3rem 7rem;
+    .personalDetails_con {
+        width: 100%;
+        padding: 1rem 1.2rem;
 
-    .button-container {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-
-      button {
-        background-color: transparent;
-        color: #000;
-        font-size: 18px;
-        font-weight: 500;
-        padding: 0;
-        border: none;
-
-        i {
-          padding-right: 0.5rem;
+        .heading {
+            font-size: 3rem;
         }
-      }
 
-      .exit {
-        text-decoration: underline;
-      }
+        .content_con {
+            margin-top: 1.5rem;
 
-    }
+            .content_box {
+                padding: 1rem;
+                margin-bottom: 2rem;
 
-    .error {
-      font-size: 14px;
-      color: red;
-      margin-top: 10px;
-    }
+                .personal-fields-container {
+                    grid-template-columns: repeat(2, 1fr);
+                    margin-top: 2rem;
+                }
+
+                .input-field-cont {
+                    flex-direction: column;
+                    gap: 0.2rem;
+                    margin-inline: 0.5rem;
+                    margin-bottom: 1.2rem;
+
+                    label {
+                        font-weight: bolder;
+                        margin-bottom: 5px;
+                        font-size: 14px;
+                    }
+
+                    input,
+                    select {
+                        padding: 0.5rem 0.8rem;
+                        border-radius: 10px;
+                        text-align: start;
+                        font-size: 14px;
+
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
+
+                }
+
+                .mobile-number-field-con {
+
+                    select,
+                    input {
+                        box-shadow: 0px 0px 0px;
+                        cursor: pointer;
+
+                        &:hover {
+                            cursor: auto;
+                        }
+                    }
 
 
-    .progress-bar-container {
-      width: 100%;
-      display: flex;
-      align-items: center;
-    }
+                }
 
-    .progress-bar {
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      flex: 1;
-      background-color: transparent;
+                .button-container {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
 
-      .step {
-        flex: 1;
-        text-align: center;
-        font-weight: bold;
-        padding: 2.8px 22px;
-        background-color: #B1B1B1;
-        margin: 0 0.5rem;
-      }
+                    button {
+                        width: 100%; /* Adjust as needed */
+                        padding: 0.5rem 3rem;
+                        background-color: $primary_color !important; /* Ensure this variable is defined */
+                        color: $white; /* Set text color explicitly */
+                        border: none; /* Remove default border if needed */
+                        border-radius: 5px;
+                        font-size: 24px;
+                        font-weight: 700;
+                        text-align: center;
+                        box-shadow: none;
 
-      .step.active {
-        background-color: green;
-        color: #fff;
-      }
-    }
-
-
-
-
-
-    .step-content {
-      margin-top: 2rem;
-
-      .heading {
-        margin-bottom: 6rem;
-        font-size: 24px;
-        font-weight: 600;
-      }
-    }
-
-    .button-bottom {
-      margin-top: 20px;
-      text-align: center;
-
-      button {
-        padding: 0.5rem 4rem;
-        background-color: $cta_color;
-        color: $white_text_color;
-        border: none;
-        font-size: 16px;
-
-        i {
-          padding-left: 0.5rem;
-          color: $white_text_color;
-
+                        &:hover {
+                            transition: all 0.1s ease-in 0.1s;
+                            background-color: $white !important;
+                            color: $cta_color;
+                            border: 1px solid $cta_color;
+                            }
+                    }
+                }
+            }
         }
-      }
-
-      p {
-        padding: 0px;
-        margin: 0px;
-        font-size: 14px;
-        margin-left: 1rem;
-      }
-
     }
-
-    .gender-box {
-      outline: none;
-      cursor: pointer;
-      padding: 10px;
-      margin: 10px;
-      margin-bottom: 2rem;
-      width: 85%;
-      height: 60px;
-      border-radius: 5px;
-      background-color: $background_color;
-      color: #000;
-      border: 2px solid $cta_color;
-      border-radius: 10px;
-      font-size: 18px;
-
-    }
-
-    .gender-box.selected {
-      background-color: $lightgreen;
-      color: $primary_color;
-      font-weight: 500;
-    }
-  }
 }
 
-@media screen and (max-width: 768px) {
-  .signup-container {
-    padding: 5rem 4rem;
+@media screen and (max-width: 767px) {
+    .personalDetails_con {
+        width: 100%;
+        padding: 3rem 1rem;
 
-    .button-container {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-
-      button {
-        background-color: transparent;
-        color: #000;
-        font-size: 18px;
-        font-weight: 500;
-        padding: 0;
-        border: none;
-
-        i {
-          padding-right: 0.5rem;
+        .heading {
+            font-size: 2.5rem;
         }
-      }
 
-      .exit {
-        text-decoration: underline;
-      }
+        .content_con {
+            margin-top: 1.5rem;
 
-    }
+            .content_box {
+                padding: 0.8rem;
+                margin-bottom: 1.5rem;
 
-    .error {
-      font-size: 14px;
-      color: red;
-      margin-top: 10px;
-    }
+                .personal-fields-container {
+                    grid-template-columns: repeat(2, 1fr);
+                    margin-top: 1rem;
+                }
+
+                .input-field-cont {
+                    flex-direction: column;
+                    gap: 0.1rem;
+                    margin-inline: 0.2rem;
+                    margin-bottom: 1rem;
+
+                    label {
+                        font-weight: bolder;
+                        margin-bottom: 5px;
+                        font-size: 12px;
+                    }
+
+                    input,
+                    select {
+                        padding: 0.5rem 0.8rem;
+                        border-radius: 10px;
+                        text-align: start;
+                        font-size: 12px;
+
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
+
+                }
+
+                .mobile-number-field-con {
+
+                    select,
+                    input {
+                        box-shadow: 0px 0px 0px;
+                        cursor: pointer;
+
+                        &:hover {
+                            cursor: auto;
+                        }
+                    }
 
 
-    .progress-bar-container {
-      width: 100%;
-      display: flex;
-      align-items: center;
-    }
-
-    .progress-bar {
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      flex: 1;
-      background-color: transparent;
-
-      .step {
-        flex: 1;
-        text-align: center;
-        font-weight: bold;
-        padding: 2.5px 16px;
-        background-color: #B1B1B1;
-        margin: 0 0.5rem;
-      }
-
-      .step.active {
-        background-color: green;
-        color: #fff;
-      }
-    }
-
-    .step-content {
-      margin-top: 2rem;
-
-      .heading {
-        margin-bottom: 6rem;
-        font-size: 20px;
-        font-weight: 600;
-      }
-    }
-
-    .button-bottom {
-      margin-top: 20px;
-      text-align: center;
-
-      button {
-        padding: 0.5rem 4rem;
-        background-color: $cta_color;
-        color: $white_text_color;
-        border: none;
-        font-size: 16px;
-
-        i {
-          padding-left: 0.5rem;
-          color: $white_text_color;
-
+                }
+            }
         }
-      }
-
-      p {
-        padding: 0px;
-        margin: 0px;
-        font-size: 14px;
-        margin-left: 1rem;
-      }
-
     }
-
-    .gender-box {
-      outline: none;
-      cursor: pointer;
-      padding: 10px;
-      margin: 10px;
-      margin-bottom: 2rem;
-      width: 80%;
-      height: 50px;
-      border-radius: 5px;
-      background-color: $background_color;
-      color: #000;
-      border: 2px solid $cta_color;
-      border-radius: 10px;
-      font-size: 16px;
-
-    }
-
-    .gender-box.selected {
-      background-color: $lightgreen;
-      color: $primary_color;
-      font-weight: 500;
-    }
-  }
 }
 
-@media screen and (max-width: 576px) {
-  .signup-container {
-    padding: 4rem 2rem;
+@media screen and (max-width: 640px) {
+    .personalDetails_con {
+        width: 100%;
+        padding: 2rem 0.8rem;
 
-    .button-container {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-
-      button {
-        background-color: transparent;
-        color: #000;
-        font-size: 14px;
-        font-weight: 500;
-        padding: 0;
-        border: none;
-
-        i {
-          padding-right: 0.5rem;
+        .heading {
+            font-size: 2.1rem;
         }
-      }
 
-      .exit {
-        text-decoration: underline;
-      }
+        .content_con {
+            margin-top: 1.2rem;
 
-    }
+            .content_box {
+                padding: 1rem;
+                margin-bottom: 1.2rem;
 
-    .error {
-      font-size: 14px;
-      color: red;
-      margin-top: 10px;
-    }
+                .personal-fields-container {
+                    grid-template-columns: repeat(1, 1fr);
+                    margin-top: 1rem;
+                }
+
+                .input-field-cont {
+                    flex-direction: column;
+                    gap: 0.1rem;
+                    margin-inline: 0.2rem;
+                    margin-bottom: 1rem;
+
+                    label {
+                        font-weight: bolder;
+                        margin-bottom: 5px;
+                        font-size: 11px;
+                    }
+
+                    input,
+                    select {
+                        padding: 0.5rem 0.8rem;
+                        border-radius: 10px;
+                        text-align: start;
+                        font-size: 11px;
+
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
 
 
-    .progress-bar-container {
-      width: 100%;
-      display: flex;
-      align-items: center;
-    }
+                }
 
-    .progress-bar {
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      flex: 1;
-      background-color: transparent;
+                .mobile-number-field-con {
 
-      .step {
-        flex: 1;
-        text-align: center;
-        font-weight: bold;
-        padding: 1.6px 5px;
-        background-color: #B1B1B1;
-        margin: 0 0.2rem;
-      }
+                    select,
+                    input {
+                        box-shadow: 0px 0px 0px;
+                        cursor: pointer;
 
-      .step.active {
-        background-color: green;
-        color: #fff;
-      }
-    }
+                        &:hover {
+                            cursor: auto;
+                        }
+                    }
 
-    .step-content {
-      margin-top: 2rem;
 
-      .heading {
-        margin-bottom: 3.5rem;
-        font-size: 18px;
-        font-weight: 600;
-      }
-    }
 
-    .button-bottom {
-      margin-top: 20px;
-      text-align: center;
+                }
 
-      button {
-        padding: 0.2rem 2rem;
-        background-color: $cta_color;
-        color: $white_text_color;
-        border: none;
-        font-size: 14px;
+                .button-container {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
 
-        i {
-          padding-left: 0.5rem;
-          color: $white_text_color;
+                    button {
+                        width: 100%; /* Adjust as needed */
+                        padding: 0.2rem 1.8rem;
+                        background-color: $primary_color !important; /* Ensure this variable is defined */
+                        color: $white; /* Set text color explicitly */
+                        border: none; /* Remove default border if needed */
+                        border-radius: 5px;
+                        font-size: 24px;
+                        font-weight: 700;
+                        text-align: center;
+                        box-shadow: none;
 
+                        &:hover {
+                            transition: all 0.1s ease-in 0.1s;
+                            background-color: $white !important;
+                            color: $cta_color;
+                            border: 1px solid $cta_color;
+                            }
+                    }
+                }
+            }
         }
-      }
-
-      p {
-        padding: 0px;
-        margin: 0px;
-        font-size: 14px;
-        margin-left: 1rem;
-      }
-
     }
-
-    .gender-box {
-      outline: none;
-      cursor: pointer;
-      padding: 10px;
-      margin: 10px;
-      margin-bottom: 2rem;
-      width: 80%;
-      height: 50px;
-      border-radius: 5px;
-      background-color: $background_color;
-      color: #000;
-      border: 2px solid $cta_color;
-      border-radius: 10px;
-      font-size: 16px;
-
-    }
-
-    .gender-box.selected {
-      background-color: $lightgreen;
-      color: $primary_color;
-      font-weight: 500;
-    }
-  }
 }
 
-@media screen and (max-width: 400px) {
-  .signup-container {
-    padding: 3rem 2rem;
+@media screen and (max-width: 500px) {
+    .personalDetails_con {
+        width: 100%;
+        padding: 2rem 0.5rem;
 
-    .button-container {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 1rem;
-
-      button {
-        background-color: transparent;
-        color: #000;
-        font-size: 14px;
-        font-weight: 500;
-        padding: 0;
-        border: none;
-
-        i {
-          padding-right: 0.5rem;
+        .heading {
+            font-size: 1.4rem;
         }
-      }
 
-      .exit {
-        text-decoration: underline;
-      }
+        .content_con {
+            margin-top: 1rem;
 
-    }
+            .content_box {
+                padding: 1rem;
+                margin-bottom: 1.2rem;
+                .personal-fields-container {
+                    grid-template-columns: repeat(1, 1fr);
+                    margin-top: 0.8rem;
+                }
 
-    .error {
-      font-size: 14px;
-      color: red;
-      margin-top: 10px;
-    }
+                .input-field-cont {
+                    flex-direction: column;
+                    gap: 0.1rem;
+                    margin-inline: 0.2rem;
+                    margin-bottom: 0.8rem;
+
+                    label {
+                        font-weight: bolder;
+                        margin-bottom: 5px;
+                        font-size: 8px;
+                    }
+
+                    input,
+                    select {
+                        padding: 0.5rem 0.8rem;
+                        border-radius: 10px;
+                        text-align: start;
+                        font-size: 8px;
+
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
+                    .button-container {
+                        display: flex;
+                        justify-content: center;
+                        align-items: center;
+    
+                        button {
+                            width: 100%; /* Adjust as needed */
+                            padding: 0.2rem 1.8rem;
+                            background-color: $primary_color !important; /* Ensure this variable is defined */
+                            color: $white; /* Set text color explicitly */
+                            border: none; /* Remove default border if needed */
+                            border-radius: 5px;
+                            font-size: 24px;
+                            font-weight: 700;
+                            text-align: center;
+                            box-shadow: none;
+    
+                            &:hover {
+                                transition: all 0.1s ease-in 0.1s;
+                                background-color: $white !important;
+                                color: $cta_color;
+                                border: 1px solid $cta_color;
+                                }
+                        }
+                    }
+
+                }
+
+                .mobile-number-field-con {
+
+                    select,
+                    input {
+                        box-shadow: 0px 0px 0px;
+                        cursor: pointer;
+
+                        &:hover {
+                            cursor: auto;
+                        }
+                    }
 
 
-    .progress-bar-container {
-      width: 100%;
-      display: flex;
-      align-items: center;
-    }
-
-    .progress-bar {
-      display: flex;
-      flex-direction: row;
-      justify-content: space-between;
-      flex: 1;
-      background-color: transparent;
-
-      .step {
-        flex: 1;
-        text-align: center;
-        font-weight: bold;
-        padding: 1.6px 5px;
-        background-color: #B1B1B1;
-        margin: 0 0.2rem;
-      }
-
-      .step.active {
-        background-color: green;
-        color: #fff;
-      }
-    }
-
-    .step-content {
-      margin-top: 2rem;
-
-      .heading {
-        margin-bottom: 3.5rem;
-        font-size: 16px;
-        font-weight: 600;
-      }
-    }
-
-    .button-bottom {
-      margin-top: 20px;
-      text-align: center;
-
-      button {
-        padding: 0.3rem 1.8rem;
-        background-color: $cta_color;
-        color: $white_text_color;
-        border: none;
-        font-size: 12px;
-
-        i {
-          padding-left: 0.5rem;
-          color: $white_text_color;
-
+                }
+            }
         }
-      }
-
-      p {
-        padding: 0px;
-        margin: 0px;
-        font-size: 14px;
-        margin-left: 1rem;
-      }
-
     }
+}
 
-    .gender-box {
-      outline: none;
-      cursor: pointer;
-      padding: 10px;
-      margin: 10px;
-      margin-bottom: 1.5rem;
-      width: 80%;
-      height: 40px;
-      border-radius: 5px;
-      background-color: $background_color;
-      color: #000;
-      border: 1px solid $cta_color;
-      border-radius: 10px;
-      font-size: 12px;
 
+
+
+
+
+.otp-container {
+    display: flex;
+    justify-content: center;
+    gap: 10px; // Space between OTP fields
+  }
+  
+  /* Style for each OTP input */
+  .otp-input {
+    width: 70px;
+    height: 50px;
+    text-align: center;
+  
+    input {
+      color: $cta_color; // Text color
+      text-align: center; // Center text alignment
     }
-
-    .gender-box.selected {
-      background-color: $lightgreen;
-      color: $primary_color;
-      font-weight: 500;
+  
+    .MuiOutlinedInput-root {
+      border-color: $cta_color; // Default border color
+  
+      &:hover .MuiOutlinedInput-notchedOutline {
+        border-color: $cta_color; // Border color on hover
+      }
+  
+      &.Mui-focused .MuiOutlinedInput-notchedOutline {
+        border-color: green; // Border color when focused
+      }
+    }
+  
+    .MuiOutlinedInput-notchedOutline {
+      border-radius: 8px; // Rounded corners
     }
   }
-}
+  
