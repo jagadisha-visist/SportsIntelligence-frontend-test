@@ -242,7 +242,8 @@ export function getFetchPostContent(jwtToken, postId) {
 
 export const getFetchGamePostFileThumbnail = async (jwtToken, postId, file) => {
     try {
-        const url = `${GET_FETCH_GAME_POST_FILE}&postId=${postId}&file=${file}`;
+        //const url = `${GET_FETCH_GAME_POST_FILE}&postId=${postId}&file=${file}`;
+        const url = file;
 
         const apiUrl = new URL(url);
         const response = await fetch(apiUrl, {
