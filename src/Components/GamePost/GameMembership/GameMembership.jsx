@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useState} from 'react';
 import '../GameMembership/GameMembership.scss';
 import { styled } from '@mui/material/styles';
 import Button from '@mui/material/Button';
@@ -6,9 +6,7 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
-import './Subscription.scss';
 import Athlete from './Athlete';
 
 
@@ -20,32 +18,60 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     padding: theme.spacing(1),
   },
   '& .MuiPaper-root': {
-    maxWidth: '1200px', // Set the max width of the dialog
-    width: '100%', // Ensure it uses full width
+    maxWidth: '1200px', // Default max width
+    width: '100%',
+    marginLeft: '170px',
+    marginTop: '70px',
+    // overflow: 'hidden',
+    scrollbarWidth: 'none', // For Firefox
+    '&::-webkit-scrollbar': {
+      display: 'none', // For Chrome, Safari, and Edge
+    },
+    // Add media queries for responsiveness
+    [theme.breakpoints.down('lg')]: {
+      maxWidth: '1000px',
+      marginLeft: '120px',
+      marginTop: '50px',
+    },
+    [theme.breakpoints.down('md')]: {
+      maxWidth: '800px',
+      marginLeft: '80px',
+      marginTop: '40px',
+    },
+    [theme.breakpoints.down('sm')]: {
+      maxWidth: '95%',
+      marginLeft: '10px',
+      marginTop: '20px',
+    },
+    // Specific styles for very small devices
+    [theme.breakpoints.down('xs')]: {
+      maxWidth: '100%', // Fit the screen width
+      marginLeft: '0px',
+      marginTop: '10px',
+      padding: '8px', // Optional: Reduce padding
+    },
   },
 }));
 
+
 const GameMembership = () => {
-  const [open, setOpen] = React.useState(false);
-
-  const [openClick, setOpenClick] = React.useState(false);
-  
-
+  const [contactDailog,setContactDailog]=useState(false);
+  const handleContactClose=()=>{
+    setContactDailog(false);
+  }
   const [activeDialog, setActiveDialog] = React.useState(null); // Track which sub-dialog is open
-
-
-
-  const handleCloseClick = () => {
-    setOpenClick(false);
+ 
+  const handleClickOpen = () => {
+    setActiveDialog("athlete"); // Set the active dialog to "athlete"
   };
 
   const handleOpenDialog = (dialogType) => {
     setActiveDialog(dialogType); // Open specific sub-dialog
   };
-
   const handleCloseSubDialog = () => {
     setActiveDialog(null); // Close the sub-dialog
   };
+  
 
   // const freeFeatures = [
   //   "Lifetime Free Journal On Signing Up.",
@@ -78,14 +104,6 @@ const GameMembership = () => {
    "Quarterly",
     "Yearly"
   ]
-
-  const handleClickOpen = () => {
-    setActiveDialog("athlete"); // Set the active dialog to "athlete"
-  };
-  
-  const handleClose = () => {
-    setOpen(false);
-  };
 
   const planDetails = [
     "Lifetime free journal.",
@@ -120,43 +138,31 @@ const GameMembership = () => {
         <div className="memb-body" id="memb-button">
         {/* <button>Buy more storage</button> */}
          <button id='button' onClick={handleClickOpen}>Buy more storage</button>
-          <BootstrapDialog onClose={handleClose} aria-labelledby="customized-dialog-title" open={open}>
-            <IconButton
-              aria-label="close"
-              onClick={handleClose}
-              sx={(theme) => ({
-                position: 'absolute',
-                right: 8,
-                top: 8,
-                color: theme.palette.grey[500],
-              })}
-            >
-              <CloseIcon />
-            </IconButton>
-
-            
-          </BootstrapDialog>
  {/* Enterprise Dialog */}
  <BootstrapDialog
             onClose={handleCloseSubDialog}
             aria-labelledby="enterprise-dialog-title"
             open={activeDialog === "enterprise"}
           >
+            <div style={{display:'flex',justifyContent:'space-between'}}>
             <DialogTitle id="enterprise-dialog-title">Enterprise Plan</DialogTitle>
+            <DialogActions>
+              <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
+            </DialogActions>
+            </div>
+           
+            
             <DialogContent id='dailog'>
             <div className="box-3">
           <h2>Enterprise</h2>
           <p className="head-start">
             Empower Your Academy With A Custom Solution
           </p>
-          <a href="visist">
             <span>
-              <u>Contact Us : Sales@Visist.ai</u>
+              Contact Us : <a href="mailto://sales@visist.ai"><u>sales@Visist.ai</u></a> 
             </span>
-          </a>
           <br />
-         
-          <hr className="light-line" />
+        
           <div className="features">
             <p>Features</p>
             <ul>
@@ -164,27 +170,45 @@ const GameMembership = () => {
                 <li key={index}>{val}</li>
               ))}
             </ul>
-            <button style={{ marginTop: '10px', marginBottom: '20px' }}>
+            <button onClick={() => setContactDailog(true)}>
             <span>Buy Now </span>
             <span className="greater">&gt;</span>
           </button>
+        
           </div>
        
         </div>
             </DialogContent>
-            <DialogActions>
-              <Button onClick={handleCloseSubDialog}>Close</Button>
-            </DialogActions>
+            
           </BootstrapDialog>
-
+          <BootstrapDialog open={contactDailog} aria-labelledby="athlete-dialog-title" onClose={handleContactClose}>
+            <div style={{display:'flex',justifyContent:'space-between'}}>
+            <DialogTitle>Contact Us</DialogTitle>
+            <DialogActions>
+          <Button onClick={handleContactClose} style={{color:'black', fontWeight:'900',fontSize:'20px'}}>
+            <CloseIcon/>
+          </Button>
+        </DialogActions>
+            </div>
+            
+            <DialogContent>
+          <p style={{fontSize:'16px' ,fontWeight:'500'}}>For purchasing this plan, please contact us : <a href="mailto:sales@visist.ai">sales@visist.ai</a></p>
+        </DialogContent>
+        
+          </BootstrapDialog>
           {/* Athletes Dialog */}
           <BootstrapDialog
             onClose={handleCloseSubDialog}
             aria-labelledby="athlete-dialog-title"
             open={activeDialog === "athlete"}
           >
+            <div style={{display:'flex',justifyContent:'space-between'}}>
             <DialogTitle id="athlete-dialog-title">Athlete Plan</DialogTitle>
-            <DialogContent id='athlets'>
+            <DialogActions>
+              <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
+            </DialogActions>
+            </div>
+            <DialogContent id='athlet'>
            <Athlete  price={price.monthly} duration={duration[0]}></Athlete>
            <Athlete price={price.quarterly} duration={duration[1]}></Athlete>
            <Athlete price={price.yearly} duration={duration[2]}></Athlete>
@@ -198,11 +222,9 @@ const GameMembership = () => {
     >
       click here
     </span></p>
-            <DialogActions>
-              <Button onClick={handleCloseSubDialog}>Close</Button>
-            </DialogActions>
+       
           </BootstrapDialog>
-          <button>Upgrade to Premium Plan</button>
+          <button onClick={handleClickOpen}>Upgrade to Premium Plan</button>
         </div>
 
         {/* Payment Info */}
