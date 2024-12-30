@@ -7,8 +7,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import CloseIcon from '@mui/icons-material/Close';
-import { Label } from 'react-konva';
-
+import Athlete from './Athlete';
 
 
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
@@ -19,7 +18,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     padding: theme.spacing(1),
   },
   '& .MuiPaper-root': {
-    maxWidth: '1000px', // Default max width
+    maxWidth: '1200px', // Default max width
     width: '100%',
     marginLeft: '170px',
     marginTop: '70px',
@@ -60,10 +59,6 @@ const GameMembership = () => {
   const handleContactClose=()=>{
     setContactDailog(false);
   }
-  const [payDailog,setPayDailog]=useState(false);
-  const handlePayClose=()=>{
-    setPayDailog(false);
-  }
   const [activeDialog, setActiveDialog] = React.useState(null); // Track which sub-dialog is open
  
   const handleClickOpen = () => {
@@ -99,34 +94,15 @@ const GameMembership = () => {
     "Dedicated Support Team.",
   ];
 
-  const features = {
-    "freetrial":{
-      1:"LifeTime free Access to Your Journal Videos.",
-      2:"10GB Space",
-      3:"Limited Feedback Reports (additional fees may apply)"
-    },
-    "champion":{
-      1:"LifeTime free Access to Your Journal Videos.",
-      2:"25GB Space",
-      3:"4Feedback Reports/Month",
-      4:"Historical Trends",
-      5:"Access to Advance Features"
-    },
-    "academy":{
-      1:"LifeTime free Access to Academy Students.",
-      2:"Custom Dashboards and Reports",
-      3:"Assessment Reports"
-    }
+  const price = {
+    monthly: 250,
+    quarterly: 700,
+    yearly: 2500,
   };
-  const plans=[
-    "Upgrade to Champion Plan",
-    "Renew My Plan",
-    "Contact Sales"
-  ]
   const duration=[
-    "Free Trial",
-   "Champion Plan",
-    "Academy Plan"
+    "Monthly",
+   "Quarterly",
+    "Yearly"
   ]
 
   const planDetails = [
@@ -168,7 +144,8 @@ const GameMembership = () => {
             aria-labelledby="enterprise-dialog-title"
             open={activeDialog === "enterprise"}
           >
-            <div style={{display:'flex',justifyContent:'flex-end'}}>
+            <div style={{display:'flex',justifyContent:'space-between'}}>
+            <DialogTitle id="enterprise-dialog-title">Enterprise Plan</DialogTitle>
             <DialogActions>
               <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
             </DialogActions>
@@ -187,17 +164,16 @@ const GameMembership = () => {
           <br />
         
           <div className="features">
-            <p><b>Features</b></p>
+            <p>Features</p>
             <ul>
               {enterpriseFeatures.map((val, index) => (
                 <li key={index}>{val}</li>
               ))}
             </ul>
-           
-            <button className='button' onClick={() => setContactDailog(true)}>
+            <button onClick={() => setContactDailog(true)}>
             <span>Buy Now </span>
+            <span className="greater">&gt;</span>
           </button>
-            
         
           </div>
        
@@ -213,11 +189,9 @@ const GameMembership = () => {
             <CloseIcon/>
           </Button>
         </DialogActions>
-      
             </div>
-           
-            <DialogContent>
             
+            <DialogContent>
           <p style={{fontSize:'16px' ,fontWeight:'500'}}>For purchasing this plan, please contact us : <a href="mailto:sales@visist.ai">sales@visist.ai</a></p>
         </DialogContent>
         
@@ -228,147 +202,16 @@ const GameMembership = () => {
             aria-labelledby="athlete-dialog-title"
             open={activeDialog === "athlete"}
           >
-            <div style={{display:'flex',justifyContent:'flex-end'}}>
+            <div style={{display:'flex',justifyContent:'space-between'}}>
+            <DialogTitle id="athlete-dialog-title">Athlete Plan</DialogTitle>
             <DialogActions>
               <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
             </DialogActions>
-           
             </div>
-            <DialogTitle id="athlete-dialog-title"><b>Your Current Plan:Free Trial</b></DialogTitle>
             <DialogContent id='athlet'>
-            <fieldset className="box-2">
-  {/* <h2>{duration}</h2> */}
-  <span>
-    <span className="rupee">{duration[0]}</span>
-  </span>
-  {/* <p className="head-start">Take Your Training To The Next Level</p> */}
-  <hr className="light-line" />
-  <div className="features">
-    <p><b>Features</b></p>
-    <ul>
-      {Object.values(features.freetrial).map((feature, index) => (
-        <li key={index}>{feature}</li>
-      ))}
-    </ul>
-    <div id="but-content">
-      <button className='button' onClick={() => setPayDailog(true)}>
-        <span>{plans[0]}</span>
-      </button>
-    </div>
-    <BootstrapDialog
-      open={payDailog}
-      aria-labelledby="athlete-dialog-title"
-      onClose={handlePayClose}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <DialogTitle>Champion Plan</DialogTitle>
-        <DialogActions>
-          <Button
-            onClick={handlePayClose}
-            style={{ color: 'black', fontWeight: '900', fontSize: '20px' }}
-          >
-            <CloseIcon />
-          </Button>
-        </DialogActions>
-      </div>
-      <DialogContent>
-        <div className="payment">
-    <input type='radio' id='payment-1' name='payment' value='1999'/>
-    <label for='payment-1'>1999</label><br></br>
-    </div>
-    <div className="payment">
-    <input type='radio' id='payment-2' name='payment' value='7499'/>
-    <label for='payment-2'>7499</label>
-    </div>
-    
-          <button className='button-payment'>
-            <span>Pay Now </span>
-          </button>
-  
-      </DialogContent>
-    </BootstrapDialog>
-  </div>
-</fieldset>
-
-      <fieldset className="box-2">
-  <span>
-    <span className="rupee">{duration[1]}</span>
-  </span>
-  <hr className="light-line" />
-  <div className="features">
-    <p><b>Features</b></p>
-    <ul>
-      {Object.values(features.champion).map((feature, index) => (
-        <li key={index}>{feature}</li>
-      ))}
-    </ul>
-    <div id="but-content">
-      <button className='button' onClick={() => setContactDailog(true)}>
-        <span>{plans[1]}</span>
-      </button>
-    </div>
-    
-    <BootstrapDialog
-      open={contactDailog}
-      aria-labelledby="athlete-dialog-title"
-      onClose={handleContactClose}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <DialogTitle>Pay Now</DialogTitle>
-        <DialogActions>
-          <Button onClick={handleContactClose} style={{ color: 'black', fontWeight: '900', fontSize: '20px' }}>
-            <CloseIcon />
-          </Button>
-        </DialogActions>
-      </div>
-      <DialogContent>
-        <p style={{ fontSize: '16px', fontWeight: '500' }}>
-          For purchasing this plan, please contact us: <a href="mailto:sales@visist.ai">sales@visist.ai</a>
-        </p>
-      </DialogContent>
-    </BootstrapDialog>
-  </div>
-</fieldset>
-
-      <fieldset className="box-2">
-      {/* {duration === "Quarterly" && (
-          <legend className="popular-badge">POPULAR</legend>
-        )} */}
-        {/* <h2>{duration}</h2> */}
-        <span>
-          <span className="rupee">{duration[2]}</span>
-        </span>
-        {/* <p className="head-start">Take Your Training To The Next Level</p> */}
-        <hr className="light-line" />
-        <div className="features">
-          <p><b>Features</b></p>
-          <ul>
-          {Object.values(features.academy).map((feature, index) => (
-          <li key={index}>{feature}</li>
-        ))}
-          </ul>
-           <div id="but-content">
-            <button className='button' onClick={() => setContactDailog(true)}>
-            <span>Contact Sales</span>
-          </button>
-            </div>
-        <BootstrapDialog open={contactDailog} aria-labelledby="athlete-dialog-title" onClose={handleContactClose}>
-            <div style={{display:'flex',justifyContent:'space-between'}}>
-            <DialogTitle>Contact Us</DialogTitle>
-            <DialogActions>
-          <Button onClick={handleContactClose} style={{color:'black', fontWeight:'900',fontSize:'20px'}}>
-            <CloseIcon/>
-          </Button>
-        </DialogActions>
-            </div>
-            
-            <DialogContent>
-          <p style={{fontSize:'16px' ,fontWeight:'500'}}>For purchasing this plan, please contact us : <a href="mailto:sales@visist.ai">sales@visist.ai</a></p>
-        </DialogContent>
-        
-          </BootstrapDialog>
-        </div>
-      </fieldset>
+           <Athlete  price={price.monthly} duration={duration[0]}></Athlete>
+           <Athlete price={price.quarterly} duration={duration[1]}></Athlete>
+           <Athlete price={price.yearly} duration={duration[2]}></Athlete>
            
             </DialogContent>
             <p style={{marginLeft:'28px'}}>
@@ -381,7 +224,7 @@ const GameMembership = () => {
     </span></p>
        
           </BootstrapDialog>
-          <button  onClick={handleClickOpen}>Upgrade to Premium Plan</button>
+          <button onClick={handleClickOpen}>Upgrade to Premium Plan</button>
         </div>
 
         {/* Payment Info */}
