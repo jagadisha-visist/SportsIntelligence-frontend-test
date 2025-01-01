@@ -32,7 +32,7 @@ const Feedback = () => {
   console.log(newAnnotation);
   const [skipMarkers, setSkipMarkers] = useState(false);
   const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
-  const controlBarHeight = 20
+  const controlBarHeight = 25
   const userId = localStorage.getItem("BQS__ID");
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const firstname = localStorage.getItem('firstname');
@@ -127,6 +127,7 @@ const Feedback = () => {
   }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
 
   const loadVideo = useCallback(() => {
+
     if (videoRef.current && !playerRef.current) {
       try {
         const player = videojs(videoRef.current, {
@@ -143,6 +144,8 @@ const Feedback = () => {
             hotkeys: false,
           },
           inactivityTimeout: 0,
+          playsinline: true,
+
         });
 
         const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
@@ -153,15 +156,24 @@ const Feedback = () => {
 
         playerRef.current = player;
 
+        const updateDimensions = () => {
+          if (videoRef.current) {
+            setVideoDimensions({
+              width: videoRef.current.clientWidth,
+              height: videoRef.current.clientHeight,
+            });
+          }
+        };
         playerRef.current.on("play", () => {
           console.log("Video started playing.");
           setNewAnnotation(null);
+          updateDimensions(); // Force update
         });
 
         playerRef.current.on("pause", () => {
           console.log("Video paused.");
+          updateDimensions(); // Force update
         });
-
         player.on("error", () => {
           const error = player.error();
           if (error) {
@@ -251,7 +263,7 @@ const Feedback = () => {
       console.error("Player instance is not available.");
       return;
     }
-    const fps = 30; 
+    const fps = 30;
     const markersToAdd = annotations.map((annotation) => ({
       time: annotation?.timeRange?.startTime,
       text: annotation?.comments?.[0]?.body || "Annotation",
@@ -295,14 +307,14 @@ const Feedback = () => {
       toast.error("Please provide a comment and select an area for annotation.");
       return;
     }
-  
+
     const currentTime = playerRef.current?.currentTime();
-  
+
     if (!currentTime) {
       toast.error("Failed to retrieve current time. Please try again.");
       return;
     }
-  
+
     // Calculate percentages relative to video dimensions
     const relativeCoordinates = {
       x1: newAnnotation.x / videoDimensions.width,
@@ -310,7 +322,7 @@ const Feedback = () => {
       x2: newAnnotation.width / videoDimensions.width,
       y2: newAnnotation.height / videoDimensions.height,
     };
-  
+
     const annotationData = {
       id: annotations.length + 1,
       timeRange: { startTime: currentTime, endTime: currentTime },
@@ -324,14 +336,14 @@ const Feedback = () => {
         },
       ],
     };
-  
+
     const updatedAnnotations = [...annotations, annotationData];
     setAnnotations(updatedAnnotations);
     saveFeedback(updatedAnnotations);
     setNewAnnotation(null);
     setComment("");
     setSkipMarkers(true);
-  
+
     if (playerRef.current && playerRef.current.markers) {
       playerRef.current.markers.add(
         updatedAnnotations.map((annotation) => ({
@@ -342,7 +354,7 @@ const Feedback = () => {
       );
     }
   };
-  
+
   const saveFeedback = async (updatedAnnotations) => {
     if (!updatedAnnotations) {
       toast.error("Please add Makers and commnets");
@@ -518,11 +530,11 @@ const Feedback = () => {
                 <>
                   <video
                     ref={videoRef}
-                    className="video-js vjs-default-skin"
+                    className="video-js "
                     onPause={handlePauseVideo}
                     onPlay={handlePlayVideo}
                     onEnded={handleVideoEnd}
-                    style={{objectFit:"fill"}}
+                    style={{ objectFit: "fill" }}
 
                   />
                   <Stage

@@ -231,17 +231,9 @@ const GameVideos = () => {
             return null;
         }
 
-
-
-
-
-
         const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
-
         
         dispatch(isStarted_GetFetchVideoContent());
-
-
 
         try {
             const response = await fetch(url, {
@@ -250,6 +242,7 @@ const GameVideos = () => {
                     'Authorization': `Bearer ${jwtToken}`,
                 },
             });
+            console.log("response============= ", response)
 
             if (!response.ok) {
                 throw new Error('Failed to fetch video');

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux';
 import styles from '../../VideoPlayerModel/VideoPlayerModel.module.scss'
-import { Box, CircularProgress } from '@mui/material';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { changeVideoPostStatus } from '../../../redux/network/coachAPI';
 import { updateStandAloneVideoStatusFunction } from '../../../redux/network/standAloneApi';
@@ -16,21 +15,17 @@ export default function Requestfeedback() {
     const reviewPostId = localStorage.getItem("reviewPostId");
     const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
     const state = reviewPost.state;
-
     const videoContent = useSelector(state => state.video.videoContent);
-    console.log("state======", state)
     const navigate = useNavigate()
+
     useEffect(() => {
         window.scrollTo(0, 0);
     }, []);
     
     useEffect(() => {
         const handleBeforeUnload = () => {
-            // Store the reload event in sessionStorage when the page is about to be reloaded
             sessionStorage.setItem('isReloaded', 'true');
         };
-
-        // Detect reloads
         window.addEventListener('beforeunload', handleBeforeUnload);
 
         // Check if the page was reloaded
@@ -68,10 +63,10 @@ export default function Requestfeedback() {
                     hotkeys: false,
                 },
                 inactivityTimeout: 0,
+            playsinline: true,
+
             });
         }
-
-        // Cleanup the player on unmount
         return () => {
             if (playerRef.current) {
                 playerRef.current.dispose();

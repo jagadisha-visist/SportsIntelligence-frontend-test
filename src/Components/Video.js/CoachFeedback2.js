@@ -129,6 +129,7 @@ export default function CoachFeedback() {
             hotkeys: false,
           },
           inactivityTimeout: 0,
+          playsinline: true,  
         });
 
         const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
