@@ -218,7 +218,7 @@ const GameVideos = () => {
         const postId = video._id
         const videoLinkInObjectStore = video.game[0].path;
 
-        console.log(video);
+        //console.log(video);
         localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));

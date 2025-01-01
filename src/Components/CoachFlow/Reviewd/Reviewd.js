@@ -184,10 +184,13 @@ const Reviewd = () => {
 
 
     async function handlePlayClick(video) {
-        const postId = video._id
+        const postId = video._id;
+        const videoLinkInObjectStore = video.game[0].path;
+
         setSelectedVideo(video);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
+        localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
 
         navigate(`/coach_flow/reviewd-video/feedback/${postId}`);
 
