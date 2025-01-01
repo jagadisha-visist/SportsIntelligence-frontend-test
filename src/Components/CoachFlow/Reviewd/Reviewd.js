@@ -200,14 +200,16 @@ const Reviewd = () => {
 
 
         try {
-            const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+            //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+            const url = localStorage.getItem("videoLinkInObjectStore");
             dispatch(isStarted_GetFetchVideoContent());
 
             const response = await fetch(url, {
-                method: "GET",
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                },
+                method: "GET"
+                // ,
+                // headers: {
+                //     'Authorization': `Bearer ${jwtToken}`,
+                // },
             });
 
             if (!response.ok) {

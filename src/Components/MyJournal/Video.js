@@ -204,6 +204,7 @@ export default function Video() {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
           setVideoThumbnails(prev => ({ ...prev, [reviewPostId]: thumbnailUrl }));
+          console.log("Video.js");
         } catch (error) {
           console.error('Error fetching thumbnail:', error);
         }
@@ -216,15 +217,17 @@ export default function Video() {
 
 
   async function handlePlayClick(postId, isOpen = true) {
-    const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+    //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+    const url = localStorage.getItem("videoLinkInObjectStore");
     dispatch(isStarted_GetFetchVideoContent());
     setOpen(isOpen);
     try {
       const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          'Authorization': `Bearer ${jwtToken}`,
-        },
+        method: "GET"
+        // ,
+        // headers: {
+        //   'Authorization': `Bearer ${jwtToken}`,
+        // },
       });
 
       if (!response.ok) {
