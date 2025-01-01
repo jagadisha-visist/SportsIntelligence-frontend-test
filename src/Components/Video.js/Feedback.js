@@ -12,6 +12,9 @@ import { changeVideoPostStatus, createUpdateFeedback, getCoachFeedback } from ".
 import { addStandaloneFeedback } from "../../redux/reducers/standaloneSlice";
 import { updateStandAloneVideoStatusFunction } from "../../redux/network/standAloneApi";
 import styles from "./Feedback.module.scss"
+import { use } from "react";
+import { GET_POST_CONTENT } from "../../config/endpoints";
+import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from "../../redux/reducers/videoSlice";
 
 const Feedback = () => {
   const { postId: videoId } = useParams()
@@ -56,6 +59,59 @@ const Feedback = () => {
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
+
+
+
+  useEffect(() => {
+    const fatcheData =async()=>{
+      try {
+        const url = `${GET_POST_CONTENT}?postId=${videoId}&type=game`;
+        dispatch(isStarted_GetFetchVideoContent());
+  
+        const response = await fetch(url, {
+            method: "GET",
+            headers: {
+                'Authorization': `Bearer ${jwtToken}`,
+            },
+        });
+  
+        if (!response.ok) {
+            throw new Error('Failed to fetch video');
+        }
+  
+        const reader = response.body.getReader();
+        const stream = new ReadableStream({
+            start(controller) {
+                return pump();
+                function pump() {
+                    return reader.read().then(({ done, value }) => {
+                        if (done) {
+                            controller.close();
+                            return;
+                        }
+                        controller.enqueue(value);
+                        return pump();
+                    });
+                }
+            }
+        });
+  
+        const responseBlob = await new Response(stream).blob();
+        const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
+        const fr = new FileReader();
+        fr.readAsDataURL(file);
+        fr.addEventListener("load", () => {
+            const res = fr.result;
+            dispatch(success_GetFetchVideoContent(res));
+        });
+    } catch (error) {
+        dispatch(error_GetFetchVideoContent(error.message || "Error while fetching video"));
+        console.error('Error fetching video:', error);
+    }
+    }
+    fatcheData()
+  
+  }, []);
 
   useEffect(() => {
     const handleBeforeUnload = () => {
@@ -518,7 +574,7 @@ const Feedback = () => {
         <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
-            {
+            {/* {
               videoContent.isStartedvideoContent ? (
                 <div className={styles.custom_loader}>
                   <div className={styles.spinner}></div>
@@ -526,7 +582,7 @@ const Feedback = () => {
                 </div>
               ) : videoContent.isvideoContentError ? (
                 <p style={{ color: "red" }}>{videoContent.videoContentError}</p>
-              ) : (
+              ) : ( */}
                 <>
                   <video
                     ref={videoRef}
@@ -584,8 +640,8 @@ const Feedback = () => {
                   </Stage>
 
                 </>
-              )
-            }
+              {/* )
+            } */}
           </div>
 
           <div className={styles.sidebar}>
