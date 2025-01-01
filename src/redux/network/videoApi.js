@@ -177,17 +177,20 @@ export const getUpdatedVideos = (jwtToken, formData) => {
 // }
 
 export function getFetchPostContent(jwtToken, postId) {
-    const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+
+    //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+    const url = localStorage.getItem("videoLinkInObjectStore");
 
     return async dispatch => {
         dispatch(isStarted_GetFetchVideoContent());
 
         try {
             const response = await fetch(url, {
-                method: "GET",
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                },
+                method: "GET"
+                // ,
+                // headers: {
+                //     'Authorization': `Bearer ${jwtToken}`,
+                // },
             });
 
             if (!response.ok) {
@@ -243,14 +246,16 @@ export function getFetchPostContent(jwtToken, postId) {
 export const getFetchGamePostFileThumbnail = async (jwtToken, postId, file) => {
     try {
         //const url = `${GET_FETCH_GAME_POST_FILE}&postId=${postId}&file=${file}`;
-        const url = file;
+
+        
+        const url = file; // will fetch directly from S3 bucket in AWS , for performance improvement
 
         const apiUrl = new URL(url);
         const response = await fetch(apiUrl, {
-            method: "GET",
-            headers: {
-                'Authorization': `Bearer ${jwtToken}`,
-            },
+            method: "GET" //,
+            // headers: {
+            //     'Authorization': `Bearer ${jwtToken}`,
+            // },
         });
 
         if (response.status === 401) {
