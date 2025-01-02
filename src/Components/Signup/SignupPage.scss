@@ -641,42 +641,102 @@
     }
 }
 
+//otp
+.header-section {
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    .divider {
+      border: 2px solid black;
+      width: 35px;
+    }
+    .heading-otp {
+        h1 {
+          font-size: 32px;
+          font-weight: 600;
+        }
+  }
+}
+
+.otp-section {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  h5 {
+    font-size: 14px;
+    text-align: center;
+    margin-top: 0rem;
+    margin-bottom: 0.5rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .resend_otp {
+    text-align: center;
+    margin-top: 3rem;
+  }
+
+  a {
+    font-weight: 300;
+  }
+
+  .otp-inputs {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    border: 1px solid #00000054;
+    border-radius: 1px;
+    padding: 0.5rem;
+
+    input[type="tel"] {
+      width: 40px;
+      height: 40px;
+      text-align: center;
+      font-size: 18px;
+      border: none;
+      border-right: 1px solid #ccc;
+      margin-right: 10px;
+      &:focus {
+        outline: none;
+      }
+    }
+
+    input:last-child {
+      border: none !important;
+    }
+  }
 
 
-
-
-
-.otp-container {
+}
+#buton{
     display: flex;
     justify-content: center;
-    gap: 10px; // Space between OTP fields
-  }
-  
-  /* Style for each OTP input */
-  .otp-input {
-    width: 70px;
-    height: 50px;
-    text-align: center;
-  
-    input {
-      color: $cta_color; // Text color
-      text-align: center; // Center text alignment
-    }
-  
-    .MuiOutlinedInput-root {
-      border-color: $cta_color; // Default border color
-  
-      &:hover .MuiOutlinedInput-notchedOutline {
-        border-color: $cta_color; // Border color on hover
+    align-items: center;
+    width: 100%;
+    .otpBtn {
+        background-color: $cta_color;
+        // padding: 1rem;
+        text-transform: capitalize;
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        color: $white;
+        padding: 10px 70px;
+        border: 0px;
+        border-radius: 5px;
+        
+        &:hover {
+          background-color: rgba($color: $cta_color, $alpha: 0.8);
+    
+        }
       }
-  
-      &.Mui-focused .MuiOutlinedInput-notchedOutline {
-        border-color: green; // Border color when focused
-      }
-    }
-  
-    .MuiOutlinedInput-notchedOutline {
-      border-radius: 8px; // Rounded corners
-    }
-  }
-  
+}

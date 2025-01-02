@@ -7,7 +7,9 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import CloseIcon from '@mui/icons-material/Close';
 
-const Athlete = ({ price, duration }) => {
+const Athlete = ({ features, duration,plans }) => {
+
+  console.log(features,duration)
   const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     '& .MuiDialogContent-root': {
       padding: theme.spacing(3),
@@ -27,35 +29,32 @@ const Athlete = ({ price, duration }) => {
       },
     },
   }));
-  const paidFeatures = [
-    "50 GB Free Space.",
-    "4 Feedback reports Per Month.",
-  ];
   const [contactDailog,setContactDailog]=useState(false);
   const handleContactClose=()=>{
     setContactDailog(false);
   }
+ 
   return (
     <>
       <fieldset className="box-2">
       {duration === "Quarterly" && (
           <legend className="popular-badge">POPULAR</legend>
         )}
-        <h2>{duration}</h2>
+        {/* <h2>{duration}</h2> */}
         <span>
-          <span className="rupee">&#8377; {price}</span>
+          <span className="rupee">{duration}</span>
         </span>
         {/* <p className="head-start">Take Your Training To The Next Level</p> */}
         <hr className="light-line" />
         <div className="features">
-          <p>Features</p>
+          <p><b>Features</b></p>
           <ul>
-            {paidFeatures.map((val, index) => (
-              <li key={index}>{val}</li>
-            ))}
+          {Object.values(features).map((feature, index) => (
+          <li key={index}>{feature}</li>
+        ))}
           </ul>
           <button onClick={() => setContactDailog(true)}>
-          <span>Buy Now</span> <span className="greater">&gt;</span>
+          <span>{plans}</span> 
         </button>
         <BootstrapDialog open={contactDailog} aria-labelledby="athlete-dialog-title" onClose={handleContactClose}>
             <div style={{display:'flex',justifyContent:'space-between'}}>

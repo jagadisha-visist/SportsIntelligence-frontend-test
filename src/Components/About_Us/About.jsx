@@ -16,10 +16,11 @@ function About() {
             <div className='About_us_content'>
                 <div className='container'>
                     <div className='top_section'>
-                        <p> At <a href='Visist.ai' target='_blank'>Visist.ai</a>, we are on a mission to democratize the badminton experience for players at all  levels. Our innovative platform harnesses the power of mobile AI to provide elite-level video  analysis solutions that are accessible and affordable. By transforming standard smartphones  into advanced coaching tools, we enable players to receive feedback in the language of a  coach</p>
-                        <p>With<a href='Visist.ai' target='_blank'>Visist.ai</a>, athletes around the world can track, share, and refine their game, experiencing  the advancements typically available to the elite.</p>
+                        <p> At Visist AI we are leveling the playing field in sports tech with our comprehensive Visual Intelligence Platform --offering video journaling. AI assisted coaching and assessments, smart court automation, and injury prediction, By merging AI and sports science, we wnat to redefine how athletes train, perform, and stay injury free.</p>
+                        <p>We are on a mission to empower a million grass root athletes in the next 5 years!</p>
+                        {/* <a href='Visist.ai' target='_blank'>Visist.ai</a> */}
                     </div>
-                    <div className='bottom_section'>
+                    {/* <div className='bottom_section'>
                         <div className='queote_container'>
                             <p className='double_queote rotote_queote'>"</p>
                             <p className='queote'>If we dare to win, we<br />should also dare to lose.</p>
@@ -29,6 +30,19 @@ function About() {
                             </div>
                         </div>
                         <img src='assets/About_us.avif' alt='about_us' />
+                    </div> */}
+
+                     <div className='bottom_section'>
+                          <h1>VISIST AI TECHNOLOGIES PRIVATE LIMITED</h1>
+                          <p>
+                            62/2-1 ,8th Main, 132, Embassy Heritage, Malleswaram, Bengalore 560055, INDIA.
+                          </p>
+                          <p>
+                            CIN: U63119KA2024PTC187267, GST:29AAKCV0945N1ZM
+                          </p>
+                     </div>
+                    <div>
+                        
                     </div>
                 </div>
             </div>

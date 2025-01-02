@@ -1,8 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState,useEffect } from 'react';
 import axios from 'axios';
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, Box } from '@mui/material';
-import { POST_REGISTRATION_OTP } from '../../config/endpoints';
+import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box } from '@mui/material';
+import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoints';
+import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
+import LoadingButton from  '../LoadingButton/LoadingButton';
+import {  handleRegisterError } from '../../config/errors'
+
 
 const SignupPage = () => {
   let [data, setData] = useState({
@@ -16,12 +20,105 @@ const SignupPage = () => {
     phone: '',
     countryCode: '+1', // default country code
   });
+//otp
+ const [resendDisabled, setResendDisabled] = useState(false);
+   const [timer, setTimer] = useState(60);
+  let intervalId;
+  //resend timer
+  useEffect(() => {
+    if (resendDisabled) {
+      intervalId = setInterval(() => {
+        setTimer((prevTimer) => {
+          if (prevTimer === 0) {
+            clearInterval(intervalId);
+            setResendDisabled(false);
+            return 60;
+          } else {
+            return prevTimer - 1;
+          }
+        });
+      }, 1000);
+    }
+    return () => clearInterval(intervalId);
+  }, [resendDisabled]);
+
+//resend otp
+
+const [isError, setIsError] = useState(false);
+const [errorMsg, setErrorMsg] = useState('');
+const [loading, setLoading] = useState(false);
+const [isSuccess, setIsSuccess] = useState(false);
+const [alertMsg, setAlertMsg] = useState("")
+
+const otpInputs = React.useRef([]);
+
+
+// Handle OTP input field changes
+const handleChangeOTP = (index, value, e) => {
+  const newOtp = [...otp];
+  newOtp[index] = value.slice(0, 1); // Ensure only single digit is allowed
+  setOtp(newOtp);
+
+  // Move to next input if not the last one and value is valid
+  if (value && index < otp.length - 1) {
+    otpInputs.current[index + 1]?.focus();
+  }
+
+  // If backspace is pressed on an empty field, focus the previous one
+  if (!value && e.inputType === 'deleteContentBackward' && index > 0) {
+    otpInputs.current[index - 1]?.focus();
+  }
+};
+
+// Handle keyboard navigation between OTP fields
+const handleKeyDown = (e, index) => {
+  if (e.key === 'Backspace' && index > 0 && !otp[index]) {
+    otpInputs.current[index - 1]?.focus();
+  }
+  if (e.key === 'ArrowRight' && index < otp.length - 1) {
+    otpInputs.current[index + 1]?.focus();
+  }
+  if (e.key === 'ArrowLeft' && index > 0) {
+    otpInputs.current[index - 1]?.focus();
+  }
+};
+
+// Handle resend OTP
+const handleResendOTP = async (e) => {
+  e.preventDefault();
+  setResendDisabled(true);
+  setIsSuccess(false)
+  const obj = {
+    type: 'resend',
+    phone: {
+      cc: `${countryCode}`,
+      number: `${phone}`,
+    },
+  };
+
+  try {
+    const response = await axios.post(POST_REGISTRATION_OTP, obj, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    if (response.status === 200) {
+      alert('OTP resent successfully!');
+      setTimer(60);
+    }
+  } catch (err) {
+    console.error('Error:', err);
+    alert('Failed to resend OTP. Please try again.');
+    setResendDisabled(false);
+  }
+};
+
 
   let { name, dob, gender, height, weight, email, coach, phone, countryCode } = data;
   let [error, setError] = useState({ phone: '' });
-  let [otpModalVisible, setOtpModalVisible] = useState(false); // state for OTP modal visibility
-  let [otp, setOtp] = useState(['', '', '', '']);
 
+  const [showOTPBox, setShowOTPBox] = useState(false); // state for OTP modal visibility
+  let [otp, setOtp] = useState(['', '', '', '']);
+  var enteredOTP=otp.join(' ')
   let handleChange = (e) => {
     const { name, value } = e.target;
   
@@ -53,10 +150,10 @@ const SignupPage = () => {
       return;
     }
 
-    if (!name || !dob || !gender || !height || !weight || !email || !phone) {
-      alert("All fields are required.");
-      return;
-    }
+    // if (!name || !dob || !gender || !height || !weight || !email || !phone) {
+    //   alert("All fields are required.");
+    //   return;
+    // }
 
     const obj = {
       "type": "registration",
@@ -72,10 +169,13 @@ const SignupPage = () => {
           "Content-Type": "application/json",
         },
       });
-
-      if (response.status === 200) {
-        setOtpModalVisible(true); // Show OTP input modal
+console.log(response.data);
+      if (response.status == 200) {
+        setShowOTPBox(true); // Show OTP input modal
+        setResendDisabled(true);
         alert("OTP sent successfully!");
+        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?._id)
+        console.log( response?.data?._id)
       }
     } catch (err) {
       console.error("Error:", err);
@@ -100,13 +200,74 @@ const SignupPage = () => {
       if (nextInput) nextInput.focus();
     }
   };
-  
+  //handling verify otp
 
-  const handleOtpSubmit = () => {
-    // alert(`OTP entered: ${otp}`); // Replace with actual verification logic
-    setOtpModalVisible(false); // Close the OTP modal after submission
-  };
+  const handleVerifyOTP=async()=>{
+    setLoading(true)
+    setIsSuccess(false)
+    
+    var obj = {
+      "otpToken": {
+        "type": "registration",
+        "otp": `${enteredOTP.replace(/\s+/g, '')}`  ,
+      "profileData": {
+        "name": {
+          firstName: `${name}`,
+        },
+        "dob":`${dob}`,
+        "gender":`${gender}`,
+        "weight": `${weight}`,
+        "height": `${height}`,
+        "gamingProfile": {
+          "coachName": `${coach}`,
+        }
+      },
+      "email":`${email}`,
+    }
+  }
+  const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID")
+  // const BQS_ID = localStorage.getItem('BQS__ID');
+// if (!BQS_ID) {
+//     console.error("BQS_ID is not available in localStorage.");
+//     setErrorMsg("Session expired. Please log in again.");
+//     // navigate('/login'); // Redirect to login or appropriate page
+//     return;
+// }
 
+const url = POST_REGISTER_LOGIN + "/" + BQS_ID;
+console.log("url", url);
+
+fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(obj),
+})
+    .then(res => res.json())
+    .then(response => {
+        console.log("SIGN UP POST RESPONSE: ", response);
+        const regErrorMessage = handleRegisterError(response);
+        if (response && 'code' in response && response['code'] == 200) {
+            setIsSuccess(true);
+            alert("Signup successful")
+            setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
+            localStorage.setItem('BQS__ID', response.data["_id"]);
+            localStorage.setItem('BQS_TOKEN', response.data.token.token);
+            localStorage.setItem('BQS_ROLE', response.data.role);
+            localStorage.setItem('BQS_USER_NAME', response.data.profileData.name.firstName);
+
+            // navigate('/upload');
+        } else {
+            setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
+            alert("Something went wrong! Try again later.")
+        }
+    })
+    .catch(error => {
+        console.error("Exception Login API: ", error);
+        setErrorMsg(error.message || "Something went wrong! Try again later.");
+    })
+    .finally(() => setLoading(false));
+
+  }
   return (
     <>
       <div className="personalDetails_con">
@@ -206,19 +367,20 @@ const SignupPage = () => {
                   </div>
                   {error.phone && <p style={{ color: 'red' }}>{error.phone}</p>}
                 </div>
-                <div className='input-field-cont'>
+                
+              </div>
+              <div className='input-field-cont'>
                   <div className='button-container'>
                     <button type='submit' onClick={submit}> Send OTP </button>
                   </div>
                 </div>
-              </div>
             </div>
           </fieldset>
         </form>
       </div>
 
       {/* OTP Dialog */}
-      <Dialog open={otpModalVisible} onClose={() => setOtpModalVisible(false)}>
+      {/* <Dialog open={otpModalVisible} onClose={() => setOtpModalVisible(false)}>
         <DialogTitle>Enter OTP</DialogTitle>
         <DialogContent>
         <Box className="otp-container">
@@ -242,7 +404,103 @@ const SignupPage = () => {
           <Button onClick={() => setOtpModalVisible(false)} style={{color:'green'}} >Cancel</Button>
           <Button onClick={handleOtpSubmit} style={{color:'green'}}>Submit</Button>
         </DialogActions>
-      </Dialog>
+      </Dialog> */}
+{
+  showOTPBox && (
+    <Dialog
+      open={showOTPBox}
+      onClose={() => setShowOTPBox(false)} // Close handler
+      maxWidth="xs"
+      fullWidth
+    >
+      <DialogTitle>
+        <Box display="flex" justifyContent="flex-end" alignItems="center">
+          
+          <IconButton
+            edge="end"
+            color="inherit"
+            onClick={() => setShowOTPBox(false)}
+            aria-label="close"
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
+      </DialogTitle>
+      <DialogContent>
+      <section className="header-section">
+      <div className="heading-otp">
+      <h5 variant="h1">Signup with OTP</h5>
+      </div>
+      <div className="divider"></div>
+      </section>
+        <section className="otp-section">
+       
+          <h5 variant="h2">Enter OTP</h5>
+          <div className="otp-inputs">
+            {otp.map((digit, index) => (
+              <input
+                key={index}
+                ref={(el) => (otpInputs.current[index] = el)}
+                type="tel"
+                pattern="[0-9]*"
+                inputMode="numeric"
+                value={digit}
+                onChange={(e) => handleChangeOTP(index, e.target.value, e)}
+                onKeyDown={(e) => handleKeyDown(e, index)}
+                maxLength={1}
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  margin: '5px',
+                  textAlign: 'center',
+                  fontSize: '18px',
+                }}
+              />
+            ))}
+          </div>
+          <p>Enter the OTP sent to +91{phone}</p>
+          <p
+            style={{
+              color: `${isError ? 'red' : 'green'}`,
+              fontSize: 12,
+              textAlign: 'center',
+              marginTop: '10px',
+              maxWidth: '250px',
+            }}
+          >
+            {errorMsg}
+          </p>
+          <p className="resend_otp">
+            {resendDisabled ? (
+              `Resend OTP in ${timer} seconds`
+            ) : (
+              <a href="#" onClick={handleResendOTP}>
+                Resend OTP
+              </a>
+            )}
+          </p>
+        </section>
+      </DialogContent>
+      <DialogActions>
+
+        <div id="buton">
+        <button
+          variant="contained"
+          className="otpBtn"
+          fullWidth
+          onClick={handleVerifyOTP}
+          disabled={loading || isSuccess}
+        >
+          {loading ? <LoadingButton /> : 'Signup'}
+        </button>
+        </div>
+       
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+
     </>
   );
 };
