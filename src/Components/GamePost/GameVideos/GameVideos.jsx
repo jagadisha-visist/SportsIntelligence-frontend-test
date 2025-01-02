@@ -224,58 +224,12 @@ const GameVideos = () => {
         } else {
             navigate(`request/${postId}`)
         }
-
-
         //stand alone code 
         if (env === "standalone") {
             return null;
         }
 
-        const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
-        
-        dispatch(isStarted_GetFetchVideoContent());
-
-        try {
-            const response = await fetch(url, {
-                method: "GET",
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                },
-            });
-            console.log("response============= ", response)
-
-            if (!response.ok) {
-                throw new Error('Failed to fetch video');
-            }
-
-            const reader = response.body.getReader();
-            const stream = new ReadableStream({
-                start(controller) {
-                    return pump();
-                    function pump() {
-                        return reader.read().then(({ done, value }) => {
-                            if (done) {
-                                controller.close();
-                                return;
-                            }
-                            controller.enqueue(value);
-                            return pump();
-                        });
-                    }
-                }
-            });
-            const responseBlob = await new Response(stream).blob();
-            const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
-            const fr = new FileReader();
-            fr.readAsDataURL(file);
-            fr.addEventListener("load", () => {
-                const res = fr.result;
-                dispatch(success_GetFetchVideoContent(res));
-            });
-        } catch (error) {
-            dispatch(error_GetFetchVideoContent(error.message || "Error while fetching video"));
-            console.error('Error fetching video:', error);
-        }
+       
     }
 
     function RenderNoVideosView() {

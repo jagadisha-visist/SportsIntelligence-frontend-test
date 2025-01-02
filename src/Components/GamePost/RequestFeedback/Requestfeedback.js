@@ -1,143 +1,194 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import styles from '../../VideoPlayerModel/VideoPlayerModel.module.scss'
+import styles from '../../VideoPlayerModel/VideoPlayerModel.module.scss';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { changeVideoPostStatus } from '../../../redux/network/coachAPI';
 import { updateStandAloneVideoStatusFunction } from '../../../redux/network/standAloneApi';
-import { toggleVideoSortDropdown } from '../../../redux/reducers/videoSlice';
+import {
+  error_GetFetchVideoContent,
+  isStarted_GetFetchVideoContent,
+  success_GetFetchVideoContent,
+  toggleVideoSortDropdown,
+} from '../../../redux/reducers/videoSlice';
 import { useNavigate } from 'react-router-dom';
-import videojs from "video.js";
-import "video.js/dist/video-js.css";
-import "videojs-markers/dist/videojs.markers.css";
+import videojs from 'video.js';
+import 'video.js/dist/video-js.css';
+import { GET_POST_CONTENT } from '../../../config/endpoints';
+
 export default function Requestfeedback() {
-    const env = process.env.REACT_APP_ENV;
-    const jwtToken = localStorage.getItem("BQS_TOKEN");
-    const reviewPostId = localStorage.getItem("reviewPostId");
-    const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
-    const state = reviewPost.state;
-    const videoContent = useSelector(state => state.video.videoContent);
-    const navigate = useNavigate()
+  const env = process.env.REACT_APP_ENV;
+  const jwtToken = localStorage.getItem('BQS_TOKEN');
+  const reviewPostId = localStorage.getItem('reviewPostId');
+  const reviewPost = JSON.parse(localStorage.getItem('reviewPost'));
+  const state = reviewPost.state;
+  const videoContent = useSelector((state) => state.video.videoContent);
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, []);
-    
-    useEffect(() => {
-        const handleBeforeUnload = () => {
-            sessionStorage.setItem('isReloaded', 'true');
-        };
-        window.addEventListener('beforeunload', handleBeforeUnload);
+  const [videoLoaded, setVideoLoaded] = useState(false); // Track if video is fully loaded
+  const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
+  const videoRef = useRef(null);
+  const playerRef = useRef(null);
+  const dispatch = useDispatch();
 
-        // Check if the page was reloaded
-        if (sessionStorage.getItem('isReloaded')) {
-            // Navigate to the other page (e.g., '/other-page')
-            navigate('/game-posts/game-videos');
-            // Clear the sessionStorage flag after navigation
-            sessionStorage.removeItem('isReloaded');
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  useEffect(() => {
+    if (videoRef.current && videoLoaded) {
+      // Dispose of the previous instance
+      if (playerRef.current) {
+        playerRef.current.dispose();
+        playerRef.current = null;
+      }
+
+      // Initialize video player
+      playerRef.current = videojs(videoRef.current, {
+        controls: true,
+        preload: 'auto',
+        playbackRates: [0.5, 1, 1.5, 2],
+        poster: 'https://www.fisu.net/app/uploads/2023/09/badminton.jpg',
+        sources: [
+          {
+            src: env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl,
+            type: 'video/mp4',
+          },
+        ],
+        controlBar: {
+          stayActive: true,
+          fullscreenToggle: false,
+          pictureInPictureToggle: false,
+        },
+        userActions: {
+          doubleClick: false,
+          hotkeys: false,
+        },
+        inactivityTimeout: 0,
+        playsinline: true,
+      });
+
+      // Add event listeners
+      playerRef.current.on('loadeddata', () => {
+        setVideoLoaded(true);
+      });
+
+      return () => {
+        if (playerRef.current) {
+          playerRef.current.dispose();
+          playerRef.current = null;
         }
+      };
+    }
+  }, [videoLoaded, videoContent.videoContentUrl]);
 
-        // Clean up the event listener
-        return () => {
-            window.removeEventListener('beforeunload', handleBeforeUnload);
-        };
-    }, [navigate]);
-
-    const videoRef = useRef(null);
-    const playerRef = useRef(null);
-
-    useEffect(() => {
-        // Initialize Video.js player
-        if (videoRef.current && !playerRef.current) {
-            playerRef.current = videojs(videoRef.current, {
-                controls: true,
-                preload: "auto",
-                playbackRates: [0.5, 1, 1.5, 2],
-                controlBar: {
-                    stayActive: true,
-                    fullscreenToggle: false,
-                    pictureInPictureToggle: false,
-
-                },
-                userActions: {
-                    doubleClick: false,
-                    hotkeys: false,
-                },
-                inactivityTimeout: 0,
-            playsinline: true,
-
-            });
-        }
-        return () => {
-            if (playerRef.current) {
-                playerRef.current.dispose();
-                playerRef.current = null;
-            }
-        };
-    }, [videoContent]);
-
-    const dispatch = useDispatch();
-
-    const changeVideoStatus = async () => {
-
-        if (env === "standalone") {
-            const videoState = "review_requested"
-            dispatch(updateStandAloneVideoStatusFunction(videoState, reviewPostId))
-            navigate("/game-posts/game-videos")
-            return null;
-        }
-
-        const formData = {
-            state: "REVIEW_REQUESTED",
-        };
-        try {
-            const response = await changeVideoPostStatus(jwtToken, formData, reviewPostId);
-            navigate("/game-posts/game-videos")
-
-            dispatch(toggleVideoSortDropdown())
-
-            setTimeout(() => {
-                dispatch(setAlertMessage(response?.data?.message));
-                dispatch(setAlertType("success"));
-                // setOpen(false)
-
-            }, 1000);
-
-        } catch (error) {
-            dispatch(setAlertMessage(error.message));
-            dispatch(setAlertType("error"));
-        }
-    };
-
-    const cancel = () => {
-        navigate("/game-posts/game-videos")
+  const changeVideoStatus = async () => {
+    if (env === 'standalone') {
+      const videoState = 'review_requested';
+      dispatch(updateStandAloneVideoStatusFunction(videoState, reviewPostId));
+      navigate('/game-posts/game-videos');
+      return;
     }
 
-    return (
-        <div className={styles.videoContainer} style={{ position: "relative" }}>
-            {
-                videoContent.isStartedvideoContent ? (
-                    <div className={styles.custom_loader}>
-                        <div className={styles.spinner}></div>
-                        <p>Loading...</p>
-                    </div>
-                ) : videoContent.isvideoContentError ? (
-                    <p style={{ color: "red" }}>{videoContent.videoContentError}</p>
-                ) : (
-                    <div className={styles.playerContainer}>
-                        <video ref={videoRef} className="video-js vjs-default-skin">
-                            <source src={env === "standalone" ? "/video_js.mp4" : videoContent.videoContentUrl} type="video/mp4"></source>
-                        </video>
+    const formData = { state: 'REVIEW_REQUESTED' };
 
-                        {state === "created" &&
-                            <div className={styles.buttonContainer}>
-                                <button className={styles.buttonOutline} onClick={cancel} >Cancel</button>
-                                <button className={styles.buttonPrimary} onClick={changeVideoStatus}>Submit video</button>
-                            </div>
+    try {
+      const response = await changeVideoPostStatus(jwtToken, formData, reviewPostId);
+      navigate('/game-posts/game-videos');
+      dispatch(toggleVideoSortDropdown());
 
-                        }
-                    </div>
-                )
+      setTimeout(() => {
+        dispatch(setAlertMessage(response?.data?.message));
+        dispatch(setAlertType('success'));
+      }, 1000);
+    } catch (error) {
+      dispatch(setAlertMessage(error.message));
+      dispatch(setAlertType('error'));
+    }
+  };
+
+  const cancel = () => {
+    navigate('/game-posts/game-videos');
+  };
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const url = `${GET_POST_CONTENT}?postId=${reviewPostId}&type=game`;
+        dispatch(isStarted_GetFetchVideoContent());
+
+        const response = await fetch(url, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${jwtToken}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch video');
+        }
+
+        const reader = response.body.getReader();
+        const stream = new ReadableStream({
+          start(controller) {
+            return pump();
+            function pump() {
+              return reader.read().then(({ done, value }) => {
+                if (done) {
+                  controller.close();
+                  return;
+                }
+                controller.enqueue(value);
+                return pump();
+              });
             }
-        </div>
-    )
+          },
+        });
+
+        const responseBlob = await new Response(stream).blob();
+        const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
+        const fr = new FileReader();
+        fr.readAsDataURL(file);
+        fr.addEventListener('load', () => {
+          const res = fr.result;
+          dispatch(success_GetFetchVideoContent(res));
+          setVideoLoaded(true);
+          setVideoKey(Date.now()); // Update key to force re-render
+        });
+      } catch (error) {
+        dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
+        console.error('Error fetching video:', error);
+      }
+    };
+    fetchData();
+  }, [reviewPostId, dispatch, jwtToken]);
+
+  return (
+    <div className={styles.videoContainer} style={{ position: 'relative' }}>
+      <div className={styles.playerContainer}>
+        {/* Show loader */}
+        {!videoLoaded && (
+          <div className={styles.loader}>
+            <div className={styles.spinner}></div>
+          </div>
+        )}
+        <video
+          key={videoKey}
+          ref={videoRef}
+          className="video-js"
+          poster="https://www.fisu.net/app/uploads/2023/09/badminton.jpg"
+        />
+
+        {state === 'created' && (
+          <div className={styles.buttonContainer}>
+            <button className={styles.buttonOutline} onClick={cancel}>
+              Cancel
+            </button>
+            <button className={styles.buttonPrimary} onClick={changeVideoStatus}>
+              Submit Video
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
