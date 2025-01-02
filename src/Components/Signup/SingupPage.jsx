@@ -100,7 +100,7 @@ const handleResendOTP = async (e) => {
     const response = await axios.post(POST_REGISTRATION_OTP, obj, {
       headers: { 'Content-Type': 'application/json' },
     });
-
+    console.error("@@@@@@@@@@@@@@@@@@@@@@@@@@@");
     if (response.status === 200) {
       alert('OTP resent successfully!');
       setTimer(60);
@@ -119,6 +119,7 @@ const handleResendOTP = async (e) => {
   const [showOTPBox, setShowOTPBox] = useState(false); // state for OTP modal visibility
   let [otp, setOtp] = useState(['', '', '', '']);
   var enteredOTP=otp.join(' ')
+
   let handleChange = (e) => {
     const { name, value } = e.target;
   
@@ -141,6 +142,8 @@ const handleResendOTP = async (e) => {
       }
     }
   };
+
+
 
   let submit = async (e) => {
     e.preventDefault();
@@ -169,13 +172,13 @@ const handleResendOTP = async (e) => {
           "Content-Type": "application/json",
         },
       });
-console.log(response.data);
-      if (response.status == 200) {
+
+
+      if (response.status === 200) {
         setShowOTPBox(true); // Show OTP input modal
         setResendDisabled(true);
-        alert("OTP sent successfully!");
-        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?._id)
-        console.log( response?.data?._id)
+        alert("OTP sent successfully!" + JSON.stringify(response) )
+        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
     } catch (err) {
       console.error("Error:", err);
@@ -189,6 +192,11 @@ console.log(response.data);
       }
     }
   };
+
+
+
+
+
   const handleOtpChange = (value, index) => {
     const newOtp = [...otp];  // Create a new copy of the OTP array
     newOtp[index] = value.slice(0, 1);  // Only keep the first character
@@ -235,6 +243,7 @@ console.log(response.data);
 // }
 
 const url = POST_REGISTER_LOGIN + "/" + BQS_ID;
+
 console.log("url", url);
 
 fetch(url, {
