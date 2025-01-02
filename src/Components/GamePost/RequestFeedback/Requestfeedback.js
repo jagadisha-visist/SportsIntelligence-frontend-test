@@ -14,6 +14,7 @@ import { useNavigate } from 'react-router-dom';
 import videojs from 'video.js';
 import 'video.js/dist/video-js.css';
 import { GET_POST_CONTENT } from '../../../config/endpoints';
+import { getFetchGamePostFileThumbnail } from '../../../redux/network/videoApi';
 
 export default function Requestfeedback() {
   const env = process.env.REACT_APP_ENV;
@@ -23,6 +24,10 @@ export default function Requestfeedback() {
   const state = reviewPost.state;
   const videoContent = useSelector((state) => state.video.videoContent);
   const navigate = useNavigate();
+  const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+  const [videoThumbnails, setVideoThumbnails] = useState({});
+  const thumbnailUrl = videoThumbnails[reviewPostId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const userId = localStorage.getItem("BQS__ID");
 
   const [videoLoaded, setVideoLoaded] = useState(false); // Track if video is fully loaded
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
@@ -33,6 +38,24 @@ export default function Requestfeedback() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+
+  useEffect(() => {
+    if (data?.length > 0 && jwtToken && env !== "standalone") {
+
+      const fetchThumbnail = async (reviewPostId, tnPath) => {
+        try {
+          const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
+          setVideoThumbnails(prev => ({ ...prev, [reviewPostId]: thumbnailUrl }));
+        } catch (error) {
+          console.error('Error fetching thumbnail:', error);
+        }
+      };
+      data?.forEach((item) => {
+        fetchThumbnail(item._id, item.game[0]?.tnPath);
+      });
+    }
+  }, [data, jwtToken, userId]);
 
   useEffect(() => {
     if (videoRef.current && videoLoaded) {
@@ -47,7 +70,7 @@ export default function Requestfeedback() {
         controls: true,
         preload: 'auto',
         playbackRates: [0.5, 1, 1.5, 2],
-        poster: 'https://www.fisu.net/app/uploads/2023/09/badminton.jpg',
+        poster: thumbnailUrl,
         sources: [
           {
             src: env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl,
@@ -162,6 +185,7 @@ export default function Requestfeedback() {
     fetchData();
   }, [reviewPostId, dispatch, jwtToken]);
 
+
   return (
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
       <div className={styles.playerContainer}>
@@ -171,24 +195,25 @@ export default function Requestfeedback() {
             <div className={styles.spinner}></div>
           </div>
         )}
+        
         <video
           key={videoKey}
           ref={videoRef}
           className="video-js"
-          poster="https://www.fisu.net/app/uploads/2023/09/badminton.jpg"
+          poster={thumbnailUrl}
         />
 
       </div>
-        {state === 'created' && (
-          <div className={styles.buttonContainer}>
-            <button className={styles.buttonOutline} onClick={cancel}>
-              Cancel
-            </button>
-            <button className={styles.buttonPrimary} onClick={changeVideoStatus}>
-              Submit Video
-            </button>
-          </div>
-        )}
+      {state === 'created' && (
+        <div className={styles.buttonContainer}>
+          <button className={styles.buttonOutline} onClick={cancel}>
+            Cancel
+          </button>
+          <button className={styles.buttonPrimary} onClick={changeVideoStatus}>
+            Submit Video
+          </button>
+        </div>
+      )}
     </div>
   );
 }

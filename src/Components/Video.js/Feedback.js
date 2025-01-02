@@ -15,6 +15,7 @@ import styles from "./Feedback.module.scss"
 import { use } from "react";
 import { GET_POST_CONTENT } from "../../config/endpoints";
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from "../../redux/reducers/videoSlice";
+import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
 
 const Feedback = () => {
   const { postId: videoId } = useParams()
@@ -43,6 +44,9 @@ const Feedback = () => {
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"))
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+  const [videoThumbnails, setVideoThumbnails] = useState({});
+  const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -62,6 +66,23 @@ const Feedback = () => {
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
+
+  useEffect(() => {
+    if (data?.length > 0 && jwtToken && env !== "standalone") {
+
+      const fetchThumbnail = async (reviewPostId, tnPath) => {
+        try {
+          const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
+          setVideoThumbnails(prev => ({ ...prev, [reviewPostId]: thumbnailUrl }));
+        } catch (error) {
+          console.error('Error fetching thumbnail:', error);
+        }
+      };
+      data?.forEach((item) => {
+        fetchThumbnail(item._id, item.game[0]?.tnPath);
+      });
+    }
+  }, [data, jwtToken, userId]);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -204,7 +225,6 @@ const Feedback = () => {
     });
   };
 
-
   const loadVideo = useCallback(() => {
     if (playerRef.current) {
       playerRef.current.dispose();
@@ -218,7 +238,7 @@ const Feedback = () => {
           controls: true,
           preload: "auto",
           playbackRates: [0.5, 1, 1.5, 2],
-          poster: "https://www.fisu.net/app/uploads/2023/09/badminton.jpg",
+          poster: thumbnailUrl,
           sources: [
             {
               src: videoUrl,
@@ -601,7 +621,9 @@ const Feedback = () => {
               onPlay={handlePlayVideo}
               onEnded={handleVideoEnd}
               className="video-js"
-              poster="https://www.fisu.net/app/uploads/2023/09/badminton.jpg" // Placeholder thumbnail
+              style={{ objectFit: "fill" }}
+
+              poster={thumbnailUrl} // Placeholder thumbnail
             />
 
 
