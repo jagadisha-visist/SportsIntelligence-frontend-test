@@ -178,6 +178,7 @@ export default function Requestfeedback() {
           poster="https://www.fisu.net/app/uploads/2023/09/badminton.jpg"
         />
 
+      </div>
         {state === 'created' && (
           <div className={styles.buttonContainer}>
             <button className={styles.buttonOutline} onClick={cancel}>
@@ -188,7 +189,6 @@ export default function Requestfeedback() {
             </button>
           </div>
         )}
-      </div>
     </div>
   );
 }

@@ -431,6 +431,7 @@ const GameVideos = () => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                         const isFavAnimated = animatedFavs[ele._id];
+                                        console.log("thumbnailUrl", thumbnailUrl)
 
                                         return (
                                             <div className={`${styles.video_wrapper} ${deletedPostId === ele._id ? styles.deleting : ''}`}

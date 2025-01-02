@@ -1,10 +1,8 @@
 @import "../../SCSS/variables";
 
 .videoContainer{
-    position: relative;
-    
+position: relative; 
 }
-
 .playerContainer {
     background-color: white;
     // padding: 0.3rem;
@@ -56,32 +54,32 @@
         // height: 65vh;
     }
 
-    .buttonContainer {
-        display: flex;
-        justify-content: space-between;
-        padding-inline: 1rem;
-        padding-block: 1rem;
+}
+.buttonContainer {
+    display: flex;
+    justify-content: space-between;
+    padding-inline: 1rem;
+    padding-block: 1rem;
 
-        button {
-            padding: 1rem 2rem;
-            font-size: 18px;
-            font-weight: 600;
-            border: none;
-            outline: none;
-            border-radius: 5px;
-        }
+    button {
+        padding: 1rem 2rem;
+        font-size: 18px;
+        font-weight: 600;
+        border: none;
+        outline: none;
+        border-radius: 5px;
+    }
 
-        .buttonOutline {
-            border: 1px solid $cta_color;
-            color: $cta_color;
-            background-color: white;
-        }
+    .buttonOutline {
+        border: 1px solid $cta_color;
+        color: $cta_color;
+        background-color: white;
+    }
 
-        
-   
-        .buttonPrimary {
-            background-color: $cta_color;
-            color: white;
-        }
+    
+
+    .buttonPrimary {
+        background-color: $cta_color;
+        color: white;
     }
 }
