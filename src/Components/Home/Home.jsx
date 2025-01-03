@@ -484,7 +484,7 @@ export default function Home() {
   return (
     <div className="homePage">
       <div className="banner">
-        <marquee >We are in beta trial, If you want to participate please reach out to info@visit.ai</marquee>
+        <marquee >We are in beta trial, If you want to participate please reach out to info@visist.ai</marquee>
       </div>
       <div className="background-video">
         <video autoPlay loop muted playsInline>

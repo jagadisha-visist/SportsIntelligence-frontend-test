@@ -221,21 +221,21 @@ export default function CoachFeedback() {
         display: true,
         text: (marker) => marker.text,
       },
-      onMarkerReached: (marker) => {
-        const exactTime = marker.time;
-        const tolerance = 0.05;
-        if (
-          Math.abs(playerRef.current.currentTime - exactTime) <= tolerance
-        ) {
-          playerRef.current.pause();
-          console.log(
-            `Paused at marker: ${marker.text}, Time: ${exactTime}s`
-          );
-        } else {
-          playerRef.current.currentTime(exactTime);
-          playerRef.current.pause();
-        }
-      },
+      // onMarkerReached: (marker) => {
+      //   const exactTime = marker.time;
+      //   const tolerance = 0.05;
+      //   if (
+      //     Math.abs(playerRef.current.currentTime - exactTime) <= tolerance
+      //   ) {
+      //     playerRef.current.pause();
+      //     console.log(
+      //       `Paused at marker: ${marker.text}, Time: ${exactTime}s`
+      //     );
+      //   } else {
+      //     playerRef.current.currentTime(exactTime);
+      //     playerRef.current.pause();
+      //   }
+      // },
     });
   };
 
@@ -274,7 +274,10 @@ export default function CoachFeedback() {
 
         playerRef.current = player;
 
-        // Update video dimensions on play/pause
+        player.on("waiting", () => setLoading(true));
+        player.on("loadeddata", () => setLoading(false));
+        player.on("canplay", () => setLoading(false));
+
         const updateDimensions = () => {
           if (videoRef.current) {
             setVideoDimensions({
@@ -283,22 +286,6 @@ export default function CoachFeedback() {
             });
           }
         };
-
-        player.on("play", () => {
-          console.log("Video started playing.");
-          setLoading(false);
-          updateDimensions();
-        });
-
-        player.on("pause", () => {
-          console.log("Video paused.");
-          updateDimensions();
-        });
-
-        player.on("waiting", () => setLoading(true));
-        player.on("loadeddata", () => setLoading(false));
-        player.on("canplay", () => setLoading(false));
-
         player.on("error", () => {
           const error = player.error();
           if (error) {
@@ -317,37 +304,9 @@ export default function CoachFeedback() {
         });
 
         player.on("timeupdate", () => {
-          try {
-            const currentTime = player.currentTime();
-
-            // Find the first unprocessed annotation whose start time has been reached
-            const matchingAnnotation = annotations.find(
-              (annotation) =>
-                annotation?.timeRange?.startTime === currentTime && !annotation.processed
-            );
-
-            if (matchingAnnotation) {
-              const annotationStartTime = matchingAnnotation.timeRange.startTime;
-
-              // Pause the video at the exact time
-              if (Math.abs(currentTime - annotationStartTime) < 0.5) { // Allow a small tolerance
-                player.pause();
-                console.log(`Video paused at annotation time: ${annotationStartTime}s`);
-
-                // Mark this annotation as processed
-                matchingAnnotation.processed = true;
-
-                // // Optionally trigger a callback or UI update
-                // onAnnotationReached(matchingAnnotation);
-              }
-            }
-
-            setCurrentTime(currentTime);
-          } catch (timeUpdateError) {
-            console.warn("Error while updating current time:", timeUpdateError);
-          }
+          const currentTime = player.currentTime();
+          setCurrentTime(currentTime);
         });
-
 
       } catch (initializationError) {
         console.error("Error initializing Video.js player:", initializationError);
@@ -356,6 +315,7 @@ export default function CoachFeedback() {
     } else {
       console.warn("Video reference is not available. Skipping player initialization.");
     }
+
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
@@ -364,6 +324,37 @@ export default function CoachFeedback() {
     };
   }, [videoLoaded, videoContent.videoContentUrl, env]);
 
+  useEffect(() => {
+    if (playerRef.current) {
+      const player = playerRef.current;
+
+      // Process annotations based on current time
+      const interval = setInterval(() => {
+        const currentTime = player.currentTime();
+
+        annotations.forEach((annotation) => {
+          if (annotation.processed && Math.abs(annotation.timeRange.startTime - currentTime) > 0.5) {
+            annotation.processed = false; // Reset processed state if rewound
+          }
+        });
+
+        const matchingAnnotation = annotations.find(
+          (annotation) =>
+            annotation?.timeRange?.startTime &&
+            Math.abs(annotation.timeRange.startTime - currentTime) < 0.3 &&
+            !annotation.processed
+        );
+
+        if (matchingAnnotation) {
+          player.currentTime(matchingAnnotation.timeRange.startTime);
+          player.pause();
+          matchingAnnotation.processed = true;
+        }
+      }, 100);
+
+      return () => clearInterval(interval);
+    }
+  }, [annotations]);
   useEffect(() => {
     const fetchAnnotations = async () => {
       try {
@@ -412,12 +403,9 @@ export default function CoachFeedback() {
     );
   };
 
-
-
   const controlBarHeight = 20
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"))
-
-
+  
   const filteredAnnotations = [...annotations].filter((annotation) => {
     const currentTime = playerRef.current?.currentTime();
     const fps = 30; // Default to 30 FPS if not provided

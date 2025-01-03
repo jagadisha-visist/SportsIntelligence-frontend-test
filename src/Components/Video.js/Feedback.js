@@ -158,29 +158,6 @@ const Feedback = () => {
     }
   }, [annotations]);
 
-  useEffect(() => {
-    const updateDimensions = () => {
-      if (videoRef.current) {
-        setVideoDimensions({
-          width: videoRef.current.clientWidth,
-          height: videoRef.current.clientHeight,
-        });
-      }
-    };
-    const resizeObserver = new ResizeObserver(() => {
-      updateDimensions();
-    });
-
-    if (videoRef.current) {
-      resizeObserver.observe(videoRef.current);
-    }
-    return () => {
-      if (videoRef.current) {
-        resizeObserver.unobserve(videoRef.current);
-      }
-    };
-  }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
-
   const playerMarkers = (annotations) => {
     if (!playerRef.current) {
       console.error("Player instance is not available.");
@@ -254,7 +231,6 @@ const Feedback = () => {
     });
   };
 
-
   const loadVideo = useCallback(() => {
     if (playerRef.current) {
       playerRef.current.dispose();
@@ -294,6 +270,14 @@ const Feedback = () => {
         player.on("loadeddata", () => setLoading(false));
         player.on("canplay", () => setLoading(false));
 
+        const updateDimensions = () => {
+          if (videoRef.current) {
+            setVideoDimensions({
+              width: videoRef.current.clientWidth,
+              height: videoRef.current.clientHeight,
+            });
+          }
+        };
         player.on("error", () => {
           const error = player.error();
           if (error) {
@@ -409,6 +393,28 @@ const Feedback = () => {
     };
   }, [env, jwtToken, videoId, standAloneFeedbacks, loadVideo]);
 
+  useEffect(() => {
+    const updateDimensions = () => {
+      if (videoRef.current) {
+        setVideoDimensions({
+          width: videoRef.current.clientWidth,
+          height: videoRef.current.clientHeight,
+        });
+      }
+    };
+    const resizeObserver = new ResizeObserver(() => {
+      updateDimensions();
+    });
+
+    if (videoRef.current) {
+      resizeObserver.observe(videoRef.current);
+    }
+    return () => {
+      if (videoRef.current) {
+        resizeObserver.unobserve(videoRef.current);
+      }
+    };
+  }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
 
   const handleSaveAnnotation = async () => {
     if (!newAnnotation || !comment.trim()) {
