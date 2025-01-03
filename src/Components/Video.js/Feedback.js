@@ -33,7 +33,7 @@ const Feedback = () => {
   const [videoDimensions, setVideoDimensions] = useState({});
   const standAloneFeedbacks = useSelector(state => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
-  console.log(newAnnotation);
+  console.log("annotations==========", annotations);
   const [skipMarkers, setSkipMarkers] = useState(false);
   const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
   const controlBarHeight = 25
@@ -186,11 +186,21 @@ const Feedback = () => {
       console.error("Player instance is not available.");
       return;
     }
+
     const fps = 30;
+    const videoElement = videoRef.current;
+
+    // Ensure video element exists and is valid
+    if (!videoElement) {
+      console.error("Video reference is not available.");
+      return;
+    }
+
     const markersToAdd = annotations.map((annotation) => ({
-      time: annotation?.timeRange?.startTime,
+      time: annotation?.timeRange?.startTime || 0, // Default to 0 if no startTime
       text: annotation?.comments?.[0]?.body || "Annotation",
-      frame: Math.round(videoRef.current * fps),
+      frame: Math.round(videoElement.currentTime * fps), // Calculate the frame
+      processed: false, // Add a processed state to manage state
     }));
 
     playerRef.current.markers({
@@ -205,25 +215,45 @@ const Feedback = () => {
       },
       markerTip: {
         display: true,
-        text: (marker) => marker.text,
+        text: (marker) => marker.text || "Marker", // Provide a default text
       },
-      onMarkerReached: (marker) => {
-        const exactTime = marker.time;
-        const tolerance = 0.05;
-        if (
-          Math.abs(playerRef.current.currentTime - exactTime) <= tolerance
-        ) {
-          playerRef.current.pause();
-          console.log(
-            `Paused at marker: ${marker.text}, Time: ${exactTime}s`
-          );
-        } else {
-          playerRef.current.currentTime(exactTime);
-          playerRef.current.pause();
-        }
-      },
+      //       onMarkerReached: (marker) => {
+      //   try {
+      //     const currentTime = playerRef.current.currentTime();
+      //     const markers = playerRef.current.markers?.getMarkers() || []; // Fetch all markers
+
+      //     console.log("Current Time:", currentTime, "Markers:", markers);
+
+      //     // Reset processed state for markers if video is rewound or skipped backward
+      //     markers.forEach((m) => {
+      //       if (m.processed && currentTime < m.time) {
+      //         m.processed = false; // Reset the processed state if the current time is before the marker
+      //       }
+      //     });
+
+      //     // Check if the video is exactly at a marker's time
+      //     const matchingMarker = markers.find(
+      //       (m) =>
+      //         Math.abs(m.time - currentTime) < 0.5 && // Very small tolerance (0.05 seconds)
+      //         !m.processed
+      //     );
+
+      //     if (matchingMarker) {
+      //       playerRef.current.pause(); // Pause the video
+      //       matchingMarker.processed = true; // Mark the marker as processed
+      //       console.log("Marker reached and video paused:", matchingMarker.text);
+      //     }
+
+      //     // Update the current time if needed
+      //     setCurrentTime(currentTime);
+      //   } catch (error) {
+      //     console.warn("Error while handling marker reached event:", error);
+      //   }
+      // }
+
     });
   };
+
 
   const loadVideo = useCallback(() => {
     if (playerRef.current) {
@@ -260,28 +290,6 @@ const Feedback = () => {
 
         playerRef.current = player;
 
-        // Update video dimensions on play/pause
-        const updateDimensions = () => {
-          if (videoRef.current) {
-            setVideoDimensions({
-              width: videoRef.current.clientWidth,
-              height: videoRef.current.clientHeight,
-            });
-          }
-        };
-
-        player.on("play", () => {
-          console.log("Video started playing.");
-          setNewAnnotation(null);
-          setLoading(false);
-          updateDimensions();
-        });
-
-        player.on("pause", () => {
-          console.log("Video paused.");
-          updateDimensions();
-        });
-
         player.on("waiting", () => setLoading(true));
         player.on("loadeddata", () => setLoading(false));
         player.on("canplay", () => setLoading(false));
@@ -304,37 +312,9 @@ const Feedback = () => {
         });
 
         player.on("timeupdate", () => {
-          try {
-            const currentTime = player.currentTime();
-
-            // Find the first unprocessed annotation whose start time has been reached
-            const matchingAnnotation = annotations.find(
-              (annotation) =>
-                annotation?.timeRange?.startTime === currentTime && !annotation.processed
-            );
-
-            if (matchingAnnotation) {
-              const annotationStartTime = matchingAnnotation.timeRange.startTime;
-
-              // Pause the video at the exact time
-              if (Math.abs(currentTime - annotationStartTime) < 0.5) { // Allow a small tolerance
-                player.pause();
-                console.log(`Video paused at annotation time: ${annotationStartTime}s`);
-
-                // Mark this annotation as processed
-                matchingAnnotation.processed = true;
-
-                // // Optionally trigger a callback or UI update
-                // onAnnotationReached(matchingAnnotation);
-              }
-            }
-
-            setCurrentTime(currentTime);
-          } catch (timeUpdateError) {
-            console.warn("Error while updating current time:", timeUpdateError);
-          }
+          const currentTime = player.currentTime();
+          setCurrentTime(currentTime);
         });
-
 
       } catch (initializationError) {
         console.error("Error initializing Video.js player:", initializationError);
@@ -343,6 +323,7 @@ const Feedback = () => {
     } else {
       console.warn("Video reference is not available. Skipping player initialization.");
     }
+
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
@@ -352,7 +333,40 @@ const Feedback = () => {
   }, [videoLoaded, videoContent.videoContentUrl, env]);
 
   useEffect(() => {
+    if (playerRef.current) {
+      const player = playerRef.current;
+
+      // Process annotations based on current time
+      const interval = setInterval(() => {
+        const currentTime = player.currentTime();
+
+        annotations.forEach((annotation) => {
+          if (annotation.processed && Math.abs(annotation.timeRange.startTime - currentTime) > 0.5) {
+            annotation.processed = false; // Reset processed state if rewound
+          }
+        });
+
+        const matchingAnnotation = annotations.find(
+          (annotation) =>
+            annotation?.timeRange?.startTime &&
+            Math.abs(annotation.timeRange.startTime - currentTime) < 0.3 &&
+            !annotation.processed
+        );
+
+        if (matchingAnnotation) {
+          player.currentTime(matchingAnnotation.timeRange.startTime);
+          player.pause();
+          matchingAnnotation.processed = true;
+        }
+      }, 100);
+
+      return () => clearInterval(interval);
+    }
+  }, [annotations]);
+
+  useEffect(() => {
     const fetchAnnotations = async () => {
+      setLoading(true); // Start loading
       try {
         if (!jwtToken || !videoId) {
           throw new Error("Missing required parameters for fetching annotations.");
@@ -370,6 +384,8 @@ const Feedback = () => {
       } catch (error) {
         console.error("Error fetching annotations:", error.message);
         toast.error(error.message || "An unexpected error occurred while fetching annotations.");
+      } finally {
+        setLoading(false); // End loading
       }
     };
 
@@ -382,6 +398,7 @@ const Feedback = () => {
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
       loadVideo();
+      setLoading(false); // Ensure loading state is false in standalone mode
     }
 
     return () => {
@@ -392,6 +409,7 @@ const Feedback = () => {
     };
   }, [env, jwtToken, videoId, standAloneFeedbacks, loadVideo]);
 
+
   const handleSaveAnnotation = async () => {
     if (!newAnnotation || !comment.trim()) {
       toast.error("Please provide a comment and select an area for annotation.");
@@ -399,6 +417,7 @@ const Feedback = () => {
     }
 
     const currentTime = playerRef.current?.currentTime();
+    console.log("currentTime==========  ", currentTime);
 
     if (!currentTime) {
       toast.error("Failed to retrieve current time. Please try again.");
@@ -683,61 +702,76 @@ const Feedback = () => {
               onChange={(e) => setComment(e.target.value)}
               placeholder="Feedback"
             />
-            <button className={styles.save_button} onClick={handleSaveAnnotation}>
+            <button className={styles.save_button} onClick={handleSaveAnnotation} disabled={!comment.trim()}>
               Save Feedback
             </button>
 
             <div className={styles.annotations_list}>
               <h4>Feedback List</h4>
-              {annotations
-                .sort((a, b) => {
-                  const aActive = isActive(a);
-                  const bActive = isActive(b);
+              {loading ? ( // Show loader when data is loading
+                <div className={styles.loader}>Loading...</div>
+              ) : annotations.length === 0 ? (
+                // Show "Data Not Found" message when annotations array is empty
+                <div className={styles.no_data}>
+                  <p>Data Not Found</p>
+                </div>
+              ) : (
+                annotations
+                  .sort((a, b) => {
+                    const aActive = isActive(a);
+                    const bActive = isActive(b);
 
-                  if (aActive && !bActive) return -1;
-                  if (!aActive && bActive) return 1;
-                  return 0;
-                })
-                .map((annotation) => {
-                  const truncatedComment = annotation.comments[0].body.slice(0, 50);
-                  const isExpanded = expandedCommentId === annotation._id; // Check if this comment is expanded
+                    if (aActive && !bActive) return -1;
+                    if (!aActive && bActive) return 1;
+                    return 0;
+                  })
+                  .map((annotation) => {
+                    const truncatedComment = annotation.comments[0].body.slice(0, 50);
+                    const isExpanded = expandedCommentId === annotation._id; // Check if this comment is expanded
 
-                  return (
-                    <div
-                      key={annotation.id}
-                      className={styles.annotation_item}
-                    >
+                    return (
                       <div
-                        className={styles.annotation_header}
-                        style={{
-                          backgroundColor: isActive(annotation) ? 'yellow' : '#fff',
-                          border: isActive(annotation) ? '2px solid green' : '1px solid gray',
-                        }}
+                        key={annotation.id}
+                        className={styles.annotation_item}
                       >
-                        <div className={styles.name}>
-                          <p className={styles.time_range} style={{ color: isActive(annotation) ? 'green' : 'gray', }}>
-                            {annotation.timeRange.startTime.toFixed(2)}s
-                          </p>
-                          <p>
-                            {isExpanded
-                              ? annotation.comments[0].body // Show full comment
-                              : `${truncatedComment}`} {/* Show truncated comment */}
-                          </p>
-                          {annotation.comments[0].body.length > 50 && (
-                            <button
-                              onClick={() => toggleComment(annotation._id)} // Toggle only this comment
-                              className={styles.seeMoreButton}
+                        <div
+                          className={styles.annotation_header}
+                          style={{
+                            backgroundColor: isActive(annotation) ? 'yellow' : '#fff',
+                            border: isActive(annotation) ? '2px solid green' : '1px solid gray',
+                          }}
+                        >
+                          <div className={styles.name}>
+                            <p
+                              className={styles.time_range}
+                              style={{ color: isActive(annotation) ? 'green' : 'gray' }}
                             >
-                              {isExpanded ? 'See Less' : 'See More'}
-                            </button>
-                          )}
+                              {annotation.timeRange.startTime}s
+                            </p>
+                            <p>
+                              {isExpanded
+                                ? annotation.comments[0].body // Show full comment
+                                : `${truncatedComment}`} {/* Show truncated comment */}
+                            </p>
+                            {annotation.comments[0].body.length > 50 && (
+                              <button
+                                onClick={() => toggleComment(annotation._id)} // Toggle only this comment
+                                className={styles.seeMoreButton}
+                              >
+                                {isExpanded ? 'See Less' : 'See More'}
+                              </button>
+                            )}
+                          </div>
                         </div>
+                        {annotation.isNew && <span className={styles.newLabel}>New</span>}
                       </div>
-                      {annotation.isNew && <span className={styles.newLabel}>New</span>}
-                    </div>
-                  );
-                })}
+                    );
+                  })
+              )}
             </div>
+
+
+
 
           </div>
         </div>
