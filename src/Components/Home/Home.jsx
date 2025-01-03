@@ -495,7 +495,8 @@ export default function Home() {
             <h1>TRANSFORM Your Game</h1>
             <div className="horizontal_line" />
             <p>
-              Get instant access to all of your training ,match and game videos and in-depth feedback from our expert coaches using our advanced AI platform
+              Get instant access to all of your training, match and game videos and 
+            &nbsp; in-depth feedback from our expert coaches using our advanced AI platform
             </p>
             <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>

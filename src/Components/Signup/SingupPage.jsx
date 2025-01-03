@@ -6,6 +6,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
 import LoadingButton from  '../LoadingButton/LoadingButton';
 import {  handleRegisterError } from '../../config/errors'
+import { useNavigate,Link } from 'react-router-dom';
 
 
 const SignupPage = () => {
@@ -21,6 +22,7 @@ const SignupPage = () => {
     countryCode: '+1', // default country code
   });
 //otp
+const navigate=useNavigate()
  const [resendDisabled, setResendDisabled] = useState(false);
    const [timer, setTimer] = useState(60);
   let intervalId;
@@ -49,6 +51,7 @@ const [errorMsg, setErrorMsg] = useState('');
 const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
 const [alertMsg, setAlertMsg] = useState("")
+const [isButtonDisabled, setIsButtonDisabled] = useState(true);
 
 const otpInputs = React.useRef([]);
 
@@ -86,10 +89,8 @@ const handleKeyDown = (e, index) => {
 // Handle resend OTP
 const handleResendOTP = async (e) => {
   e.preventDefault();
-  setResendDisabled(true);
-  setIsSuccess(false)
   const obj = {
-    type: 'resend',
+    type: 'registration',
     phone: {
       cc: `${countryCode}`,
       number: `${phone}`,
@@ -100,16 +101,20 @@ const handleResendOTP = async (e) => {
     const response = await axios.post(POST_REGISTRATION_OTP, obj, {
       headers: { 'Content-Type': 'application/json' },
     });
-    console.error("@@@@@@@@@@@@@@@@@@@@@@@@@@@");
+    setErrorMsg(errorMsg || "OTP has been sent");
     if (response.status === 200) {
-      alert('OTP resent successfully!');
+      // alert('OTP resent successfully!');
+
       setTimer(60);
     }
   } catch (err) {
     console.error('Error:', err);
-    alert('Failed to resend OTP. Please try again.');
+    setErrorMsg(errorMsg || "Failed to resendOTP ,please try again");
     setResendDisabled(false);
   }
+  setResendDisabled(true);
+  setIsSuccess(false)
+ 
 };
 
 
@@ -135,10 +140,13 @@ const handleResendOTP = async (e) => {
     if (name === 'phone') {
       if (!/^\d*$/.test(value)) {
         setError({ ...error, phone: 'Only numeric values are allowed' });
+        setIsButtonDisabled(true);
       } else if (value.length !== 0 && value.length !== 10) {
         setError({ ...error, phone: 'Mobile number must be 10 digits' });
+        setIsButtonDisabled(true);
       } else {
         setError({ ...error, phone: '' });
+        setIsButtonDisabled(false);
       }
     }
   };
@@ -153,10 +161,10 @@ const handleResendOTP = async (e) => {
       return;
     }
 
-    // if (!name || !dob || !gender || !height || !weight || !email || !phone) {
-    //   alert("All fields are required.");
-    //   return;
-    // }
+    if (!name || !dob || !gender || !height || !weight || !email || !phone) {
+      alert("All fields are required.");
+      return;
+    }
 
     const obj = {
       "type": "registration",
@@ -177,18 +185,18 @@ const handleResendOTP = async (e) => {
       if (response.status === 200) {
         setShowOTPBox(true); // Show OTP input modal
         setResendDisabled(true);
-        alert("OTP sent successfully!" + JSON.stringify(response) )
+        setErrorMsg(errorMsg || "OTP has been sent");
         localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
     } catch (err) {
       console.error("Error:", err);
 
       if (err.response) {
-        alert(`Failed to send OTP: ${err.response.data.message || "Unknown error"}`);
+        setErrorMsg(errorMsg ||"Failed to send OTP");
       } else if (err.request) {
-        alert("Failed to send OTP: No response from server.");
+        alert(errorMsg ||"Failed to send OTP: No response from server.");
       } else {
-        alert("Failed to send OTP: An unexpected error occurred.");
+        setErrorMsg(errorMsg ||"Failed to send OTP: An unexpected error occurred.");
       }
     }
   };
@@ -262,12 +270,12 @@ fetch(url, {
             localStorage.setItem('BQS__ID', response.data["_id"]);
             localStorage.setItem('BQS_TOKEN', response.data.token.token);
             localStorage.setItem('BQS_ROLE', response.data.role);
-            localStorage.setItem('BQS_USER_NAME', response.data.profileData.name.firstName);
-
-            // navigate('/upload');
+            // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
+            // alert(response.data.profileData.name.firstName)
+            navigate('/upload');
         } else {
             setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
-            alert("Something went wrong! Try again later.")
+            // alert("Something went wrong! Try again later.")
         }
     })
     .catch(error => {
@@ -289,7 +297,6 @@ fetch(url, {
                   <label htmlFor="name">Name</label>
                   <input
                     type="text"
-                    placeholder="Enter your name ..."
                     id="name"
                     name="name"
                     value={name}
@@ -340,7 +347,6 @@ fetch(url, {
                   <label htmlFor="email">Email Id</label>
                   <input
                     type="email"
-                    placeholder="@gmail.com"
                     id="email"
                     name="email"
                     value={email}
@@ -348,7 +354,7 @@ fetch(url, {
                   />
                 </div>
                 <div className='input-field-cont'>
-                  <label htmlFor="coach">Coach</label>
+                  <label htmlFor="coach">Coach (optional)</label>
                   <input type="text" id="coach" name="coach" value={coach} onChange={handleChange}/>
                 </div>
                 <div className='input-field-cont'>
@@ -367,7 +373,6 @@ fetch(url, {
                     </select>
                     <input
                       type="tel"
-                      placeholder="12345..."
                       name="phone"
                       id="phone"
                       value={phone}
@@ -380,7 +385,7 @@ fetch(url, {
               </div>
               <div className='input-field-cont'>
                   <div className='button-container'>
-                    <button type='submit' onClick={submit}> Send OTP </button>
+                    <button  className="otpBtn" type='submit' onClick={submit} disabled={isButtonDisabled}> Send OTP </button>
                   </div>
                 </div>
             </div>
@@ -440,7 +445,7 @@ fetch(url, {
       <div className="heading-otp">
       <h5 variant="h1">Signup with OTP</h5>
       </div>
-      <div className="divider"></div>
+      {/* <div className="divider"></div> */}
       </section>
         <section className="otp-section">
        
@@ -457,13 +462,6 @@ fetch(url, {
                 onChange={(e) => handleChangeOTP(index, e.target.value, e)}
                 onKeyDown={(e) => handleKeyDown(e, index)}
                 maxLength={1}
-                style={{
-                  width: '40px',
-                  height: '40px',
-                  margin: '5px',
-                  textAlign: 'center',
-                  fontSize: '18px',
-                }}
               />
             ))}
           </div>
@@ -479,6 +477,10 @@ fetch(url, {
           >
             {errorMsg}
           </p>
+           <p className='terms_cond'>
+              By signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
+            </p>
+         
           <p className="resend_otp">
             {resendDisabled ? (
               `Resend OTP in ${timer} seconds`

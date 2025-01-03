@@ -349,7 +349,7 @@ const GameMembership = () => {
           </ul>
            <div id="but-content">
             <button className='button' onClick={() => setContactDailog(true)}>
-            <span>Buy Now </span>
+            <span>Contact Sales</span>
           </button>
             </div>
         <BootstrapDialog open={contactDailog} aria-labelledby="athlete-dialog-title" onClose={handleContactClose}>
