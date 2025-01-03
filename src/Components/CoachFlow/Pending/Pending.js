@@ -154,11 +154,13 @@ const Pending = () => {
 
     async function handlePlayClick(video) {
         const postId = video._id;
+        const videoLinkInObjectStore = video.game[0].path;
         setSelectedVideo(video); // Set the selected video state
         navigate(`/coach_flow/pending-video/feedback/${postId}`);
         console.log("postId==", postId);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
+        localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
 
         if (env === "standalone") {
             return null;
