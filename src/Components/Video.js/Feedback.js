@@ -45,8 +45,12 @@ const Feedback = () => {
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+  const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
+
+  console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -65,7 +69,19 @@ const Feedback = () => {
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
-  const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
+
+  const currentTimeRef = useRef(0); // Store currentTime in a ref
+
+  // Update currentTime on 'timeupdate'
+  useEffect(() => {
+    const player = playerRef.current;
+    if (player) {
+      player.on("timeupdate", () => {
+        currentTimeRef.current = player.currentTime();
+      });
+    }
+  }, []);
+
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -158,88 +174,29 @@ const Feedback = () => {
     }
   }, [annotations]);
 
-  const playerMarkers = (annotations) => {
-    if (!playerRef.current) {
-      console.error("Player instance is not available.");
-      return;
-    }
-
-    const fps = 30;
-    const videoElement = videoRef.current;
-
-    // Ensure video element exists and is valid
-    if (!videoElement) {
-      console.error("Video reference is not available.");
-      return;
-    }
-
-    const markersToAdd = annotations.map((annotation) => ({
-      time: annotation?.timeRange?.startTime || 0, // Default to 0 if no startTime
-      text: annotation?.comments?.[0]?.body || "Annotation",
-      frame: Math.round(videoElement.currentTime * fps), // Calculate the frame
-      processed: false, // Add a processed state to manage state
-    }));
-
-    playerRef.current.markers({
-      markers: markersToAdd,
-      markerStyle: {
-        width: "10px",
-        height: "20px",
-        backgroundColor: "red",
-        cursor: "pointer",
-        borderRadius: "1px",
-        bottom: "-8px",
-      },
-      markerTip: {
-        display: true,
-        text: (marker) => marker.text || "Marker", // Provide a default text
-      },
-      //       onMarkerReached: (marker) => {
-      //   try {
-      //     const currentTime = playerRef.current.currentTime();
-      //     const markers = playerRef.current.markers?.getMarkers() || []; // Fetch all markers
-
-      //     console.log("Current Time:", currentTime, "Markers:", markers);
-
-      //     // Reset processed state for markers if video is rewound or skipped backward
-      //     markers.forEach((m) => {
-      //       if (m.processed && currentTime < m.time) {
-      //         m.processed = false; // Reset the processed state if the current time is before the marker
-      //       }
-      //     });
-
-      //     // Check if the video is exactly at a marker's time
-      //     const matchingMarker = markers.find(
-      //       (m) =>
-      //         Math.abs(m.time - currentTime) < 0.5 && // Very small tolerance (0.05 seconds)
-      //         !m.processed
-      //     );
-
-      //     if (matchingMarker) {
-      //       playerRef.current.pause(); // Pause the video
-      //       matchingMarker.processed = true; // Mark the marker as processed
-      //       console.log("Marker reached and video paused:", matchingMarker.text);
-      //     }
-
-      //     // Update the current time if needed
-      //     setCurrentTime(currentTime);
-      //   } catch (error) {
-      //     console.warn("Error while handling marker reached event:", error);
-      //   }
-      // }
-
-    });
-  };
-
   const loadVideo = useCallback(() => {
-    if (playerRef.current) {
+    // Dispose of the existing player if it exists
+    if (playerRef?.current) {
       playerRef.current.dispose();
       playerRef.current = null;
     }
 
+    const updateDimensions = () => {
+      if (videoRef.current) {
+        setVideoDimensions({
+          width: videoRef.current.clientWidth,
+          height: videoRef.current.clientHeight,
+        });
+      }
+    };
+
+    // Check if the video reference and `videoLoaded` are ready
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
-        const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+        const videoUrl =
+          env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+
+        // Initialize Video.js player
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
@@ -266,18 +223,37 @@ const Feedback = () => {
 
         playerRef.current = player;
 
+        // Show loading spinner during buffering
         player.on("waiting", () => setLoading(true));
-        player.on("loadeddata", () => setLoading(false));
-        player.on("canplay", () => setLoading(false));
 
-        const updateDimensions = () => {
-          if (videoRef.current) {
-            setVideoDimensions({
-              width: videoRef.current.clientWidth,
-              height: videoRef.current.clientHeight,
-            });
-          }
-        };
+        // Hide loading spinner when video is ready to play
+        player.on("loadeddata", () => {
+          setLoading(false);
+
+          // Dynamically calculate frame rate based on video metadata
+          const track = player.tech().el().querySelector("video");
+          const fps =
+            track?.getVideoPlaybackQuality?.()?.totalVideoFrames /
+            track?.currentTime || 30; // Default to 30 FPS if unavailable
+          setFrameRate(Math.round(fps)); // Ensure `setFrameRate` is defined
+        });
+
+        player.on("canplay", () => {
+          setLoading(false);
+          // Track current playback time only when the player is ready
+          player.on("timeupdate", () => {
+            if (playerRef.current) { // Ensure player is initialized
+              const currentTime = playerRef.current.currentTime();
+              setCurrentTime(currentTime);
+            }
+          });
+        });
+
+        // Update video dimensions dynamically
+        window.addEventListener("resize", updateDimensions);
+        updateDimensions();
+
+        // Handle video errors gracefully
         player.on("error", () => {
           const error = player.error();
           if (error) {
@@ -295,58 +271,78 @@ const Feedback = () => {
           }
         });
 
-        player.on("timeupdate", () => {
-          const currentTime = player.currentTime();
-          setCurrentTime(currentTime);
-        });
-
       } catch (initializationError) {
         console.error("Error initializing Video.js player:", initializationError);
-        toast.error("Failed to initialize the video player. Please contact support.");
+        toast.error(
+          "Failed to initialize the video player. Please contact support."
+        );
       }
     } else {
       console.warn("Video reference is not available. Skipping player initialization.");
     }
 
     return () => {
+      // Cleanup on component unmount or re-initialization
       if (playerRef.current) {
         playerRef.current.dispose();
         playerRef.current = null;
       }
+      window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
     };
-  }, [videoLoaded, videoContent.videoContentUrl, env]);
+  }, [videoLoaded, videoContent?.videoContentUrl, env]);
 
   useEffect(() => {
     if (playerRef.current) {
-      const player = playerRef.current;
+      const player = playerRef?.current;
 
-      // Process annotations based on current time
-      const interval = setInterval(() => {
-        const currentTime = player.currentTime();
+      const stopAtAnnotation = () => {
+        // Check if the player is fully loaded and initialized
+        if (player) {
+          const currentTime = playerRef?.current?.currentTime();
+          const frameRates = frameRate || 30; // Default to 30 FPS if frame rate is unavailable
+          const frameDuration = 1 / frameRates; // Time per frame
 
-        annotations.forEach((annotation) => {
-          if (annotation.processed && Math.abs(annotation.timeRange.startTime - currentTime) > 0.5) {
-            annotation.processed = false; // Reset processed state if rewound
+          // Reset processed annotations if video is rewound
+          annotations.forEach((annotation) => {
+            if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+              annotation.processed = false;
+            }
+          });
+
+          // Find the next annotation to process
+          const matchingAnnotation = annotations.find(
+            (annotation) =>
+              annotation?.timeRange?.startTime &&
+              !annotation.processed &&
+              Math.abs(annotation.timeRange.startTime - currentTime) < frameDuration
+          );
+
+          if (matchingAnnotation) {
+            player.pause(); // Stop the video
+            player.currentTime(matchingAnnotation.timeRange.startTime);
+            matchingAnnotation.processed = true; // Mark as processed
+            console.log(
+              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime}`
+            );
           }
-        });
-
-        const matchingAnnotation = annotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            Math.abs(annotation.timeRange.startTime - currentTime) < 0.3 &&
-            !annotation.processed
-        );
-
-        if (matchingAnnotation) {
-          player.currentTime(matchingAnnotation.timeRange.startTime);
-          player.pause();
-          matchingAnnotation.processed = true;
         }
-      }, 100);
+      };
 
-      return () => clearInterval(interval);
+      // Use requestAnimationFrame for smooth updates
+      const animationLoop = () => {
+        stopAtAnnotation();
+        requestAnimationFrame(animationLoop);
+      };
+
+      // Start the animation loop
+      const animationId = requestAnimationFrame(animationLoop);
+
+      // Cleanup on component unmount or dependency change
+      return () => {
+        cancelAnimationFrame(animationId);
+      };
     }
-  }, [annotations]);
+  }, [annotations]); // Ensure annotations are part of the dependency list
 
   useEffect(() => {
     const fetchAnnotations = async () => {
@@ -416,21 +412,124 @@ const Feedback = () => {
     };
   }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
 
+  const playerMarkers = (annotations) => {
+    if (!playerRef.current) {
+      console.error("Player instance is not available.");
+      return;
+    }
+
+    const fps = frameRate || 30; // Get actual FPS of the video player
+    const videoElement = videoRef.current;
+
+    if (!videoElement) {
+      console.error("Video reference is not available.");
+      return;
+    }
+
+    const markersToAdd = annotations.map((annotation) => {
+      // Calculate the frame number and ensure it's in sync with the video time
+      const frame = Math.round(annotation.timeRange.startTime * fps);
+
+      return {
+        time: annotation.timeRange.startTime,
+        frame: frame,
+        text: annotation?.comments?.[0]?.body || "Annotation",
+        processed: false,
+      };
+    });
+
+    // Adding markers to the player instance
+    playerRef.current.markers({
+      markers: markersToAdd,
+      markerStyle: {
+        width: "10px",
+        height: "20px",
+        backgroundColor: "red",
+        cursor: "pointer",
+        borderRadius: "1px",
+        bottom: "-8px",
+      },
+      markerTip: {
+        display: true,
+        text: (marker) => marker.text || "Marker", // Default text for markers
+      },
+    });
+  };
+
+  const handleStartDrawing = (e) => {
+    const { x, y } = e.target.getStage().getPointerPosition();
+    setNewAnnotation({
+      x,
+      y,
+      width: 0,
+      height: 0,
+    });
+    setDrawing(true);
+  };
+
+  const handleDrawing = async (e) => {
+    if (!drawing) return;
+
+    const { x, y } = e.target.getStage().getPointerPosition();
+
+    // Ensure bounding box dimensions are calculated based on frame time
+    setNewAnnotation((prev) => ({
+      ...prev,
+      width: x - prev.x,
+      height: y - prev.y,
+    }));
+
+    const fps = frameRate || 30;
+    const videoElement = videoRef.current;
+
+    if (videoElement) {
+      const currentTime = currentTimeRef.current; // Get the current time from the ref
+      const frameDuration = 1 / fps;
+      const frameNumber = Math.round(currentTime / frameDuration); // Sync frame with time
+
+      console.log("Frame number during drawing: ", frameNumber);
+    }
+  };
+
+  const handleEndDrawing = async () => {
+    setDrawing(false);
+  };
+
   const handleSaveAnnotation = async () => {
     if (!newAnnotation || !comment.trim()) {
       toast.error("Please provide a comment and select an area for annotation.");
       return;
     }
 
-    const currentTime = playerRef.current?.currentTime();
-    console.log("currentTime==========  ", currentTime);
+    const fps = frameRate || 30; // Default frame rate
+    const videoElement = videoRef.current;
+
+    if (!videoElement) {
+      toast.error("Video reference is not available.");
+      return;
+    }
+
+    // Calculate frame duration (time per frame)
+    const frameDuration = 1 / fps; // Time per frame in seconds
+
+    // Get the accurate current time from the video using requestAnimationFrame
+    const currentTime = await new Promise((resolve) => {
+      // Capture the current time more accurately with requestAnimationFrame
+      videoElement.currentTime = videoElement.currentTime;
+      requestAnimationFrame(() => resolve(videoElement.currentTime));
+    });
 
     if (!currentTime) {
       toast.error("Failed to retrieve current time. Please try again.");
       return;
     }
 
-    // Calculate percentages relative to video dimensions
+    // Calculate the frame number based on the current time
+    const frameNumber = Math.round(currentTime / frameDuration);
+
+    console.log("Frame number for annotation: ", frameNumber);
+
+    // Calculate coordinates as percentages relative to the video dimensions
     const relativeCoordinates = {
       x1: newAnnotation.x / videoDimensions.width,
       y1: newAnnotation.y / videoDimensions.height,
@@ -441,8 +540,9 @@ const Feedback = () => {
     const annotationData = {
       id: annotations.length + 1,
       timeRange: { startTime: currentTime, endTime: currentTime },
+      frameNumber: frameNumber, // Store the accurate frame number
       markerDetails: {
-        coordinates: relativeCoordinates, // Store percentages
+        coordinates: relativeCoordinates, // Store as percentages
       },
       comments: [
         {
@@ -452,22 +552,25 @@ const Feedback = () => {
       ],
     };
 
+    // Update annotations and clear the state
     const updatedAnnotations = [...annotations, annotationData];
     setAnnotations(updatedAnnotations);
     saveFeedback(updatedAnnotations);
-    setNewAnnotation(null);
     setComment("");
-    setSkipMarkers(true);
 
+    // Add markers based on the updated annotation
     if (playerRef.current && playerRef.current.markers) {
       playerRef.current.markers.add(
         updatedAnnotations.map((annotation) => ({
           time: annotation.timeRange.startTime,
+          frame: annotation.frameNumber, // Use the frame number
           text: annotation.comments[0]?.body || "Annotation",
           markerStyle: { backgroundColor: "red" },
         }))
       );
     }
+    setNewAnnotation(null);
+
   };
 
   const saveFeedback = async (updatedAnnotations) => {
@@ -519,31 +622,31 @@ const Feedback = () => {
     );
   };
 
-  const handleStartDrawing = (e) => {
-    const { x, y } = e.target.getStage().getPointerPosition();
-    setNewAnnotation({
-      x,
-      y,
-      width: 0,
-      height: 0,
-    });
-    setDrawing(true);
-  };
+  // const handleStartDrawing = (e) => {
+  //   const { x, y } = e.target.getStage().getPointerPosition();
+  //   setNewAnnotation({
+  //     x,
+  //     y,
+  //     width: 0,
+  //     height: 0,
+  //   });
+  //   setDrawing(true);
+  // };
 
-  const handleDrawing = (e) => {
-    if (!drawing) return;
+  // const handleDrawing = (e) => {
+  //   if (!drawing) return;
 
-    const { x, y } = e.target.getStage().getPointerPosition();
-    setNewAnnotation((prev) => ({
-      ...prev,
-      width: x - prev.x,
-      height: y - prev.y,
-    }));
-  };
+  //   const { x, y } = e.target.getStage().getPointerPosition();
+  //   setNewAnnotation((prev) => ({
+  //     ...prev,
+  //     width: x - prev.x,
+  //     height: y - prev.y,
+  //   }));
+  // };
 
-  const handleEndDrawing = () => {
-    setDrawing(false);
-  };
+  // const handleEndDrawing = () => {
+  //   setDrawing(false);
+  // };
 
   const cancel = () => {
     navigate("/coach_flow/pending-video");
@@ -606,7 +709,7 @@ const Feedback = () => {
 
   const filteredAnnotations = [...annotations].filter((annotation) => {
     const currentTime = playerRef.current?.currentTime();
-    const fps = 30; // Default to 30 FPS if not provided
+    const fps = frameRate || 30; // Default to 30 FPS if not provided
 
     if (!currentTime || !annotation?.timeRange?.startTime) {
       return false; // Skip annotations without valid time or player state
@@ -625,7 +728,6 @@ const Feedback = () => {
     console.log("Id here", id);
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
-
 
   return (
     <>
@@ -647,7 +749,6 @@ const Feedback = () => {
               onEnded={handleVideoEnd}
               className="video-js"
               style={{ objectFit: "fill" }}
-
               poster={thumbnailUrl} // Placeholder thumbnail
             />
 
@@ -719,7 +820,7 @@ const Feedback = () => {
               ) : annotations.length === 0 ? (
                 // Show "Data Not Found" message when annotations array is empty
                 <div className={styles.no_data}>
-                  <p>Data Not Found</p>
+                  <p>Feedback not found</p>
                 </div>
               ) : (
                 annotations
@@ -752,7 +853,7 @@ const Feedback = () => {
                               className={styles.time_range}
                               style={{ color: isActive(annotation) ? 'green' : 'gray' }}
                             >
-                              {annotation.timeRange.startTime}s
+                              {annotation.timeRange.startTime.toFixed(2)}s
                             </p>
                             <p>
                               {isExpanded
@@ -769,7 +870,6 @@ const Feedback = () => {
                             )}
                           </div>
                         </div>
-                        {annotation.isNew && <span className={styles.newLabel}>New</span>}
                       </div>
                     );
                   })

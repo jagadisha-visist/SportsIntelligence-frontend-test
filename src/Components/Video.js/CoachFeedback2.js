@@ -37,6 +37,8 @@ export default function CoachFeedback() {
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg"
   const dispatch = useDispatch();
+  const [frameRate, setFrameRate] = useState(30);
+
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
     const monthNames = [
@@ -240,14 +242,28 @@ export default function CoachFeedback() {
   };
 
   const loadVideo = useCallback(() => {
-    if (playerRef.current) {
+    // Dispose of the existing player if it exists
+    if (playerRef?.current) {
       playerRef.current.dispose();
       playerRef.current = null;
     }
 
+    const updateDimensions = () => {
+      if (videoRef.current) {
+        setVideoDimensions({
+          width: videoRef.current.clientWidth,
+          height: videoRef.current.clientHeight,
+        });
+      }
+    };
+
+    // Check if the video reference and `videoLoaded` are ready
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
-        const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+        const videoUrl =
+          env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+
+        // Initialize Video.js player
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
@@ -274,18 +290,37 @@ export default function CoachFeedback() {
 
         playerRef.current = player;
 
+        // Show loading spinner during buffering
         player.on("waiting", () => setLoading(true));
-        player.on("loadeddata", () => setLoading(false));
-        player.on("canplay", () => setLoading(false));
 
-        const updateDimensions = () => {
-          if (videoRef.current) {
-            setVideoDimensions({
-              width: videoRef.current.clientWidth,
-              height: videoRef.current.clientHeight,
-            });
-          }
-        };
+        // Hide loading spinner when video is ready to play
+        player.on("loadeddata", () => {
+          setLoading(false);
+
+          // Dynamically calculate frame rate based on video metadata
+          const track = player.tech().el().querySelector("video");
+          const fps =
+            track?.getVideoPlaybackQuality?.()?.totalVideoFrames /
+            track?.currentTime || 30; // Default to 30 FPS if unavailable
+          setFrameRate(Math.round(fps)); // Ensure `setFrameRate` is defined
+        });
+
+        player.on("canplay", () => {
+          setLoading(false);
+          // Track current playback time only when the player is ready
+          player.on("timeupdate", () => {
+            if (playerRef.current) { // Ensure player is initialized
+              const currentTime = playerRef.current.currentTime();
+              setCurrentTime(currentTime);
+            }
+          });
+        });
+
+        // Update video dimensions dynamically
+        window.addEventListener("resize", updateDimensions);
+        updateDimensions();
+
+        // Handle video errors gracefully
         player.on("error", () => {
           const error = player.error();
           if (error) {
@@ -303,56 +338,76 @@ export default function CoachFeedback() {
           }
         });
 
-        player.on("timeupdate", () => {
-          const currentTime = player.currentTime();
-          setCurrentTime(currentTime);
-        });
-
       } catch (initializationError) {
         console.error("Error initializing Video.js player:", initializationError);
-        toast.error("Failed to initialize the video player. Please contact support.");
+        toast.error(
+          "Failed to initialize the video player. Please contact support."
+        );
       }
     } else {
       console.warn("Video reference is not available. Skipping player initialization.");
     }
 
     return () => {
+      // Cleanup on component unmount or re-initialization
       if (playerRef.current) {
         playerRef.current.dispose();
         playerRef.current = null;
       }
+      window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
     };
-  }, [videoLoaded, videoContent.videoContentUrl, env]);
+  }, [videoLoaded, videoContent?.videoContentUrl, env]);
 
   useEffect(() => {
     if (playerRef.current) {
-      const player = playerRef.current;
+      const player = playerRef?.current;
 
-      // Process annotations based on current time
-      const interval = setInterval(() => {
-        const currentTime = player.currentTime();
+      const stopAtAnnotation = () => {
+        // Check if the player is fully loaded and initialized
+        if (player) {
+          const currentTime = playerRef?.current?.currentTime();
+          const frameRates = frameRate || 30; // Default to 30 FPS if frame rate is unavailable
+          const frameDuration = 1 / frameRates; // Time per frame
 
-        annotations.forEach((annotation) => {
-          if (annotation.processed && Math.abs(annotation.timeRange.startTime - currentTime) > 0.5) {
-            annotation.processed = false; // Reset processed state if rewound
+          // Reset processed annotations if video is rewound
+          annotations.forEach((annotation) => {
+            if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+              annotation.processed = false;
+            }
+          });
+
+          // Find the next annotation to process
+          const matchingAnnotation = annotations.find(
+            (annotation) =>
+              annotation?.timeRange?.startTime &&
+              !annotation.processed &&
+              Math.abs(annotation.timeRange.startTime - currentTime) < frameDuration
+          );
+
+          if (matchingAnnotation) {
+            player.pause(); // Stop the video
+            player.currentTime(matchingAnnotation.timeRange.startTime);
+            matchingAnnotation.processed = true; // Mark as processed
+            console.log(
+              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime}`
+            );
           }
-        });
-
-        const matchingAnnotation = annotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            Math.abs(annotation.timeRange.startTime - currentTime) < 0.3 &&
-            !annotation.processed
-        );
-
-        if (matchingAnnotation) {
-          player.currentTime(matchingAnnotation.timeRange.startTime);
-          player.pause();
-          matchingAnnotation.processed = true;
         }
-      }, 100);
+      };
 
-      return () => clearInterval(interval);
+      // Use requestAnimationFrame for smooth updates
+      const animationLoop = () => {
+        stopAtAnnotation();
+        requestAnimationFrame(animationLoop);
+      };
+
+      // Start the animation loop
+      const animationId = requestAnimationFrame(animationLoop);
+
+      // Cleanup on component unmount or dependency change
+      return () => {
+        cancelAnimationFrame(animationId);
+      };
     }
   }, [annotations]);
   useEffect(() => {
@@ -405,7 +460,7 @@ export default function CoachFeedback() {
 
   const controlBarHeight = 20
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"))
-  
+
   const filteredAnnotations = [...annotations].filter((annotation) => {
     const currentTime = playerRef.current?.currentTime();
     const fps = 30; // Default to 30 FPS if not provided
@@ -444,7 +499,7 @@ export default function CoachFeedback() {
           <video
             key={videoKey}
             ref={videoRef}
-            style={{objectFit:"fill"}}
+            style={{ objectFit: "fill" }}
             className="video-js"
             poster={thumbnailUrl} // Placeholder thumbnail
           />
