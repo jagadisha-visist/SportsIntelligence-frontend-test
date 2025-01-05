@@ -248,9 +248,12 @@ const GameVideos = () => {
                     'Authorization': `Bearer ${jwtToken}`,
                 },
             });
-
+          
             if (!response.ok) {
                 throw new Error('Failed to fetch video');
+                
+            }else{
+                console.log(response)
             }
 
             const reader = response.body.getReader();
@@ -479,6 +482,7 @@ const GameVideos = () => {
 
                                 <div className={styles.wrp}>
                                     {data?.map((ele, index) => {
+                                        // alert(JSON.stringify(data[0].game[0].path.split('/').pop().split('.').shift()))
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                         const isFavAnimated = animatedFavs[ele._id];
@@ -489,9 +493,10 @@ const GameVideos = () => {
                                                 <div className={styles.data_icons_container}>
                                                     <div className={styles.date_cont}>
                                                         <span></span>
-                                                        <p>{dataFormatter(ele.updatedAt)}</p>
+                                                        <p>{dataFormatter(ele.updatedAt)}<br/>{JSON.stringify(ele.game[0].path.split('/').pop().split('.').shift()).slice(1, -1)}</p>
+                                                       
                                                     </div>
-
+                                                   
                                                     <div className={styles.icons_cont}>
                                                         <i
                                                             className={`fa-${ele.fav ? 'solid' : 'regular'} fa-bookmark ${styles.favIcon} ${isFavAnimated ? styles.animate : ''}`}
@@ -500,8 +505,9 @@ const GameVideos = () => {
                                                         <i className="fa-solid fa-delete"></i>
                                                         <DeleteForeverIcon sx={{ color: "#247E45", cursor: "pointer" }} onClick={() => handleClickDel(ele)} />
                                                     </div>
+                                                  
                                                 </div>
-
+                                                {/* <p></p> */}
                                                 <div className={styles.video_box} >
                                                     <div className={styles.video_cont} style={{ backgroundImage: `url(${thumbnailUrl})` }}>
                                                         {
