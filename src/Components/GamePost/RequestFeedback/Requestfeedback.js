@@ -59,11 +59,14 @@ export default function Requestfeedback() {
 
   useEffect(() => {
     if (videoRef.current && videoLoaded) {
-      // Dispose of the previous instance
+      // Dispose of the previous instance if it exists
       if (playerRef.current) {
         playerRef.current.dispose();
         playerRef.current = null;
       }
+
+      // Set video source URL based on the environment (standalone or other)
+      const videoSourceUrl = env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl;
 
       // Initialize video player
       playerRef.current = videojs(videoRef.current, {
@@ -73,7 +76,7 @@ export default function Requestfeedback() {
         poster: thumbnailUrl,
         sources: [
           {
-            src: env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl,
+            src: videoSourceUrl, // Use the video source URL conditionally
             type: 'video/mp4',
           },
         ],
@@ -95,6 +98,7 @@ export default function Requestfeedback() {
         setVideoLoaded(true);
       });
 
+      // Clean up when the component is unmounted or dependencies change
       return () => {
         if (playerRef.current) {
           playerRef.current.dispose();
@@ -103,6 +107,7 @@ export default function Requestfeedback() {
       };
     }
   }, [videoLoaded, videoContent.videoContentUrl]);
+
 
   const changeVideoStatus = async () => {
     if (env === 'standalone') {
