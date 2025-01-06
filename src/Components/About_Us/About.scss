@@ -46,7 +46,12 @@
 
             display: flex;
             justify-content: space-between;
-
+            flex-direction: column;
+            align-items: center;
+            background-color: $cta_color;
+            padding: 25px;
+            color: $white;
+            border-radius: 7px;
             .queote_container {
                 flex-grow: 1;
                 display: flex;

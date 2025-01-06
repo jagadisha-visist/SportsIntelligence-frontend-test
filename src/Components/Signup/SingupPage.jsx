@@ -1,93 +1,30 @@
-import React, { useEffect, useState } from "react";
-import { Alert, Grid, TextField } from "@mui/material";
-import "./SignupPage.scss"; // Import your CSS file
-import { POST_LOGIN_OTP, POST_REGISTER_LOGIN } from '../../config/endpoints';
-import LoadingButton from "../LoadingButton/LoadingButton";
-import { useNavigate } from "react-router-dom";
-import validator from "email-validator";
+import React, { useState,useEffect } from 'react';
+import axios from 'axios';
+import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box } from '@mui/material';
+import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoints';
+import CloseIcon from '@mui/icons-material/Close';
+import "./SignupPage.scss";
+import LoadingButton from  '../LoadingButton/LoadingButton';
+import {  handleRegisterError } from '../../config/errors'
+import { useNavigate,Link } from 'react-router-dom';
 
-import { handleOtpError, handleRegisterError } from '../../config/errors'
-import { useDispatch } from "react-redux";
-import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
-import { SERVER_MESSAGE } from "../../config/settings";
-import { setAlertMessage, setAlertType } from "../../redux/reducers/alertSlice";
-import { DateTime } from "luxon";
-
-const steps = [
-  { heading: "Before we start, can we get your name?", placeholder: "Your full Name", name: "fullname", error: "Please your enter name" },
-  { heading: "Email", placeholder: "exa@abc.com", name: "email", error: "Please enter your email" },
-  { heading: "DOB", placeholder: "DD-MM-YYYY", name: "dob", error: "Please enter your date of birth" },
-  { heading: "Weight", placeholder: "Weight in kg", name: "weight", error: "Please enter your weight" },
-  { heading: "Height", placeholder: "Height in cm", name: "height", error: "Please enter your height" },
-  { heading: "Gender", placeholder: "Gender", name: "gender", error: "Please enter your gender" },
-  { heading: "Who is the Head Coach of your Academy?", placeholder: "Who is the Head Coach of your Academy? (Optional)", name: "coachName", error: "Please enter your head coach name" },
-  { heading: "Phone number", placeholder: "Phone number", name: "phoneNumber", error: "Phone number" },
-  { heading: "Otp for registration?", placeholder: "Otp", name: "otp", error: "Please enter otp" },
-];
 
 const SignupPage = () => {
-  const navigate = useNavigate()
-  const dispatch = useDispatch()
-
-  const [activeStep, setActiveStep] = useState(0);
-  const [stepCount, setStepCount] = useState(steps.length);
-  const [formData, setFormData] = useState(Array(stepCount).fill(""));
-  const [selectedGender, setSelectedGender] = useState("");
-  const [errorMsg, setErrorMsg] = useState('')
-  const [loading, setloading] = useState(false)
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [alertMsg, setAlertMsg] = useState("")
-  const [resendDisabled, setResendDisabled] = useState(false);
-  const [timer, setTimer] = useState(60);
-
-  const jwtToken = localStorage.getItem("BQS_TOKEN");
-
-  useEffect(() => {
-    if (jwtToken) {
-      navigate("/")
-    }
-  }, [jwtToken])
-
-
-  function validateEmail(email) {
-    if (!validator.validate(email)) {
-      return "Please enter a valid email address";
-    }
-
-    // Additional domain and TLD validation
-    const domainPart = email.split("@")[1]; // Extract the domain part
-    if (domainPart) {
-      const domainSections = domainPart.split(".");
-      const tld = domainSections[domainSections.length - 1];
-
-      // Check if TLD length is at least 2 characters
-      if (tld.length < 2) {
-        return "Please enter a valid email address with a proper domain";
-      }
-
-      // Check if domain length is sufficient
-      if (domainSections[0].length < 2) {
-        return "Please enter a valid email address with a proper domain name";
-      }
-    }
-
-    return ""; // No error
-  }
-
-
-
-
-
-
-  const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID")
-
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    dispatch(setIsLoginDialog(false))
-  }, []);
-
-
+  let [data, setData] = useState({
+    name: '',
+    dob: '',
+    gender: '',
+    height: '',
+    weight: '',
+    email: '',
+    coach: '',
+    phone: '',
+    countryCode: '+1', // default country code
+  });
+//otp
+const navigate=useNavigate()
+ const [resendDisabled, setResendDisabled] = useState(false);
+   const [timer, setTimer] = useState(60);
   let intervalId;
   //resend timer
   useEffect(() => {
@@ -107,580 +44,474 @@ const SignupPage = () => {
     return () => clearInterval(intervalId);
   }, [resendDisabled]);
 
+//resend otp
+
+const [isError, setIsError] = useState(false);
+const [errorMsg, setErrorMsg] = useState('');
+const [loading, setLoading] = useState(false);
+const [isSuccess, setIsSuccess] = useState(false);
+const [alertMsg, setAlertMsg] = useState("")
+const [isButtonDisabled, setIsButtonDisabled] = useState(true);
+
+const otpInputs = React.useRef([]);
 
 
+// Handle OTP input field changes
+const handleChangeOTP = (index, value, e) => {
+  const newOtp = [...otp];
+  newOtp[index] = value.slice(0, 1); // Ensure only single digit is allowed
+  setOtp(newOtp);
 
+  // Move to next input if not the last one and value is valid
+  if (value && index < otp.length - 1) {
+    otpInputs.current[index + 1]?.focus();
+  }
 
-  //Redirection after some 3 sec when user registered successfully
-  useEffect(() => {
-    if (isSuccess) {
-      const redirectTimeout = setTimeout(() => {
-        navigate('/game-posts/game-videos');
-        localStorage.removeItem("SIGN_UP_BQS__ID")
-        window.scrollTo(0, 0);
-      }, 1000);
-      return () => clearTimeout(redirectTimeout);
+  // If backspace is pressed on an empty field, focus the previous one
+  if (!value && e.inputType === 'deleteContentBackward' && index > 0) {
+    otpInputs.current[index - 1]?.focus();
+  }
+};
+
+// Handle keyboard navigation between OTP fields
+const handleKeyDown = (e, index) => {
+  if (e.key === 'Backspace' && index > 0 && !otp[index]) {
+    otpInputs.current[index - 1]?.focus();
+  }
+  if (e.key === 'ArrowRight' && index < otp.length - 1) {
+    otpInputs.current[index + 1]?.focus();
+  }
+  if (e.key === 'ArrowLeft' && index > 0) {
+    otpInputs.current[index - 1]?.focus();
+  }
+};
+
+// Handle resend OTP
+const handleResendOTP = async (e) => {
+  e.preventDefault();
+  const obj = {
+    type: 'registration',
+    phone: {
+      cc: `${countryCode}`,
+      number: `${phone}`,
+    },
+  };
+
+  try {
+    const response = await axios.post(POST_REGISTRATION_OTP, obj, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+    setErrorMsg(errorMsg || "OTP has been sent");
+    if (response.status === 200) {
+      // alert('OTP resent successfully!');
+
+      setTimer(60);
     }
-  }, [isSuccess]);
+  } catch (err) {
+    console.error('Error:', err);
+    setErrorMsg(errorMsg || "Failed to resendOTP ,please try again");
+    setResendDisabled(false);
+  }
+  setResendDisabled(true);
+  setIsSuccess(false)
+ 
+};
 
 
-  //Handle Next
-  const handleNext = async () => {
-    setErrorMsg("");
-    const formValue = formData[activeStep];
-    if (formValue) {
-      if (activeStep === 1) {
-        const errorMsg = validateEmail(formValue);
-        if (errorMsg) {
-          setErrorMsg("Please enter a valid email address");
-        } else {
-          setErrorMsg(""); // Clear error message
-          if (activeStep < stepCount - 1) {
-            setActiveStep((prevActiveStep) => prevActiveStep + 1);
-          }
-        }
-      } else if (activeStep === 2) {
-        const isValid = DateTime.fromFormat(formValue, "dd-MM-yyyy").isValid;
-        if (isValid) {
-          const parts = formValue.split("-");
-          const enteredDate = new Date(parts[2], parts[1] - 1, parts[0]); // Month is 0-based
-          const today = new Date();
-          today.setHours(0, 0, 0, 0); // Set time to midnight for comparison
+  let { name, dob, gender, height, weight, email, coach, phone, countryCode } = data;
+  let [error, setError] = useState({ phone: '' });
 
-          // Calculate 100 years ago
-          const hundredYearsAgo = new Date(today.getFullYear() - 100, today.getMonth(), today.getDate());
+  const [showOTPBox, setShowOTPBox] = useState(false); // state for OTP modal visibility
+  let [otp, setOtp] = useState(['', '', '', '']);
+  var enteredOTP=otp.join(' ')
 
-          // Calculate 1 year ago
-          const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
-
-          // Validate entered date
-          if (enteredDate > today) {
-            setErrorMsg("Date cannot be in the future");
-          } else if (enteredDate < hundredYearsAgo) {
-            setErrorMsg("Date of birth cannot be more than 100 years ago");
-          } else if (enteredDate > oneYearAgo) {
-            setErrorMsg("Age must be at least 1 year");
-          } else {
-            setErrorMsg(""); // Clear error
-            if (activeStep < stepCount - 1) {
-              setActiveStep((prevActiveStep) => prevActiveStep + 1);
-            }
-          }
-        } else {
-          setErrorMsg("Please enter a valid date in DD-MM-YYYY format");
-        }
-      } else if (activeStep === 3) {
-
-        if (formValue <= 0) {
-          setErrorMsg("Weight cannot be zero");
-        } else {
-          if (activeStep < stepCount - 1) {
-            setActiveStep((prevActiveStep) => prevActiveStep + 1);
-          }
-        }
-      } else if (activeStep === 4) {
-
-        if (formValue <= 0) {
-          setErrorMsg("Height cannot be zero");
-        } else {
-          if (activeStep < stepCount - 1) {
-            setActiveStep((prevActiveStep) => prevActiveStep + 1);
-          }
-        }
-      } else if (activeStep === 0) {
-        if (/^[a-zA-Z\s]*$/.test(formValue)) {
-          setErrorMsg("");
-          if (activeStep < stepCount - 1) {
-            setActiveStep((prevActiveStep) => prevActiveStep + 1);
-          }
-        } else {
-          setErrorMsg("Name should only contain letters and spaces");
-        }
-      } else if (activeStep === 6) {
-        if (formValue) {
-          if (/^[a-zA-Z\s]*$/.test(formValue)) {
-            setErrorMsg("");
-            if (activeStep < stepCount - 1) {
-              setActiveStep((prevActiveStep) => prevActiveStep + 1);
-            }
-          } else {
-            setErrorMsg("Coach Name should only contain letters and spaces");
-          }
-        } else {
-          setErrorMsg("");
-          if (activeStep < stepCount - 1) {
-            setActiveStep((prevActiveStep) => prevActiveStep + 1);
-          }
-        }
-
-
-      } else {
-        if (activeStep < stepCount - 1) {
-          setActiveStep((prevActiveStep) => prevActiveStep + 1);
-        }
+  let handleChange = (e) => {
+    const { name, value } = e.target;
+  
+    if (name === 'height' || name === 'weight') {
+      const regex = /^$|^\d{1,3}(\.\d{0,2})?$/;
+      if (regex.test(value) || value === '') {
+        setData({ ...data, [name]: value });
       }
     } else {
-      if (activeStep === 6) {
-        setActiveStep((prevActiveStep) => prevActiveStep + 1);
+      setData({ ...data, [name]: value });
+    }
+  
+    if (name === 'phone') {
+      if (!/^\d*$/.test(value)) {
+        setError({ ...error, phone: 'Only numeric values are allowed' });
+        setIsButtonDisabled(true);
+      } else if (value.length !== 0 && value.length !== 10) {
+        setError({ ...error, phone: 'Mobile number must be 10 digits' });
+        setIsButtonDisabled(true);
       } else {
-        setErrorMsg(steps[activeStep]["error"]);
+        setError({ ...error, phone: '' });
+        setIsButtonDisabled(false);
       }
-
     }
   };
 
-  //SEND OTP HANDLER
-  const handleSendOTP = () => {
-    const phoneNumber = formData[7]
 
-    setErrorMsg('');
-    //Check for empty phone number
-    if (!phoneNumber) {
-      setErrorMsg("Please enter phone number")
+
+  let submit = async (e) => {
+    e.preventDefault();
+
+    if (error.phone) {
+      alert("Please fix the errors before submitting the form.");
       return;
     }
 
-    //check if  phone number is valid
-    if (!/^\d{10}$/.test(phoneNumber)) {
-      setErrorMsg("Please enter valid phone number")
+    if (!name || !dob || !gender || !height || !weight || !email || !phone) {
+      alert("All fields are required.");
       return;
     }
-    // Login OTP API Call:
-    setloading(true);
-    var obj = {
-      "type": 'registration',
+
+    const obj = {
+      "type": "registration",
       "phone": {
-        "cc": "+91",
-        "number": phoneNumber
-      },
-      "role": "player"
+        "cc": `${countryCode}`,
+        "number": `${phone}`
+      }
+    };
 
-    }
-    console.log(obj)
-    var apiUrl = new URL(POST_LOGIN_OTP);
-    fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(obj)
-    }).then(res => {
-      console.log("res", res)
-      return res.json()
-    }).then(response => {
-      console.log("LOGIN-OTP RESPONSE: ", response);
-      let errorMsg = SERVER_MESSAGE ? response.message : handleOtpError(response)
+    try {
+      const response = await axios.post(POST_REGISTRATION_OTP, obj, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
-      console.log(errorMsg)
-      if (response && 'code' in response && response['code'] == 200) {
-        // setSignUpBQSId(response?.data?._id)
-        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?._id)
-        setErrorMsg(errorMsg || "OTP has been sent");
+
+      if (response.status === 200) {
+        setShowOTPBox(true); // Show OTP input modal
         setResendDisabled(true);
-
-        //toast msg
-        dispatch(setAlertMessage(errorMsg))
-        dispatch(setAlertType("success"))
-        //Calling handle next function
-        handleNext()
-      } else {
-        //toast msg
-        // dispatch(setAlertMessage(errorMsg))
-        // dispatch(setAlertType("error"))
-        throw new Error(errorMsg || "Something went wrong");
+        setErrorMsg(errorMsg || "OTP has been sent");
+        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
-    }).catch(error => {
-      console.log("CATCH error", error)
-      setErrorMsg(error.message || "something went wrong");
-      // dispatch(setAlertMessage(error.message || "something went wrong"))
-      // dispatch(setAlertType("error"))
-    }).finally(() => setloading(false));
-  };
+    } catch (err) {
+      console.error("Error:", err);
 
-  const handleResendOTP = () => {
-    //calling handleSendOTP method
-    handleSendOTP()
-    setTimer(60);
-    setResendDisabled(true);
-    // //to show alert msg
-    // alertMsg(`OTP has been resent successfully`)
-    // setIsSuccess(true)
-  };
-
-
-  const handleExit = () => {
-    const confirmed = window.confirm("Do you want to exit the sign-up process?");
-    if (confirmed) {
-      // Prevent navigating back if the user cancels the prompt
-      localStorage.removeItem("SIGN_UP_BQS__ID")
-      navigate("/") // Revert the URL change
-      return;
-    } else {
-      return;
-    }
-  };
-
-  const handleBack = () => {
-    setErrorMsg("")
-    if (activeStep > 0) {
-      setActiveStep((prevActiveStep) => prevActiveStep - 1);
+      if (err.response) {
+        setErrorMsg(errorMsg ||"Failed to send OTP");
+      } else if (err.request) {
+        alert(errorMsg ||"Failed to send OTP: No response from server.");
+      } else {
+        setErrorMsg(errorMsg ||"Failed to send OTP: An unexpected error occurred.");
+      }
     }
   };
 
 
-  console.log("name", formData[0].split(" "))
 
-  const handleInputChange = (index, event) => {
-    setErrorMsg("")
-    const { name, value } = event.target
 
-    if (name === "otp") {
-      if ((/^\d*$/.test(value))) {
-        if (value.length <= 6) {
-          const newData = [...formData];
-          newData[index] = value;
-          setFormData(newData);
-        }
-      } else {
-        setErrorMsg("Please enter number only")
-      }
-    } else if (name === "phoneNumber") {
-      if ((/^\d*$/.test(value)) && value.length <= 10) {
-        const newData = [...formData];
-        newData[index] = value;
-        setFormData(newData);
-      } else {
-        setErrorMsg("Please enter number only")
-      }
-    } else if (name === "weight") {
-      if (/^\d*\.?\d*$/.test(value)) {
-        const newData = [...formData];
-        newData[index] = value;
-        setFormData(newData);
-      } else {
-        setErrorMsg("Please enter number only")
-      }
-    } else if (name === "height") {
-      if (/^\d*\.?\d*$/.test(value)) {
-        const newData = [...formData];
-        newData[index] = value;
-        setFormData(newData);
-      } else {
-        setErrorMsg("Please enter number only")
-      }
-    } else if (name === "dob") {
-      if (value === "") {
-        // Clear error message and update form data
-        setErrorMsg("");
-        const newData = [...formData];
-        newData[index] = value;
-        setFormData(newData);
-      } else {
-        let formattedDate;
-        if (value.length < formData[index].length) {
-          // Handle backspace when length is decreasing
-          const newData = [...formData];
-          newData[index] = value;
-          setFormData(newData);
-        } else if (value.length === 2) {
-          // Day validation
-          if (parseInt(value) > 31) {
-            setErrorMsg("Please enter a correct Day");
-          } else {
-            formattedDate = value + "-";
-            const newData = [...formData];
-            newData[index] = formattedDate;
-            setFormData(newData);
-          }
-        } else if (value.length === 5) {
-          // Month validation
-          if (value.slice(3) > 12) {
-            setErrorMsg("Please enter a correct Month");
-          } else {
-            formattedDate = value + "-";
-            const newData = [...formData];
-            newData[index] = formattedDate;
-            setFormData(newData);
-          }
-        } else if (value.length === 11) {
-          // Year validation
-          const year = parseInt(value.slice(6));
-          const currentYear = new Date().getFullYear();
-          if (year > currentYear) {
-            setErrorMsg("Please enter a correct Year");
-          }
-        } else {
-          const newData = [...formData];
-          newData[index] = value;
-          setFormData(newData);
-        }
-      }
-    } else {
-      const newData = [...formData];
-      newData[index] = value;
-      setFormData(newData);
+
+  const handleOtpChange = (value, index) => {
+    const newOtp = [...otp];  // Create a new copy of the OTP array
+    newOtp[index] = value.slice(0, 1);  // Only keep the first character
+    setOtp(newOtp);  // Update the OTP state with the new array
+  
+    // Automatically focus the next input field if the current one is filled
+    if (value && index < otp.length - 1) {
+      const nextInput = document.getElementById(`otp-${index + 1}`);
+      if (nextInput) nextInput.focus();
     }
   };
+  //handling verify otp
 
-  const handleSelectGender = (gender) => {
-    setErrorMsg("")
-    setSelectedGender(gender);
-    const newData = [...formData];
-    newData[activeStep] = gender;
-    setFormData(newData);
-  };
-
-
-
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    //checking head coach validation before submitting (optional)
-    // if (!formData[7]) {
-    //   setErrorMsg("Please enter your head coach name")
-    //   return;
-    // }
-
-    //Diving full name in firstName , Middlename and Lastname
-
-    const fullnameArr = formData[0].trim().split(" ")
-
-    let firstName = "";
-    let middleName = "";
-    let lastName = "";
-
-    if (fullnameArr.length === 1) {
-      firstName = fullnameArr[0];
-    } else if (fullnameArr.length === 2) {
-      firstName = fullnameArr[0];
-      lastName = fullnameArr[1];
-    } else if (fullnameArr.length === 3) {
-      firstName = fullnameArr[0];
-      middleName = fullnameArr[1];
-      lastName = fullnameArr[2];
-    } else {
-      firstName = fullnameArr[0];
-      middleName = fullnameArr[1];
-      lastName = fullnameArr.slice(2).join(" ");
-    }
-
-
-
-    // Construct the name object conditionally
-    const name = {};
-    if (middleName) name.middleName = middleName;
-    if (lastName) name.lastName = lastName;
-
-
-    setloading(true)
+  const handleVerifyOTP=async()=>{
+    setLoading(true)
     setIsSuccess(false)
-
+    
     var obj = {
       "otpToken": {
         "type": "registration",
-        "otp": formData[8]
-      },
+        "otp": `${enteredOTP.replace(/\s+/g, '')}`  ,
       "profileData": {
         "name": {
-          firstName: firstName,
-          ...name
+          firstName: `${name}`,
         },
-        "dob": formData[2],
-        "gender": formData[5],
-        "weight": formData[3],
-        "height": formData[4],
+        "dob":`${dob}`,
+        "gender":`${gender}`,
+        "weight": `${weight}`,
+        "height": `${height}`,
         "gamingProfile": {
-          "coachName": formData[6]
+          "coachName": `${coach}`,
         }
       },
-      "email": formData[1],
+      "email":`${email}`,
     }
-    const url = POST_REGISTER_LOGIN + "/" + BQS_ID
-    console.log("url", url)
+  }
+  const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID")
+  // const BQS_ID = localStorage.getItem('BQS__ID');
+// if (!BQS_ID) {
+//     console.error("BQS_ID is not available in localStorage.");
+//     setErrorMsg("Session expired. Please log in again.");
+//     // navigate('/login'); // Redirect to login or appropriate page
+//     return;
+// }
 
-    var apiUrl = new URL(url);
-    fetch(apiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(obj)
-    }).then(res => {
-      return res.json();
-    }).then(response => {
-      console.log("SIGN UP  POST RESPONSE: ", response);
-      const regErrorMessage = handleRegisterError(response)
-      if (response && 'code' in response && response['code'] == 200) {
-        setIsSuccess(true)
-        setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!")
-        localStorage.setItem('BQS__ID', response.data["_id"]);
-        localStorage.setItem('BQS_TOKEN', response.data.token.token);
-        localStorage.setItem('BQS_ROLE', response.data.role);
-        localStorage.setItem('BQS_USER_NAME', response.data.profileData.name.firstName);
+const url = POST_REGISTER_LOGIN + "/" + BQS_ID;
 
-        navigate('/upload');
+console.log("url", url);
 
-      } else {
-        setErrorMsg(regErrorMessage || "Something went wrong ! try again later")
-      }
-    }).catch(error => {
-      console.error("Exception Login API: ", error);
-      setErrorMsg(error.message || "Something went wrong ! try again later")
-    }).finally(() => setloading(false));
-  };
+fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(obj),
+})
+    .then(res => res.json())
+    .then(response => {
+        console.log("SIGN UP POST RESPONSE: ", response);
+        const regErrorMessage = handleRegisterError(response);
+        if (response && 'code' in response && response['code'] == 200) {
+            setIsSuccess(true);
+            alert("Signup successful")
+            setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
+            localStorage.setItem('BQS__ID', response.data["_id"]);
+            localStorage.setItem('BQS_TOKEN', response.data.token.token);
+            localStorage.setItem('BQS_ROLE', response.data.role);
+            // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
+            // alert(response.data.profileData.name.firstName)
+            navigate('/upload');
+        } else {
+            setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
+            // alert("Something went wrong! Try again later.")
+        }
+    })
+    .catch(error => {
+        console.error("Exception Login API: ", error);
+        setErrorMsg(error.message || "Something went wrong! Try again later.");
+    })
+    .finally(() => setLoading(false));
 
-
-
+  }
   return (
     <>
-      <section className="signup-container">
-        <div className="contianer">
-
-          {isSuccess && alertMsg && (
-            <Alert severity="success">
-              {alertMsg}
-            </Alert>
-          )}
-
-          <div className="button-container">
-            <div>
-              {activeStep !== 0 && <button onClick={handleBack}><i className="fa fa-arrow-left"></i>Previous</button>}
-            </div>
-            <div>
-              <button onClick={handleExit} className="exit">Exit</button>
-            </div>
-          </div>
-          <div className="progress-bar-container">
-            <div
-              className="progress-bar"
-              style={{ width: `${(activeStep / (stepCount - 1)) * 100}%` }}
-            >
-              {Array.from({ length: stepCount }, (_, index) => (
-                <span
-                  key={index}
-                  className={`step ${index <= activeStep ? "active" : ""}`}
-                ></span>
-              ))}
-            </div>
-          </div>
-
-          <div className="step-content">
-            <h5 className="heading" >{steps[activeStep].heading}</h5>
-
-            {activeStep === 5 ? (
-              <Grid container spacing={2}>
-                <Grid item xs={4}>
-                  <button
-                    className={`gender-box ${selectedGender === "male" ? "selected" : ""
-                      }`}
-                    onClick={() => handleSelectGender("male")}
-                  >
-                    Male
-                  </button>
-                </Grid>
-                <Grid item xs={4}>
-                  <button
-                    className={`gender-box ${selectedGender === "female" ? "selected" : ""
-                      }`}
-                    onClick={() => handleSelectGender("female")}
-                  >
-                    Female
-                  </button>
-                </Grid>
-                <Grid item xs={4}>
-                  <button
-                    className={`gender-box ${selectedGender === "other" ? "selected" : ""
-                      }`}
-                    onClick={() => handleSelectGender("other")}
-                  >
-                    Other
-                  </button>
-                </Grid>
-              </Grid>
-            ) : (
-              <TextField
-                placeholder={steps[activeStep].placeholder}
-                value={formData[activeStep]}
-                name={steps[activeStep].name}
-                onChange={(e) => handleInputChange(activeStep, e)}
-                className="textfield"
-                fullWidth
-                margin="normal"
-                variant="standard"
-                sx={{
-                  outline: "none",
-                  color: "#E0E1E6",
-                  '& .MuiInput-underline:before': {
-                    borderBottom: '2px solid #247E45',
-                  },
-                  '& .MuiInput-underline:after': {
-                    borderBottom: 'none',
-                  },
-                  '& .MuiInput-underline:hover:not(.Mui-disabled):before': {
-                    borderBottom: '2px solid #247E45',
-                  },
-                  '& .MuiInputBase-input': {
-                    color: 'Black',
-                    fontSize: {
-                      xs: '14px', // font size for small devices
-                      sm: '18px', // font size for tablets
-                      md: '20px', // font size for small laptops
-                      lg: '24px', // font size for desktops
-                    },
-                    padding: "1rem"
-                  },
-                }}
-
-              />
-            )}
-
-
-          </div>
-          <p className="error">{errorMsg}</p>
-          <div className="button-bottom">
-            <div>
-              {activeStep === stepCount - 1 ? (
-                <div className="d-flex justify-content-center align-items-center">
-                  <button
-                    className="submit-button"
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={isSuccess}
-                  >
-                    {loading ? <LoadingButton /> : isSuccess ? "Thanks for Signing Up" : "CREATE ACCOUNT"}
-                  </button>
-                  <p className="resend_otp">
-                    {resendDisabled ? (
-                      `Resend OTP in ${timer} seconds`
-                    ) : (
-                      <a href="#" onClick={handleResendOTP}>
-                        Resend OTP
-                      </a>
-                    )}
-                  </p>
+      <div className="personalDetails_con">
+        <h1 className="heading">SIGN UP</h1>
+        <form>
+          <fieldset className="content_con">
+            <div className="content_box">
+              <div className="personal-fields-container">
+                <div className='input-field-cont'>
+                  <label htmlFor="name">Name</label>
+                  <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    value={name}
+                    onChange={handleChange}
+                  />
                 </div>
-
-              ) : activeStep === 7 ? (
-                <button
-                  className="next-button"
-                  onClick={handleSendOTP}
-                >
-                  {loading ? <LoadingButton /> : "SEND OTP"}
-                </button>
-              ) : (
-                <button
-                  className="next-button"
-                  onClick={handleNext}
-                >
-                  Next
-                  <i className="fa fa-arrow-right"></i>
-                </button>
-              )
-
-              }
+                <div className='input-field-cont'>
+                  <label htmlFor="dob">DOB</label>
+                  <input
+                    type="date"
+                    name="dob"
+                    id="dob"
+                    value={dob}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div className='input-field-cont'>
+                  <label htmlFor="gender">Gender</label>
+                  <select name="gender" id="gender" onChange={handleChange}>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="others">Others</option>
+                  </select>
+                </div>
+                <div className='input-field-cont'>
+                  <label htmlFor="weight">Weight</label>
+                  <input
+                    type="text"  
+                    name="weight"
+                    id="weight"
+                    placeholder="Enter your weight in kg.."
+                    onChange={handleChange}
+                    value={weight}
+                  />
+                </div>
+                <div className='input-field-cont'>
+                  <label htmlFor="height">Height</label>
+                  <input
+                    type="text"
+                    name="height"
+                    id="height"
+                    placeholder="Enter your height in cm.."
+                    onChange={handleChange}
+                    value={height}
+                  />
+                </div>
+                <div className='input-field-cont'>
+                  <label htmlFor="email">Email Id</label>
+                  <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value={email}
+                    onChange={handleChange}
+                  />
+                </div>
+                <div className='input-field-cont'>
+                  <label htmlFor="coach">Coach (optional)</label>
+                  <input type="text" id="coach" name="coach" value={coach} onChange={handleChange}/>
+                </div>
+                <div className='input-field-cont'>
+                  <label htmlFor="phone">Phone number</label>
+                  <div className='mobile-number-field-con'>
+                    <select
+                      name="countryCode"
+                      id="countryCode"
+                      value={countryCode}
+                      onChange={handleChange}
+                    >
+                      <option value="+1">+1 (USA)</option>
+                      <option value="+44">+44 (UK)</option>
+                      <option value="+91">+91 (India)</option>
+                      <option value="+61">+61 (Australia)</option>
+                    </select>
+                    <input
+                      type="tel"
+                      name="phone"
+                      id="phone"
+                      value={phone}
+                      onChange={handleChange}
+                    />
+                  </div>
+                  {error.phone && <p style={{ color: 'red' }}>{error.phone}</p>}
+                </div>
+                
+              </div>
+              <div className='input-field-cont'>
+                  <div className='button-container'>
+                    <button  className="otpBtn" type='submit' onClick={submit} disabled={isButtonDisabled}> Send OTP </button>
+                  </div>
+                </div>
             </div>
+          </fieldset>
+        </form>
+      </div>
+
+      {/* OTP Dialog */}
+      {/* <Dialog open={otpModalVisible} onClose={() => setOtpModalVisible(false)}>
+        <DialogTitle>Enter OTP</DialogTitle>
+        <DialogContent>
+        <Box className="otp-container">
+  {otp.map((digit, index) => (
+    <TextField
+      key={index}
+      id={`otp-${index}`}
+      variant="outlined"
+      inputProps={{
+        maxLength: 1,
+      }}
+      value={digit}
+      onChange={(e) => handleOtpChange(e.target.value, index)}
+      className="otp-input"
+    />
+  ))}
+</Box>
+
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOtpModalVisible(false)} style={{color:'green'}} >Cancel</Button>
+          <Button onClick={handleOtpSubmit} style={{color:'green'}}>Submit</Button>
+        </DialogActions>
+      </Dialog> */}
+{
+  showOTPBox && (
+    <Dialog
+      open={showOTPBox}
+      onClose={() => setShowOTPBox(false)} // Close handler
+      maxWidth="xs"
+      fullWidth
+    >
+      <DialogTitle>
+        <Box display="flex" justifyContent="flex-end" alignItems="center">
+          
+          <IconButton
+            edge="end"
+            color="inherit"
+            onClick={() => setShowOTPBox(false)}
+            aria-label="close"
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
+      </DialogTitle>
+      <DialogContent>
+      <section className="header-section">
+      <div className="heading-otp">
+      <h5 variant="h1">Signup with OTP</h5>
+      </div>
+      {/* <div className="divider"></div> */}
+      </section>
+        <section className="otp-section">
+       
+          <h5 variant="h2">Enter OTP</h5>
+          <div className="otp-inputs">
+            {otp.map((digit, index) => (
+              <input
+                key={index}
+                ref={(el) => (otpInputs.current[index] = el)}
+                type="tel"
+                pattern="[0-9]*"
+                inputMode="numeric"
+                value={digit}
+                onChange={(e) => handleChangeOTP(index, e.target.value, e)}
+                onKeyDown={(e) => handleKeyDown(e, index)}
+                maxLength={1}
+              />
+            ))}
           </div>
+          <p>Enter the OTP sent to +91{phone}</p>
+          <p
+            style={{
+              color: `${isError ? 'red' : 'green'}`,
+              fontSize: 12,
+              textAlign: 'center',
+              marginTop: '10px',
+              maxWidth: '250px',
+            }}
+          >
+            {errorMsg}
+          </p>
+           <p className='terms_cond'>
+              By signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
+            </p>
+         
+          <p className="resend_otp">
+            {resendDisabled ? (
+              `Resend OTP in ${timer} seconds`
+            ) : (
+              <a href="#" onClick={handleResendOTP}>
+                Resend OTP
+              </a>
+            )}
+          </p>
+        </section>
+      </DialogContent>
+      <DialogActions>
 
-
+        <div id="buton">
+        <button
+          variant="contained"
+          className="otpBtn"
+          fullWidth
+          onClick={handleVerifyOTP}
+          disabled={loading || isSuccess}
+        >
+          {loading ? <LoadingButton /> : 'Signup'}
+        </button>
         </div>
-      </section >
+       
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+
     </>
   );
 };

@@ -89,7 +89,7 @@ export default function Home() {
     {
       head: "Get Your ",
       sanp: "Personalized Feedback",
-      pera: "After uploading your video, you can select your preferred area of focus: stroke technique, footwork, shot selection, or match strategy. Our team of experts will analyse your video and create a feedback report that is unique to you.",
+      pera: "After uploading your video, you can select your preferred area of focus: technique, footwork, highlights, or summary. Our AI platform and our team of experts will help create a video feedback report that is unique to you",
       btn: "UPLOAD NOW",
       img: "assets/2nd.jpeg",
       redirectionPath: "/game-posts/game-videos"
@@ -98,7 +98,7 @@ export default function Home() {
       head: "Find All Your Records ",
       sanp: "My Journal",
       scnSnap: "Under ",
-      pera: "After our expert has reviewed your video, you will receive an email to view your personalized report. You can also find all your recorded videos and reports under the My Journal page.",
+      pera: "You can find all your recorded videos and video reports organized under the My Journal page.",
       btn: "MY JOURNAL",
       img: "assets/3rd.jpeg",
       redirectionPath: "/game-posts/game-videos"
@@ -367,12 +367,12 @@ export default function Home() {
     },
   ];
 
-  const experts = [
-    { id: 1, name: "Harshit Aggarwal", image: "assets/expert1.png", ranking: "BWF World Ranking: 96", about: "Former India #1" },
-    { id: 2, name: "Subhankar Dey", image: "assets/expert2.png", ranking: "BWF World Ranking: 37", about: "Former India #1" },
-    { id: 3, name: "Luka", image: "assets/expert3.png", ranking: "BWF World Ranking: 52", about: "Former Austria #1" },
-    { id: 4, name: "Siddharth Thakur", image: "assets/expert4.png", ranking: "BWF World Ranking: 120", about: "Former India #3" }
-  ]
+  // const experts = [
+  //   { id: 1, name: "Harshit Aggarwal", image: "assets/expert1.png", ranking: "BWF World Ranking: 96", about: "Former India #1" },
+  //   { id: 2, name: "Subhankar Dey", image: "assets/expert2.png", ranking: "BWF World Ranking: 37", about: "Former India #1" },
+  //   { id: 3, name: "Luka", image: "assets/expert3.png", ranking: "BWF World Ranking: 52", about: "Former Austria #1" },
+  //   { id: 4, name: "Siddharth Thakur", image: "assets/expert4.png", ranking: "BWF World Ranking: 120", about: "Former India #3" }
+  // ]
 
   const review = {
     dots: false,
@@ -495,10 +495,10 @@ export default function Home() {
             <h1>TRANSFORM Your Game</h1>
             <div className="horizontal_line" />
             <p>
-              Get in-depth, personalized feedback of your videos from badminton
-              professionals.
+              Get instant access to all of your training, match and game videos and 
+            &nbsp; in-depth feedback from our expert coaches using our advanced AI platform
             </p>
-            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>GET STARTED {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
+            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>
           <button className="arrow_dwn" onMouseEnter={handleArrowButtonMouseEnter}
             onMouseLeave={handleArrowButtonMouseLeave} onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
@@ -509,7 +509,7 @@ export default function Home() {
         <div className="container">
           <div className="heading">
             <h1>
-              Get Your Personalized Report<br></br> in{" "}
+              Get Your Personalized Video Report<br></br> in{" "}
               <span>3 Simple Steps</span>
             </h1>
           </div>
@@ -531,7 +531,7 @@ export default function Home() {
         </div>
       </section >
 
-      <section className="our_experts">
+      {/* <section className="our_experts">
         <div className="container">
           <div className="heading">
             <h1> <span>Our</span>Experts</h1>
@@ -554,7 +554,7 @@ export default function Home() {
             })}
           </div>
         </div>
-      </section>
+      </section> */}
 
       <section className="homeBlog">
         <div className="container">
