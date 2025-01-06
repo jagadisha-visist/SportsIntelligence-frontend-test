@@ -12,7 +12,9 @@ import { changeVideoPostStatus, createUpdateFeedback, getCoachFeedback } from ".
 import { addStandaloneFeedback } from "../../redux/reducers/standaloneSlice";
 import { updateStandAloneVideoStatusFunction } from "../../redux/network/standAloneApi";
 import styles from "./Feedback.module.scss"
-
+import { GET_POST_CONTENT } from "../../config/endpoints";
+import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from "../../redux/reducers/videoSlice";
+import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
 const Feedback = () => {
   const { postId: videoId } = useParams()
   const env = process.env.REACT_APP_ENV;
@@ -29,15 +31,24 @@ const Feedback = () => {
   const [videoDimensions, setVideoDimensions] = useState({});
   const standAloneFeedbacks = useSelector(state => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
-  console.log(newAnnotation);
-  const [skipMarkers, setSkipMarkers] = useState(false);
+  // console.log("annotations==========", annotations);
   const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
-  const controlBarHeight = 20
+  const controlBarHeight = 25
   const userId = localStorage.getItem("BQS__ID");
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const firstname = localStorage.getItem('firstname');
   const lastname = localStorage.getItem('lastname');
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"))
+  const [videoLoaded, setVideoLoaded] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+  const [frameRate, setFrameRate] = useState(30);
+  const [videoThumbnails, setVideoThumbnails] = useState({});
+  const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
+  const [isLoading, setIsLoading] = useState(false); // State for the loader
+
+  // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -56,34 +67,128 @@ const Feedback = () => {
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
+  const [isSmallScreen, setIsSmallScreen] = useState(false);
+
 
   useEffect(() => {
-    const handleBeforeUnload = () => {
-      // Store the reload event in sessionStorage when the page is about to be reloaded
-      sessionStorage.setItem('isReloaded', 'true');
-    };
+    if (data?.length > 0 && jwtToken && env !== "standalone") {
 
-    // Detect reloads
-    window.addEventListener('beforeunload', handleBeforeUnload);
-
-    // Check if the page was reloaded
-    if (sessionStorage.getItem('isReloaded')) {
-      // Navigate to the other page (e.g., '/other-page')
-      navigate('/coach_flow/pending-video');
-      // Clear the sessionStorage flag after navigation
-      sessionStorage.removeItem('isReloaded');
+      const fetchThumbnail = async (reviewPostId, tnPath) => {
+        try {
+          const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
+          setVideoThumbnails(prev => ({ ...prev, [reviewPostId]: thumbnailUrl }));
+        } catch (error) {
+          console.error('Error fetching thumbnail:', error);
+        }
+      };
+      data?.forEach((item) => {
+        fetchThumbnail(item._id, item.game[0]?.tnPath);
+      });
     }
+  }, [data, jwtToken, userId,env]);
 
-    // Clean up the event listener
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload);
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const url = `${GET_POST_CONTENT}?postId=${videoId}&type=game`;
+        dispatch(isStarted_GetFetchVideoContent());
+
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            'Authorization': `Bearer ${jwtToken}`,
+          },
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch video');
+        }
+
+        const reader = response.body.getReader();
+        const stream = new ReadableStream({
+          start(controller) {
+            return pump();
+            function pump() {
+              return reader.read().then(({ done, value }) => {
+                if (done) {
+                  controller.close();
+                  return;
+                }
+                controller.enqueue(value);
+                return pump();
+              });
+            }
+          }
+        });
+
+        const responseBlob = await new Response(stream).blob();
+        const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
+        const fr = new FileReader();
+        fr.readAsDataURL(file);
+        fr.addEventListener("load", () => {
+          const res = fr.result;
+          dispatch(success_GetFetchVideoContent(res));
+          setVideoLoaded(true);
+          setVideoKey(Date.now()); // Mark the video as loaded
+          // Play the video only when the data is loaded
+        });
+      } catch (error) {
+        dispatch(error_GetFetchVideoContent(error.message || "Error while fetching video"));
+        console.error('Error fetching video:', error);
+      }
     };
-  }, [navigate]);
+    fetchData();
+  }, [videoId, dispatch, jwtToken]);
+
+  const playerMarkers = useCallback((annotations) => {
+    if (!playerRef.current) {
+      console.error("Player instance is not available.");
+      return;
+    }
+  
+    if (!annotations || annotations.length === 0) {
+      console.error("No annotations provided.");
+      playerRef.current.markers.destroy(); // Remove all markers if no annotations
+      return;
+    }
+  
+    // Create markers based on the provided annotations
+    const markersToAdd = annotations.map((annotation) => {
+      return {
+        time: annotation.timeRange.startTime, // Directly use start time from annotation
+        text: annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
+      };
+    });
+  
+    // Adding markers to the player instance
+    playerRef.current.markers({
+      markers: markersToAdd,
+      markerTip: {
+        display: true,
+        text: (marker) => marker.text, // Show annotation text on hover
+      },
+      markerStyle: {
+        width: "5px",
+        height: "20px",
+        backgroundColor: "red",
+        cursor: "pointer",
+        borderRadius: "1px",
+        bottom: "-8px",
+      },
+      onMarkerClick: (marker) => {
+        // Seek to the marker's time when clicked
+        console.log("Marker clicked at time:", marker.time, currentTime);
+      },
+      onMarkerReached: (marker) => {
+        const time = playerRef.current.currentTime();
+        // Perform any action when the marker is reached
+        console.log(`Reached marker at time: ${marker.time} with text: ${time}`);
+      },
+    });
+  }, [playerRef]);
 
   useEffect(() => {
     try {
-
-      // Check if the player instance is available
       if (playerRef.current) {
 
         if (annotations.length > 0) {
@@ -101,38 +206,37 @@ const Feedback = () => {
     } catch (error) {
       console.error("Error while initializing markers:", error.message);
     }
-  }, [annotations]);
+  }, [annotations,playerMarkers]);
 
-  useEffect(() => {
+  const loadVideo = useCallback(() => {
+
     const updateDimensions = () => {
       if (videoRef.current) {
         setVideoDimensions({
           width: videoRef.current.clientWidth,
           height: videoRef.current.clientHeight,
         });
+        setIsSmallScreen(window.innerWidth <= 768);
+
       }
     };
-    const resizeObserver = new ResizeObserver(() => {
-      updateDimensions();
-    });
 
-    if (videoRef.current) {
-      resizeObserver.observe(videoRef.current);
-    }
-    return () => {
-      if (videoRef.current) {
-        resizeObserver.unobserve(videoRef.current);
-      }
-    };
-  }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
-
-  const loadVideo = useCallback(() => {
-    if (videoRef.current && !playerRef.current) {
+    // Check if the video reference and `videoLoaded` are ready
+    if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
+        const videoUrl =
+          env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
           playbackRates: [0.5, 1, 1.5, 2],
+          poster: thumbnailUrl,
+          sources: [
+            {
+              src: videoUrl,
+              type: "video/mp4",
+            },
+          ],
           controlBar: {
             stayActive: true,
             fullscreenToggle: false,
@@ -142,76 +246,148 @@ const Feedback = () => {
             doubleClick: false,
             hotkeys: false,
           },
+          responsive: true,
+          fluid: true,
           inactivityTimeout: 0,
+          playsinline: true,
         });
 
-        const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
-        player.src({
-          src: videoUrl,
-          type: "video/mp4",
-        });
 
         playerRef.current = player;
 
-        playerRef.current.on("play", () => {
-          console.log("Video started playing.");
-          setNewAnnotation(null);
+        // Show loading spinner during buffering
+        // player.on("waiting", () => setLoading(true));
+
+        // Hide loading spinner when video is ready to play
+        player.on("loadeddata", () => {
+          const fps = 30; 
+          setFrameRate(fps); 
         });
 
-        playerRef.current.on("pause", () => {
-          console.log("Video paused.");
+        player.on("play", () => {
+          console.log("Video is play")
+        })
+        player.on("pause", () => {
+          console.log("Video is pause")
+          console.log("currentTimeRef.current===", playerRef.current.currentTime());
+        })
+        // player.on("canplay", () => {
+        //   setLoading(false);
+        //   // Track current playback time only when the player is ready
+        // });
+        player.on("timeupdate", () => {
+          if (playerRef.current) { // Ensure player is initialized
+            const currentTime = playerRef.current.currentTime();
+            setCurrentTime(currentTime);
+          }
         });
 
+        // Update video dimensions dynamically
+        window.addEventListener("resize", updateDimensions);
+        updateDimensions();
+
+        // Handle video errors gracefully
         player.on("error", () => {
           const error = player.error();
           if (error) {
+            let errorMessage = "An unknown error occurred.";
             switch (error.code) {
               case 2: // MEDIA_ERR_NETWORK
-                console.error("Network error: The video could not be loaded.");
-                toast.error("Network error: Please check your internet connection.");
+                errorMessage = "Network error: The video could not be loaded.";
                 break;
               case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
-                console.error("Media not supported: The video format is not compatible.");
-                toast.error("Media not supported: Please try a different video.");
+                errorMessage = "Media not supported: The video format is not compatible.";
                 break;
-              default:
-                console.error("An unknown error occurred.");
-                toast.error("An error occurred while playing the video.");
-                break;
+                default:
+                  errorMessage = "The video format is not compatible.";
             }
+            console.error(errorMessage);
+            toast.error(errorMessage);
           }
         });
-        playerRef.current.on("timeupdate", () => {
-          try {
-            if (typeof player.currentTime === "function") {
-              setCurrentTime(playerRef.current.currentTime());
-            }
-          } catch (timeUpdateError) {
-            console.warn("Error while updating current time:", timeUpdateError);
-          }
-        });
+
       } catch (initializationError) {
         console.error("Error initializing Video.js player:", initializationError);
-        toast.error("Failed to initialize the video player. Please contact support.");
+        toast.error(
+          "Failed to initialize the video player. Please contact support."
+        );
       }
     } else {
       console.warn("Video reference is not available. Skipping player initialization.");
     }
-  }, [env, videoContent, videoRef]);
+
+    return () => {
+      // Cleanup on component unmount or re-initialization
+      if (playerRef.current) {
+        playerRef.current.dispose();
+        playerRef.current = null;
+      }
+      window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
+    };
+  }, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
+
+  useEffect(() => {
+    if (playerRef.current) {
+      const player = playerRef?.current;
+
+      const stopAtAnnotation = () => {
+        if (player) {
+          const currentTime = playerRef?.current?.currentTime();
+          const frameRates = frameRate || 30; // Default to 30 FPS if frame rate is unavailable
+          const frameDuration = 1 / frameRates; // Time per frame
+
+          // Reset processed annotations if video is rewound
+          annotations.forEach((annotation) => {
+            if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+              annotation.processed = false;
+            }
+          });
+
+          // Find the next annotation to process
+          const matchingAnnotation = annotations.find(
+            (annotation) =>
+              annotation?.timeRange?.startTime &&
+              !annotation.processed &&
+              Math.abs(annotation.timeRange.startTime - currentTime) < frameDuration
+          );
+
+          if (matchingAnnotation) {
+            player.pause(); // Stop the video
+            player.currentTime(matchingAnnotation.timeRange.startTime);
+            matchingAnnotation.processed = true; // Mark as processed
+            console.log(
+              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime}`
+            );
+          }
+        }
+      };
+
+      // Use requestAnimationFrame for smooth updates
+      const animationLoop = () => {
+        stopAtAnnotation();
+        requestAnimationFrame(animationLoop);
+      };
+
+      // Start the animation loop
+      const animationId = requestAnimationFrame(animationLoop);
+
+      // Cleanup on component unmount or dependency change
+      return () => {
+        cancelAnimationFrame(animationId);
+      };
+    }
+  }, [annotations, frameRate]);
 
   useEffect(() => {
     const fetchAnnotations = async () => {
+      setLoading(true); // Start loading
       try {
-        // Validate inputs before making the API call
-        if (!jwtToken) {
-          throw new Error("Authentication failed: JWT token is missing.");
-        }
-        if (!videoId) {
-          throw new Error("Video ID is missing. Unable to fetch annotations.");
+        if (!jwtToken || !videoId) {
+          throw new Error("Missing required parameters for fetching annotations.");
         }
         const response = await getCoachFeedback(jwtToken, videoId);
-
         const data = response.data;
+
         if (!Array.isArray(data)) {
           throw new Error("Invalid data format received from the server.");
         }
@@ -219,11 +395,11 @@ const Feedback = () => {
         console.log("Fetched annotation data:", data);
         setAnnotations(data);
         loadVideo();
-
       } catch (error) {
-        // Log and display the error
         console.error("Error fetching annotations:", error.message);
         toast.error(error.message || "An unexpected error occurred while fetching annotations.");
+      } finally {
+        setLoading(false); // End loading
       }
     };
 
@@ -236,113 +412,155 @@ const Feedback = () => {
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
       loadVideo();
+      setLoading(false); // Ensure loading state is false in standalone mode
     }
+
     return () => {
-      // Cleanup on unmount
       if (playerRef.current) {
-        playerRef.current.dispose(); // Properly dispose of the video player to stop playback
+        playerRef.current.dispose();
         playerRef.current = null;
       }
     };
-  }, [videoContent, env, videoId, jwtToken, standAloneFeedbacks, loadVideo]);
+  }, [env, jwtToken, videoId, standAloneFeedbacks, loadVideo]);
 
-  const playerMarkers = (annotations) => {
-    if (!playerRef.current) {
-      console.error("Player instance is not available.");
-      return;
+  useEffect(() => {
+    const updateDimensions = () => {
+      if (videoRef.current) {
+        setVideoDimensions({
+          width: videoRef.current.clientWidth,
+          height: videoRef.current.clientHeight,
+        });
+      }
+    };
+  
+    const resizeObserver = new ResizeObserver(() => {
+      updateDimensions();
+    });
+  
+    const currentVideoRef = videoRef.current; // Store current videoRef in a local variable
+  
+    if (currentVideoRef) {
+      resizeObserver.observe(currentVideoRef);
     }
-    const fps = 30; 
-    const markersToAdd = annotations.map((annotation) => ({
-      time: annotation?.timeRange?.startTime,
-      text: annotation?.comments?.[0]?.body || "Annotation",
-      frame: Math.round(videoRef.current * fps),
+  
+    return () => {
+      if (currentVideoRef) {
+        resizeObserver.unobserve(currentVideoRef);
+      }
+    };
+  }, []); // Empty dependency array ensures effect only runs once on mount/unmount
+  
+
+  const handleStartDrawing = (e) => {
+    if (isSmallScreen) {
+      document.body.style.overflow = "hidden";  // Disable scrolling
+    }
+    const { x, y } = e.target.getStage().getPointerPosition();
+    setNewAnnotation({
+      x,
+      y,
+      width: 0,
+      height: 0,
+    });
+    setDrawing(true);
+
+  };
+
+  const handleDrawing = async (e) => {
+    if (!drawing) return;
+
+    const { x, y } = e.target.getStage().getPointerPosition();
+
+    // Ensure bounding box dimensions are updated based on mouse position
+    setNewAnnotation((prev) => ({
+      ...prev,
+      width: x - prev.x,
+      height: y - prev.y,
     }));
 
-    playerRef.current.markers({
-      markers: markersToAdd,
-      markerStyle: {
-        width: "10px",
-        height: "20px",
-        backgroundColor: "red",
-        cursor: "pointer",
-        borderRadius: "1px",
-        bottom: "-8px",
-      },
-      markerTip: {
-        display: true,
-        text: (marker) => marker.text,
-      },
-      onMarkerReached: (marker) => {
-        const exactTime = marker.time;
-        const tolerance = 0.05;
-        if (
-          Math.abs(playerRef.current.currentTime - exactTime) <= tolerance
-        ) {
-          playerRef.current.pause();
-          console.log(
-            `Paused at marker: ${marker.text}, Time: ${exactTime}s`
-          );
-        } else {
-          playerRef.current.currentTime(exactTime);
-          playerRef.current.pause();
-        }
-      },
-    });
+    // Optionally log the current frame while drawing (this will change dynamically)
+    // const videoElement = playerRef.current.currentTime();
+    // if (videoElement) {
+    //   const currentTime = videoElement; // Get the latest current time
+    //   const fps = frameRate || 30;
+    //   const frameDuration = 1 / fps;
+    //   const frameNumber = Math.round(currentTime / frameDuration); // Calculate the current frame number
+
+    //   console.log("Current frame during drawing:", frameNumber);
+    // }
   };
 
   const handleSaveAnnotation = async () => {
+   
     if (!newAnnotation || !comment.trim()) {
       toast.error("Please provide a comment and select an area for annotation.");
       return;
     }
-  
-    const currentTime = playerRef.current?.currentTime();
-  
-    if (!currentTime) {
-      toast.error("Failed to retrieve current time. Please try again.");
-      return;
-    }
-  
-    // Calculate percentages relative to video dimensions
-    const relativeCoordinates = {
-      x1: newAnnotation.x / videoDimensions.width,
-      y1: newAnnotation.y / videoDimensions.height,
-      x2: newAnnotation.width / videoDimensions.width,
-      y2: newAnnotation.height / videoDimensions.height,
-    };
-  
-    const annotationData = {
-      id: annotations.length + 1,
-      timeRange: { startTime: currentTime, endTime: currentTime },
-      markerDetails: {
-        coordinates: relativeCoordinates, // Store percentages
-      },
-      comments: [
-        {
-          body: comment.trim(),
-          metaData: { dateTime: new Date().toISOString(), userId, userName: "coach16" },
-        },
-      ],
-    };
-  
-    const updatedAnnotations = [...annotations, annotationData];
-    setAnnotations(updatedAnnotations);
-    saveFeedback(updatedAnnotations);
-    setNewAnnotation(null);
-    setComment("");
-    setSkipMarkers(true);
-  
-    if (playerRef.current && playerRef.current.markers) {
-      playerRef.current.markers.add(
-        updatedAnnotations.map((annotation) => ({
+
+    setIsLoading(true); // Start loader
+
+    try {
+      const frame = frameRate ? Math.round(currentTime * frameRate) : 0; // Calculate the frame number
+      if (
+        !newAnnotation ||
+        !videoDimensions ||
+        !videoDimensions.width ||
+        !videoDimensions.height
+      ) {
+        toast.error("Annotation area or video dimensions are invalid.");
+        setIsLoading(false);
+        return;
+      }
+
+      const relativeCoordinates = {
+        x1: newAnnotation.x / videoDimensions.width,
+        y1: newAnnotation.y / videoDimensions.height,
+        x2: newAnnotation.width / videoDimensions.width,
+        y2: newAnnotation.height / videoDimensions.height,
+      };
+
+      const annotationData = {
+        id: annotations.length + 1,
+        timeRange: { startTime: currentTime, endTime: currentTime },
+        markerDetails: { coordinates: relativeCoordinates },
+        comments: [
+          {
+            body: comment.trim(),
+            metaData: { dateTime: new Date().toISOString(), userId, userName: "coach16" },
+          },
+        ],
+      };
+
+      const updatedAnnotations = [...annotations, annotationData];
+      setAnnotations(updatedAnnotations);
+      await saveFeedback(updatedAnnotations); // Save to server
+
+      // Add markers to the player
+      if (playerRef.current && playerRef.current.markers) {
+        const markers = updatedAnnotations.map((annotation) => ({
           time: annotation.timeRange.startTime,
           text: annotation.comments[0]?.body || "Annotation",
-          markerStyle: { backgroundColor: "red" },
-        }))
-      );
+        }));
+
+        playerRef.current.markers.add(markers); // Add updated markers
+      }
+    } catch (error) {
+      console.error("Error saving annotation:", error);
+      toast.error("Failed to save annotation. Please try again.");
+    } finally {
+      setComment("");
+      setNewAnnotation(null);
+      setIsLoading(false); // Stop loader
     }
   };
-  
+
+  const handleEndDrawing = async (e) => {
+    if (isSmallScreen) {
+      document.body.style.overflow = "auto";  // Disable scrolling
+    }
+    setDrawing(false);
+  };
+
   const saveFeedback = async (updatedAnnotations) => {
     if (!updatedAnnotations) {
       toast.error("Please add Makers and commnets");
@@ -392,32 +610,6 @@ const Feedback = () => {
     );
   };
 
-  const handleStartDrawing = (e) => {
-    const { x, y } = e.target.getStage().getPointerPosition();
-    setNewAnnotation({
-      x,
-      y,
-      width: 0,
-      height: 0,
-    });
-    setDrawing(true);
-  };
-
-  const handleDrawing = (e) => {
-    if (!drawing) return;
-
-    const { x, y } = e.target.getStage().getPointerPosition();
-    setNewAnnotation((prev) => ({
-      ...prev,
-      width: x - prev.x,
-      height: y - prev.y,
-    }));
-  };
-
-  const handleEndDrawing = () => {
-    setDrawing(false);
-  };
-
   const cancel = () => {
     navigate("/coach_flow/pending-video");
 
@@ -463,8 +655,8 @@ const Feedback = () => {
   };
 
   const handlePlayVideo = () => {
-    if (videoRef.current) {
-      videoRef.current.play().catch((error) => {
+    if (playerRef.current) {
+      playerRef.current.play().catch((error) => {
         console.error("Error playing video:", error);
       });
       setIsPaused(false);
@@ -477,21 +669,10 @@ const Feedback = () => {
     setIsPaused(false); // Set paused to false when the video ends
   };
 
-  const filteredAnnotations = [...annotations].filter((annotation) => {
-    const currentTime = playerRef.current?.currentTime();
-    const fps = 30; // Default to 30 FPS if not provided
-
-    if (!currentTime || !annotation?.timeRange?.startTime) {
-      return false; // Skip annotations without valid time or player state
-    }
-
-    const frameDuration = 1 / fps; // Time duration for each frame
-    const startTime = annotation.timeRange.startTime;
-
-    // Check if the current time is within the annotation's frame
-    const isVisible = currentTime >= startTime && currentTime < startTime + frameDuration;
-
-    return isVisible; // Only return annotations visible in the current frame
+  const filteredAnnotations = annotations.filter((annotation) => {
+    const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
+    const { startTime, endTime } = annotation.timeRange; // Extract start and end times of the annotation
+    return currentTime >= startTime && currentTime <= endTime;
   });
 
   const toggleComment = (id) => {
@@ -499,81 +680,77 @@ const Feedback = () => {
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
 
-
   return (
     <>
       <section className={styles.feedback_video}>
         <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
-            {
-              videoContent.isStartedvideoContent ? (
-                <div className={styles.custom_loader}>
-                  <div className={styles.spinner}></div>
-                  <p>Loading...</p>
-                </div>
-              ) : videoContent.isvideoContentError ? (
-                <p style={{ color: "red" }}>{videoContent.videoContentError}</p>
-              ) : (
-                <>
-                  <video
-                    ref={videoRef}
-                    className="video-js vjs-default-skin"
-                    onPause={handlePauseVideo}
-                    onPlay={handlePlayVideo}
-                    onEnded={handleVideoEnd}
-                    style={{objectFit:"fill"}}
 
+            {!videoLoaded && (
+              <div className={styles.loader}>
+                <div className={styles.spinner}></div>
+              </div>
+            )}
+            <video
+              key={videoKey}
+              ref={videoRef}
+              onPause={handlePauseVideo}
+              onPlay={handlePlayVideo}
+              onEnded={handleVideoEnd}
+              className="video-js"
+              // style={{ objectFit: "fill" }}
+              poster={thumbnailUrl} // Placeholder thumbnail
+            />
+
+            <Stage
+              width={videoDimensions.width}
+              height={videoDimensions.height - controlBarHeight}
+              className={styles.konva_stage}
+              onMouseDown={handleStartDrawing}
+              onMouseMove={handleDrawing}
+              onMouseUp={handleEndDrawing}
+              onTouchStart={handleStartDrawing}
+              onTouchMove={handleDrawing}
+              onTouchEnd={handleEndDrawing}
+              style={{ pointerEvents: isPaused ? "auto" : "none", cursor: drawing ? 'crosshair' : 'default' }}
+            >
+              <Layer>
+                {/* Render filtered annotations */}
+                {filteredAnnotations.map((annotation, index) => {
+                  const x = annotation?.markerDetails?.coordinates?.x1 * videoDimensions.width;
+                  const y = annotation?.markerDetails?.coordinates?.y1 * videoDimensions.height;
+                  const width = annotation?.markerDetails?.coordinates?.x2 * videoDimensions.width;
+                  const height = annotation?.markerDetails?.coordinates?.y2 * videoDimensions.height;
+
+                  return (
+                    <Rect
+                      key={index}
+                      x={x}
+                      y={y}
+                      width={width}
+                      height={height}
+                      fill="rgba(255, 255, 0, 0)"
+                      stroke="yellow"
+                    />
+                  );
+                })}
+
+                {/* New annotation (if exists) */}
+                {newAnnotation && (
+                  <Rect
+                    x={newAnnotation.x}
+                    y={newAnnotation.y}
+                    width={newAnnotation.width}
+                    height={newAnnotation.height}
+                    fill="rgba(255, 0, 0, 0.04)"
+                    stroke="yellow"
                   />
-                  <Stage
-                    width={videoDimensions.width}
-                    height={videoDimensions.height - controlBarHeight}
-                    className={styles.konva_stage}
-                    onMouseDown={handleStartDrawing}
-                    onMouseMove={handleDrawing}
-                    onMouseUp={handleEndDrawing}
-                    style={{ pointerEvents: isPaused ? "auto" : "none", cursor: drawing ? 'crosshair' : 'default' }}
-                  >
-                    <Layer>
-                      {/* Render filtered annotations */}
-                      {filteredAnnotations.map((annotation, index) => {
-                        const isSingleFrame = annotation?.timeRange?.startTime;
+                )}
+              </Layer>
+            </Stage>
 
-                        const x = annotation?.markerDetails?.coordinates?.x1 * videoDimensions.width;
-                        const y = annotation?.markerDetails?.coordinates?.y1 * videoDimensions.height;
-                        const width = annotation?.markerDetails?.coordinates?.x2 * videoDimensions.width;
-                        const height = annotation?.markerDetails?.coordinates?.y2 * videoDimensions.height;
 
-                        return (
-                          <Rect
-                            key={index}
-                            x={x}
-                            y={y}
-                            width={width}
-                            height={height}
-                            fill={isSingleFrame ? "rgba(255, 255, 0, 0.01)" : "rgba(255, 255, 0, 0)"}
-                            stroke={isSingleFrame ? "yellow" : "yellow"}
-                          />
-                        );
-                      })}
-
-                      {/* New annotation (if exists) */}
-                      {newAnnotation && (
-                        <Rect
-                          x={newAnnotation.x}
-                          y={newAnnotation.y}
-                          width={newAnnotation.width}
-                          height={newAnnotation.height}
-                          fill="rgba(255, 0, 0, 0.04)"
-                          stroke="yellow"
-                        />
-                      )}
-                    </Layer>
-                  </Stage>
-
-                </>
-              )
-            }
           </div>
 
           <div className={styles.sidebar}>
@@ -583,61 +760,86 @@ const Feedback = () => {
               onChange={(e) => setComment(e.target.value)}
               placeholder="Feedback"
             />
-            <button className={styles.save_button} onClick={handleSaveAnnotation}>
-              Save Feedback
+            <button
+              className={styles.save_button}
+              onClick={()=> handleSaveAnnotation()}
+              disabled={!comment.trim()} // Disable when loading or no comment
+            >
+              {isLoading ? (
+                <div className={styles.loader}>
+                  <div className={styles.spinner}></div>
+                </div>
+              ) : (
+                "Save Feedback"
+              )}
             </button>
+
 
             <div className={styles.annotations_list}>
               <h4>Feedback List</h4>
-              {annotations
-                .sort((a, b) => {
-                  const aActive = isActive(a);
-                  const bActive = isActive(b);
+              {loading ? ( // Show loader when data is loading
+                <div className={styles.loader}>Loading...</div>
+              ) : annotations.length === 0 ? (
+                // Show "Data Not Found" message when annotations array is empty
+                <div className={styles.no_data}>
+                  <p>Feedback not found</p>
+                </div>
+              ) : (
+                annotations
+                  .sort((a, b) => {
+                    const aActive = isActive(a);
+                    const bActive = isActive(b);
 
-                  if (aActive && !bActive) return -1;
-                  if (!aActive && bActive) return 1;
-                  return 0;
-                })
-                .map((annotation) => {
-                  const truncatedComment = annotation.comments[0].body.slice(0, 50);
-                  const isExpanded = expandedCommentId === annotation._id; // Check if this comment is expanded
+                    if (aActive && !bActive) return -1;
+                    if (!aActive && bActive) return 1;
+                    return 0;
+                  })
+                  .map((annotation) => {
+                    const truncatedComment = annotation.comments[0].body.slice(0, 50);
+                    const isExpanded = expandedCommentId === annotation._id; // Check if this comment is expanded
 
-                  return (
-                    <div
-                      key={annotation.id}
-                      className={styles.annotation_item}
-                    >
+                    return (
                       <div
-                        className={styles.annotation_header}
-                        style={{
-                          backgroundColor: isActive(annotation) ? 'yellow' : '#fff',
-                          border: isActive(annotation) ? '2px solid green' : '1px solid gray',
-                        }}
+                        key={annotation.id}
+                        className={styles.annotation_item}
                       >
-                        <div className={styles.name}>
-                          <p className={styles.time_range} style={{ color: isActive(annotation) ? 'green' : 'gray', }}>
-                            {annotation.timeRange.startTime.toFixed(2)}s
-                          </p>
-                          <p>
-                            {isExpanded
-                              ? annotation.comments[0].body // Show full comment
-                              : `${truncatedComment}`} {/* Show truncated comment */}
-                          </p>
-                          {annotation.comments[0].body.length > 50 && (
-                            <button
-                              onClick={() => toggleComment(annotation._id)} // Toggle only this comment
-                              className={styles.seeMoreButton}
+                        <div
+                          className={styles.annotation_header}
+                          style={{
+                            backgroundColor: isActive(annotation) ? 'yellow' : '#fff',
+                            border: isActive(annotation) ? '2px solid green' : '1px solid gray',
+                          }}
+                        >
+                          <div className={styles.name}>
+                            <p
+                              className={styles.time_range}
+                              style={{ color: isActive(annotation) ? 'green' : 'gray' }}
                             >
-                              {isExpanded ? 'See Less' : 'See More'}
-                            </button>
-                          )}
+                              {annotation.timeRange.startTime}s
+                            </p>
+                            <p>
+                              {isExpanded
+                                ? annotation.comments[0].body // Show full comment
+                                : `${truncatedComment}`} {/* Show truncated comment */}
+                            </p>
+                            {annotation.comments[0].body.length > 50 && (
+                              <button
+                                onClick={() => toggleComment(annotation._id)} // Toggle only this comment
+                                className={styles.seeMoreButton}
+                              >
+                                {isExpanded ? 'See Less' : 'See More'}
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
-                      {annotation.isNew && <span className={styles.newLabel}>New</span>}
-                    </div>
-                  );
-                })}
+                    );
+                  })
+              )}
             </div>
+
+
+
 
           </div>
         </div>
@@ -671,3 +873,4 @@ const Feedback = () => {
 };
 
 export default Feedback;
+
