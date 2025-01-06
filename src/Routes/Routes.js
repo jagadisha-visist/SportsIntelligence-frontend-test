@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Home from '../Components/Home/Home';
 import Nav from '../Components/Nav/Nav';
 import SignupPage from '../Components/Signup/SingupPage';
@@ -44,6 +44,7 @@ export default function Routers() {
 
   return (
     <BrowserRouter>
+    <ScrollToTop />
       <Nav />
       <Routes>
         <Route index element={<Home />} />
@@ -142,3 +143,14 @@ export default function Routers() {
     </BrowserRouter>
   );
 }
+
+
+const ScrollToTop = () => {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0); // Scrolls to the top of the page
+  }, [location.pathname]); // Trigger when pathname changes
+
+  return null; // This component doesn't render anything
+};

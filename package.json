@@ -43,6 +43,7 @@
     "react-router-dom": "^6.22.3",
     "react-scripts": "5.0.1",
     "react-slick": "^0.30.2",
+    "react-spinners": "^0.15.0",
     "react-toastify": "^10.0.6",
     "react-tooltip": "^5.28.0",
     "react-use-audio-recorder": "^0.4.1",
@@ -54,7 +55,8 @@
     "stream-browserify": "^3.0.0",
     "swiper": "^11.1.4",
     "uuid": "^11.0.3",
-    "video.js": "^8.19.1",
+    "video.js": "^8.21.0",
+    "videojs-contrib-hls": "^5.15.0",
     "videojs-markers": "^1.0.1",
     "videojs-youtube": "^3.0.1",
     "web-vitals": "^2.1.4"

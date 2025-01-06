@@ -154,25 +154,29 @@ const Pending = () => {
 
     async function handlePlayClick(video) {
         const postId = video._id;
+        const videoLinkInObjectStore = video.game[0].path;
         setSelectedVideo(video); // Set the selected video state
         navigate(`/coach_flow/pending-video/feedback/${postId}`);
         console.log("postId==", postId);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
+        localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
 
         if (env === "standalone") {
             return null;
         }
 
         try {
-            const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+            //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+            const url = localStorage.getItem("videoLinkInObjectStore");
             dispatch(isStarted_GetFetchVideoContent());
 
             const response = await fetch(url, {
-                method: "GET",
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                },
+                method: "GET"
+                // ,
+                // headers: {
+                //     'Authorization': `Bearer ${jwtToken}`,
+                // },
             });
 
             if (!response.ok) {

@@ -75,25 +75,59 @@ ol {
 .video-js{
   width: 100% !important;
   height: 65vh;
+  object-fit: fill;
+  -webkit-object-fit: fill;
+
+}
+.video-js .vjs-play-progress:before{
+  top: unset !important;
+}
+
+.video-js .vjs-control {
+  width: 3em;
+  z-index: 1
+}
+
+.video-js .vjs-menu-button-inline:before {
+  width: 1.5em
+}
+
+.vjs-menu-button-inline .vjs-menu {
+  left: 3em
+}
+
+
+
+
+.video-js .vjs-mouse-display:after,.video-js .vjs-play-progress:after {
+  padding: 0 .4em .3em
+}
+
+.video-js .vjs-control-bar {
+  opacity: 1 !important;
+  background-color: rgba(0,0,0,0.54) !important;
+  color: #ffffff;
+  font-size: 14px
+}
+
+.video-js .vjs-play-progress,.video-js  .vjs-volume-level {
+  background-color: #ffffff
+}
+
+.video-js .vjs-slider {
+  background-color: #3b3d41
+}
+
+.video-js .vjs-load-progress {
+  background: rgba(255,255,255,0.4);
 }
 
 .video-js .vjs-big-play-button {
-  font-size: 3em;
-  line-height: 1.5em;
-  height: 1.63332em;
-  width: 3em;
-  display: block;
-  position: absolute;
+  border-color: transparent;
   top: 50% !important;
   left: 50% !important;
-  padding: 0;
-  margin-top: -0.81666em;
-  margin-left: -1.5em;
-  cursor: pointer;
-  opacity: 1;
-  border: 0.06666em solid #fff;
-  background-color: #2B333F;
-  background-color: rgba(43, 51, 63, 0.7);
-  border-radius: 0.3em;
-  transition: all 0.4s;
+}
+
+.video-js *{
+  outline: none !important;
 }

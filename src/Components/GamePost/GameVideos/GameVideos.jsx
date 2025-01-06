@@ -202,6 +202,7 @@ const GameVideos = () => {
                 try {
                     const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
                     setVideoThumbnails(prev => ({ ...prev, [reviewPostId]: thumbnailUrl }));
+                    console.error("Game Videos");
                 } catch (error) {
                     console.error('Error fetching thumbnail:', error);
                 }
@@ -215,6 +216,10 @@ const GameVideos = () => {
     async function handlePlayClick(video,) {
         setSelectedVideo(video)
         const postId = video._id
+        const videoLinkInObjectStore = video.game[0].path;
+
+        //console.log(video);
+        localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
@@ -236,17 +241,19 @@ const GameVideos = () => {
 
 
 
-        const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+        //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+        const url = localStorage.getItem("videoLinkInObjectStore");
+
         dispatch(isStarted_GetFetchVideoContent());
 
 
 
         try {
             const response = await fetch(url, {
-                method: "GET",
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                },
+                method: "GET" //,
+                // headers: {
+                //     'Authorization': `Bearer ${jwtToken}`,
+                // },
             });
           
             if (!response.ok) {
@@ -493,7 +500,7 @@ const GameVideos = () => {
                                                 <div className={styles.data_icons_container}>
                                                     <div className={styles.date_cont}>
                                                         <span></span>
-                                                        <p>{dataFormatter(ele.updatedAt)}<br/>{JSON.stringify(ele.game[0].path.split('/').pop().split('.').shift()).slice(1, -1)}</p>
+                                                        <p>{dataFormatter(ele.updatedAt)}</p>
                                                        
                                                     </div>
                                                    
