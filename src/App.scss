@@ -75,16 +75,17 @@ ol {
 .video-js{
   width: 100% !important;
   height: 65vh;
+  object-fit: fill;
+  -webkit-object-fit: fill;
 
 }
-
-
 .video-js .vjs-play-progress:before{
   top: unset !important;
 }
 
 .video-js .vjs-control {
-  width: 3em
+  width: 3em;
+  z-index: 1
 }
 
 .video-js .vjs-menu-button-inline:before {

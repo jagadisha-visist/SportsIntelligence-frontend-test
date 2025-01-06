@@ -59,13 +59,15 @@
       100% { transform: rotate(360deg); }
   }
     video {
+      // z-index: 1;
     }
 
     .konva_stage {
       position: absolute;
       top: 0;
       left: 0;
-      pointer-events: auto;
+      z-index: 2;
+      pointer-events: none;
     }
 
     .custom_loader {
@@ -142,6 +144,18 @@
       color: #fff;
       border-radius: 5px;
       font-size: 14px;
+      .loader {
+        text-align: center;
+        padding: 20px;
+        font-size: 18px;
+        color: #555;
+      }
+      &:disabled {
+        background-color: #d3d3d3; // Grey color for disabled state
+        color: #a9a9a9;
+        cursor: not-allowed;
+        border: none;
+      }
     }
 
     .annotations_list {
