@@ -500,7 +500,7 @@ const GameVideos = () => {
                                                 <div className={styles.data_icons_container}>
                                                     <div className={styles.date_cont}>
                                                         <span></span>
-                                                        <p>{dataFormatter(ele.updatedAt)}<br/>{JSON.stringify(ele.game[0].path.split('/').pop().split('.').shift()).slice(1, -1)}</p>
+                                                        <p>{dataFormatter(ele.updatedAt)}</p>
                                                        
                                                     </div>
                                                    
