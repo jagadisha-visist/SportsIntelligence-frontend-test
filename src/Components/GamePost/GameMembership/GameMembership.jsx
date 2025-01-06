@@ -7,7 +7,8 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import CloseIcon from '@mui/icons-material/Close';
-import Athlete from './Athlete';
+import { Label } from 'react-konva';
+
 
 
 const BootstrapDialog = styled(Dialog)(({ theme }) => ({
@@ -18,7 +19,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     padding: theme.spacing(1),
   },
   '& .MuiPaper-root': {
-    maxWidth: '1200px', // Default max width
+    maxWidth: '1000px', // Default max width
     width: '100%',
     marginLeft: '170px',
     marginTop: '70px',
@@ -59,6 +60,10 @@ const GameMembership = () => {
   const handleContactClose=()=>{
     setContactDailog(false);
   }
+  const [payDailog,setPayDailog]=useState(false);
+  const handlePayClose=()=>{
+    setPayDailog(false);
+  }
   const [activeDialog, setActiveDialog] = React.useState(null); // Track which sub-dialog is open
  
   const handleClickOpen = () => {
@@ -94,15 +99,34 @@ const GameMembership = () => {
     "Dedicated Support Team.",
   ];
 
-  const price = {
-    monthly: 250,
-    quarterly: 700,
-    yearly: 2500,
+  const features = {
+    "freetrial":{
+      1:"LifeTime free Access to Your Journal Videos.",
+      2:"10GB Space",
+      3:"Limited Feedback Reports (additional fees may apply)"
+    },
+    "champion":{
+      1:"LifeTime free Access to Your Journal Videos.",
+      2:"25GB Space",
+      3:"4Feedback Reports/Month",
+      4:"Historical Trends",
+      5:"Access to Advance Features"
+    },
+    "academy":{
+      1:"LifeTime free Access to Academy Students.",
+      2:"Custom Dashboards and Reports",
+      3:"Assessment Reports"
+    }
   };
+  const plans=[
+    "Upgrade to Champion Plan",
+    "Renew My Plan",
+    "Contact Sales"
+  ]
   const duration=[
-    "Monthly",
-   "Quarterly",
-    "Yearly"
+    "Free Trial",
+   "Champion Plan",
+    "Academy Plan"
   ]
 
   const planDetails = [
@@ -144,8 +168,7 @@ const GameMembership = () => {
             aria-labelledby="enterprise-dialog-title"
             open={activeDialog === "enterprise"}
           >
-            <div style={{display:'flex',justifyContent:'space-between'}}>
-            <DialogTitle id="enterprise-dialog-title">Enterprise Plan</DialogTitle>
+            <div style={{display:'flex',justifyContent:'flex-end'}}>
             <DialogActions>
               <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
             </DialogActions>
@@ -164,16 +187,17 @@ const GameMembership = () => {
           <br />
         
           <div className="features">
-            <p>Features</p>
+            <p><b>Features</b></p>
             <ul>
               {enterpriseFeatures.map((val, index) => (
                 <li key={index}>{val}</li>
               ))}
             </ul>
-            <button onClick={() => setContactDailog(true)}>
+           
+            <button className='button' onClick={() => setContactDailog(true)}>
             <span>Buy Now </span>
-            <span className="greater">&gt;</span>
           </button>
+            
         
           </div>
        
@@ -189,9 +213,11 @@ const GameMembership = () => {
             <CloseIcon/>
           </Button>
         </DialogActions>
+      
             </div>
-            
+           
             <DialogContent>
+            
           <p style={{fontSize:'16px' ,fontWeight:'500'}}>For purchasing this plan, please contact us : <a href="mailto:sales@visist.ai">sales@visist.ai</a></p>
         </DialogContent>
         
@@ -202,11 +228,11 @@ const GameMembership = () => {
             aria-labelledby="athlete-dialog-title"
             open={activeDialog === "athlete"}
           >
-            <div style={{display:'flex',justifyContent:'space-between'}}>
-            <DialogTitle id="athlete-dialog-title">Athlete Plan</DialogTitle>
+            <div style={{display:'flex',justifyContent:'flex-end'}}>
             <DialogActions>
               <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
             </DialogActions>
+           
             </div>
           <div className='head'>
            <h1>Your Current Plan:Free Trial</h1> 
@@ -338,7 +364,7 @@ const GameMembership = () => {
     </span></p>
        
           </BootstrapDialog>
-          <button onClick={handleClickOpen}>Upgrade to Premium Plan</button>
+          <button  onClick={handleClickOpen}>Upgrade to Premium Plan</button>
         </div>
 
         {/* Payment Info */}

@@ -219,8 +219,8 @@
       }
      
       .rupee{
-          font-size: 40px;
-          font-weight: 700;
+          font-size: 30px;
+          font-weight: 600;
           @media screen and (max-width:500px) {
             font-size: 25px;
             font-weight: 600;
@@ -229,68 +229,36 @@
       .head-start{
           margin: 10px 0px;
         }
-       
-      .popular-badge {
-        position: absolute;
-        top: -12px; /* Adjusted for better visibility */
-        left: 20px;
-        background-color: $cta_color;
-        color: white;
-        font-size: 0.9rem;
-        font-weight: bold;
-        padding: 5px 24px;
-        border-radius: 15px;
-        z-index: 2; /* Ensure it appears above other elements */
-        width: auto;
-      }
-      button{
-          background-color: $cta_color;
-          color: white;
-          font-size: 15px;
-          font-weight: 400;
-          padding: 10px 10px; /* Adjusted for better spacing */
-          border-radius: 50px;
-          width: 140px;
-          border: none; /* Remove default border */
-          display: inline-flex; /* Align content properly */
+        #but-content{
+          display: flex;
+          width: 100%;
+          justify-content: center;
           align-items: center;
-          // justify-content: center;
-          cursor: pointer; 
-          position: relative;
-          margin-top: 10px;
-          margin-bottom: 20px;
-          @media screen and (max-width:500px){
-            padding: 5px ;
-            width: 120px;
-            margin-top: 5px;
-            margin-bottom: 10px;
-          }
-          span:first-child{
-              position: relative;
-              left: 10px;
-              font-weight: 600;
-          }
-          .greater {
-              display: flex; 
-              justify-content: center;
-              align-items: center;
-              position: absolute;
-              right: 6px;
-             margin-left: 20px;
-              width: 30px; 
-              height: 30px; 
-              background-color: rgb(245, 245, 245,0.8); 
-              border-radius: 50%; 
-              font-size: 28px; 
-              color: $cta_color; 
-          //    padding-bottom: 5px;
-              font-weight: 700;
-              @media screen and (max-width:500px){
-                font-size: 15px; 
-                width: 20px; 
-              height: 20px; 
-              
-              }
+          .button{
+            background-color: $cta_color;
+            color: white;
+            font-size: 15px;
+            font-weight: 400;
+            padding: 7px 10px;/* Adjusted for better spacing */
+            border-radius: 10px;
+            width: 170px;
+            border: none; /* Remove default border */
+            display: inline-flex; /* Align content properly */
+            align-items: center;
+            // justify-content: center;
+            cursor: pointer; 
+            position: absolute;
+            margin-top: 10px;
+            bottom: -40px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            @media screen and (max-width:500px){
+              padding: 5px ;
+              width: 100px;
+              margin-top: 5px;
+              margin-bottom: 10px;
             }
             span:first-child{
                 position: relative;
@@ -308,12 +276,19 @@
           line-height: 1.6rem;
           padding: 3px;
           gap: 20px;
+          p{
+            margin-top: 5px;
+            margin-bottom: 0px;
+          }
+          ul{
+            margin-bottom: 0px;
+          }
           @media screen and (max-width:500px) {
             line-height: 1rem;
           }
         }
   }
-  
+  }
      
   
   #dailog{
@@ -357,20 +332,19 @@
           color: white;
           font-size: 15px;
           font-weight: 400;
-          padding: 10px 10px; /* Adjusted for better spacing */
+          padding: 7px 10px; /* Adjusted for better spacing */
           border-radius: 50px;
-          width: 140px;
+          width: 105px;
           border: none; /* Remove default border */
           display: inline-flex; /* Align content properly */
           align-items: center;
-          margin-top: 10px;
-          margin-bottom: 20px;
+
           // justify-content: center;
           cursor: pointer; 
           position: relative;
           @media screen and (max-width:500px){
             padding: 5px ;
-            width: 120px;
+            width: 100px;
             margin-top: 5px;
             margin-bottom: 10px;
           }
@@ -379,29 +353,6 @@
               left: 10px;
               font-weight: 600;
           }
-          .greater {
-              display: flex; 
-              justify-content: center;
-              align-items: center;
-              position: absolute;
-              right: 6px;
-             margin-left: 20px;
-              width: 30px; 
-              height: 30px; 
-              background-color: rgb(245, 245, 245,0.8); 
-              border-radius: 50%; 
-              font-size: 28px; 
-              color: $cta_color; 
-          //    padding-bottom: 5px;
-              font-weight: 700;
-              @media screen and (max-width:500px){
-                font-size: 15px; 
-                width: 20px; 
-              height: 20px; 
-              
-              }
-              
-            }
            
       }
     
@@ -413,9 +364,56 @@
           line-height: 1.6rem;
           padding: 3px;
           gap: 20px;
+          p{
+            margin-top: 5px;
+            margin-bottom: 0px;
+          }
+          ul{
+            margin-bottom: 0px;
+          }
+         
+ .payment label {
+           font-size: 20px;
+           font-weight: 600;
+          }
           @media screen and (max-width:500px) {
             line-height: 1rem;
           }
         }
     }
   }
+
+
+    .button-payment{
+      background-color: $cta_color;
+      color: white;
+      font-size: 15px;
+      font-weight: 400;
+      padding: 7px 10px;/* Adjusted for better spacing */
+      border-radius: 10px;
+      width: 170px;
+      border: none; /* Remove default border */
+      display: inline-flex; /* Align content properly */
+      align-items: center;
+      // justify-content: center;
+      cursor: pointer; 
+      position: absolute;
+      margin-top: 10px;
+      margin-bottom: 40px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      @media screen and (max-width:500px){
+        padding: 5px ;
+        width: 100px;
+        margin-top: 5px;
+        margin-bottom: 10px;
+      }
+      span:first-child{
+          position: relative;
+          left: 10px;
+          font-weight: 600;
+      }
+       
+  }
+  
