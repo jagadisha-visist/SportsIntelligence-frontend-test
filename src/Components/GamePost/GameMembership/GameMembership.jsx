@@ -31,7 +31,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
     // Add media queries for responsiveness
     [theme.breakpoints.down('lg')]: {
       maxWidth: '1000px',
-      marginLeft: '120px',
+      marginLeft: '170px',
       marginTop: '50px',
     },
     [theme.breakpoints.down('md')]: {
@@ -143,7 +143,7 @@ const GameMembership = () => {
 
         {/* Plan Details */}
         <div id="memb-plan">
-          <h2 className="memb-head">Plan Details</h2>
+          <h1 className="memb-head">Plan Details</h1>
         </div>
 
         {/* Current Plan Details */}
@@ -234,7 +234,9 @@ const GameMembership = () => {
             </DialogActions>
            
             </div>
-            <DialogTitle id="athlete-dialog-title"><b>Your Current Plan:Free Trial</b></DialogTitle>
+          <div className='head'>
+           <h1>Your Current Plan:Free Trial</h1> 
+           </div> 
             <DialogContent id='athlet'>
             <fieldset className="box-2">
   {/* <h2>{duration}</h2> */}
@@ -261,7 +263,7 @@ const GameMembership = () => {
       onClose={handlePayClose}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <DialogTitle>Champion Plan</DialogTitle>
+      Champion Plan
         <DialogActions>
           <Button
             onClick={handlePayClose}
@@ -303,30 +305,11 @@ const GameMembership = () => {
       ))}
     </ul>
     <div id="but-content">
-      <button className='button' onClick={() => setContactDailog(true)}>
+      <button className='button' onClick={() => setPayDailog(true)}>
         <span>{plans[1]}</span>
       </button>
     </div>
     
-    <BootstrapDialog
-      open={contactDailog}
-      aria-labelledby="athlete-dialog-title"
-      onClose={handleContactClose}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-        <DialogTitle>Pay Now</DialogTitle>
-        <DialogActions>
-          <Button onClick={handleContactClose} style={{ color: 'black', fontWeight: '900', fontSize: '20px' }}>
-            <CloseIcon />
-          </Button>
-        </DialogActions>
-      </div>
-      <DialogContent>
-        <p style={{ fontSize: '16px', fontWeight: '500' }}>
-          For purchasing this plan, please contact us: <a href="mailto:sales@visist.ai">sales@visist.ai</a>
-        </p>
-      </DialogContent>
-    </BootstrapDialog>
   </div>
 </fieldset>
 

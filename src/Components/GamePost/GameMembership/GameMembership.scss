@@ -33,8 +33,8 @@
         display: flex;
         justify-content: space-between;
   
-        > h2 {
-          padding: 1rem;
+        > h1 {
+          // padding: 1rem;
           font-size: 2.1rem;
           font-weight: 600;
           margin-bottom: 0px;
@@ -181,8 +181,8 @@
       margin: 20px;
       h1{
           margin: 10px;
-          font-size:$h1_font_size;
-          font-weight: $h1_font_weight;
+          font-size:$h2_font_size;
+          font-weight: $h6_font_weight;
       }
   }
 
@@ -205,7 +205,7 @@
       position: relative;
       display: block;
       width: 310px; /* Fixed width for consistency */
-      height: auto;
+      height: 360px;
       border: 1px solid $cta_color;
       border-radius: 5px;
       padding: 20px; /* Add inner spacing */
@@ -217,13 +217,7 @@
       &:hover{
         box-shadow: 3px 3px 5px $cta_color;
       }
-      @media screen and (max-width:1070px) {
-        width: 350px;
-        margin: 10px;
-      }
-      @media screen and (max-width:1300px) {
-        width: 300px;
-      }
+     
       .rupee{
           font-size: 30px;
           font-weight: 600;
@@ -268,7 +262,6 @@
             }
             span:first-child{
                 position: relative;
-                left: 10px;
                 font-weight: 600;
             }
              
@@ -321,13 +314,13 @@
       // &:hover{
       //   box-shadow: 3px 3px 5px $cta_color;
       // }
-      @media screen and (max-width:750px){
-        padding: 9px;
-      }
-      @media screen and (max-width:500px){
-        padding: 9px;
-        width: 250px;
-      }
+      // @media screen and (max-width:750px){
+      //   padding: 9px;
+      // }
+      // @media screen and (max-width:500px){
+      //   padding: 9px;
+      //   width: 250px;
+      // }
      a>span{
       line-height: 1rem;
      }
