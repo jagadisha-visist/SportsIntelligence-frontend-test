@@ -5,11 +5,17 @@ import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoin
 import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
 import LoadingButton from  '../LoadingButton/LoadingButton';
-import {  handleRegisterError } from '../../config/errors'
+import { handleOtpError, handleRegisterError } from '../../config/errors'
 import { useNavigate,Link } from 'react-router-dom';
-
+import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
+import { useDispatch } from 'react-redux';
+import { SERVER_MESSAGE } from "../../config/settings";
+import validator from "email-validator";
 
 const SignupPage = () => {
+
+  const dispatch = useDispatch()
+
   let [data, setData] = useState({
     name: '',
     dob: '',
@@ -21,7 +27,21 @@ const SignupPage = () => {
     phone: '',
     countryCode: '+1', // default country code
   });
-//otp
+  const jwtToken = localStorage.getItem("BQS_TOKEN");
+
+  useEffect(() => {
+    if (jwtToken) {
+      navigate("/")
+    }
+  }, [jwtToken]) 
+
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    dispatch(setIsLoginDialog(false))  
+  }, []);
+
+
 const navigate=useNavigate()
  const [resendDisabled, setResendDisabled] = useState(false);
    const [timer, setTimer] = useState(60);
@@ -51,7 +71,6 @@ const [errorMsg, setErrorMsg] = useState('');
 const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
 const [alertMsg, setAlertMsg] = useState("")
-const [isButtonDisabled, setIsButtonDisabled] = useState(true);
 
 const otpInputs = React.useRef([]);
 
@@ -140,31 +159,75 @@ const handleResendOTP = async (e) => {
     if (name === 'phone') {
       if (!/^\d*$/.test(value)) {
         setError({ ...error, phone: 'Only numeric values are allowed' });
-        setIsButtonDisabled(true);
+        
       } else if (value.length !== 0 && value.length !== 10) {
         setError({ ...error, phone: 'Mobile number must be 10 digits' });
-        setIsButtonDisabled(true);
+   
       } else {
         setError({ ...error, phone: '' });
-        setIsButtonDisabled(false);
+      
       }
     }
   };
 
 
 
+
+// Email Validation Function
+function validateEmail(email) {
+  if (!validator.validate(email)) {
+    return "Please enter a valid email address";
+  }
+
+  // Additional domain and TLD validation
+  const domainPart = email.split("@")[1]; // Extract the domain part
+  if (domainPart) {
+    const domainSections = domainPart.split(".");
+    const tld = domainSections[domainSections.length - 1];
+
+    // Check if TLD length is at least 2 characters
+    if (tld.length < 2) {
+      return "Please enter a valid email address with a proper domain";
+    }
+
+    // Check if domain length is sufficient
+    if (domainSections[0].length < 2) {
+      return "Please enter a valid email address with a proper domain name";
+    }
+  }
+
+  return ""; // No error
+}
+
+
   let submit = async (e) => {
     e.preventDefault();
 
-    if (error.phone) {
-      alert("Please fix the errors before submitting the form.");
-      return;
-    }
+   // Initialize error state
+   let formErrors = {};
 
-    if (!name || !dob || !gender || !height || !weight || !email || !phone) {
-      alert("All fields are required.");
-      return;
-    }
+  // Validate all required fields
+  if (!name) formErrors.name = "Name is required.";
+  if (!dob) formErrors.dob = "Date of birth is required.";
+  if (!gender) formErrors.gender = "Gender is required.";
+  if (!height) formErrors.height = "Height is required.";
+  if (!weight) formErrors.weight = "Weight is required.";
+  if (!phone) formErrors.phone = "Phone number is required.";
+
+  // Email Validation
+  const emailError = validateEmail(email);
+  if (emailError) formErrors.email = emailError;
+
+  // Phone Error Check
+  if (error && error.phone) {
+    formErrors.phone = error.phone;
+  }
+
+  // If there are errors, set them and stop submission
+  if (Object.keys(formErrors).length > 0) {
+    setError(formErrors);
+    return;
+  }
 
     const obj = {
       "type": "registration",
@@ -186,18 +249,12 @@ const handleResendOTP = async (e) => {
         setShowOTPBox(true); // Show OTP input modal
         setResendDisabled(true);
         setErrorMsg(errorMsg || "OTP has been sent");
+        let errorMsg = SERVER_MESSAGE ? response.message : handleOtpError(response)
         localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
     } catch (err) {
       console.error("Error:", err);
-
-      if (err.response) {
-        setErrorMsg(errorMsg ||"Failed to send OTP");
-      } else if (err.request) {
-        alert(errorMsg ||"Failed to send OTP: No response from server.");
-      } else {
-        setErrorMsg(errorMsg ||"Failed to send OTP: An unexpected error occurred.");
-      }
+      setErrorMsg(error.message || "something went wrong");
     }
   };
 
@@ -301,7 +358,7 @@ fetch(url, {
                     name="name"
                     value={name}
                     onChange={handleChange}
-                  />
+                  /> {error.name && <p className="error-message">{error.name}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="dob">DOB</label>
@@ -311,15 +368,14 @@ fetch(url, {
                     id="dob"
                     value={dob}
                     onChange={handleChange}
-                  />
+                  /> {error.dob && <p className="error-message">{error.dob}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="gender">Gender</label>
-                  <select name="gender" id="gender" onChange={handleChange}>
+                  <select name="gender" id="gender"  onChange={handleChange}>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
-                    <option value="others">Others</option>
-                  </select>
+                  </select>  {error.gender && <p className="error-message">{error.gender}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="weight">Weight</label>
@@ -330,7 +386,7 @@ fetch(url, {
                     placeholder="Enter your weight in kg.."
                     onChange={handleChange}
                     value={weight}
-                  />
+                  /> {error.weight && <p className="error-message">{error.weight}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="height">Height</label>
@@ -341,7 +397,7 @@ fetch(url, {
                     placeholder="Enter your height in cm.."
                     onChange={handleChange}
                     value={height}
-                  />
+                  /> {error.height && <p className="error-message">{error.height}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="email">Email Id</label>
@@ -351,7 +407,7 @@ fetch(url, {
                     name="email"
                     value={email}
                     onChange={handleChange}
-                  />
+                  />  {error.email && <p className="error-message">{error.email}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="coach">Coach (optional)</label>
@@ -379,13 +435,13 @@ fetch(url, {
                       onChange={handleChange}
                     />
                   </div>
-                  {error.phone && <p style={{ color: 'red' }}>{error.phone}</p>}
+                  {error.phone && <p className="error-message">{error.phone}</p>}
                 </div>
                 
               </div>
               <div className='input-field-cont'>
                   <div className='button-container'>
-                    <button  className="otpBtn" type='submit' onClick={submit} disabled={isButtonDisabled}> Send OTP </button>
+                    <button  className="otpBtn" type='submit' onClick={submit} > Send OTP </button>
                   </div>
                 </div>
             </div>
