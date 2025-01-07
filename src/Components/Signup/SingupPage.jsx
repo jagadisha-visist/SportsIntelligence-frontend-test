@@ -108,6 +108,7 @@ const handleKeyDown = (e, index) => {
 // Handle resend OTP
 const handleResendOTP = async (e) => {
   e.preventDefault();
+  setErrorMsg("")
   const obj = {
     type: 'registration',
     phone: {
@@ -145,8 +146,17 @@ const handleResendOTP = async (e) => {
   var enteredOTP=otp.join(' ')
 
   let handleChange = (e) => {
+    setErrorMsg("")
     const { name, value } = e.target;
   
+    setData((prevData) => ({
+      ...prevData,
+      [name]: value,
+    }));
+    setError((prevError) => ({
+      ...prevError,
+      [name]: "",
+    }));
     if (name === 'height' || name === 'weight') {
       const regex = /^$|^\d{1,3}(\.\d{0,2})?$/;
       if (regex.test(value) || value === '') {
@@ -202,7 +212,7 @@ function validateEmail(email) {
 
   let submit = async (e) => {
     e.preventDefault();
-
+    
    // Initialize error state
    let formErrors = {};
 
@@ -248,13 +258,17 @@ function validateEmail(email) {
       if (response.status === 200) {
         setShowOTPBox(true); // Show OTP input modal
         setResendDisabled(true);
+        let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
+        console.log("respons==>",response.data.message)
         setErrorMsg(errorMsg || "OTP has been sent");
-        let errorMsg = SERVER_MESSAGE ? response.message : handleOtpError(response)
         localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
     } catch (err) {
       console.error("Error:", err);
-      setErrorMsg(error.message || "something went wrong");
+      console.log("error response==>",err.response.data.message)
+      const errorMessage = err.response?.data?.message || "Something went wrong";
+      setError({ phone: errorMessage }); // Set phone-specific error
+    
     }
   };
 
@@ -534,7 +548,7 @@ fetch(url, {
             {errorMsg}
           </p>
            <p className='terms_cond'>
-              By signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
+              By Signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
             </p>
          
           <p className="resend_otp">
