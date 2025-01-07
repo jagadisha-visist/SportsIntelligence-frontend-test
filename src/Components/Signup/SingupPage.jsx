@@ -178,6 +178,11 @@ const handleResendOTP = async (e) => {
       
       }
     }
+
+    // if ( name === 'dob')
+    // {
+    //   dob = 
+    // }
   };
 
 
@@ -188,6 +193,8 @@ function validateEmail(email) {
   if (!validator.validate(email)) {
     return "Please enter a valid email address";
   }
+
+
 
   // Additional domain and TLD validation
   const domainPart = email.split("@")[1]; // Extract the domain part
@@ -209,6 +216,12 @@ function validateEmail(email) {
   return ""; // No error
 }
 
+// Height Validation Function
+function checkIfItIsOnlyNumber(possibleNumber) {
+  const pattern = /^[0-9]+$/;
+  return pattern.test(possibleNumber);
+}
+
 
   let submit = async (e) => {
     e.preventDefault();
@@ -217,17 +230,38 @@ function validateEmail(email) {
    let formErrors = {};
 
   // Validate all required fields
-  if (!name) formErrors.name = "Name is required.";
-  if (!dob) formErrors.dob = "Date of birth is required.";
-  if (!gender) formErrors.gender = "Gender is required.";
-  if (!height) formErrors.height = "Height is required.";
-  if (!weight) formErrors.weight = "Weight is required.";
+  if (!name) formErrors.name = "Please your enter name";
+  if (!dob) formErrors.dob = "Please enter your date of birth";
+  if (!gender) formErrors.gender = "Please enter your gender";
+  if (!height) 
+    {
+      formErrors.height = "Please enter your height";
+    }
+  else if (!checkIfItIsOnlyNumber(height)) {
+    formErrors.height = "Please enter number only";
+  }
+
+  if (!weight) 
+    {
+      formErrors.weight = "Please enter your weight";
+    }
+  else if (!checkIfItIsOnlyNumber(weight)) 
+      { formErrors.weight = "Please enter number only";
+      }
+  
+
   if (!phone) formErrors.phone = "Phone number is required.";
 
-  // Email Validation
-  const emailError = validateEmail(email);
-  if (emailError) formErrors.email = emailError;
 
+  // Email Validation
+  if (!email) 
+    {
+      formErrors.email = "Please enter your email";
+    }
+    else {
+        const emailError = validateEmail(email);
+        if (emailError) formErrors.email = emailError;
+    }
   // Phone Error Check
   if (error && error.phone) {
     formErrors.phone = error.phone;
@@ -264,14 +298,16 @@ function validateEmail(email) {
         localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
       else {
-        setErrorMsg(response.data.message); // Set phone-specific error
+        setErrorMsg(handleOtpError(response)); // Set phone-specific error
         setIsSuccess(false)
       }
     }
      catch (err) {
       console.error("Error:", err);
-      console.log("error response==>",err.response.data.message)
-      const errorMessage = err.response?.data?.message || "Something went wrong";
+      console.log("error response==>",err.response.data.message);
+
+      const errorMessage = handleOtpError(err.response.data) || "Something went wrong";
+      console.log("error response==>", errorMessage);
       setError({ phone: errorMessage }); // Set phone-specific error
     
     }
