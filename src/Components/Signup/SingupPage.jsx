@@ -5,11 +5,17 @@ import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoin
 import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
 import LoadingButton from  '../LoadingButton/LoadingButton';
-import {  handleRegisterError } from '../../config/errors'
+import { handleOtpError, handleRegisterError } from '../../config/errors'
 import { useNavigate,Link } from 'react-router-dom';
-
+import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
+import { useDispatch } from 'react-redux';
+import { SERVER_MESSAGE } from "../../config/settings";
+import validator from "email-validator";
 
 const SignupPage = () => {
+
+  const dispatch = useDispatch()
+
   let [data, setData] = useState({
     name: '',
     dob: '',
@@ -21,7 +27,21 @@ const SignupPage = () => {
     phone: '',
     countryCode: '+1', // default country code
   });
-//otp
+  const jwtToken = localStorage.getItem("BQS_TOKEN");
+
+  useEffect(() => {
+    if (jwtToken) {
+      navigate("/")
+    }
+  }, [jwtToken]) 
+
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    dispatch(setIsLoginDialog(false))  
+  }, []);
+
+
 const navigate=useNavigate()
  const [resendDisabled, setResendDisabled] = useState(false);
    const [timer, setTimer] = useState(60);
@@ -51,7 +71,6 @@ const [errorMsg, setErrorMsg] = useState('');
 const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
 const [alertMsg, setAlertMsg] = useState("")
-const [isButtonDisabled, setIsButtonDisabled] = useState(true);
 
 const otpInputs = React.useRef([]);
 
@@ -89,6 +108,7 @@ const handleKeyDown = (e, index) => {
 // Handle resend OTP
 const handleResendOTP = async (e) => {
   e.preventDefault();
+  setErrorMsg("")
   const obj = {
     type: 'registration',
     phone: {
@@ -126,8 +146,17 @@ const handleResendOTP = async (e) => {
   var enteredOTP=otp.join(' ')
 
   let handleChange = (e) => {
+    setErrorMsg("")
     const { name, value } = e.target;
   
+    setData((prevData) => ({
+      ...prevData,
+      [name]: value,
+    }));
+    setError((prevError) => ({
+      ...prevError,
+      [name]: "",
+    }));
     if (name === 'height' || name === 'weight') {
       const regex = /^$|^\d{1,3}(\.\d{0,2})?$/;
       if (regex.test(value) || value === '') {
@@ -140,31 +169,109 @@ const handleResendOTP = async (e) => {
     if (name === 'phone') {
       if (!/^\d*$/.test(value)) {
         setError({ ...error, phone: 'Only numeric values are allowed' });
-        setIsButtonDisabled(true);
+        
       } else if (value.length !== 0 && value.length !== 10) {
         setError({ ...error, phone: 'Mobile number must be 10 digits' });
-        setIsButtonDisabled(true);
+   
       } else {
         setError({ ...error, phone: '' });
-        setIsButtonDisabled(false);
+      
       }
     }
+
+    // if ( name === 'dob')
+    // {
+    //   dob = 
+    // }
   };
 
 
 
+
+// Email Validation Function
+function validateEmail(email) {
+  if (!validator.validate(email)) {
+    return "Please enter a valid email address";
+  }
+
+
+
+  // Additional domain and TLD validation
+  const domainPart = email.split("@")[1]; // Extract the domain part
+  if (domainPart) {
+    const domainSections = domainPart.split(".");
+    const tld = domainSections[domainSections.length - 1];
+
+    // Check if TLD length is at least 2 characters
+    if (tld.length < 2) {
+      return "Please enter a valid email address with a proper domain";
+    }
+
+    // Check if domain length is sufficient
+    if (domainSections[0].length < 2) {
+      return "Please enter a valid email address with a proper domain name";
+    }
+  }
+
+  return ""; // No error
+}
+
+// Height Validation Function
+function checkIfItIsOnlyNumber(possibleNumber) {
+  const pattern = /^[0-9]+$/;
+  return pattern.test(possibleNumber);
+}
+
+
   let submit = async (e) => {
     e.preventDefault();
+    
+   // Initialize error state
+   let formErrors = {};
 
-    if (error.phone) {
-      alert("Please fix the errors before submitting the form.");
-      return;
+  // Validate all required fields
+  if (!name) formErrors.name = "Please your enter name";
+  if (!dob) formErrors.dob = "Please enter your date of birth";
+  if (!gender) formErrors.gender = "Please enter your gender";
+  if (!height) 
+    {
+      formErrors.height = "Please enter your height";
     }
+  else if (!checkIfItIsOnlyNumber(height)) {
+    formErrors.height = "Please enter number only";
+  }
 
-    if (!name || !dob || !gender || !height || !weight || !email || !phone) {
-      alert("All fields are required.");
-      return;
+  if (!weight) 
+    {
+      formErrors.weight = "Please enter your weight";
     }
+  else if (!checkIfItIsOnlyNumber(weight)) 
+      { formErrors.weight = "Please enter number only";
+      }
+  
+
+  if (!phone) formErrors.phone = "Phone number is required.";
+
+
+  // Email Validation
+  if (!email) 
+    {
+      formErrors.email = "Please enter your email";
+    }
+    else {
+        const emailError = validateEmail(email);
+        if (emailError) formErrors.email = emailError;
+    }
+  // Phone Error Check
+  if (error && error.phone) {
+    formErrors.phone = error.phone;
+  }
+
+  // If there are errors, set them and stop submission
+  if (Object.keys(formErrors).length > 0) {
+    setError(formErrors);
+    return;
+  }
 
     const obj = {
       "type": "registration",
@@ -185,19 +292,24 @@ const handleResendOTP = async (e) => {
       if (response.status === 200) {
         setShowOTPBox(true); // Show OTP input modal
         setResendDisabled(true);
-        setErrorMsg(errorMsg || "OTP has been sent");
+        // let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
+        // console.log("respons==>",response.data.message)
+        setErrorMsg( "OTP has been sent");
         localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
-    } catch (err) {
-      console.error("Error:", err);
-
-      if (err.response) {
-        setErrorMsg(errorMsg ||"Failed to send OTP");
-      } else if (err.request) {
-        alert(errorMsg ||"Failed to send OTP: No response from server.");
-      } else {
-        setErrorMsg(errorMsg ||"Failed to send OTP: An unexpected error occurred.");
+      else {
+        setErrorMsg(handleOtpError(response)); // Set phone-specific error
+        setIsSuccess(false)
       }
+    }
+     catch (err) {
+      console.error("Error:", err);
+      console.log("error response==>",err.response.data.message);
+
+      const errorMessage = handleOtpError(err.response.data) || "Something went wrong";
+      console.log("error response==>", errorMessage);
+      setError({ phone: errorMessage }); // Set phone-specific error
+    
     }
   };
 
@@ -301,7 +413,7 @@ fetch(url, {
                     name="name"
                     value={name}
                     onChange={handleChange}
-                  />
+                  /> {error.name && <p className="error-message">{error.name}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="dob">DOB</label>
@@ -311,15 +423,15 @@ fetch(url, {
                     id="dob"
                     value={dob}
                     onChange={handleChange}
-                  />
+                  /> {error.dob && <p className="error-message">{error.dob}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="gender">Gender</label>
-                  <select name="gender" id="gender" onChange={handleChange}>
+                  <select name="gender" id="gender" value={gender}  onChange={handleChange}>
+                  <option value="">Select Gender</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
-                    <option value="others">Others</option>
-                  </select>
+                  </select>  {error.gender && <p className="error-message">{error.gender}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="weight">Weight</label>
@@ -330,7 +442,7 @@ fetch(url, {
                     placeholder="Enter your weight in kg.."
                     onChange={handleChange}
                     value={weight}
-                  />
+                  /> {error.weight && <p className="error-message">{error.weight}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="height">Height</label>
@@ -341,7 +453,7 @@ fetch(url, {
                     placeholder="Enter your height in cm.."
                     onChange={handleChange}
                     value={height}
-                  />
+                  /> {error.height && <p className="error-message">{error.height}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="email">Email Id</label>
@@ -351,7 +463,7 @@ fetch(url, {
                     name="email"
                     value={email}
                     onChange={handleChange}
-                  />
+                  />  {error.email && <p className="error-message">{error.email}</p>}
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="coach">Coach (optional)</label>
@@ -379,13 +491,13 @@ fetch(url, {
                       onChange={handleChange}
                     />
                   </div>
-                  {error.phone && <p style={{ color: 'red' }}>{error.phone}</p>}
+                  {error.phone && <p className="error-message">{error.phone}</p>}
                 </div>
                 
               </div>
               <div className='input-field-cont'>
                   <div className='button-container'>
-                    <button  className="otpBtn" type='submit' onClick={submit} disabled={isButtonDisabled}> Send OTP </button>
+                    <button  className="otpBtn" type='submit' onClick={submit} > Send OTP </button>
                   </div>
                 </div>
             </div>
@@ -393,32 +505,7 @@ fetch(url, {
         </form>
       </div>
 
-      {/* OTP Dialog */}
-      {/* <Dialog open={otpModalVisible} onClose={() => setOtpModalVisible(false)}>
-        <DialogTitle>Enter OTP</DialogTitle>
-        <DialogContent>
-        <Box className="otp-container">
-  {otp.map((digit, index) => (
-    <TextField
-      key={index}
-      id={`otp-${index}`}
-      variant="outlined"
-      inputProps={{
-        maxLength: 1,
-      }}
-      value={digit}
-      onChange={(e) => handleOtpChange(e.target.value, index)}
-      className="otp-input"
-    />
-  ))}
-</Box>
-
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOtpModalVisible(false)} style={{color:'green'}} >Cancel</Button>
-          <Button onClick={handleOtpSubmit} style={{color:'green'}}>Submit</Button>
-        </DialogActions>
-      </Dialog> */}
+ 
 {
   showOTPBox && (
     <Dialog
@@ -478,7 +565,7 @@ fetch(url, {
             {errorMsg}
           </p>
            <p className='terms_cond'>
-              By signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
+              By Signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
             </p>
          
           <p className="resend_otp">

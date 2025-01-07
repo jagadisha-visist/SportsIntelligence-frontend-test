@@ -81,24 +81,24 @@ export default function Home() {
     {
       head: "Record & Upload ",
       sanp: "Your Videos",
-      pera: "Record and upload a video of your routine, shadow drill, match, or individual stroke in the format, duration, and angle as per our video guidelines.",
-      btn: "CAPTURE & SHARE",
+      pera: "Record your training drills, practice matches, or competitive games using your smartphone. Upload the video to your Journal and follow the guidelines for accurate feedback and insights!",
+      btn: "UPLOAD NOW",
       img: "assets/1st.jpeg.jpg",
       redirectionPath: "/game-posts/game-videos"
     },
     {
-      head: "Get Your ",
+      head: "Request Your ",
       sanp: "Personalized Feedback",
-      pera: "After uploading your video, you can select your preferred area of focus: technique, footwork, highlights, or summary. Our AI platform and our team of experts will help create a video feedback report that is unique to you",
+      pera: "Upload your video and choose the area you want to improve. Our experts and Visual Intelligence Platform will create a custom feedback report just for you!",
       btn: "UPLOAD NOW",
       img: "assets/2nd.jpeg",
       redirectionPath: "/game-posts/game-videos"
     },
     {
-      head: "Find All Your Records ",
+      head: "Access All Your Videos and Reports ",
       sanp: "My Journal",
-      scnSnap: "Under ",
-      pera: "You can find all your recorded videos and video reports organized under the My Journal page.",
+      scnSnap: "in ",
+      pera: "Easily find all your uploaded videos and personalized AI feedback reports in your 'My Journal'—your one-stop space to track and improve your performance!",
       btn: "MY JOURNAL",
       img: "assets/3rd.jpeg",
       redirectionPath: "/game-posts/game-videos"
@@ -495,8 +495,7 @@ export default function Home() {
             <h1>TRANSFORM Your Game</h1>
             <div className="horizontal_line" />
             <p>
-              Get instant access to all of your training, match and game videos and 
-            &nbsp; in-depth feedback from our expert coaches using our advanced AI platform
+            Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
             <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>
@@ -631,7 +630,7 @@ export default function Home() {
 
       <section className="review">
         <div className="heading">
-          <h2>Testimonials</h2>
+          <h2>Partners</h2>
         </div>
         <Slider {...review}>
           {testimonials.map((review, index) => (
