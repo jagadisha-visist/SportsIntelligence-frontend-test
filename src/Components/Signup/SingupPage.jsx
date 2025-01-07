@@ -258,12 +258,17 @@ function validateEmail(email) {
       if (response.status === 200) {
         setShowOTPBox(true); // Show OTP input modal
         setResendDisabled(true);
-        let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
-        console.log("respons==>",response.data.message)
-        setErrorMsg(errorMsg || "OTP has been sent");
+        // let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
+        // console.log("respons==>",response.data.message)
+        setErrorMsg( "OTP has been sent");
         localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
       }
-    } catch (err) {
+      else {
+        setErrorMsg(response.data.message); // Set phone-specific error
+        setIsSuccess(false)
+      }
+    }
+     catch (err) {
       console.error("Error:", err);
       console.log("error response==>",err.response.data.message)
       const errorMessage = err.response?.data?.message || "Something went wrong";
@@ -386,7 +391,8 @@ fetch(url, {
                 </div>
                 <div className='input-field-cont'>
                   <label htmlFor="gender">Gender</label>
-                  <select name="gender" id="gender"  onChange={handleChange}>
+                  <select name="gender" id="gender" value={gender}  onChange={handleChange}>
+                  <option value="">Select Gender</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
                   </select>  {error.gender && <p className="error-message">{error.gender}</p>}
@@ -463,32 +469,7 @@ fetch(url, {
         </form>
       </div>
 
-      {/* OTP Dialog */}
-      {/* <Dialog open={otpModalVisible} onClose={() => setOtpModalVisible(false)}>
-        <DialogTitle>Enter OTP</DialogTitle>
-        <DialogContent>
-        <Box className="otp-container">
-  {otp.map((digit, index) => (
-    <TextField
-      key={index}
-      id={`otp-${index}`}
-      variant="outlined"
-      inputProps={{
-        maxLength: 1,
-      }}
-      value={digit}
-      onChange={(e) => handleOtpChange(e.target.value, index)}
-      className="otp-input"
-    />
-  ))}
-</Box>
-
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOtpModalVisible(false)} style={{color:'green'}} >Cancel</Button>
-          <Button onClick={handleOtpSubmit} style={{color:'green'}}>Submit</Button>
-        </DialogActions>
-      </Dialog> */}
+ 
 {
   showOTPBox && (
     <Dialog

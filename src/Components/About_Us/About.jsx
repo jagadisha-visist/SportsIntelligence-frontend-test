@@ -16,8 +16,12 @@ function About() {
             <div className='About_us_content'>
                 <div className='container'>
                     <div className='top_section'>
-                        <p> At Visist AI we are leveling the playing field in sports tech with our comprehensive Visual Intelligence Platform --offering video journaling. AI assisted coaching and assessments, smart court automation, and injury prediction, By merging AI and sports science, we wnat to redefine how athletes train, perform, and stay injury free.</p>
-                        <p>We are on a mission to empower a million grass root athletes in the next 5 years!</p>
+                        <p> Visist AI is reshaping sports technology with our innovative Visual Intelligence Platform, delivering game-changing solutions like Video Journaling, AI-driven feedback, smart court automation, injury prediction and more.
+                        </p>
+                        <p>We combine the brilliance of AI with sports science to create tools that help athletes achieve their full potential and unlocks insights that were once reserved for the elite.
+                        </p>
+                        <p>Driven by the vision to empower a million grassroots athletes, we are building the future of sports —where every athlete can train smarter, perform better, and stay ahead of the game and every academy can improve their ROI on investing on athlete trainings and performance targets.
+                        </p>
                         {/* <a href='Visist.ai' target='_blank'>Visist.ai</a> */}
                     </div>
                     {/* <div className='bottom_section'>
