@@ -444,11 +444,12 @@ export default function Home() {
     setIsCTAClicked((prevState) => !prevState)
     setTimeout(() => {
 
-      if(userRole === "player"){
-        navigate('/game-posts/game-videos')
-      }{
-        navigate('/coach_flow/pending-video')
+      if (userRole === "player") {
+        navigate('/game-posts/game-videos');
+      } else {
+        navigate('/coach_flow/pending-video');
       }
+      
       window.scrollTo(0, 0);
       setIsCTAClicked((prevState) => !prevState)
     }, 1500)
@@ -460,10 +461,10 @@ export default function Home() {
   };
 
   const handleClickGetReport = () => {
-    if(userRole === "player"){
-      navigate('/game-posts/game-videos')
-    }{
-      navigate('/coach_flow/pending-video')
+    if (userRole === "player") {
+      navigate('/game-posts/game-videos');
+    } else {
+      navigate('/coach_flow/pending-video');
     }
   }
 
