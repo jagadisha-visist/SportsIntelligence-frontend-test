@@ -512,7 +512,7 @@ export default function CoachFeedback() {
             width={videoDimensions.width}
             height={videoDimensions.height - controlBarHeight}
             className={styles.konva_stage}
-            style={{ pointerEvents: "none" }}
+            style={{ pointerEvents: "none", touchAction: "none" }}
           >
             <Layer>
               {/* Render filtered annotations */}

@@ -9,6 +9,7 @@ import { getAllTestimonials } from "../../redux/network/genericApi";
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
+  const userRole = localStorage.getItem("BQS_ROLE")
 
   // console.log("testimonials===>", testimonials)
 
@@ -84,7 +85,9 @@ export default function Home() {
       pera: "Record your training drills, practice matches, or competitive games using your smartphone. Upload the video to your Journal and follow the guidelines for accurate feedback and insights!",
       btn: "UPLOAD NOW",
       img: "assets/1st.jpeg.jpg",
-      redirectionPath: "/game-posts/game-videos"
+      redirectionPath: userRole === "player" 
+    ? "/game-posts/game-videos" 
+    : "/coach_flow/pending-video"
     },
     {
       head: "Request Your ",
@@ -92,7 +95,9 @@ export default function Home() {
       pera: "Upload your video and choose the area you want to improve. Our experts and Visual Intelligence Platform will create a custom feedback report just for you!",
       btn: "UPLOAD NOW",
       img: "assets/2nd.jpeg",
-      redirectionPath: "/game-posts/game-videos"
+      redirectionPath: userRole === "player" 
+    ? "/game-posts/game-videos" 
+    : "/coach_flow/pending-video"
     },
     {
       head: "Access All Your Videos and Reports ",
@@ -101,10 +106,11 @@ export default function Home() {
       pera: "Easily find all your uploaded videos and personalized AI feedback reports in your 'My Journal'—your one-stop space to track and improve your performance!",
       btn: "MY JOURNAL",
       img: "assets/3rd.jpeg",
-      redirectionPath: "/game-posts/game-videos"
+      redirectionPath: userRole === "player" 
+    ? "/game-posts/game-videos" 
+    : "/coach_flow/pending-video"
     },
   ];
-
   const blog = [
     {
       head: "Perfect Smash!",
@@ -434,12 +440,15 @@ export default function Home() {
   //Button functionality
   const [isCTAClicked, setIsCTAClicked] = useState(false)
   const navigate = useNavigate();
-
   const upload = () => {
     setIsCTAClicked((prevState) => !prevState)
     setTimeout(() => {
 
-      navigate('/game-posts/game-videos')
+      if(userRole === "player"){
+        navigate('/game-posts/game-videos')
+      }{
+        navigate('/coach_flow/pending-video')
+      }
       window.scrollTo(0, 0);
       setIsCTAClicked((prevState) => !prevState)
     }, 1500)
@@ -451,7 +460,11 @@ export default function Home() {
   };
 
   const handleClickGetReport = () => {
-    navigate('/game-posts/game-reports')
+    if(userRole === "player"){
+      navigate('/game-posts/game-videos')
+    }{
+      navigate('/coach_flow/pending-video')
+    }
   }
 
   const handleClickBog = () => {
