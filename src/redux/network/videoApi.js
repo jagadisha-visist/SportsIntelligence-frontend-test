@@ -5,7 +5,7 @@ import { error_GetFetchVideoContent, error_GetVideo, error_GetVideosCount, isSta
 const env = process.env.REACT_APP_ENV;
 
 export const getAllPostCounts = (jwtToken, formData) => {
-    console.log("HITTING - getAllPostCounts", jwtToken);
+    console.log("HITTING - getAllPostCounts", jwtToken, formData);
 
 
     return dispatch => {
@@ -14,20 +14,23 @@ export const getAllPostCounts = (jwtToken, formData) => {
 
         if (env === "standalone") {
             // apiUrl = new URL('/game-posts/Video.json');
-        } else {
-            apiUrl = new URL(GET_VIDEO_UPLOAD_QUOTA);
+         } 
+        else {
+            let urlWithUserId = GET_VIDEO_UPLOAD_QUOTA.replace('{userId}',formData.condition.poster);
+            let urlWithUserIdAndState = urlWithUserId.concat(
+                                     formData.condition.state=== '' ? 'none' : formData.condition.state);
+            apiUrl = new URL(urlWithUserIdAndState);
         }
-        console.log(apiUrl);
+
+        console.log("url is " , apiUrl);
         fetch(apiUrl, {
             method: "GET",
             headers: {
                 'Authorization': `Bearer ${jwtToken}`,
                 'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-        })
-            .then(res => {
-                console.log(res);
+            }
+        }).then(res => {
+                console.log("$$$$$$$$$$$$$$$$$$$$$$$$$" , res);
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
