@@ -417,9 +417,9 @@ const GameReports = () => {
                 <div className={styles.filters}>
                     <h1>My Reports</h1>
 
-                    <div className={styles.counts}>
+                    {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
-                    </div>
+                    </div> */}
                 </div>
             <div className={styles.videos_section}>
                 {jwtToken && (

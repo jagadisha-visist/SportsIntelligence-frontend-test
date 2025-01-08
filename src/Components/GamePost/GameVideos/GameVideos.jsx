@@ -439,18 +439,18 @@ const GameVideos = () => {
 
     const handleClickUploadVideo = () => {
 
-        if (data.length < videocoutn )
-        {
+        // if (data.length < videocoutn )
+        // {
             if (env === "standalone") {
                 dispatch(addStandAloneVideoFunction())
             } else {
                 dispatch(setVideoUploadDialogOpen(true))
             }
-        }
+        //}
 
-        else {
-            alert("You have reached max number of uploads under your subscription" );
-        }
+        // else {
+        //     alert("You have reached max number of uploads under your subscription" );
+        // }
 
     }
 
@@ -495,9 +495,9 @@ const GameVideos = () => {
                 </div> */}
                     <h1>My Videos</h1>
 
-                    <div className={styles.counts}>
+                    {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
-                    </div>
+                    </div> */}
                 </div>
                 {jwtToken && (
                     <>
