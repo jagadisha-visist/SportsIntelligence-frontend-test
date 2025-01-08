@@ -227,7 +227,28 @@ const GameVideos = () => {
         if (video.state === "reviewed") {
             navigate(`feedback/${postId}`)
         } else {
-            navigate(`request/${postId}`)
+            // if (data.length < videocoutn)
+            // {
+                navigate(`request/${postId}`)
+            //}
+            // else {
+
+            //     const reviewedVideoData =  dispatch(getVideos(jwtToken, {
+            //         "condition": {
+            //             "poster": userId,
+            //             "state" : 'reviewed'
+            //         },
+            //         "sort": {
+            //             "updatedAt": -1
+            //         },
+            //         "skip": skip,
+            //     }));
+
+            //     console.log("reviewed video data is ", reviewedVideoData);
+
+            //     alert("You have reached max number of review requests under your subscription");
+            // }
+            
         }
 
 
@@ -418,10 +439,17 @@ const GameVideos = () => {
 
     const handleClickUploadVideo = () => {
 
-        if (env === "standalone") {
-            dispatch(addStandAloneVideoFunction())
-        } else {
-            dispatch(setVideoUploadDialogOpen(true))
+        if (data.length < videocoutn )
+        {
+            if (env === "standalone") {
+                dispatch(addStandAloneVideoFunction())
+            } else {
+                dispatch(setVideoUploadDialogOpen(true))
+            }
+        }
+
+        else {
+            alert("You have reached max number of uploads under your subscription" );
         }
 
     }
@@ -550,7 +578,8 @@ const GameVideos = () => {
                     <i className="fa-solid fa-plus"></i>
                 </div>
 
-                <UploadeVideoModel />
+               
+                <UploadeVideoModel/> 
 
 
                 {selectedVideo && (

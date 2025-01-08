@@ -152,6 +152,8 @@ export const handleOtpError = (response) => {
             return "OTP is not supported for your user role.";
         case 208:
             return "Self-registration is not allowed for your user role.";
+        case 209:
+            return "error while generating or sending otp. not in whitelist, contact admin for support";
         default:
             // If the response does not contain OTP errors, use generic error handling
             const genericError = handleAllGenericErrors(response);

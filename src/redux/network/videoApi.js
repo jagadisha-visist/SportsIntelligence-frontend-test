@@ -18,7 +18,7 @@ export const getAllPostCounts = (jwtToken, formData) => {
         else {
             let urlWithUserId = GET_VIDEO_UPLOAD_QUOTA.replace('{userId}',formData.condition.poster);
             let urlWithUserIdAndState = urlWithUserId.concat(
-                                     formData.condition.state=== '' ? 'none' : formData.condition.state);
+                                     formData.condition.state === '' ? 'none' : formData.condition.state);
             apiUrl = new URL(urlWithUserIdAndState);
         }
 
