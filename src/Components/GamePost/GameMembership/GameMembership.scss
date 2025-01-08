@@ -1,421 +1,399 @@
 @import '../../../SCSS/variables';
-:root{
-    --border-radius:10px;
-   
+
+:root {
+  --border-radius: 10px;
+
 }
 
 #membership-outer {
   width: 100%;
-  // padding-left: 0px;
-    #membership {
+
+  .filters {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 2rem 0;
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 600;
+      margin-bottom: 0rem;
+    }
+  }
+
+  #athlet {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2rem;
+    text-align: left;
+
+    .box-2 {
+      position: relative;
+      display: block;
+      width: 100%;
+      /* Fixed width for consistency */
+      height: 360px;
+      font-weight: 500;
+      border: 1px solid $cta_color;
+      border-radius: 5px;
+      padding: 20px;
+      /* Add inner spacing */
+      box-shadow: 1px 1px 2px $cta_color;
+      overflow: visible;
+      /* Ensure no clipping */
+      transition: box-shadow 0.3s ease;
+      /* Smooth hover effect */
       margin-top: 10px;
-      width: 95%;
-      height: 60%;
-      display: flex;
-      // padding: 0px 10px;
-      background-color:$white;
-      flex-direction: column;
-   
-      #memb-head {
-        color:$cta_color ;
-        font-size: $h3_font_size;
-        font-weight: $h3_font_weight;
-  
-       
-        span {
-          color: grey;
-          font-size:$h2_font_size;
-          font-weight: $h9_font_weight;
-        }
+      margin-bottom: 20px;
+
+      &:hover {
+        box-shadow: 3px 3px 5px $cta_color;
       }
-  
-      #memb-plan {
-        display: flex;
-        justify-content: space-between;
-  
-        > h2 {
-          padding: 1rem;
-          font-size: 2.1rem;
+
+      .plan {
+        font-size: 30px;
+        font-weight: 600;
+
+        @media screen and (max-width:500px) {
+          font-size: 25px;
           font-weight: 600;
-          margin-bottom: 0px;
-          color: $black;
-          @media screen and (max-width:1000px){
-            font-size: 1.8rem;
-            font-weight: 600;
-            margin: 8px;
         }
-        }
-       
       }
-  
-      #memb-body {
-        flex-direction: column;
-      }
-        .memb-body {
+
+      #but-content {
+        display: flex;
+        width: 100%;
+        justify-content: center;
+        align-items: center;
+
+        .button {
+          background-color: $cta_color;
+          color: white;
+          font-size: 15px;
+          font-weight: 400;
+          padding: 7px 10px;
+          /* Adjusted for better spacing */
+          border-radius: 10px;
+          width: 170px;
+          border: none;
+          /* Remove default border */
+          display: inline-flex;
+          /* Align content properly */
+          align-items: center;
+          // justify-content: center;
+          cursor: pointer;
+          position: absolute;
+          margin-top: 10px;
+          bottom: -40px;
+          margin-bottom: 20px;
           display: flex;
-          font-weight: 500;
-          background-color: $white;
-          border-radius: var(--border-radius);
-          padding: 20px;
+          justify-content: center;
+          align-items: center;
+
+          @media screen and (max-width:500px) {
+            padding: 5px;
+            width: 100px;
+            margin-top: 5px;
+            margin-bottom: 10px;
+          }
+
+          span:first-child {
+            position: relative;
+            font-weight: 600;
+          }
+
+        }
+      }
+
+      .features {
+        display: flex;
+        flex-direction: column;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        line-height: 1.6rem;
+        padding: 3px;
+
+        gap: 20px;
+
+        p {
+          margin-top: 5px;
+          margin-bottom: 0px;
+        }
+
+        ul {
+          margin-bottom: 0px;
+        }
+
+        @media screen and (max-width:500px) {
+          line-height: 1rem;
+        }
+      }
+    }
+
+  }
+
+}
+
+
+@media screen and (min-width: 1199px) {
+  #membership-outer {
+    width: 100%;
+
+    #athlet {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr) !important;
+
+      .box-2 {
+        width: 100%;
+
+        #but-content {
+          display: flex;
           width: 100%;
-          // flex-direction: column;
-          border: 1px solid $black;
-          margin: 10px 0 0 0;
-  
-          @media screen and (max-width:1000px){
-            padding: 30px;
-           font-size:  1.5rem;
+          justify-content: center;
+          align-items: center;
 
-        }
-        @media screen and (max-width:850px){
-            padding: 20px;
-        font-size: 12px;
-
-        }
-        @media screen and (max-width:700px){
-            padding: 15px;
-        font-size: 10px;
-
-        }
-
-          > div {
+          .button {
+            background-color: $cta_color;
+            color: white;
+            font-size: 15px;
+            font-weight: 400;
+            padding: 7px 10px;
+            /* Adjusted for better spacing */
+            border-radius: 10px;
+            width: 170px;
+            border: none;
+            /* Remove default border */
+            display: inline-flex;
+            /* Align content properly */
+            align-items: center;
+            // justify-content: center;
+            cursor: pointer;
+            position: absolute;
+            margin-top: 10px;
+            bottom: -40px;
+            margin-bottom: 20px;
             display: flex;
             justify-content: center;
             align-items: center;
-            width: 100%;
-          }
-  
-          > ul {
-            padding-left: 40px;
-            font-size: 20px;
 
-            @media screen and (max-width:1000px){
-                padding-left: 30px;
-            font-size: 12px;
-
+            @media screen and (max-width:500px) {
+              padding: 5px;
+              width: 100px;
+              margin-top: 5px;
+              margin-bottom: 10px;
             }
+
+            span:first-child {
+              position: relative;
+              font-weight: 600;
+            }
+
           }
         }
-      
-  
-    
-        }
-      #memb-payment {
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-  
-        p:first-child {
-          font-size: 2.2em;
-        }
-      }
-  
-      .memb-head {
-        color: $cta_color;
-        @media screen and (max-width:500px){
-          font-size: 1.1rem;
-        }
-      }
-    }
-  
-    #memb-button {
-      display: flex;
-      // flex-direction: ;
-      justify-content: space-around;
-      padding: 20px;
 
-      button {
-        background-color:$cta_color;
-        border: 1px solid $white;
-        border-radius: 10px;
-        color:$white;
-        cursor: pointer;
-        font-family: "Montserrat", sans-serif;
-        font-weight: 500;
-        font-style: normal;
-        width: 250px;
-        height: 65px;
-        font-weight: 700;
-        font-size: 20px;
-        padding: 0.3rem 2rem;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        overflow: hidden;
-     @media screen and (max-width:1100px){
-      width: 180px;
-      height: 58px;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 0.3rem 1.8rem;
-     }
-     @media screen and (max-width:850px){
-      width: 120px;
-      height: 50px;
-      font-weight: 500;
-      font-size: 12px;
-      padding: 0.4rem 1.4rem;
-     }
-     @media screen and (max-width:400px){
-      width: 100px;
-      height: 50px;
-      font-weight: 500;
-      font-size: 10px;
-      padding: 0.2rem 1rem;
-     }
-        &:hover {
-          transition: all 0.1s ease-in 0.1s;
-          background-color: $white;
-          color:$cta_color;
-          border: 1px solid $cta_color;
+        .features {
+          display: flex;
+          flex-direction: column;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          line-height: 1.6rem;
+          padding: 3px;
+
+          gap: 20px;
+
+          p {
+            margin-top: 5px;
+            margin-bottom: 0px;
+          }
+
+          ul {
+            margin-bottom: 0px;
+          }
+
+          @media screen and (max-width:500px) {
+            line-height: 1rem;
+          }
         }
       }
+
     }
 
-    // ==============
-    .head{
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-direction: column;
-      margin: 20px;
-      h1{
-          margin: 10px;
-          font-size:$h1_font_size;
-          font-weight: $h1_font_weight;
-      }
   }
+}
 
 
-  #athlet{
-    display: flex;
-    // flex-direction: column;
-    flex-wrap: wrap; 
+@media screen and (max-width: 992px) {
+  #membership-outer {
     width: 100%;
-    height: auto;
-    justify-content: space-between;
-    align-items: center;
-    overflow: visible;
-    font-size: 16px;
-    font-weight: 500;
-    @media screen and (max-width:500px){
-      font-size: 12px;
-    }
-    .box-2{
-      position: relative;
-      display: block;
-      width: 360px; /* Fixed width for consistency */
-      height: auto;
-      border: 1px solid $cta_color;
-      border-radius: 5px;
-      padding: 20px; /* Add inner spacing */
-      box-shadow: 1px 1px 2px $cta_color;
-      overflow: visible; /* Ensure no clipping */
-      transition: box-shadow 0.3s ease; /* Smooth hover effect */
-      margin-top: 10px;
-      margin-bottom: 20px;
-      &:hover{
-        box-shadow: 3px 3px 5px $cta_color;
-      }
-      @media screen and (max-width:1070px) {
-        width: 350px;
-        margin: 10px;
-      }
-      @media screen and (max-width:1300px) {
-        width: 300px;
-      }
-      .rupee{
-          font-size: 40px;
-          font-weight: 700;
-          @media screen and (max-width:500px) {
-            font-size: 25px;
-            font-weight: 600;
-          }
-      }
-      .head-start{
-          margin: 10px 0px;
-        }
-       
-      .popular-badge {
-        position: absolute;
-        top: -12px; /* Adjusted for better visibility */
-        left: 20px;
-        background-color: $cta_color;
-        color: white;
-        font-size: 0.9rem;
-        font-weight: bold;
-        padding: 5px 24px;
-        border-radius: 15px;
-        z-index: 2; /* Ensure it appears above other elements */
-        width: auto;
-      }
-      button{
-          background-color: $cta_color;
-          color: white;
-          font-size: 15px;
-          font-weight: 400;
-          padding: 10px 10px; /* Adjusted for better spacing */
-          border-radius: 50px;
-          width: 140px;
-          border: none; /* Remove default border */
-          display: inline-flex; /* Align content properly */
+
+    #athlet {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr) !important;
+
+      .box-2 {
+        width: 100%;
+
+        #but-content {
+          display: flex;
+          width: 100%;
+          justify-content: center;
           align-items: center;
-          // justify-content: center;
-          cursor: pointer; 
-          position: relative;
-          margin-top: 10px;
-          margin-bottom: 20px;
-          @media screen and (max-width:500px){
-            padding: 5px ;
-            width: 120px;
-            margin-top: 5px;
-            margin-bottom: 10px;
-          }
-          span:first-child{
-              position: relative;
-              left: 10px;
-              font-weight: 600;
-          }
-          .greater {
-              display: flex; 
-              justify-content: center;
-              align-items: center;
-              position: absolute;
-              right: 6px;
-             margin-left: 20px;
-              width: 30px; 
-              height: 30px; 
-              background-color: rgb(245, 245, 245,0.8); 
-              border-radius: 50%; 
-              font-size: 28px; 
-              color: $cta_color; 
-          //    padding-bottom: 5px;
-              font-weight: 700;
-              @media screen and (max-width:500px){
-                font-size: 15px; 
-                width: 20px; 
-              height: 20px; 
-              
-              }
+
+          .button {
+            background-color: $cta_color;
+            color: white;
+            font-size: 15px;
+            font-weight: 400;
+            padding: 7px 10px;
+            /* Adjusted for better spacing */
+            border-radius: 10px;
+            width: 170px;
+            border: none;
+            /* Remove default border */
+            display: inline-flex;
+            /* Align content properly */
+            align-items: center;
+            // justify-content: center;
+            cursor: pointer;
+            position: absolute;
+            margin-top: 10px;
+            bottom: -40px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            @media screen and (max-width:500px) {
+              padding: 5px;
+              width: 100px;
+              margin-top: 5px;
+              margin-bottom: 10px;
             }
-           
-      }
-        .features{
+
+            span:first-child {
+              position: relative;
+              font-weight: 600;
+            }
+
+          }
+        }
+
+        .features {
           display: flex;
           flex-direction: column;
           flex-wrap: wrap;
           justify-content: space-between;
           line-height: 1.6rem;
           padding: 3px;
+
           gap: 20px;
+
+          p {
+            margin-top: 5px;
+            margin-bottom: 0px;
+          }
+
+          ul {
+            margin-bottom: 0px;
+          }
+
           @media screen and (max-width:500px) {
             line-height: 1rem;
           }
         }
-  }
-  }
-     
-  
-  #dailog{
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    margin-left: 15px;
-    font-size: 16px;
-    font-weight: 500;
-    overflow: hidden;
-    @media screen and (max-width:500px){
-      font-size: 12px;
+      }
+
     }
-    .box-3{
-      padding: 20px; 
-      height: auto;
-      border: 1px solid  $cta_color;
-      // background: linear-gradient(to bottom, white, rgb(201, 230, 241));
-      // box-shadow: 1px 1px 2px $cta_color;
-      border-radius: 5px;
-      width: 90%;
-      // transition: box-shadow 0.3s ease;
-      // &:hover{
-      //   box-shadow: 3px 3px 5px $cta_color;
-      // }
-      @media screen and (max-width:750px){
-        padding: 9px;
-      }
-      @media screen and (max-width:500px){
-        padding: 9px;
-        width: 250px;
-      }
-     a>span{
-      line-height: 1rem;
-     }
-      .head-start{
-          margin: 10px 0px;
-        }
-        button{
-          background-color: $cta_color;
-          color: white;
-          font-size: 15px;
-          font-weight: 400;
-          padding: 10px 10px; /* Adjusted for better spacing */
-          border-radius: 50px;
-          width: 140px;
-          border: none; /* Remove default border */
-          display: inline-flex; /* Align content properly */
+
+  }
+}
+
+
+@media screen and (max-width: 765px) {
+  #membership-outer {
+    width: 100%;
+
+    #athlet {
+      display: grid;
+      grid-template-columns: repeat(1, 1fr) !important;
+
+      .box-2 {
+        width: 100%;
+
+        #but-content {
+          display: flex;
+          width: 100%;
+          justify-content: center;
           align-items: center;
-          margin-top: 10px;
-          margin-bottom: 20px;
-          // justify-content: center;
-          cursor: pointer; 
-          position: relative;
-          @media screen and (max-width:500px){
-            padding: 5px ;
-            width: 120px;
-            margin-top: 5px;
-            margin-bottom: 10px;
-          }
-          span:first-child{
-              position: relative;
-              left: 10px;
-              font-weight: 600;
-          }
-          .greater {
-              display: flex; 
-              justify-content: center;
-              align-items: center;
-              position: absolute;
-              right: 6px;
-             margin-left: 20px;
-              width: 30px; 
-              height: 30px; 
-              background-color: rgb(245, 245, 245,0.8); 
-              border-radius: 50%; 
-              font-size: 28px; 
-              color: $cta_color; 
-          //    padding-bottom: 5px;
-              font-weight: 700;
-              @media screen and (max-width:500px){
-                font-size: 15px; 
-                width: 20px; 
-              height: 20px; 
-              
-              }
-              
+
+          .button {
+            background-color: $cta_color;
+            color: white;
+            font-size: 15px;
+            font-weight: 400;
+            padding: 7px 10px;
+            /* Adjusted for better spacing */
+            border-radius: 10px;
+            width: 170px;
+            border: none;
+            /* Remove default border */
+            display: inline-flex;
+            /* Align content properly */
+            align-items: center;
+            // justify-content: center;
+            cursor: pointer;
+            position: absolute;
+            margin-top: 10px;
+            bottom: -40px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            @media screen and (max-width:500px) {
+              padding: 5px;
+              width: 100px;
+              margin-top: 5px;
+              margin-bottom: 10px;
             }
-           
-      }
-    
-        .features{
+
+            span:first-child {
+              position: relative;
+              font-weight: 600;
+            }
+
+          }
+        }
+
+        .features {
           display: flex;
           flex-direction: column;
           flex-wrap: wrap;
           justify-content: space-between;
           line-height: 1.6rem;
           padding: 3px;
+
           gap: 20px;
+
+          p {
+            margin-top: 5px;
+            margin-bottom: 0px;
+          }
+
+          ul {
+            margin-bottom: 0px;
+          }
+
           @media screen and (max-width:500px) {
             line-height: 1rem;
           }
         }
+      }
+
     }
+
   }
+}
