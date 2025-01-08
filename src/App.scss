@@ -72,28 +72,31 @@ ol {
 .slick-dots li button:before {
   font-size: 12px;
 }
-.video-js{
-  width: 100% !important;
-  height: 65vh;
-  object-fit: fill;
-  -webkit-object-fit: fill;
-
-}
+// .video_controls{
+//   position: relative;
+//   width: 100%;
+  .video-js{
+    width: 100% !important;
+    height: 65vh;
+  
+  }
+// }
 .video-js .vjs-play-progress:before{
   top: unset !important;
 }
 
 .video-js .vjs-control {
-  width: 3em;
-  z-index: 1
+  width: 3em
 }
 
 .video-js .vjs-menu-button-inline:before {
-  width: 1.5em
+  width: 1.5em;
+  z-index: 9999;
 }
 
 .vjs-menu-button-inline .vjs-menu {
-  left: 3em
+  left: 3em;
+  z-index: 9999;
 }
 
 

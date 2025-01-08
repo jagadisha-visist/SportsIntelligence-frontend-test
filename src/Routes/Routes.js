@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Home from '../Components/Home/Home';
 import Nav from '../Components/Nav/Nav';
 import SignupPage from '../Components/Signup/SingupPage';
@@ -41,10 +41,10 @@ import Requestfeedback from '../Components/GamePost/RequestFeedback/Requestfeedb
 
 export default function Routers() {
   const env = process.env.REACT_APP_ENV;
+  const jwtToken = localStorage.getItem("BQS_TOKEN");
 
   return (
     <BrowserRouter>
-    <ScrollToTop />
       <Nav />
       <Routes>
         <Route index element={<Home />} />
@@ -136,21 +136,12 @@ export default function Routers() {
             <Route path="*" element={<Navigate to="/" />} />
           </>
         ) : (
-          <Route path="*" element={<Navigate to="/" />} />
+          <>
+          {!jwtToken ? <Route path="*" element={<Navigate to="/" />} /> : null}
+          </>
         )}
       </Routes>
       <Footer />
     </BrowserRouter>
   );
 }
-
-
-const ScrollToTop = () => {
-  const location = useLocation();
-
-  useEffect(() => {
-    window.scrollTo(0, 0); // Scrolls to the top of the page
-  }, [location.pathname]); // Trigger when pathname changes
-
-  return null; // This component doesn't render anything
-};
