@@ -385,15 +385,12 @@ export default function CoachFeedback() {
   useEffect(() => {
     if (playerRef.current) {
       const player = playerRef?.current;
-
       const stopAtAnnotation = () => {
-        // Check if the player is fully loaded and initialized
         if (player) {
           const currentTime = playerRef?.current?.currentTime();
           const frameRates = frameRate || 30; // Default to 30 FPS if frame rate is unavailable
           const frameDuration = 1 / frameRates; // Time per frame
 
-          // Reset processed annotations if video is rewound
           annotations.forEach((annotation) => {
             if (annotation.processed && currentTime < annotation.timeRange.startTime) {
               annotation.processed = false;
@@ -427,7 +424,6 @@ export default function CoachFeedback() {
 
       // Start the animation loop
       const animationId = requestAnimationFrame(animationLoop);
-
       // Cleanup on component unmount or dependency change
       return () => {
         cancelAnimationFrame(animationId);
@@ -540,7 +536,6 @@ export default function CoachFeedback() {
               {/* Render filtered annotations */}
               {filteredAnnotations.map((annotation, index) => {
                 const isSingleFrame = annotation?.timeRange?.startTime;
-
                 const x = annotation?.markerDetails?.coordinates?.x1 * videoDimensions.width;
                 const y = annotation?.markerDetails?.coordinates?.y1 * videoDimensions.height;
                 const width = annotation?.markerDetails?.coordinates?.x2 * videoDimensions.width;
