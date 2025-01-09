@@ -73,7 +73,7 @@ const Reviewd = () => {
     const [page, setPage] = useState(1); // State to manage the current page
     const [totalPages, setTotalPages] = useState(1); // Total pages from the response
     const [sortOption, setSortOption] = useState('default');
-    const [limit, setLimit] = useState(3);
+    const [limit, setLimit] = useState(100);
     const [skip, setSkip] = useState(0);
     const [updateTrigger, setUpdateTrigger] = useState(false);
 
@@ -104,7 +104,7 @@ const Reviewd = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                // "limit": limit,
+                 "limit": limit,
             }));
         }
     }, [jwtToken, userId, page, sortOption, skip, limit]);

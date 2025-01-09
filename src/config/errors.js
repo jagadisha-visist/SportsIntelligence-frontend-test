@@ -153,7 +153,7 @@ export const handleOtpError = (response) => {
         case 208:
             return "Self-registration is not allowed for your user role.";
         case 209:
-            return "error while generating or sending otp. not in whitelist, contact admin for support";
+            return "Your Sign up is unsuccessful. Please contact support@visist.ai";
         default:
             // If the response does not contain OTP errors, use generic error handling
             const genericError = handleAllGenericErrors(response);

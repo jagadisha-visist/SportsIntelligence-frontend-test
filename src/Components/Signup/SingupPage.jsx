@@ -36,10 +36,10 @@ const SignupPage = () => {
   }, [jwtToken]) 
 
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    dispatch(setIsLoginDialog(false))  
-  }, []);
+  // useEffect(() => {
+  //   window.scrollTo(0, 0);
+  //   dispatch(setIsLoginDialog(false))  
+  // }, []);
 
 
 const navigate=useNavigate()
@@ -337,12 +337,14 @@ function checkIfItIsOnlyNumber(possibleNumber) {
     var obj = {
       "otpToken": {
         "type": "registration",
-        "otp": `${enteredOTP.replace(/\s+/g, '')}`  ,
+        "otp": `${enteredOTP.replace(/\s+/g, '')}`
+      },
+
       "profileData": {
         "name": {
-          firstName: `${name}`,
+          "firstName" : `${name}`
         },
-        "dob":`${dob}`,
+        "dob":`${formatDateToDDMMYYYY(dob)}`,
         "gender":`${gender}`,
         "weight": `${weight}`,
         "height": `${height}`,
@@ -352,7 +354,7 @@ function checkIfItIsOnlyNumber(possibleNumber) {
       },
       "email":`${email}`,
     }
-  }
+  
   const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID")
   // const BQS_ID = localStorage.getItem('BQS__ID');
 // if (!BQS_ID) {
@@ -397,6 +399,14 @@ fetch(url, {
     .finally(() => setLoading(false));
 
   }
+
+
+  const formatDateToDDMMYYYY = (dob) => {
+    if (!dob) return "";
+    const [year, month, day] = dob.split("-");
+    return `${day}-${month}-${year}`;
+  };
+
   return (
     <>
       <div className="personalDetails_con">

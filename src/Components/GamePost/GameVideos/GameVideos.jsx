@@ -88,7 +88,7 @@ const GameVideos = () => {
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [open, setOpen] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(3);
+    const [limit, setLimit] = useState(100);
     const [page, setPage] = useState(1);
     const [skip, setSkip] = useState(0);
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
@@ -102,7 +102,7 @@ const GameVideos = () => {
     useEffect(() => {
         setSortOption("default");
         setPage(1);
-        setLimit(3);
+        setLimit(100);
         setSkip(0);
     }, [resetToDefault])
 
@@ -189,7 +189,7 @@ const GameVideos = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                // "limit": limit,
+                 "limit": limit,
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);

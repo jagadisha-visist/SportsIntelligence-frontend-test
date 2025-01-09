@@ -47,7 +47,7 @@ const Pending = () => {
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(3);
+    const [limit, setLimit] = useState(100);
     const [skip, setSkip] = useState(0);
 
     const postCountData = useSelector(state => state.video.videosCount);
@@ -81,7 +81,7 @@ const Pending = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                // "limit": limit,
+                "limit": limit,
             }));
         }
     }, [jwtToken, userId, page, sortOption, skip, limit]);

@@ -12,7 +12,7 @@ export default function Blogs() {
     {
       head: "Perfect Smash!",
       pera: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak response from opponents. The world record for a smash is staggering 565 km/hour!...",
-      ownerName: "Harshit Agarwal",
+      ownerName: "Visist Team",
       date: "30 MAY 2024",
       type: [
         { typeName: "Grip Technique" },
@@ -24,7 +24,7 @@ export default function Blogs() {
     {
       head: "The Power of Video Analysis in Sports",
       pera: "Video analysis is a transformative tool for athletes and coaches aiming to enhance performance and strategy. By reviewing game footage, you can spot..",
-      ownerName: "Harshit Agarwal",
+      ownerName: "Visist Team",
       date: "2 JUNE 2024",
       type: [
         { typeName: "Video Analysis" },
@@ -36,7 +36,7 @@ export default function Blogs() {
     {
       head: "VIDEO ANALYSIS IN PERFORMANCE SPORTS",
       pera: "Video analysis has become an integral tool for sports coaches and athletes to enhance performance. Here are four....",
-      ownerName: "Harshit Agarwal",
+      ownerName: "Visist Team",
       date: "28 JUNE 2024",
       type: [
         { typeName: "Video Analysis" },
