@@ -26,18 +26,18 @@ const GameMembership = () => {
       id: "1",
       planTitle: "Free Trial",
       feature: [
-        { list: "LifeTime free Access to Your Journal Videos." },
+        { list: "Free Access to Your Journal Videos" },
         { list: "10GB Space" },
-        { list: "Limited Feedback Reports (additional fees may apply)" }
+        { list: "Limited Feedback Reports" }
       ],
-      actions: "Upgrade to Champion Plan",
+      actions: "Upgrade My Plan",
       planPrice: [1684, 23927]
     },
     {
       id: "2",
       planTitle: "Champion Plan",
       feature: [
-        { list: "LifeTime free Access to Your Journal Videos." },
+        { list: "Free Access to Your Journal Videos & Video Reports" },
         { list: "25GB Space" },
         { list: "4 Feedback Reports/Month" },
         { list: "Historical Trends" },
@@ -51,7 +51,7 @@ const GameMembership = () => {
       id: "3",
       planTitle: "Academy Plan",
       feature: [
-        { list: "LifeTime free Access to Academy Students." },
+        { list: "Flexible Plans for Academies" },
         { list: "Custom Dashboards and Reports" },
         { list: "Assessment Reports" }
       ],
@@ -60,10 +60,11 @@ const GameMembership = () => {
     }
   ];
 
+
   return (
     <div id="membership-outer">
       <div className='filters'>
-        <h1>Your Current Plan:Free Trial</h1>
+        <h1>Your Current Plan : Free Trial</h1>
       </div>
       <div id='athlet'>
         {plans.map((plan, index) => (
@@ -79,7 +80,7 @@ const GameMembership = () => {
               </ul>
             </div>
             <div id="but-content">
-              <button className='button' onClick={() => handleOpen(plan)}>
+              <button className='button' onClick={() => handleOpen(plan)} style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled>
                 {plan.actions}
               </button>
             </div>
