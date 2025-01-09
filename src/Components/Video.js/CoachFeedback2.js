@@ -263,7 +263,6 @@ export default function CoachFeedback() {
        try {
          const videoUrl =
            env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
-   
          // Determine MIME type based on file extension
          const fileType = videoUrl.split(".").pop().toLowerCase(); // Extract file extension
          let mimeType = "video/mp4"; // Default MIME type
