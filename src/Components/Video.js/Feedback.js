@@ -245,7 +245,7 @@ const Feedback = () => {
           ],
           controlBar: {
             stayActive: true,
-            fullscreenToggle: true,
+            fullscreenToggle: false,
             pictureInPictureToggle: false,
           },
           userActions: {
