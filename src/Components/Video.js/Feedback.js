@@ -186,7 +186,7 @@ const Feedback = () => {
 
         if (annotations1.length > 0) {
           console.log("Initializing markers with annotations:", annotations1);
-          playerMarkers(annotations1); // Initialize markers with annotations
+          playerMarkers(annotations1); 
         } else {
           // playerMarkers(annotations);
           console.warn("anotations--------play", annotations);
@@ -277,22 +277,23 @@ const Feedback = () => {
   
         player.on("timeupdate", () => {
           if (playerRef.current) {
-            setCurrentTime(playerRef.current.currentTime());
+            const rawCurrentTime = playerRef.current.currentTime();
+            const formattedTime = parseFloat(rawCurrentTime.toFixed(6)); // Ensure 6-digit precision
+            setCurrentTime(formattedTime);
           }
+        });
+        
+        player.on("pause", () => {
+          const rawCurrentTime = playerRef.current?.currentTime();
+          const formattedTime = rawCurrentTime ? parseFloat(rawCurrentTime.toFixed(6)) : null;
+          console.log("Video is paused");
+          console.log("Current time at pause:", formattedTime);
         });
   
         player.on("play", () => {
           console.log("Video is playing");
         });
-  
-        player.on("pause", () => {
-          console.log("Video is paused");
-          console.log(
-            "Current time at pause:",
-            playerRef.current?.currentTime()
-          );
-        });
-  
+
         player.on("canplay", () => {
           setLoading(false);
           clearTimeout(timeoutId); // Clear timeout once video is ready to play
@@ -343,25 +344,26 @@ const Feedback = () => {
     };
   }, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
   
-
   useEffect(() => {
     if (playerRef.current) {
       const player = playerRef.current;
-      const checkInterval = 1; // Time interval in milliseconds
-      const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime(); // Get the current time in seconds
-        const frameRates = frameRate || 30; // Default to 30 FPS
-        const frameDuration = 1 / frameRates; // Time per frame
-        const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
+      const checkInterval = 5; // Check every 5 milliseconds
+      let intervalId;
   
-        // Reset processed annotations if video is rewound
+      const stopAtAnnotation = () => {
+        const currentTime = player?.currentTime(); // Current video time in seconds
+        const frameRates = frameRate || 30; // Default frame rate is 30 FPS
+        const frameDuration = 1 / frameRates; // Time duration of one frame
+        const tolerance = frameDuration / 2; // Half-frame tolerance for precision
+  
+        // Reset annotations if video is rewound
         annotations.forEach((annotation) => {
           if (annotation.processed && currentTime < annotation.timeRange.startTime) {
             annotation.processed = false;
           }
         });
   
-        // Find the annotation that matches the current time range with tighter precision
+        // Find annotation matching the current time with a tight tolerance
         const matchingAnnotation = annotations.find(
           (annotation) =>
             annotation?.timeRange?.startTime &&
@@ -370,26 +372,28 @@ const Feedback = () => {
         );
   
         if (matchingAnnotation) {
-          player.pause(); // Pause when annotation is found
-          matchingAnnotation.processed = true; // Mark as processed
+          player.pause(); // Pause the video
+          matchingAnnotation.processed = true; // Mark annotation as processed
   
-          if (!isPaused) {
-            // If the player is playing, seek to the annotation time
-            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+          // Ensure the player seeks to the annotation start time for precision
+          if (currentTime !== matchingAnnotation.timeRange.startTime) {
+            player.currentTime(matchingAnnotation.timeRange.startTime);
           }
   
           console.log(
-            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
+            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime}, currentTime: ${player.currentTime()}`
           );
         }
       };
   
-      // Set an interval to check every 5 milliseconds
-      const intervalId = setInterval(stopAtAnnotation, checkInterval);
+      // Set interval only when the video is playing
+      if (!isPaused) {
+        intervalId = setInterval(stopAtAnnotation, checkInterval);
+      }
   
-      // Cleanup the interval when the component unmounts or dependencies change
+      // Cleanup interval when video is paused, stopped, or component unmounts
       return () => {
-        clearInterval(intervalId);
+        if (intervalId) clearInterval(intervalId);
       };
     }
   }, [annotations, frameRate, isPaused]);
@@ -697,7 +701,6 @@ const Feedback = () => {
     console.log("Id here", id);
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
-
 
   return (
     <>
