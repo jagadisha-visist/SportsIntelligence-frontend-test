@@ -88,7 +88,7 @@ const GameVideos = () => {
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [open, setOpen] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(3);
+    const [limit, setLimit] = useState(100);
     const [page, setPage] = useState(1);
     const [skip, setSkip] = useState(0);
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
@@ -102,7 +102,7 @@ const GameVideos = () => {
     useEffect(() => {
         setSortOption("default");
         setPage(1);
-        setLimit(3);
+        setLimit(100);
         setSkip(0);
     }, [resetToDefault])
 
@@ -189,7 +189,7 @@ const GameVideos = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                // "limit": limit,
+                 "limit": limit,
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);
@@ -227,7 +227,28 @@ const GameVideos = () => {
         if (video.state === "reviewed") {
             navigate(`feedback/${postId}`)
         } else {
-            navigate(`request/${postId}`)
+            // if (data.length < videocoutn)
+            // {
+                navigate(`request/${postId}`)
+            //}
+            // else {
+
+            //     const reviewedVideoData =  dispatch(getVideos(jwtToken, {
+            //         "condition": {
+            //             "poster": userId,
+            //             "state" : 'reviewed'
+            //         },
+            //         "sort": {
+            //             "updatedAt": -1
+            //         },
+            //         "skip": skip,
+            //     }));
+
+            //     console.log("reviewed video data is ", reviewedVideoData);
+
+            //     alert("You have reached max number of review requests under your subscription");
+            // }
+            
         }
 
 
@@ -418,11 +439,18 @@ const GameVideos = () => {
 
     const handleClickUploadVideo = () => {
 
-        if (env === "standalone") {
-            dispatch(addStandAloneVideoFunction())
-        } else {
-            dispatch(setVideoUploadDialogOpen(true))
-        }
+        // if (data.length < videocoutn )
+        // {
+            if (env === "standalone") {
+                dispatch(addStandAloneVideoFunction())
+            } else {
+                dispatch(setVideoUploadDialogOpen(true))
+            }
+        //}
+
+        // else {
+        //     alert("You have reached max number of uploads under your subscription" );
+        // }
 
     }
 
@@ -467,9 +495,9 @@ const GameVideos = () => {
                 </div> */}
                     <h1>My Videos</h1>
 
-                    <div className={styles.counts}>
+                    {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
-                    </div>
+                    </div> */}
                 </div>
                 {jwtToken && (
                     <>
@@ -500,7 +528,7 @@ const GameVideos = () => {
                                                 <div className={styles.data_icons_container}>
                                                     <div className={styles.date_cont}>
                                                         <span></span>
-                                                        <p>{dataFormatter(ele.updatedAt)}<br/>{JSON.stringify(ele.game[0].path.split('/').pop().split('.').shift()).slice(1, -1)}</p>
+                                                        <p>{dataFormatter(ele.updatedAt)}</p>
                                                        
                                                     </div>
                                                    
@@ -550,7 +578,8 @@ const GameVideos = () => {
                     <i className="fa-solid fa-plus"></i>
                 </div>
 
-                <UploadeVideoModel />
+               
+                <UploadeVideoModel/> 
 
 
                 {selectedVideo && (

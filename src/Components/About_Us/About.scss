@@ -26,8 +26,11 @@
         .top_section {
             padding-block: 4rem;
             display: flex;
+            text-align: center;
             flex-direction: column;
             gap: 2rem;
+            justify-content: center;
+            justify-items: center;
 
             p {
                 font-size: 20px;
@@ -130,6 +133,7 @@
                 display: flex;
                 flex-direction: column;
                 gap: 2rem;
+                text-align: center;
 
                 p {
                     font-size: 18px;
@@ -232,6 +236,7 @@
                     font-size: 18px;
                     color: $black;
                     font-weight: 400;
+                    text-align: center;
 
                     a {
                         color: $cta_color;
@@ -329,6 +334,7 @@
                     font-size: 18px;
                     color: $black;
                     font-weight: 400;
+                    text-align: center;
 
                     a {
                         color: $cta_color;
@@ -426,6 +432,7 @@
                     font-size: 16px;
                     color: $black;
                     font-weight: 400;
+                    text-align: center;
 
                     a {
                         color: $cta_color;
@@ -524,6 +531,7 @@
                     font-size: 16px;
                     color: $black;
                     font-weight: 400;
+                    text-align: center;
 
                     a {
                         color: $cta_color;
@@ -614,6 +622,7 @@
 
                 p {
                     font-size: 14px;
+                    text-align: center;
 
                     a {
                         padding-inline: 4px;

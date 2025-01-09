@@ -43,7 +43,9 @@
                     cursor: pointer;
                     color: $cta_color;
                 }
-
+                p.error-message{
+                    color: red;
+                }
                 input,
                 select {
                     padding: 0.5rem 1rem;

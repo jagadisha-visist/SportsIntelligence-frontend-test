@@ -141,14 +141,16 @@ export default function Requestfeedback() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const url = `${GET_POST_CONTENT}?postId=${reviewPostId}&type=game`;
+        //const url = `${GET_POST_CONTENT}?postId=${reviewPostId}&type=game`;
+        const url = localStorage.getItem("videoLinkInObjectStore");
         dispatch(isStarted_GetFetchVideoContent());
 
         const response = await fetch(url, {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${jwtToken}`,
-          },
+          method: 'GET'
+          // ,
+          // headers: {
+          //   Authorization: `Bearer ${jwtToken}`,
+          // },
         });
 
         if (!response.ok) {
