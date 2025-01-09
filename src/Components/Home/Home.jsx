@@ -221,6 +221,22 @@ export default function Home() {
     // },
   ];
 
+
+  const partners = [
+    {
+      img: "assets/nvidia-inceptio-program-logo.jpg"
+    },
+    {
+      img: "assets/ms-startups-founders-hub-logo.png"
+    },
+    {
+      img: "assets/google-cloud-logo.png"
+    },
+    {
+      img: "assets/fsid-iisc-logo-2.png"
+    },
+  ];
+
   const sliderRef = useRef(null);
 
   const settings = {
@@ -644,6 +660,13 @@ export default function Home() {
       <section className="review">
         <div className="heading">
           <h2>Partners</h2>
+          <div className="image-grid">
+          { partners.map((ele, index) => 
+          
+             (<img src={ele.img} className = "grid-item"/>)
+              
+            )}
+          </div>
         </div>
         <Slider {...review}>
           {testimonials.map((review, index) => (

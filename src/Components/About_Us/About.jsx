@@ -39,7 +39,7 @@ function About() {
                      <div className='bottom_section'>
                           <h1>VISIST AI TECHNOLOGIES PRIVATE LIMITED</h1>
                           <p>
-                            62/2-1 ,8th Main, 132, Embassy Heritage, Malleswaram, Bengalore 560055, INDIA.
+                            62/2-1 ,8th Main, 132, Embassy Heritage, Malleswaram, Bengaluru 560055, INDIA.
                           </p>
                           <p>
                             CIN: U63119KA2024PTC187267, GST:29AAKCV0945N1ZM

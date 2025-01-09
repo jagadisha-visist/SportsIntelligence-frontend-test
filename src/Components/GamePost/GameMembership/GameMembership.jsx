@@ -78,25 +78,25 @@ const GameMembership = () => {
 
   const features = {
     "freetrial": {
-      1: "LifeTime free Access to Your Journal Videos.",
+      1: "Free Access to Your Journal Videos",
       2: "10GB Space",
-      3: "Limited Feedback Reports (additional fees may apply)"
+      3: "Limited Feedback Reports"
     },
     "champion": {
-      1: "LifeTime free Access to Your Journal Videos.",
+      1: "Free Access to Your Journal Videos & Video Reports",
       2: "25GB Space",
-      3: "4Feedback Reports/Month",
+      3: "4 Feedback Reports/Month",
       4: "Historical Trends",
       5: "Access to Advance Features"
     },
     "academy": {
-      1: "LifeTime free Access to Academy Students.",
+      1: "Flexible Plans for Academies",
       2: "Custom Dashboards and Reports",
       3: "Assessment Reports"
     }
   };
   const plans = [
-    "Upgrade to Champion Plan",
+    "Upgrade My Plan",
     "Renew My Plan",
     "Contact Sales"
   ]
@@ -110,7 +110,7 @@ const GameMembership = () => {
     <div id="membership-outer">
 
       <div className='filters'>
-        <h1>Your Current Plan:Free Trial</h1>
+        <h1>Your Current Plan : Free Trial</h1>
       </div>
       <div id='athlet'>
         <fieldset className="box-2">
@@ -126,7 +126,7 @@ const GameMembership = () => {
               ))}
             </ul>
             <div id="but-content">
-              <button className='button' onClick={() => setPayDailog(true)}>
+              <button className='button' onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled>
                 <span>{plans[0]}</span>
               </button>
             </div>
@@ -178,7 +178,7 @@ const GameMembership = () => {
               ))}
             </ul>
             <div id="but-content">
-              <button className='button' onClick={() => setPayDailog(true)}>
+              <button className='button' onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled>
                 <span>{plans[1]}</span>
               </button>
             </div>
