@@ -189,7 +189,7 @@ const Feedback = () => {
 
         if (annotations1.length > 0) {
           console.log("Initializing markers with annotations:", annotations1);
-          playerMarkers(annotations1); // Initialize markers with annotations
+          playerMarkers(annotations1); 
         } else {
           // playerMarkers(annotations);
           console.warn("anotations--------play", annotations);
@@ -205,7 +205,6 @@ const Feedback = () => {
   }, [annotations1]);
 
   const loadVideo = useCallback(() => {
-
     const updateDimensions = () => {
       if (videoRef.current) {
         setVideoDimensions({
@@ -213,15 +212,29 @@ const Feedback = () => {
           height: videoRef.current.clientHeight,
         });
         setIsSmallScreen(window.innerWidth <= 768);
-
       }
     };
-
-    // Check if the video reference and `videoLoaded` are ready
+  
+    const handleTimeout = () => {
+      toast.error("Video loading timed out. Please try again.");
+      window.location.reload(); // Reload the browser to reset video loading
+    };
+  
+    let timeoutId;
+  
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
         const videoUrl =
           env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+  
+        // Determine MIME type based on file extension
+        const fileType = videoUrl.split(".").pop().toLowerCase(); // Extract file extension
+        let mimeType = "video/mp4"; // Default MIME type
+  
+        if (fileType === "mov") {
+          mimeType = "video/quicktime"; // MIME type for .mov files
+        }
+  
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
@@ -230,7 +243,7 @@ const Feedback = () => {
           sources: [
             {
               src: videoUrl,
-              type: "video/mp4",
+              type: mimeType,
             },
           ],
           controlBar: {
@@ -242,109 +255,118 @@ const Feedback = () => {
             doubleClick: false,
             hotkeys: false,
           },
-          // responsive: true,
-          // fluid: true,
           inactivityTimeout: 0,
           playsinline: true,
         });
-
-
+  
         playerRef.current = player;
+  
+        // Set a timeout for loading
+        timeoutId = setTimeout(handleTimeout, 15000); // 15 seconds timeout
+  
         player.on("loadeddata", () => {
-          // Attempt to detect frame rate (if metadata or API supports it)
-          let detectedFps = 30; // Default to 30 FPS
-        
+          clearTimeout(timeoutId); // Clear timeout once video is loaded
+          let detectedFps = 30; // Default FPS
           try {
             const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
             if (videoTrack && videoTrack.frameRate) {
-              detectedFps = videoTrack.frameRate; // Use detected frame rate
+              detectedFps = videoTrack.frameRate;
             }
-          } catch (error) {
-            console.warn("Failed to detect frame rate. Using default 30 FPS.", error);
+          } catch {
+            console.warn("Failed to detect frame rate. Defaulting to 30 FPS.");
           }
-        
-          setFrameRate(detectedFps); // Update state with the detected frame rate
-          console.log(`Frame rate set to: ${detectedFps} FPS`);
+          setFrameRate(detectedFps);
         });
-
+  
         player.on("timeupdate", () => {
           if (playerRef.current) {
-            const currentTime = playerRef.current.currentTime();
-            setCurrentTime(currentTime);
+            const rawCurrentTime = playerRef.current.currentTime();
+            const formattedTime = parseFloat(rawCurrentTime.toFixed(6)); // Ensure 6-digit precision
+            setCurrentTime(formattedTime);
           }
         });
-
-        player.on("play", () => {
-          console.log("Video is play")
-        })
+        
         player.on("pause", () => {
-          console.log("Video is pause")
-          console.log("currentTimeRef.current===", playerRef.current.currentTime());
-        })
+          const rawCurrentTime = playerRef.current?.currentTime();
+          const formattedTime = rawCurrentTime ? parseFloat(rawCurrentTime.toFixed(6)) : null;
+          console.log("Video is paused");
+          console.log("Current time at pause:", formattedTime);
+        });
+  
+        player.on("play", () => {
+          console.log("Video is playing");
+        });
 
         player.on("canplay", () => {
           setLoading(false);
+          clearTimeout(timeoutId); // Clear timeout once video is ready to play
         });
-        
+  
+        player.on("error", () => {
+          clearTimeout(timeoutId); // Clear timeout if an error occurs
+          const error = player.error();
+          let errorMessage = "An unknown error occurred.";
+          switch (error.code) {
+            case 2: // MEDIA_ERR_NETWORK
+              errorMessage = "Network error: Unable to load the video.";
+              break;
+            case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
+              errorMessage =
+                fileType === "mov"
+                  ? "Unsupported format: .mov files may not be supported in this browser."
+                  : "Unsupported format: The video type is not compatible.";
+              break;
+            default:
+              errorMessage = "An error occurred while playing the video.";
+          }
+          console.error(errorMessage);
+          toast.error(errorMessage);
+        });
+  
         window.addEventListener("resize", updateDimensions);
         updateDimensions();
-
-        player.on("error", () => {
-          const error = player.error();
-          if (error) {
-            let errorMessage = "An unknown error occurred.";
-            switch (error.code) {
-              case 2: // MEDIA_ERR_NETWORK
-                errorMessage = "Network error: The video could not be loaded.";
-                break;
-              case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
-                errorMessage = "Media not supported: The video format is not compatible.";
-                break;
-              default:
-                errorMessage = "The video format is not compatible.";
-            }
-            console.error(errorMessage);
-            toast.error(errorMessage);
-          }
-        });
-
-      } catch (initializationError) {
-        console.error("Error initializing Video.js player:", initializationError);
+      } catch (error) {
+        console.error("Error initializing Video.js player:", error);
         toast.error(
           "Failed to initialize the video player. Please contact support."
         );
       }
     } else {
-      console.warn("Video reference is not available. Skipping player initialization.");
+      console.warn(
+        "Video reference is not available or player already initialized. Skipping player initialization."
+      );
     }
-
+  
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
         playerRef.current = null;
       }
       window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
+      clearTimeout(timeoutId); // Clear timeout if component unmounts
     };
   }, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
-
+  
   useEffect(() => {
     if (playerRef.current) {
       const player = playerRef.current;
-      const checkInterval = 1; // Time interval in milliseconds
-      const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime(); // Get the current time in seconds
-        const frameRates = frameRate || 30; // Default to 30 FPS
-        const frameDuration = 1 / frameRates; // Time per frame
-        const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
+      const checkInterval = 5; // Check every 5 milliseconds
+      let intervalId;
   
-        // Reset processed annotations if video is rewound
+      const stopAtAnnotation = () => {
+        const currentTime = player?.currentTime(); // Current video time in seconds
+        const frameRates = frameRate || 30; // Default frame rate is 30 FPS
+        const frameDuration = 1 / frameRates; // Time duration of one frame
+        const tolerance = frameDuration / 2; // Half-frame tolerance for precision
+  
+        // Reset annotations if video is rewound
         annotations.forEach((annotation) => {
           if (annotation.processed && currentTime < annotation.timeRange.startTime) {
             annotation.processed = false;
           }
         });
   
-        // Find the annotation that matches the current time range with tighter precision
+        // Find annotation matching the current time with a tight tolerance
         const matchingAnnotation = annotations.find(
           (annotation) =>
             annotation?.timeRange?.startTime &&
@@ -353,26 +375,28 @@ const Feedback = () => {
         );
   
         if (matchingAnnotation) {
-          player.pause(); // Pause when annotation is found
-          matchingAnnotation.processed = true; // Mark as processed
+          player.pause(); // Pause the video
+          matchingAnnotation.processed = true; // Mark annotation as processed
   
-          if (!isPaused) {
-            // If the player is playing, seek to the annotation time
-            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+          // Ensure the player seeks to the annotation start time for precision
+          if (currentTime !== matchingAnnotation.timeRange.startTime) {
+            player.currentTime(matchingAnnotation.timeRange.startTime);
           }
   
           console.log(
-            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
+            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime}, currentTime: ${player.currentTime()}`
           );
         }
       };
   
-      // Set an interval to check every 5 milliseconds
-      const intervalId = setInterval(stopAtAnnotation, checkInterval);
+      // Set interval only when the video is playing
+      if (!isPaused) {
+        intervalId = setInterval(stopAtAnnotation, checkInterval);
+      }
   
-      // Cleanup the interval when the component unmounts or dependencies change
+      // Cleanup interval when video is paused, stopped, or component unmounts
       return () => {
-        clearInterval(intervalId);
+        if (intervalId) clearInterval(intervalId);
       };
     }
   }, [annotations, frameRate, isPaused]);
@@ -681,7 +705,6 @@ const Feedback = () => {
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
 
-
   return (
     <>
       <section className={styles.feedback_video}>
@@ -816,7 +839,7 @@ const Feedback = () => {
                               className={styles.time_range}
                               style={{ color: isActive(annotation) ? 'green' : 'gray' }}
                             >
-                              {annotation.timeRange.startTime}s
+                              {annotation.timeRange.startTime.toFixed(2)}s
                             </p>
                             <p>
                               {isExpanded

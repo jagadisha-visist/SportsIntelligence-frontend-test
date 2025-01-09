@@ -6,11 +6,13 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import NorthIcon from '@mui/icons-material/North';
 import { faL } from "@fortawesome/free-solid-svg-icons";
 import { getAllTestimonials } from "../../redux/network/genericApi";
+import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
+import { useDispatch } from "react-redux";
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
   const userRole = localStorage.getItem("BQS_ROLE")
-
+  const dispatch = useDispatch();
   // console.log("testimonials===>", testimonials)
 
   const fetchTestimonials = async () => {
@@ -76,6 +78,7 @@ export default function Home() {
 
   const handleArrowButtonMouseLeave = () => {
     setisArrowHover(false);
+
   };
 
   const report = [
@@ -87,7 +90,9 @@ export default function Home() {
       img: "assets/1st.jpeg.jpg",
       redirectionPath: userRole === "player" 
     ? "/game-posts/game-videos" 
-    : "/coach_flow/pending-video"
+    :  userRole === "coach"
+    ? "/coach_flow/pending-video"
+    : dispatch(setIsLoginDialog(true))
     },
     {
       head: "Request Your ",
@@ -97,7 +102,9 @@ export default function Home() {
       img: "assets/2nd.jpeg",
       redirectionPath: userRole === "player" 
     ? "/game-posts/game-videos" 
-    : "/coach_flow/pending-video"
+    :  userRole === "coach"
+    ? "/coach_flow/pending-video"
+    : dispatch(setIsLoginDialog(true))
     },
     {
       head: "Access All Your Videos and Reports ",
@@ -108,7 +115,9 @@ export default function Home() {
       img: "assets/3rd.jpeg",
       redirectionPath: userRole === "player" 
     ? "/game-posts/game-videos" 
-    : "/coach_flow/pending-video"
+    :  userRole === "coach"
+    ? "/coach_flow/pending-video"
+    : dispatch(setIsLoginDialog(true))
     },
   ];
   const blog = [
@@ -460,11 +469,14 @@ export default function Home() {
     setIsCTAClicked((prevState) => !prevState)
     setTimeout(() => {
 
-      if(userRole === "player"){
-        navigate('/game-posts/game-videos')
-      }{
-        navigate('/coach_flow/pending-video')
+      if (userRole === "player") {
+        navigate('/game-posts/game-videos');
+      } else if (userRole === "coach"){
+        navigate('/coach_flow/pending-video');
+      } else {
+        dispatch(setIsLoginDialog(true))
       }
+      
       window.scrollTo(0, 0);
       setIsCTAClicked((prevState) => !prevState)
     }, 1500)
@@ -476,10 +488,12 @@ export default function Home() {
   };
 
   const handleClickGetReport = () => {
-    if(userRole === "player"){
-      navigate('/game-posts/game-videos')
-    }{
-      navigate('/coach_flow/pending-video')
+    if (userRole === "player") {
+      navigate('/game-posts/game-videos');
+    } else if (userRole === "coach"){
+      navigate('/coach_flow/pending-video');
+    } else {
+      dispatch(setIsLoginDialog(true))
     }
   }
 
@@ -528,8 +542,8 @@ export default function Home() {
             </p>
             <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>
-          <button className="arrow_dwn" onMouseEnter={handleArrowButtonMouseEnter}
-            onMouseLeave={handleArrowButtonMouseLeave} onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
+          <button className="arrow_dwn" 
+             onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
         </div>
       </div>
 
