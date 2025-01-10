@@ -36,10 +36,10 @@ const SignupPage = () => {
   }, [jwtToken]) 
 
 
-  // useEffect(() => {
-  //   window.scrollTo(0, 0);
-  //   dispatch(setIsLoginDialog(false))  
-  // }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    dispatch(setIsLoginDialog(false))  
+  }, []);
 
 
 const navigate=useNavigate()
