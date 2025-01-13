@@ -168,7 +168,6 @@ export default function CoachFeedback() {
       }
     } catch (error) {
       console.error("Error while initializing markers:", error.message);
-      // toast.error("Failed to initialize video markers. Please try again.");
     }
   }, [annotations]);
 
