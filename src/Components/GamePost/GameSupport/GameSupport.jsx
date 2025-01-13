@@ -5,9 +5,9 @@ const GameSupport = () => {
     return (
         <div className={styles.support_container}>
             <p>
-                If you have questions, we have answers for you here. In case we don’t, please feel free to reach out to us at
+                If you have further questions or feedback or need support, please email us at
             </p>
-            <p><a href="mailto:info@visist.a">info@visist.ai</a></p>
+            <p><a href="mailto:support@visist.ai">support@visist.ai</a></p>
         </div>
     )
 }

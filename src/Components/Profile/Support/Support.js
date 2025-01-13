@@ -6,7 +6,7 @@ const Support = () => {
         <div className='support_container'>
             <h1 className='heading'>SUPPORT</h1>
             <p>
-                If you have questions, we have answers for you here. In case we don’t, please feel free to reach out to us at <a href="mailto:info@visist.a">info@visist.ai</a>
+                If you have further questions or feedback or need support, please email us at <a href="mailto:support@visist.ai">support@visist.ai</a>
             </p>
         </div>
     );

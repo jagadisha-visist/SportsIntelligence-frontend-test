@@ -7947,4 +7947,26 @@
 
     }
   }
+
+
 }
+
+
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 150px;
+  gap: 10px; /* Space between images */
+  justify-content: center;
+  justify-items: center;
+  align-items: center;
+  margin-top: 7%; /* Space above the grid */
+  margin-bottom: 7%; /* Space below the grid */
+}
+
+
+.image-grid .grid-item {
+  height: 100%; /* Fixed height for grid items */
+}
+

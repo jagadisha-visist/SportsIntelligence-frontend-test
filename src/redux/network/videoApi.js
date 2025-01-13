@@ -1,11 +1,11 @@
-import { DELETE_GAME_POST, GET_FETCH_GAME_POST_FILE, GET_FETCH_REVIEW_POST_FILE, GET_POST_CONTENT, GET_VIDEO_STANDALONE, LOGIN_REDIRECT, MARK_FAV_GAME_POST, POST_ALL_POST_COUNT, POST_LIST_POST } from "../../config/endpoints";
+import { DELETE_GAME_POST, GET_VIDEO_UPLOAD_QUOTA, GET_FETCH_GAME_POST_FILE, GET_FETCH_REVIEW_POST_FILE, GET_POST_CONTENT, GET_VIDEO_STANDALONE, LOGIN_REDIRECT, MARK_FAV_GAME_POST, POST_ALL_POST_COUNT, POST_LIST_POST } from "../../config/endpoints";
 
 import { setIsLoginDialog } from "../reducers/loginSlice";
 import { error_GetFetchVideoContent, error_GetVideo, error_GetVideosCount, isStarted_GetFetchVideoContent, isStarted_GetVideo, isStarted_GetVideosCount, success_GetFetchVideoContent, success_GetVideo, success_GetVideosCount } from "../reducers/videoSlice";
 const env = process.env.REACT_APP_ENV;
 
 export const getAllPostCounts = (jwtToken, formData) => {
-    console.log("HITTING - getAllPostCounts", jwtToken);
+    console.log("HITTING - getAllPostCounts", jwtToken, formData);
 
 
     return dispatch => {
@@ -14,20 +14,23 @@ export const getAllPostCounts = (jwtToken, formData) => {
 
         if (env === "standalone") {
             // apiUrl = new URL('/game-posts/Video.json');
-        } else {
-            apiUrl = new URL(POST_ALL_POST_COUNT);
+         } 
+        else {
+            let urlWithUserId = GET_VIDEO_UPLOAD_QUOTA.replace('{userId}',formData.condition.poster);
+            let urlWithUserIdAndState = urlWithUserId.concat(
+                                     formData.condition.state === '' ? 'none' : formData.condition.state);
+            apiUrl = new URL(urlWithUserIdAndState);
         }
-        console.log(apiUrl);
+
+        console.log("url is " , apiUrl);
         fetch(apiUrl, {
-            method: "POST",
+            method: "GET",
             headers: {
                 'Authorization': `Bearer ${jwtToken}`,
                 'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-        })
-            .then(res => {
-                console.log(res);
+            }
+        }).then(res => {
+                console.log("$$$$$$$$$$$$$$$$$$$$$$$$$" , res);
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
