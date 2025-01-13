@@ -94,7 +94,7 @@ const Feedback = () => {
       try {
         //const url = `${GET_POST_CONTENT}?postId=${videoId}&type=game`;
         const url = localStorage.getItem("videoLinkInObjectStore");
-        
+
         dispatch(isStarted_GetFetchVideoContent());
 
         const response = await fetch(url, {
@@ -204,7 +204,7 @@ const Feedback = () => {
     }
   }, [annotations1]);
 
-  const loadVideo = useCallback(() => { 
+  const loadVideo = useCallback(() => {
     const updateDimensions = () => {
       if (videoRef.current) {
         setVideoDimensions({
@@ -306,55 +306,56 @@ const Feedback = () => {
     };
   }, [env, videoLoaded, videoContent?.videoContentUrl, thumbnailUrl]);
 
-   useEffect(() => {
-      if (playerRef.current) {
-        const player = playerRef.current;
-        const checkInterval = 1; // Time interval in milliseconds
-        const stopAtAnnotation = () => {
-          const currentTime = player?.currentTime(); // Get the current time in seconds
-          const frameRates = frameRate || 30; // Default to 30 FPS
-          const frameDuration = 1 / frameRates; // Time per frame
-          const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
-  
-          // Reset processed annotations if video is rewound
-          annotations.forEach((annotation) => {
-            if (annotation.processed && currentTime < annotation.timeRange.startTime) {
-              annotation.processed = false;
-            }
-          });
-  
-          // Find the annotation that matches the current time range with tighter precision
-          const matchingAnnotation = annotations.find(
-            (annotation) =>
-              annotation?.timeRange?.startTime &&
-              !annotation.processed &&
-              Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
-          );
-  
-          if (matchingAnnotation) {
-            player.pause(); // Pause when annotation is found
-            matchingAnnotation.processed = true; // Mark as processed
-  
-            if (!isPaused) {
-              // If the player is playing, seek to the annotation time
-              player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
-            }
-  
-            console.log(
-              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
-            );
+  useEffect(() => {
+    if (playerRef.current) {
+      const player = playerRef.current;
+      const checkInterval = 1; // Time interval in milliseconds
+
+      const stopAtAnnotation = () => {
+        const currentTime = player?.currentTime(); // Get the current time in seconds
+        const frameRates = frameRate || 30; // Default to 30 FPS
+        const frameDuration = 1 / frameRates; // Time per frame
+        const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
+
+        // Reset processed annotations if video is rewound
+        annotations.forEach((annotation) => {
+          if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+            annotation.processed = false;
           }
-        };
-  
-        // Set an interval to check every 5 milliseconds
-        const intervalId = setInterval(stopAtAnnotation, checkInterval);
-  
-        // Cleanup the interval when the component unmounts or dependencies change
-        return () => {
-          clearInterval(intervalId);
-        };
-      }
-    }, [annotations, frameRate, isPaused]);
+        });
+
+        // Find the annotation that matches the current time range with tighter precision
+        const matchingAnnotation = annotations.find(
+          (annotation) =>
+            annotation?.timeRange?.startTime &&
+            !annotation.processed &&
+            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
+        );
+
+        if (matchingAnnotation) {
+          player.pause(); // Pause when annotation is found
+          matchingAnnotation.processed = true; // Mark as processed
+
+          if (!isPaused) {
+            // If the player is playing, seek to the annotation time
+            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+          }
+
+          console.log(
+            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
+          );
+        }
+      };
+
+      // Set an interval to check every 5 milliseconds
+      const intervalId = setInterval(stopAtAnnotation, checkInterval);
+
+      // Cleanup the interval when the component unmounts or dependencies change
+      return () => {
+        clearInterval(intervalId);
+      };
+    }
+  }, [annotations, frameRate, isPaused]);
   useEffect(() => {
     const fetchAnnotations = async () => {
       setLoading(true); // Start loading
@@ -667,11 +668,12 @@ const Feedback = () => {
         <div className={styles.video_section}>
           <div className={styles.video_container}>
 
-            {!videoLoaded &&  env !== "standalone" && (
+            {!videoLoaded && env !== "standalone" && (
               <div className={styles.loader}>
                 <div className={styles.spinner}></div>
               </div>
             )}
+            
             <div className={styles.video_controls}>
               <video
                 key={videoKey}

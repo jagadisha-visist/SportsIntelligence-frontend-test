@@ -337,6 +337,7 @@ export default function CoachFeedback() {
     if (playerRef.current) {
       const player = playerRef.current;
       const checkInterval = 1; // Time interval in milliseconds
+
       const stopAtAnnotation = () => {
         const currentTime = player?.currentTime(); // Get the current time in seconds
         const frameRates = frameRate || 30; // Default to 30 FPS
@@ -353,8 +354,7 @@ export default function CoachFeedback() {
         // Find the annotation that matches the current time range with tighter precision
         const matchingAnnotation = annotations.find(
           (annotation) =>
-            annotation?.timeRange?.startTime &&
-            !annotation.processed &&
+            annotation?.timeRange?.startTime && !annotation.processed &&
             Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
         );
 
