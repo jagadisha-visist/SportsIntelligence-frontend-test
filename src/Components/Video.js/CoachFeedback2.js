@@ -501,7 +501,7 @@ export default function CoachFeedback() {
   return (
     <section className={styles.feedback_video}>
       {userRole !== "player" && (
-        <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>)}
+        <h1>{firstname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>)}
       <div className={styles.video_section}>
         <div className={styles.video_container}>
           {!videoLoaded && (

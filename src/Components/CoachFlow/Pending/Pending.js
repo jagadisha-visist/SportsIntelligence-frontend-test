@@ -166,96 +166,26 @@ const Pending = () => {
             return null;
         }
 
-        // try {
-        //     //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
-        //     const url = localStorage.getItem("videoLinkInObjectStore");
-        //     dispatch(isStarted_GetFetchVideoContent());
-
-        //     const response = await fetch(url, {
-        //         method: "GET"
-        //         // ,
-        //         // headers: {
-        //         //     'Authorization': `Bearer ${jwtToken}`,
-        //         // },
-        //     });
-
-        //     if (!response.ok) {
-        //         throw new Error('Failed to fetch video');
-        //     }
-
-        //     const reader = response.body.getReader();
-        //     const stream = new ReadableStream({
-        //         start(controller) {
-        //             return pump();
-        //             function pump() {
-        //                 return reader.read().then(({ done, value }) => {
-        //                     if (done) {
-        //                         controller.close();
-        //                         return;
-        //                     }
-        //                     controller.enqueue(value);
-        //                     return pump();
-        //                 });
-        //             }
-        //         }
-        //     });
-
-        //     const responseBlob = await new Response(stream).blob();
-        //     const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
-        //     const fr = new FileReader();
-        //     fr.readAsDataURL(file);
-        //     fr.addEventListener("load", () => {
-        //         const res = fr.result;
-        //         dispatch(success_GetFetchVideoContent(res));
-        //     });
-        // } catch (error) {
-        //     dispatch(error_GetFetchVideoContent(error.message || "Error while fetching video"));
-        //     console.error('Error fetching video:', error);
-        // }
+        if (env !== "standalone") {
+            const { firstName, lastName } = video?.poster?.profileData?.name || {};
+            localStorage.setItem("firstname", firstName || "Unknown");
+            localStorage.setItem("lastname", lastName || "Unknown");
+            console.log("First Name:", firstName, "Last Name:", lastName);
+        }
     }
 
     return (
         <div>
             {/* Thumbnail Grid */}
             <div className={styles.filters}>
-                {/* <div style={{ display: "flex", alignItems: 'center', gap: "2rem" }}>
-                    <div className={styles.searchbox_short}>
-                        <i style={{ marginRight: "1rem" }} className="fa fa-search"></i>
-                        <input type="text" placeholder="Search by age and athlete" />
-                    </div>
-                    <i class="fa-solid fa-arrow-up-wide-short" style={{ color: "#777", fontSize: "28px" }}></i>
-                </div> */}
                 <h1>Video Queue</h1>
-                {/* <div className={styles.counts}>
-                    Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
-                </div> */}
             </div>
             <div className={styles.video_section}>
                 {/* <h1>Video Queue</h1> */}
                 <div className={styles.wrp_video}>
                     {(env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
                         (env === "standalone" ? filteredVideos : data)?.map((video) => {
-                            console.log("video", video);
-                            {
-                                env !== "standalone" && (
-                                        localStorage.setItem("firstname", video.poster.profileData.name.firstName || "")
-                                    
-
-                                )
-                            }
-
-                            {
-                                env !== "standalone" && (
-                                    
-
-                                        localStorage.setItem("lastname", video.poster.profileData.name.lastName || "")
-                                    
-
-                                )
-                            }
-
                             const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
-
                             return (
                                 <div className={styles.video_wrapper} key={video._id}>
                                     <div className={styles.data_icons_container}>
