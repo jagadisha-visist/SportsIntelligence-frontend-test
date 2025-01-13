@@ -191,62 +191,18 @@ const Reviewd = () => {
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
         localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
-
         navigate(`/coach_flow/reviewd-video/feedback/${postId}`);
-
-
 
         if (env === "standalone") {
             return null;
         }
-
-
-
-        try {
-            //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
-            const url = localStorage.getItem("videoLinkInObjectStore");
-            dispatch(isStarted_GetFetchVideoContent());
-
-            const response = await fetch(url, {
-                method: "GET"
-                // ,
-                // headers: {
-                //     'Authorization': `Bearer ${jwtToken}`,
-                // },
-            });
-
-            if (!response.ok) {
-                throw new Error('Failed to fetch video');
-            }
-
-            const reader = response.body.getReader();
-            const stream = new ReadableStream({
-                start(controller) {
-                    return pump();
-                    function pump() {
-                        return reader.read().then(({ done, value }) => {
-                            if (done) {
-                                controller.close();
-                                return;
-                            }
-                            controller.enqueue(value);
-                            return pump();
-                        });
-                    }
-                }
-            });
-            const responseBlob = await new Response(stream).blob();
-            const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
-            const fr = new FileReader();
-            fr.readAsDataURL(file);
-            fr.addEventListener("load", () => {
-                const res = fr.result;
-                dispatch(success_GetFetchVideoContent(res));
-            });
-        } catch (error) {
-            dispatch(error_GetFetchVideoContent(error.message || "Error while fetching video"));
-            console.error('Error fetching video:', error);
+        if (env !== "standalone") {
+            const { firstName, lastName } = video?.poster?.profileData?.name || {};
+            localStorage.setItem("firstname", firstName || "Unknown");
+            localStorage.setItem("lastname", lastName || "Unknown");
+            console.log("First Name:", firstName, "Last Name:", lastName);
         }
+
     }
     return (
         <div>

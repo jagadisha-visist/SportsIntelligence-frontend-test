@@ -217,8 +217,7 @@ const GameVideos = () => {
         setSelectedVideo(video)
         const postId = video._id
         const videoLinkInObjectStore = video.game[0].path;
-
-        //console.log(video);
+        console.log("videoLinkInObjectStore--------------", videoLinkInObjectStore);
         localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
@@ -257,12 +256,7 @@ const GameVideos = () => {
             return null;
         }
 
-
-
-
-
-
-        //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
+        // //const url = `${GET_POST_CONTENT}?postId=${postId}&type=game`;
         const url = localStorage.getItem("videoLinkInObjectStore");
 
         dispatch(isStarted_GetFetchVideoContent());

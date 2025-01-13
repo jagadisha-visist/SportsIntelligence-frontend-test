@@ -28,6 +28,8 @@ const SignupPage = () => {
     countryCode: '+1', // default country code
   });
   const jwtToken = localStorage.getItem("BQS_TOKEN");
+  const playerRole = 'player';
+  const coachRole = 'coach';
 
   useEffect(() => {
     if (jwtToken) {
@@ -36,10 +38,10 @@ const SignupPage = () => {
   }, [jwtToken]) 
 
 
-  // useEffect(() => {
-  //   window.scrollTo(0, 0);
-  //   dispatch(setIsLoginDialog(false))  
-  // }, []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    dispatch(setIsLoginDialog(false))  
+  }, []);
 
 
 const navigate=useNavigate()
@@ -386,7 +388,14 @@ fetch(url, {
             localStorage.setItem('BQS_ROLE', response.data.role);
             // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
             // alert(response.data.profileData.name.firstName)
-            navigate('/upload');
+            if(localStorage.getItem('BQS_ROLE') === playerRole)
+            {
+              navigate('/upload');
+            }
+            else {
+              navigate('/coach_flow/pending-video');
+            }
+            
         } else {
             setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
             // alert("Something went wrong! Try again later.")

@@ -306,63 +306,55 @@ const Feedback = () => {
     };
   }, [env, videoLoaded, videoContent?.videoContentUrl, thumbnailUrl]);
 
-  useEffect(() => {
-    if (playerRef.current) {
-      const player = playerRef.current;
-      const checkInterval = 5; // Check every 5 milliseconds
-      let intervalId;
-
-      const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime(); // Current video time in seconds
-        const frameRates = frameRate || 30; // Default frame rate is 30 FPS
-        const frameDuration = 1 / frameRates; // Time duration of one frame
-        const tolerance = frameDuration / 2; // Half-frame tolerance for precision
-
-        // Reset annotations if video is rewound
-        annotations.forEach((annotation) => {
-          if (annotation.processed && currentTime < annotation.timeRange.startTime) {
-            annotation.processed = false;
-          }
-        });
-
-        // Find annotation matching the current time with a tight tolerance
-        const matchingAnnotation = annotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            !annotation.processed &&
-            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
-        );
-
-        if (matchingAnnotation) {
-          player.pause(); // Pause the video
-          if(env=== "!standalone"){
-
-            matchingAnnotation.processed = true; // Mark annotation as processed
+   useEffect(() => {
+      if (playerRef.current) {
+        const player = playerRef.current;
+        const checkInterval = 1; // Time interval in milliseconds
+        const stopAtAnnotation = () => {
+          const currentTime = player?.currentTime(); // Get the current time in seconds
+          const frameRates = frameRate || 30; // Default to 30 FPS
+          const frameDuration = 1 / frameRates; // Time per frame
+          const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
   
-            // Ensure the player seeks to the annotation start time for precision
-            if (currentTime !== matchingAnnotation.timeRange.startTime) {
-              player.currentTime(matchingAnnotation.timeRange.startTime);
+          // Reset processed annotations if video is rewound
+          annotations.forEach((annotation) => {
+            if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+              annotation.processed = false;
             }
-          }
-
-          console.log(
-            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime}, currentTime: ${player.currentTime()}`
+          });
+  
+          // Find the annotation that matches the current time range with tighter precision
+          const matchingAnnotation = annotations.find(
+            (annotation) =>
+              annotation?.timeRange?.startTime &&
+              !annotation.processed &&
+              Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
           );
-        }
-      };
-
-      // Set interval only when the video is playing
-      if (!isPaused) {
-        intervalId = setInterval(stopAtAnnotation, checkInterval);
+  
+          if (matchingAnnotation) {
+            player.pause(); // Pause when annotation is found
+            matchingAnnotation.processed = true; // Mark as processed
+  
+            if (!isPaused) {
+              // If the player is playing, seek to the annotation time
+              player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+            }
+  
+            console.log(
+              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
+            );
+          }
+        };
+  
+        // Set an interval to check every 5 milliseconds
+        const intervalId = setInterval(stopAtAnnotation, checkInterval);
+  
+        // Cleanup the interval when the component unmounts or dependencies change
+        return () => {
+          clearInterval(intervalId);
+        };
       }
-
-      // Cleanup interval when video is paused, stopped, or component unmounts
-      return () => {
-        if (intervalId) clearInterval(intervalId);
-      };
-    }
-  }, [annotations, frameRate, isPaused]);
-
+    }, [annotations, frameRate, isPaused]);
   useEffect(() => {
     const fetchAnnotations = async () => {
       setLoading(true); // Start loading
@@ -675,7 +667,7 @@ const Feedback = () => {
         <div className={styles.video_section}>
           <div className={styles.video_container}>
 
-            {!videoLoaded &&  env == "!standalone" && (
+            {!videoLoaded &&  env !== "standalone" && (
               <div className={styles.loader}>
                 <div className={styles.spinner}></div>
               </div>
