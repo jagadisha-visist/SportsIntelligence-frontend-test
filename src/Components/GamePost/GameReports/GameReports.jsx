@@ -96,7 +96,7 @@ const GameReports = () => {
     const [open, setOpen] = useState(false);
     const [selectedVideo, setSelectedVideo] = useState(null)
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(3);
+    const [limit, setLimit] = useState(100);
     const [page, setPage] = useState(1);
     const [skip, setSkip] = useState(0);
 
@@ -201,7 +201,7 @@ const GameReports = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                // "limit": limit,
+                 "limit": limit,
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit]);
@@ -417,9 +417,9 @@ const GameReports = () => {
                 <div className={styles.filters}>
                     <h1>My Reports</h1>
 
-                    <div className={styles.counts}>
+                    {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
-                    </div>
+                    </div> */}
                 </div>
             <div className={styles.videos_section}>
                 {jwtToken && (
