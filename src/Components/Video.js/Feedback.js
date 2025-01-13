@@ -189,7 +189,7 @@ const Feedback = () => {
 
         if (annotations1.length > 0) {
           console.log("Initializing markers with annotations:", annotations1);
-          playerMarkers(annotations1); 
+          playerMarkers(annotations1);
         } else {
           // playerMarkers(annotations);
           console.warn("anotations--------play", annotations);
@@ -204,154 +204,157 @@ const Feedback = () => {
     }
   }, [annotations1]);
 
- const loadVideo = useCallback(() => {
-  const updateDimensions = () => {
-    if (videoRef.current) {
-      setVideoDimensions({
-        width: videoRef.current.clientWidth,
-        height: videoRef.current.clientHeight,
-      });
-      setIsSmallScreen(window.innerWidth <= 768);
-    }
-  };
-
-  const handleTimeout = () => {
-    toast.error("Video loading timed out. Please try again.");
-    window.location.reload();
-  };
-
-  let timeoutId;
-
-  if (videoRef.current && !playerRef.current && videoLoaded) {
-    try {
-      const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
-
-      // Determine MIME type
-      const fileType = videoUrl.split(".").pop().toLowerCase();
-      const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
-
-      const player = videojs(videoRef.current, {
-        controls: true,
-        preload: "auto",
-        playbackRates: [0.5, 1, 1.5, 2],
-        poster: thumbnailUrl,
-        sources: [{ src: videoUrl, type: mimeType }],
-        controlBar: { stayActive: true, fullscreenToggle: false, pictureInPictureToggle: false },
-        userActions: { doubleClick: false, hotkeys: false },
-        inactivityTimeout: 0,
-        playsinline: true,
-        autoplay: false,
-        muted: false,
-      });
-
-      playerRef.current = player;
-
-      timeoutId = setTimeout(handleTimeout, 15000);
-
-      player.on("loadeddata", () => {
-        clearTimeout(timeoutId);
-        let detectedFps = 30;
-        try {
-          const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
-          if (videoTrack?.frameRate) detectedFps = videoTrack.frameRate;
-        } catch {
-          console.warn("Failed to detect frame rate. Defaulting to 30 FPS.");
-        }
-        setFrameRate(detectedFps);
-      });
-
-      player.on("error", () => {
-        clearTimeout(timeoutId);
-        const error = player.error();
-        let errorMessage = "An unknown error occurred.";
-        switch (error.code) {
-          case 2:
-            errorMessage = "Network error: Unable to load the video.";
-            break;
-          case 4:
-            errorMessage =
-              fileType === "mov"
-                ? "Unsupported format: .mov files may not be supported in this browser."
-                : "Unsupported format: The video type is not compatible.";
-            break;
-        }
-        console.error(errorMessage);
-        toast.error(errorMessage);
-      });
-
-      window.addEventListener("resize", updateDimensions);
-      updateDimensions();
-    } catch (error) {
-      console.error("Error initializing Video.js player:", error);
-      toast.error("Failed to initialize the video player. Please contact support.");
-    }
-  }
-
-  return () => {
-    if (playerRef.current) {
-      playerRef.current.dispose();
-      playerRef.current = null;
-    }
-    window.removeEventListener("resize", updateDimensions);
-    clearTimeout(timeoutId);
-  };
-}, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
-
-  
-  useEffect(() => {
-    if (playerRef.current) {
-      const player = playerRef.current;
-      const checkInterval = 5; // Check every 5 milliseconds
-      let intervalId;
-  
-      const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime(); // Current video time in seconds
-        const frameRates = frameRate || 30; // Default frame rate is 30 FPS
-        const frameDuration = 1 / frameRates; // Time duration of one frame
-        const tolerance = frameDuration / 2; // Half-frame tolerance for precision
-  
-        // Reset annotations if video is rewound
-        annotations.forEach((annotation) => {
-          if (annotation.processed && currentTime < annotation.timeRange.startTime) {
-            annotation.processed = false;
-          }
+  const loadVideo = useCallback(() => { 
+    const updateDimensions = () => {
+      if (videoRef.current) {
+        setVideoDimensions({
+          width: videoRef.current.clientWidth,
+          height: videoRef.current.clientHeight,
         });
-  
-        // Find annotation matching the current time with a tight tolerance
-        const matchingAnnotation = annotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            !annotation.processed &&
-            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
-        );
-  
-        if (matchingAnnotation) {
-          player.pause(); // Pause the video
-          matchingAnnotation.processed = true; // Mark annotation as processed
-  
-          // Ensure the player seeks to the annotation start time for precision
-          if (currentTime !== matchingAnnotation.timeRange.startTime) {
-            player.currentTime(matchingAnnotation.timeRange.startTime);
-          }
-  
-          console.log(
-            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime}, currentTime: ${player.currentTime()}`
-          );
-        }
-      };
-  
-      // Set interval only when the video is playing
-      if (!isPaused) {
-        intervalId = setInterval(stopAtAnnotation, checkInterval);
       }
-  
-      // Cleanup interval when video is paused, stopped, or component unmounts
-      return () => {
-        if (intervalId) clearInterval(intervalId);
-      };
+    };
+
+    const handleTimeout = () => {
+      toast.error("Video loading timed out. Please try again.");
+      window.location.reload();
+    };
+
+    let timeoutId;
+
+    // Skip `videoLoaded` check if in standalone mode
+    const shouldLoadVideo =
+      videoRef.current &&
+      !playerRef.current &&
+      (env === "standalone" || videoLoaded);
+
+    if (shouldLoadVideo) {
+      try {
+        const videoUrl =
+          env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+        // Determine MIME type
+        const fileType = videoUrl.split(".").pop().toLowerCase();
+        const mimeType =
+          fileType === "mov" ? "video/quicktime" : "video/mp4";
+        const player = videojs(videoRef.current, {
+          controls: true,
+          preload: "auto",
+          playbackRates: [0.5, 1, 1.5, 2],
+          poster: thumbnailUrl,
+          sources: [{ src: videoUrl, type: mimeType }],
+          controlBar: {
+            stayActive: true,
+            fullscreenToggle: false,
+            pictureInPictureToggle: false,
+          },
+          userActions: { doubleClick: false, hotkeys: false },
+          inactivityTimeout: 0,
+          playsinline: true,
+          autoplay: false,
+          muted: false,
+        });
+
+        playerRef.current = player;
+
+        timeoutId = setTimeout(handleTimeout, 15000);
+
+        player.on("loadeddata", () => {
+          clearTimeout(timeoutId);
+          let detectedFps = 30;
+          try {
+            const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
+            if (videoTrack?.frameRate) detectedFps = videoTrack.frameRate;
+          } catch {
+            console.warn("Failed to detect frame rate. Defaulting to 30 FPS.");
+          }
+          setFrameRate(detectedFps);
+        });
+
+        player.on("error", () => {
+          clearTimeout(timeoutId);
+          const error = player.error();
+          let errorMessage = "An unknown error occurred.";
+          switch (error.code) {
+            case 2:
+              errorMessage = "Network error: Unable to load the video.";
+              break;
+            case 4:
+              errorMessage =
+                fileType === "mov"
+                  ? "Unsupported format: .mov files may not be supported in this browser."
+                  : "Unsupported format: The video type is not compatible.";
+              break;
+          }
+          console.error(errorMessage);
+          toast.error(errorMessage);
+        });
+
+        window.addEventListener("resize", updateDimensions);
+        updateDimensions();
+      } catch (error) {
+        console.error("Error initializing Video.js player:", error);
+        toast.error("Failed to initialize the video player. Please contact support.");
+      }
     }
-  }, [annotations, frameRate, isPaused]);
+
+    return () => {
+      if (playerRef.current) {
+        playerRef.current.dispose();
+        playerRef.current = null;
+      }
+      window.removeEventListener("resize", updateDimensions);
+      clearTimeout(timeoutId);
+    };
+  }, [env, videoLoaded, videoContent?.videoContentUrl, thumbnailUrl]);
+
+   useEffect(() => {
+      if (playerRef.current) {
+        const player = playerRef.current;
+        const checkInterval = 1; // Time interval in milliseconds
+        const stopAtAnnotation = () => {
+          const currentTime = player?.currentTime(); // Get the current time in seconds
+          const frameRates = frameRate || 30; // Default to 30 FPS
+          const frameDuration = 1 / frameRates; // Time per frame
+          const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
   
+          // Reset processed annotations if video is rewound
+          annotations.forEach((annotation) => {
+            if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+              annotation.processed = false;
+            }
+          });
+  
+          // Find the annotation that matches the current time range with tighter precision
+          const matchingAnnotation = annotations.find(
+            (annotation) =>
+              annotation?.timeRange?.startTime &&
+              !annotation.processed &&
+              Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
+          );
+  
+          if (matchingAnnotation) {
+            player.pause(); // Pause when annotation is found
+            matchingAnnotation.processed = true; // Mark as processed
+  
+            if (!isPaused) {
+              // If the player is playing, seek to the annotation time
+              player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+            }
+  
+            console.log(
+              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
+            );
+          }
+        };
+  
+        // Set an interval to check every 5 milliseconds
+        const intervalId = setInterval(stopAtAnnotation, checkInterval);
+  
+        // Cleanup the interval when the component unmounts or dependencies change
+        return () => {
+          clearInterval(intervalId);
+        };
+      }
+    }, [annotations, frameRate, isPaused]);
   useEffect(() => {
     const fetchAnnotations = async () => {
       setLoading(true); // Start loading
@@ -387,6 +390,7 @@ const Feedback = () => {
       );
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
+      setAnnotations1(feedbackData);
       loadVideo();
       setLoading(false); // Ensure loading state is false in standalone mode
     }
@@ -493,7 +497,7 @@ const Feedback = () => {
         y2: newAnnotation.height / videoDimensions.height,
       };
 
-      const currentTimes =playerRef.current.currentTime();
+      const currentTimes = playerRef.current.currentTime();
       const annotationData = {
         id: annotations.length + 1,
         timeRange: { startTime: currentTimes, endTime: currentTimes },
@@ -659,11 +663,11 @@ const Feedback = () => {
   return (
     <>
       <section className={styles.feedback_video}>
-        <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
+        <h1>{firstname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
 
-            {!videoLoaded && (
+            {!videoLoaded &&  env !== "standalone" && (
               <div className={styles.loader}>
                 <div className={styles.spinner}></div>
               </div>

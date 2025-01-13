@@ -226,25 +226,11 @@ export default function CoachFeedback() {
         display: true,
         text: (marker) => marker.text,
       },
-      // onMarkerReached: (marker) => {
-      //   const exactTime = marker.time;
-      //   const tolerance = 0.05;
-      //   if (
-      //     Math.abs(playerRef.current.currentTime - exactTime) <= tolerance
-      //   ) {
-      //     playerRef.current.pause();
-      //     console.log(
-      //       `Paused at marker: ${marker.text}, Time: ${exactTime}s`
-      //     );
-      //   } else {
-      //     playerRef.current.currentTime(exactTime);
-      //     playerRef.current.pause();
-      //   }
-      // },
+      
     });
   };
 
-  const loadVideo = useCallback(() => {
+ const loadVideo = useCallback(() => {
     const updateDimensions = () => {
       if (videoRef.current) {
         setVideoDimensions({
@@ -253,136 +239,99 @@ export default function CoachFeedback() {
         });
       }
     };
-
+  
     const handleTimeout = () => {
       toast.error("Video loading timed out. Please try again.");
-      window.location.reload(); // Reload the browser to reset video loading
+      window.location.reload();
     };
-
+  
     let timeoutId;
-
-    if (videoRef.current && !playerRef.current && videoLoaded) {
+  
+    // Skip `videoLoaded` check if in standalone mode
+    const shouldLoadVideo =
+      videoRef.current &&
+      !playerRef.current &&
+      (env === "standalone" || videoLoaded);
+  
+    if (shouldLoadVideo) {
       try {
         const videoUrl =
           env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
-
-        // Determine MIME type based on file extension
-        const fileType = videoUrl.split(".").pop().toLowerCase(); // Extract file extension
-        let mimeType = "video/mp4"; // Default MIME type
-
-        if (fileType === "mov") {
-          mimeType = "video/quicktime"; // MIME type for .mov files
-        }
-
+        // Determine MIME type
+        const fileType = videoUrl.split(".").pop().toLowerCase();
+        const mimeType =
+          fileType === "mov" ? "video/quicktime" : "video/mp4";
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
           playbackRates: [0.5, 1, 1.5, 2],
           poster: thumbnailUrl,
-          sources: [
-            {
-              src: videoUrl,
-              type: mimeType,
-            },
-          ],
+          sources: [{ src: videoUrl, type: mimeType }],
           controlBar: {
             stayActive: true,
             fullscreenToggle: false,
             pictureInPictureToggle: false,
           },
-          userActions: {
-            doubleClick: false,
-            hotkeys: false,
-          },
+          userActions: { doubleClick: false, hotkeys: false },
           inactivityTimeout: 0,
           playsinline: true,
+          autoplay: false,
+          muted: false,
         });
-
+  
         playerRef.current = player;
-        // Set a timeout for loading
-        timeoutId = setTimeout(handleTimeout, 15000); // 15 seconds timeout
-
+  
+        timeoutId = setTimeout(handleTimeout, 15000);
+  
         player.on("loadeddata", () => {
-          clearTimeout(timeoutId); // Clear timeout once video is loaded
-          let detectedFps = 30; // Default FPS
+          clearTimeout(timeoutId);
+          let detectedFps = 30;
           try {
             const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
-            if (videoTrack && videoTrack.frameRate) {
-              detectedFps = videoTrack.frameRate;
-            }
+            if (videoTrack?.frameRate) detectedFps = videoTrack.frameRate;
           } catch {
             console.warn("Failed to detect frame rate. Defaulting to 30 FPS.");
           }
           setFrameRate(detectedFps);
         });
-
-        player.on("timeupdate", () => {
-          if (playerRef.current) {
-            setCurrentTime(playerRef.current.currentTime());
-          }
-        });
-
-        player.on("play", () => {
-          console.log("Video is playing");
-        });
-
-        player.on("pause", () => {
-          console.log("Video is paused");
-          console.log(
-            "Current time at pause:",
-            playerRef.current?.currentTime()
-          );
-        });
-
-        player.on("canplay", () => {
-          setLoading(false);
-          clearTimeout(timeoutId); // Clear timeout once video is ready to play
-        });
-
+  
         player.on("error", () => {
-          clearTimeout(timeoutId); // Clear timeout if an error occurs
+          clearTimeout(timeoutId);
           const error = player.error();
           let errorMessage = "An unknown error occurred.";
           switch (error.code) {
-            case 2: // MEDIA_ERR_NETWORK
+            case 2:
               errorMessage = "Network error: Unable to load the video.";
               break;
-            case 4: // MEDIA_ERR_SRC_NOT_SUPPORTED
+            case 4:
               errorMessage =
                 fileType === "mov"
                   ? "Unsupported format: .mov files may not be supported in this browser."
                   : "Unsupported format: The video type is not compatible.";
               break;
-            default:
-              errorMessage = "An error occurred while playing the video.";
           }
           console.error(errorMessage);
           toast.error(errorMessage);
         });
-
+  
         window.addEventListener("resize", updateDimensions);
         updateDimensions();
       } catch (error) {
         console.error("Error initializing Video.js player:", error);
-        toast.error(
-          "Failed to initialize the video player. Please contact support."
-        );
+        toast.error("Failed to initialize the video player. Please contact support.");
       }
-    } else {
-      console.warn(
-        "Video reference is not available or player already initialized. Skipping player initialization."
-      );
     }
-
+  
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
         playerRef.current = null;
       }
-      window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
-      clearTimeout(timeoutId); // Clear timeout if component unmounts
+      window.removeEventListener("resize", updateDimensions);
+      clearTimeout(timeoutId);
     };
-  }, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
+  }, [env, videoLoaded, videoContent?.videoContentUrl, thumbnailUrl]);
+  
 
   useEffect(() => {
     if (playerRef.current) {
@@ -411,12 +360,12 @@ export default function CoachFeedback() {
 
         if (matchingAnnotation) {
           player.pause(); // Pause when annotation is found
-          matchingAnnotation.processed = true; // Mark as processed
+          // matchingAnnotation.processed = true; // Mark as processed
 
-          if (!isPaused) {
-            // If the player is playing, seek to the annotation time
-            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
-          }
+          // if (!isPaused) {
+          //   // If the player is playing, seek to the annotation time
+          //   player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+          // }
 
           console.log(
             `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
@@ -501,10 +450,10 @@ export default function CoachFeedback() {
   return (
     <section className={styles.feedback_video}>
       {userRole !== "player" && (
-        <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>)}
+        <h1>{firstname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>)}
       <div className={styles.video_section}>
         <div className={styles.video_container}>
-          {!videoLoaded && (
+          {!videoLoaded && env !== "standalone" && (
             <div className={styles.loader}>
               <div className={styles.spinner}></div>
             </div>
