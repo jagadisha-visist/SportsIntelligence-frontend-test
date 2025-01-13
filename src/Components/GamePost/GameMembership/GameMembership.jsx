@@ -1,168 +1,238 @@
-import React, { useState } from 'react';
+import React,{useState} from 'react';
 import '../GameMembership/GameMembership.scss';
-import { Dialog, IconButton, DialogTitle, DialogActions, DialogContent, Button, Typography, RadioGroup, FormControl, FormControlLabel, Radio, } from "@mui/material";
-import CloseIcon from "@mui/icons-material/Close";
+import { styled } from '@mui/material/styles';
+import Button from '@mui/material/Button';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import CloseIcon from '@mui/icons-material/Close';
+
+
+const BootstrapDialog = styled(Dialog)(({ theme }) => ({
+  '& .MuiDialogContent-root': {
+    padding: theme.spacing(3),
+  },
+  '& .MuiDialogActions-root': {
+    padding: theme.spacing(1),
+  },
+  '& .MuiPaper-root': {
+    maxWidth: '1200px', // Default max width
+    width: '100%',
+    marginLeft: '170px',
+    marginTop: '70px',
+    // overflow: 'hidden',
+    scrollbarWidth: 'none', // For Firefox
+    '&::-webkit-scrollbar': {
+      display: 'none', // For Chrome, Safari, and Edge
+    },
+    // Add media queries for responsiveness
+    [theme.breakpoints.down('lg')]: {
+      maxWidth: '1000px',
+      marginLeft: '120px',
+      marginTop: '50px',
+    },
+    [theme.breakpoints.down('md')]: {
+      maxWidth: '800px',
+      marginLeft: '80px',
+      marginTop: '40px',
+    },
+    [theme.breakpoints.down('sm')]: {
+      maxWidth: '95%',
+      marginLeft: '10px',
+      marginTop: '20px',
+    },
+    // Specific styles for very small devices
+    [theme.breakpoints.down('xs')]: {
+      maxWidth: '100%', // Fit the screen width
+      marginLeft: '0px',
+      marginTop: '10px',
+      padding: '8px', // Optional: Reduce padding
+    },
+  },
+}));
+
 
 const GameMembership = () => {
-  const [open, setOpen] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState(null);
-  const [selectedPrice, setSelectedPrice] = useState("");
-
-  const handlePriceChange = (event) => {
-    setSelectedPrice(event.target.value);
-  };
-  const handleOpen = (plan) => {
-    setSelectedPlan(plan);
-    setOpen(true);
+  const [contactDailog,setContactDailog]=useState(false);
+  const handleContactClose=()=>{
+    setContactDailog(false);
+  }
+  const [activeDialog, setActiveDialog] = React.useState(null); // Track which sub-dialog is open
+ 
+  const handleClickOpen = () => {
+    setActiveDialog("athlete"); // Set the active dialog to "athlete"
   };
 
-  const handleClose = () => {
-    setOpen(false);
-    setSelectedPlan(null);
-    setSelectedPrice(""); // Reset price selection
+  const handleOpenDialog = (dialogType) => {
+    setActiveDialog(dialogType); // Open specific sub-dialog
   };
-  const plans = [
-    {
-      id: "1",
-      planTitle: "Free Trial",
-      feature: [
-        { list: "LifeTime free Access to Your Journal Videos." },
-        { list: "10GB Space" },
-        { list: "Limited Feedback Reports (additional fees may apply)" }
-      ],
-      actions: "Upgrade to Champion Plan",
-      planPrice: [1684, 23927]
-    },
-    {
-      id: "2",
-      planTitle: "Champion Plan",
-      feature: [
-        { list: "LifeTime free Access to Your Journal Videos." },
-        { list: "25GB Space" },
-        { list: "4 Feedback Reports/Month" },
-        { list: "Historical Trends" },
-        { list: "Access to Advance Features" }
-      ],
-      actions: "Renew My Plan",
-      planPrice: [1684, 23927]
+  const handleCloseSubDialog = () => {
+    setActiveDialog(null); // Close the sub-dialog
+  };
+  
 
-    },
-    {
-      id: "3",
-      planTitle: "Academy Plan",
-      feature: [
-        { list: "LifeTime free Access to Academy Students." },
-        { list: "Custom Dashboards and Reports" },
-        { list: "Assessment Reports" }
-      ],
-      actions: "Contact Sales",
+  // const freeFeatures = [
+  //   "Lifetime Free Journal On Signing Up.",
+  //   "Upload Game Or Training Videos To Your Channel.",
+  //   "10GB Free Space.",
+  //   "Submit Videos For Feedback (Additional Fee may Apply).",
+  //   "Access To FAQ And Exclusive Content As it Becomes Available.",
+  // ];
 
-    }
+  // const paidFeatures = [
+  //   "50 GB Free Space.",
+  //   "4 Feedback reports Per Month.",
+  // ];
+
+  const enterpriseFeatures = [
+    "500GB Free Space.",
+    "4 Feedback Reports Per Month.",
+    "Customized Solutions Tailored For Academics.",
+    "Scalable Storage And Feedback Options.",
+    "Dedicated Support Team.",
+  ];
+
+  const price = {
+    monthly: 250,
+    quarterly: 700,
+    yearly: 2500,
+  };
+  const duration=[
+    "Monthly",
+   "Quarterly",
+    "Yearly"
+  ]
+
+  const planDetails = [
+    "Lifetime free journal.",
+    "Upload game or training videos to your journal.",
+    "10GB free space.",
+    "Submit videos for feedback (additional fees may apply).",
   ];
 
   return (
     <div id="membership-outer">
-      <div className='filters'>
-        <h1>Your Current Plan:Free Trial</h1>
-      </div>
-      <div id='athlet'>
-        {plans.map((plan, index) => (
-          <div key={index} className='box-2'>
-            <h2 className="plan">{plan.planTitle}</h2>
-            <hr className="light-line" />
-            <div className="features">
-              <p><b>Features</b></p>
-              <ul>
-                {plan.feature.map((item, idx) => (
-                  <li key={idx}>{item.list}</li>
-                ))}
-              </ul>
-            </div>
-            <div id="but-content">
-              <button className='button' onClick={() => handleOpen(plan)}>
-                {plan.actions}
-              </button>
-            </div>
+      <div id="membership">
+        {/* Membership Header */}
+
+        {/* Plan Details */}
+        <div id="memb-plan">
+          <h2 className="memb-head">Plan Details</h2>
+        </div>
+
+        {/* Current Plan Details */}
+        <div className="memb-body" id="memb-body">
+          <div>
+            <h2 className="memb-head">Current Plan: Free Trial</h2>
           </div>
-        ))}
-      </div>
+          <ul>
+            {planDetails.map((detail, index) => (
+              <li key={index}>{detail}</li>
+            ))}
+          </ul>
+        </div>
 
-      <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
-        <DialogTitle>
-          {selectedPlan?.actions || "Plan Details"}
-          <IconButton
-            onClick={handleClose}
-            style={{ position: "absolute", right: "16px", top: "16px" }}
+        {/* Action Buttons */}
+        <div className="memb-body" id="memb-button">
+        {/* <button>Buy more storage</button> */}
+         <button id='button' onClick={handleClickOpen}>Buy more storage</button>
+ {/* Enterprise Dialog */}
+ <BootstrapDialog
+            onClose={handleCloseSubDialog}
+            aria-labelledby="enterprise-dialog-title"
+            open={activeDialog === "enterprise"}
           >
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-
-        <DialogContent>
-          {selectedPlan?.planPrice && (
-            <>
-              <div style={{ width: "100%" }}>
-                <FormControl  >
-                  <RadioGroup
-                    value={selectedPrice}
-                    onChange={handlePriceChange}
-                    style={{ display: "flex", justifyContent: "flex-start", flexDirection: "row", width: "100%" }}
-                  >
-                    {selectedPlan.planPrice.map((price, idx) => (
-                      <FormControlLabel
-                        key={idx}
-                        value={price.toString()}
-                        control={<Radio />}
-                        label={`₹${price}`}
-                        style={{ padding: "0 3rem 0 1rem", border: "2px solid #329633", }}
-
-                      />
-                    ))}
-                  </RadioGroup>
-                </FormControl>
-
-              </div>
-            </>
-          )}
-
-          {selectedPlan?.planTitle === "Academy Plan" && (
-            <div style={{ marginTop: "20px" }}>
-              <Typography>
-                For purchasing this plan, please contact us:{" "}
-                <a href="mailto:sales@visist.ai">sales@visist.ai</a>
-              </Typography>
+            <div style={{display:'flex',justifyContent:'space-between'}}>
+            <DialogTitle id="enterprise-dialog-title">Enterprise Plan</DialogTitle>
+            <DialogActions>
+              <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
+            </DialogActions>
             </div>
-          )}
-        </DialogContent>
-
-        <DialogActions>
-          {selectedPlan?.planPrice && (
-            <Button
-              variant="contained"
-              onClick={() =>
-                alert(`You selected ₹${selectedPrice} for ${selectedPlan.planTitle}`)
-              }
-              disabled={!selectedPrice}
-              style={{ background: "#329633" , color:"#fff"}}
-            >
-              Pay Now
-            </Button>
-          )}
-
-          {selectedPlan?.planTitle === "Academy Plan" && (
-            <Button
-              variant="contained"
-              style={{ background: "#329633", color:"#fff" }}
-
-              onClick={() => alert("Contact sales@visist.ai for details")}
-            >
-              Contact Sales
-            </Button>
-          )}
-
-
+           
+            
+            <DialogContent id='dailog'>
+            <div className="box-3">
+          <h2>Enterprise</h2>
+          <p className="head-start">
+            Empower Your Academy With A Custom Solution
+          </p>
+            <span>
+              Contact Us : <a href="mailto://sales@visist.ai"><u>sales@Visist.ai</u></a> 
+            </span>
+          <br />
+        
+          <div className="features">
+            <p>Features</p>
+            <ul>
+              {enterpriseFeatures.map((val, index) => (
+                <li key={index}>{val}</li>
+              ))}
+            </ul>
+            <button onClick={() => setContactDailog(true)}>
+            <span>Buy Now </span>
+            <span className="greater">&gt;</span>
+          </button>
+        
+          </div>
+       
+        </div>
+            </DialogContent>
+            
+          </BootstrapDialog>
+          <BootstrapDialog open={contactDailog} aria-labelledby="athlete-dialog-title" onClose={handleContactClose}>
+            <div style={{display:'flex',justifyContent:'space-between'}}>
+            <DialogTitle>Contact Us</DialogTitle>
+            <DialogActions>
+          <Button onClick={handleContactClose} style={{color:'black', fontWeight:'900',fontSize:'20px'}}>
+            <CloseIcon/>
+          </Button>
         </DialogActions>
-      </Dialog>
+            </div>
+            
+            <DialogContent>
+          <p style={{fontSize:'16px' ,fontWeight:'500'}}>For purchasing this plan, please contact us : <a href="mailto:sales@visist.ai">sales@visist.ai</a></p>
+        </DialogContent>
+        
+          </BootstrapDialog>
+          {/* Athletes Dialog */}
+          <BootstrapDialog
+            onClose={handleCloseSubDialog}
+            aria-labelledby="athlete-dialog-title"
+            open={activeDialog === "athlete"}
+          >
+            <div style={{display:'flex',justifyContent:'space-between'}}>
+            <DialogTitle id="athlete-dialog-title">Athlete Plan</DialogTitle>
+            <DialogActions>
+              <Button onClick={handleCloseSubDialog} style={{color:'black', fontWeight:'900',fontSize:'20px'}}><CloseIcon/></Button>
+            </DialogActions>
+            </div>
+            <DialogContent id='athlet'>
+           <Athlete  price={price.monthly} duration={duration[0]}></Athlete>
+           <Athlete price={price.quarterly} duration={duration[1]}></Athlete>
+           <Athlete price={price.yearly} duration={duration[2]}></Athlete>
+           
+            </DialogContent>
+            <p style={{marginLeft:'28px'}}>
+    If you are an Enterprise owner,{" "}
+    <span
+      style={{ color: "blue", cursor: "pointer", textDecoration: "underline" }}
+      onClick={() => handleOpenDialog("enterprise")}
+    >
+      click here
+    </span></p>
+       
+          </BootstrapDialog>
+          <button onClick={handleClickOpen}>Upgrade to Premium Plan</button>
+        </div>
+
+        {/* Payment Info */}
+        <div className="memb-body" id="memb-payment">
+          <h2 className="memb-head">Payment History</h2>
+          {/* Replace with dynamic payment info component when available */}
+          {/* <LastPayment id={} /> */}
+        </div>
+      </div>
     </div>
   );
 };
