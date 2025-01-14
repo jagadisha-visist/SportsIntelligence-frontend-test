@@ -397,7 +397,8 @@ fetch(url, {
             }
             
         } else {
-            setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
+            //setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
+            setErrorMsg(handleRegisterError(response));
             // alert("Something went wrong! Try again later.")
         }
     })

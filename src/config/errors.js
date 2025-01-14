@@ -183,8 +183,8 @@ export const handleRegisterError = (response) => {
             return "Incorrect OTP entered. Please try again.";
         case 205:
             return "Incorrect OTP entered. Your account is temporarily locked. Plea";
-        case 206:
-            return "The provided email is already in use. Please use another ID.";
+        case 21.1 :
+            return "The provided email-id is already in use. Please use another email-id.";
         case 207:
             return "The provided phone number is already in use. Please use another ID.";
         default:
