@@ -462,8 +462,6 @@ const Feedback = () => {
     if (!drawing) return;
 
     const { x, y } = e.target.getStage().getPointerPosition();
-
-    // Ensure bounding box dimensions are updated based on mouse position
     setNewAnnotation((prev) => ({
       ...prev,
       width: x - prev.x,

@@ -34,7 +34,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
       marginTop: '50px',
     },
     [theme.breakpoints.down('md')]: {
-      maxWidth: '800px',
+      maxWidth: '80px',
       marginLeft: '80px',
       marginTop: '40px',
     },
