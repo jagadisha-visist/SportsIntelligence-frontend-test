@@ -30,6 +30,10 @@ const SignupPage = () => {
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const playerRole = 'player';
   const coachRole = 'coach';
+  const heightLowerLimit = 75;
+  const heightHigherLimit = 225;
+  const weightLowerLimit = 25;
+  const weightHigherLimit = 250;
 
   useEffect(() => {
     if (jwtToken) {
@@ -218,11 +222,23 @@ function validateEmail(email) {
   return ""; // No error
 }
 
-// Height Validation Function
+// Number Validation Function
 function checkIfItIsOnlyNumber(possibleNumber) {
   const pattern = /^[0-9]+$/;
   return pattern.test(possibleNumber);
 }
+
+
+// Height Validation Function
+function checkIfItValidHeight(height) {
+  return height >= heightLowerLimit && height <= heightHigherLimit ? true  : false;
+}
+
+// Weight Validation Function
+function checkIfItValidWeight(weight) {
+  return weight >= weightLowerLimit && weight <= weightHigherLimit ? true  : false;
+}
+
 
 
   let submit = async (e) => {
@@ -243,6 +259,11 @@ function checkIfItIsOnlyNumber(possibleNumber) {
     formErrors.height = "Please enter number only";
   }
 
+  else if (!checkIfItValidHeight(height)) {
+    formErrors.height = `Height has to be range of ${heightLowerLimit} cms - ${heightHigherLimit} cms`;
+  }
+
+
   if (!weight) 
     {
       formErrors.weight = "Please enter your weight";
@@ -250,7 +271,9 @@ function checkIfItIsOnlyNumber(possibleNumber) {
   else if (!checkIfItIsOnlyNumber(weight)) 
       { formErrors.weight = "Please enter number only";
       }
-  
+  else if (!checkIfItValidWeight(weight)) 
+      { formErrors.weight = `Weight has to be range of ${weightLowerLimit} kgs - ${weightHigherLimit} kgs`;;
+      }
 
   if (!phone) formErrors.phone = "Phone number is required.";
 
@@ -498,9 +521,9 @@ fetch(url, {
                       value={countryCode}
                       onChange={handleChange}
                     >
+                      <option value="+91">+91 (India)</option>
                       <option value="+1">+1 (USA)</option>
                       <option value="+44">+44 (UK)</option>
-                      <option value="+91">+91 (India)</option>
                       <option value="+61">+61 (Australia)</option>
                     </select>
                     <input
