@@ -71,7 +71,6 @@ const Feedback = () => {
   }
   const [isSmallScreen, setIsSmallScreen] = useState(false);
 
-
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
 
@@ -92,14 +91,12 @@ const Feedback = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        //const url = `${GET_POST_CONTENT}?postId=${videoId}&type=game`;
+        // const url = `${GET_POST_CONTENT}?postId=${videoId}&type=game`;
         const url = localStorage.getItem("videoLinkInObjectStore");
-
         dispatch(isStarted_GetFetchVideoContent());
 
         const response = await fetch(url, {
-          method: "GET"
-          // ,
+          method: "GET",
           // headers: {
           //   'Authorization': `Bearer ${jwtToken}`,
           // },
@@ -189,7 +186,7 @@ const Feedback = () => {
 
         if (annotations1.length > 0) {
           console.log("Initializing markers with annotations:", annotations1);
-          playerMarkers(annotations1);
+          playerMarkers(annotations1); // Initialize markers with annotations
         } else {
           // playerMarkers(annotations);
           console.warn("anotations--------play", annotations);
@@ -205,36 +202,25 @@ const Feedback = () => {
   }, [annotations1]);
 
   const loadVideo = useCallback(() => {
+
     const updateDimensions = () => {
       if (videoRef.current) {
         setVideoDimensions({
           width: videoRef.current.clientWidth,
           height: videoRef.current.clientHeight,
         });
+        setIsSmallScreen(window.innerWidth <= 768);
+
       }
     };
 
-    const handleTimeout = () => {
-      toast.error("Video loading timed out. Please try again.");
-      window.location.reload();
-    };
-
-    let timeoutId;
-
-    // Skip `videoLoaded` check if in standalone mode
-    const shouldLoadVideo =
-      videoRef.current &&
-      !playerRef.current &&
-      (env === "standalone" || videoLoaded);
-
-    if (shouldLoadVideo) {
+    // Check if the video reference and `videoLoaded` are ready
+    if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
         const videoUrl =
           env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
-        // Determine MIME type
         const fileType = videoUrl.split(".").pop().toLowerCase();
-        const mimeType =
-          fileType === "mov" ? "video/quicktime" : "video/mp4";
+        const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
@@ -246,31 +232,58 @@ const Feedback = () => {
             fullscreenToggle: false,
             pictureInPictureToggle: false,
           },
-          userActions: { doubleClick: false, hotkeys: false },
+          userActions: {
+            doubleClick: false,
+            hotkeys: false,
+          },
+          // responsive: true,
+          // fluid: true,
           inactivityTimeout: 0,
           playsinline: true,
-          autoplay: false,
-          muted: false,
         });
+
 
         playerRef.current = player;
-
-        timeoutId = setTimeout(handleTimeout, 15000);
-
         player.on("loadeddata", () => {
-          clearTimeout(timeoutId);
-          let detectedFps = 30;
+          // Attempt to detect frame rate (if metadata or API supports it)
+          let detectedFps = 30; // Default to 30 FPS
+
           try {
             const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
-            if (videoTrack?.frameRate) detectedFps = videoTrack.frameRate;
-          } catch {
-            console.warn("Failed to detect frame rate. Defaulting to 30 FPS.");
+            if (videoTrack && videoTrack.frameRate) {
+              detectedFps = videoTrack.frameRate; // Use detected frame rate
+            }
+          } catch (error) {
+            console.warn("Failed to detect frame rate. Using default 30 FPS.", error);
           }
-          setFrameRate(detectedFps);
+
+          setFrameRate(detectedFps); // Update state with the detected frame rate
+          console.log(`Frame rate set to: ${detectedFps} FPS`);
         });
 
+        player.on("timeupdate", () => {
+          if (playerRef.current) {
+            const currentTime = playerRef.current.currentTime();
+            setCurrentTime(currentTime);
+          }
+        });
+
+        player.on("play", () => {
+          console.log("Video is play")
+        })
+        player.on("pause", () => {
+          console.log("Video is pause")
+          console.log("currentTimeRef.current===", playerRef.current.currentTime());
+        })
+
+        player.on("canplay", () => {
+          setLoading(false);
+        });
+
+        window.addEventListener("resize", updateDimensions);
+        updateDimensions();
+
         player.on("error", () => {
-          clearTimeout(timeoutId);
           const error = player.error();
           let errorMessage = "An unknown error occurred.";
           switch (error.code) {
@@ -278,8 +291,7 @@ const Feedback = () => {
               errorMessage = "Network error: Unable to load the video.";
               break;
             case 4:
-              errorMessage =
-                fileType === "mov"
+              errorMessage = fileType === "mov"
                   ? "Unsupported format: .mov files may not be supported in this browser."
                   : "Unsupported format: The video type is not compatible.";
               break;
@@ -288,12 +300,14 @@ const Feedback = () => {
           toast.error(errorMessage);
         });
 
-        window.addEventListener("resize", updateDimensions);
-        updateDimensions();
-      } catch (error) {
-        console.error("Error initializing Video.js player:", error);
-        toast.error("Failed to initialize the video player. Please contact support.");
+      } catch (initializationError) {
+        console.error("Error initializing Video.js player:", initializationError);
+        toast.error(
+          "Failed to initialize the video player. Please contact support."
+        );
       }
+    } else {
+      toast.error("Video reference is not available. Skipping player initialization.");
     }
 
     return () => {
@@ -301,16 +315,14 @@ const Feedback = () => {
         playerRef.current.dispose();
         playerRef.current = null;
       }
-      window.removeEventListener("resize", updateDimensions);
-      clearTimeout(timeoutId);
+      window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
     };
-  }, [env, videoLoaded, videoContent?.videoContentUrl, thumbnailUrl]);
+  }, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
 
   useEffect(() => {
     if (playerRef.current) {
       const player = playerRef.current;
       const checkInterval = 1; // Time interval in milliseconds
-
       const stopAtAnnotation = () => {
         const currentTime = player?.currentTime(); // Get the current time in seconds
         const frameRates = frameRate || 30; // Default to 30 FPS
@@ -356,6 +368,7 @@ const Feedback = () => {
       };
     }
   }, [annotations, frameRate, isPaused]);
+
   useEffect(() => {
     const fetchAnnotations = async () => {
       setLoading(true); // Start loading
@@ -391,7 +404,6 @@ const Feedback = () => {
       );
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
-      setAnnotations1(feedbackData);
       loadVideo();
       setLoading(false); // Ensure loading state is false in standalone mode
     }
@@ -450,8 +462,6 @@ const Feedback = () => {
     if (!drawing) return;
 
     const { x, y } = e.target.getStage().getPointerPosition();
-
-    // Ensure bounding box dimensions are updated based on mouse position
     setNewAnnotation((prev) => ({
       ...prev,
       width: x - prev.x,
@@ -661,19 +671,19 @@ const Feedback = () => {
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
 
+
   return (
     <>
       <section className={styles.feedback_video}>
-        <h1>{firstname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
+        <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
 
-            {!videoLoaded && env !== "standalone" && (
+            {!videoLoaded && (
               <div className={styles.loader}>
                 <div className={styles.spinner}></div>
               </div>
             )}
-            
             <div className={styles.video_controls}>
               <video
                 key={videoKey}
