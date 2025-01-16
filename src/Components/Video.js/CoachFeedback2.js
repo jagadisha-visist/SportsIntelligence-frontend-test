@@ -173,16 +173,46 @@ export default function CoachFeedback() {
     }
   }, [annotations]);
 
+  const updateDimensions = () => {
+    if (videoRef.current) {
+      const video = videoRef.current;
+      const containerWidth = video.offsetWidth;
+      const containerHeight = video.offsetHeight;
+
+      const videoAspectRatio = video.videoWidth / video.videoHeight;
+      const containerAspectRatio = containerWidth / containerHeight;
+
+      let displayWidth, displayHeight;
+      let top = 0;
+      let left = 0;
+
+      if (containerAspectRatio > videoAspectRatio) {
+        // Container is wider than the video aspect ratio
+        displayHeight = containerHeight;
+        displayWidth = videoAspectRatio * displayHeight;
+
+        // Center the video horizontally
+        left = (containerWidth - displayWidth) / 2;
+      } else {
+        // Container is taller than the video aspect ratio
+        displayWidth = containerWidth;
+        displayHeight = displayWidth / videoAspectRatio;
+
+        // Center the video vertically
+        top = (containerHeight - displayHeight) / 2;
+      }
+
+      setVideoDimensions({
+        width: displayWidth,
+        height: displayHeight,
+        top: top,
+        left: left,
+      });
+    }
+  };
 
   useEffect(() => {
-    const updateDimensions = () => {
-      if (videoRef.current) {
-        setVideoDimensions({
-          width: videoRef.current.clientWidth,
-          height: videoRef.current.clientHeight,
-        });
-      }
-    };
+
     const resizeObserver = new ResizeObserver(() => {
       updateDimensions();
     });
@@ -242,15 +272,9 @@ export default function CoachFeedback() {
     });
   };
 
+
+
   const loadVideo = useCallback(() => {
-    const updateDimensions = () => {
-      if (videoRef.current) {
-        setVideoDimensions({
-          width: videoRef.current.clientWidth,
-          height: videoRef.current.clientHeight,
-        });
-      }
-    };
 
     const handleTimeout = () => {
       toast.error("Video loading timed out. Please try again.");
@@ -408,7 +432,7 @@ export default function CoachFeedback() {
         );
 
         if (matchingAnnotation) {
-          player.pause(); 
+          player.pause();
           matchingAnnotation.processed = true; // Mark as processed
 
           if (!isPaused) {
@@ -509,26 +533,42 @@ export default function CoachFeedback() {
           <video
             key={videoKey}
             ref={videoRef}
-            style={{ objectFit: "fill" }}
             className="video-js"
+            onLoadedMetadata={() => {
+              // Initial setting of video dimensions
+              setVideoDimensions({
+                width: videoRef.current.offsetWidth,
+                height: videoRef.current.offsetHeight,
+              });
+              updateDimensions();
+            }}
             poster={thumbnailUrl} // Placeholder thumbnail
           />
 
           <Stage
             width={videoDimensions.width}
-            height={videoDimensions.height - controlBarHeight}
+            height={videoDimensions.height}
             className={styles.konva_stage}
-            style={{ pointerEvents: "none", touchAction: "none" }}
+            style={{
+              position: "absolute",
+              top: `${videoDimensions.top}px`,
+              left: `${videoDimensions.left}px`,
+              pointerEvents: isPaused ? "auto" : "none", // Disable pointer events when video is not paused
+              cursor: drawing ? 'crosshair' : 'default', // Show crosshair cursor when drawing
+              touchAction: 'none', // Prevent default touch interactions (like scrolling)
+            }}
           >
             <Layer>
               {/* Render filtered annotations */}
               {filteredAnnotations.map((annotation, index) => {
-                const isSingleFrame = annotation?.timeRange?.startTime;
-
-                const x = annotation?.markerDetails?.coordinates?.x1 * videoDimensions.width;
-                const y = annotation?.markerDetails?.coordinates?.y1 * videoDimensions.height;
-                const width = annotation?.markerDetails?.coordinates?.x2 * videoDimensions.width;
-                const height = annotation?.markerDetails?.coordinates?.y2 * videoDimensions.height;
+                const x = annotation.markerDetails.coordinates.x1 * videoDimensions.width;
+                const y = annotation.markerDetails.coordinates.y1 * videoDimensions.height;
+                const width =
+                  (annotation.markerDetails.coordinates.x2 - annotation.markerDetails.coordinates.x1) *
+                  videoDimensions.width;
+                const height =
+                  (annotation.markerDetails.coordinates.y2 - annotation.markerDetails.coordinates.y1) *
+                  videoDimensions.height;
 
                 return (
                   <Rect
@@ -537,8 +577,8 @@ export default function CoachFeedback() {
                     y={y}
                     width={width}
                     height={height}
-                    fill={isSingleFrame ? "rgba(255, 255, 0, 0.01)" : "rgba(255, 255, 0, 0)"}
-                    stroke={isSingleFrame ? "yellow" : "yellow"}
+                    fill="rgba(255, 255, 0, 0.01)"
+                    stroke="yellow"
                   />
                 );
               })}
@@ -604,8 +644,6 @@ export default function CoachFeedback() {
 
         </div>
       </div>
-
-
     </section>
   );
 }

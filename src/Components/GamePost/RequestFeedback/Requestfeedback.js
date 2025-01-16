@@ -207,7 +207,6 @@ export default function Requestfeedback() {
           ref={videoRef}
           className="video-js"
           poster={thumbnailUrl}
-          style={{objectFit:"fill"}}
         />
 
       </div>
