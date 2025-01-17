@@ -306,8 +306,6 @@ const Feedback = () => {
           "Failed to initialize the video player. Please contact support."
         );
       }
-    } else {
-      toast.error("Video reference is not available. Skipping player initialization.");
     }
 
     return () => {
