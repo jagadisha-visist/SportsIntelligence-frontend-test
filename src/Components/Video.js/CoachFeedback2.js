@@ -623,7 +623,7 @@ export default function CoachFeedback() {
                         </p>
                         <p>
                           {isExpanded
-                            ? annotation.comments[0].body // Show full comment
+                            ? annotation.comments[0].body 
                             : `${truncatedComment}`} {/* Show truncated comment */}
                         </p>
                         {annotation.comments[0].body.length > 50 && (

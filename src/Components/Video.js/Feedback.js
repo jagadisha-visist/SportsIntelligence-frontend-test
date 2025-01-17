@@ -529,8 +529,6 @@ const Feedback = () => {
       width: x - prev?.x,
       height: y - prev?.y,
     }));
-
-
   };
 
   const handleEndDrawing = async (e) => {

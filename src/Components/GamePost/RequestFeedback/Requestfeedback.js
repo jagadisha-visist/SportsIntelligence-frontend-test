@@ -207,6 +207,7 @@ export default function Requestfeedback() {
           ref={videoRef}
           className="video-js"
           poster={thumbnailUrl}
+          
         />
 
       </div>
