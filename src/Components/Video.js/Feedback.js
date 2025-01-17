@@ -673,7 +673,7 @@ const Feedback = () => {
   return (
     <>
       <section className={styles.feedback_video}>
-        <h1>{firstname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
+        <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
 
@@ -804,7 +804,7 @@ const Feedback = () => {
                               className={styles.time_range}
                               style={{ color: isActive(annotation) ? 'green' : 'gray' }}
                             >
-                              {annotation.timeRange.startTime}s
+                              {annotation.timeRange.startTime.toFixed(2)}s
                             </p>
                             <p>
                               {isExpanded
