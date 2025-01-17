@@ -176,8 +176,8 @@ const Pending = () => {
 
         if (env !== "standalone") {
             const { firstName, lastName } = video?.poster?.profileData?.name || {};
-            localStorage.setItem("firstname", firstName || "Unknown");
-            localStorage.setItem("lastname", lastName || "Unknown");
+            localStorage.setItem("firstname", firstName || "");
+            localStorage.setItem("lastname", lastName || "");
             console.log("First Name:", firstName, "Last Name:", lastName);
         }
         if (env === "standalone") {
