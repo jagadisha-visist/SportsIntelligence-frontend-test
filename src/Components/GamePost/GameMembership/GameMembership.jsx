@@ -178,7 +178,7 @@ const GameMembership = () => {
               ))}
             </ul>
             <div id="but-content">
-              <button className='button'  onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000",cursor:"default"  }} >
+              <button className='button'  onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000",cursor:"default"  }} disabled>
                 <span>{plans[1]}</span>
               </button>
             </div>

@@ -28,12 +28,12 @@ const Feedback = () => {
   const navigate = useNavigate();
   const videoContent = useSelector(state => state.video.videoContent);
   const dispatch = useDispatch();
-  const [videoDimensions, setVideoDimensions] = useState({});
+  const [videoDimensions, setVideoDimensions] = useState({ width: 0, height: 0 });
   const standAloneFeedbacks = useSelector(state => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
   const [annotations1, setAnnotations1] = useState([]);
 
-  // console.log("annotations==========", annotations);
+  console.log("videoDimensions==========", videoDimensions);
   const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
   const controlBarHeight = 25
   const userId = localStorage.getItem("BQS__ID");
@@ -49,7 +49,7 @@ const Feedback = () => {
   const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
-
+  const konvaRef = useRef(null)
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -201,19 +201,45 @@ const Feedback = () => {
     }
   }, [annotations1]);
 
-  const loadVideo = useCallback(() => {
+  const updateDimensions = () => {
+    if (videoRef.current) {
+      const video = videoRef.current;
+      const containerWidth = video.offsetWidth;
+      const containerHeight = video.offsetHeight;
 
-    const updateDimensions = () => {
-      if (videoRef.current) {
-        setVideoDimensions({
-          width: videoRef.current.clientWidth,
-          height: videoRef.current.clientHeight,
-        });
-        setIsSmallScreen(window.innerWidth <= 768);
+      const videoAspectRatio = video.videoWidth / video.videoHeight;
+      const containerAspectRatio = containerWidth / containerHeight;
 
+      let displayWidth, displayHeight;
+      let top = 0;
+      let left = 0;
+
+      if (containerAspectRatio > videoAspectRatio) {
+        // Container is wider than the video aspect ratio
+        displayHeight = containerHeight;
+        displayWidth = videoAspectRatio * displayHeight;
+
+        // Center the video horizontally
+        left = (containerWidth - displayWidth) / 2;
+      } else {
+        // Container is taller than the video aspect ratio
+        displayWidth = containerWidth;
+        displayHeight = displayWidth / videoAspectRatio;
+
+        // Center the video vertically
+        top = (containerHeight - displayHeight) / 2;
       }
-    };
 
+      setVideoDimensions({
+        width: displayWidth,
+        height: displayHeight,
+        top: top,
+        left: left,
+      });
+    }
+  };
+
+  const loadVideo = useCallback(() => {
     // Check if the video reference and `videoLoaded` are ready
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
@@ -245,6 +271,11 @@ const Feedback = () => {
 
         playerRef.current = player;
         player.on("loadeddata", () => {
+          const videoWidth = player.videoWidth();
+          const videoHeight = player.videoHeight();
+          const videoRatio = videoWidth / videoHeight;
+          console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
+          setFrameRate(videoRatio);
           // Attempt to detect frame rate (if metadata or API supports it)
           let detectedFps = 30; // Default to 30 FPS
 
@@ -252,12 +283,14 @@ const Feedback = () => {
             const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
             if (videoTrack && videoTrack.frameRate) {
               detectedFps = videoTrack.frameRate; // Use detected frame rate
+            } else {
+              setFrameRate(detectedFps);
             }
           } catch (error) {
             console.warn("Failed to detect frame rate. Using default 30 FPS.", error);
           }
 
-          setFrameRate(detectedFps); // Update state with the detected frame rate
+          // Update state with the detected frame rate
           console.log(`Frame rate set to: ${detectedFps} FPS`);
         });
 
@@ -292,8 +325,8 @@ const Feedback = () => {
               break;
             case 4:
               errorMessage = fileType === "mov"
-                  ? "Unsupported format: .mov files may not be supported in this browser."
-                  : "Unsupported format: The video type is not compatible.";
+                ? "Unsupported format: .mov files may not be supported in this browser."
+                : "Unsupported format: The video type is not compatible.";
               break;
           }
           console.error(errorMessage);
@@ -306,6 +339,8 @@ const Feedback = () => {
           "Failed to initialize the video player. Please contact support."
         );
       }
+    } else {
+      console.warn("Video reference is not available. Skipping player initialization.");
     }
 
     return () => {
@@ -417,29 +452,58 @@ const Feedback = () => {
   useEffect(() => {
     const updateDimensions = () => {
       if (videoRef.current) {
+        const video = videoRef.current;
+        const containerWidth = video.offsetWidth;
+        const containerHeight = video.offsetHeight;
+
+        const videoAspectRatio = video.videoWidth / video.videoHeight;
+        const containerAspectRatio = containerWidth / containerHeight;
+
+        let displayWidth, displayHeight;
+        let top = 0;
+        let left = 0;
+
+        if (containerAspectRatio > videoAspectRatio) {
+          // Container is wider than the video aspect ratio
+          displayHeight = containerHeight;
+          displayWidth = videoAspectRatio * displayHeight;
+
+          // Center the video horizontally
+          left = (containerWidth - displayWidth) / 2;
+        } else {
+          // Container is taller than the video aspect ratio
+          displayWidth = containerWidth;
+          displayHeight = displayWidth / videoAspectRatio;
+
+          // Center the video vertically
+          top = (containerHeight - displayHeight) / 2;
+        }
+
         setVideoDimensions({
-          width: videoRef.current.clientWidth,
-          height: videoRef.current.clientHeight,
+          width: displayWidth,
+          height: displayHeight,
+          top: top,
+          left: left,
         });
       }
     };
 
-    const resizeObserver = new ResizeObserver(() => {
+    const handleLoadedMetadata = () => {
       updateDimensions();
-    });
+    };
 
-    const currentVideoRef = videoRef.current; // Store current videoRef in a local variable
+    const currentVideoRef = videoRef.current;
 
     if (currentVideoRef) {
-      resizeObserver.observe(currentVideoRef);
+      currentVideoRef.addEventListener('loadedmetadata', handleLoadedMetadata);
     }
 
     return () => {
       if (currentVideoRef) {
-        resizeObserver.unobserve(currentVideoRef);
+        currentVideoRef.removeEventListener('loadedmetadata', handleLoadedMetadata);
       }
     };
-  }, [])
+  }, []);
 
   const handleStartDrawing = (e) => {
     if (isSmallScreen) {
@@ -462,20 +526,16 @@ const Feedback = () => {
     const { x, y } = e.target.getStage().getPointerPosition();
     setNewAnnotation((prev) => ({
       ...prev,
-      width: x - prev.x,
-      height: y - prev.y,
+      width: x - prev?.x,
+      height: y - prev?.y,
     }));
+  };
 
-    // Optionally log the current frame while drawing (this will change dynamically)
-    // const videoElement = playerRef.current.currentTime();
-    // if (videoElement) {
-    //   const currentTime = videoElement; // Get the latest current time
-    //   const fps = frameRate || 30;
-    //   const frameDuration = 1 / fps;
-    //   const frameNumber = Math.round(currentTime / frameDuration); // Calculate the current frame number
-
-    //   console.log("Current frame during drawing:", frameNumber);
-    // }
+  const handleEndDrawing = async (e) => {
+    if (isSmallScreen) {
+      document.body.style.overflow = "auto";  // Disable scrolling
+    }
+    setDrawing(false);
   };
 
   const handleSaveAnnotation = async () => {
@@ -500,10 +560,10 @@ const Feedback = () => {
       }
 
       const relativeCoordinates = {
-        x1: newAnnotation.x / videoDimensions.width,
-        y1: newAnnotation.y / videoDimensions.height,
-        x2: newAnnotation.width / videoDimensions.width,
-        y2: newAnnotation.height / videoDimensions.height,
+        x1: newAnnotation?.x / videoDimensions.width,
+        y1: newAnnotation?.y / videoDimensions.height,
+        x2: (newAnnotation?.x + newAnnotation.width) / videoDimensions.width,
+        y2: (newAnnotation?.y + newAnnotation.height) / videoDimensions.height,
       };
 
       const currentTimes = playerRef.current.currentTime();
@@ -543,12 +603,7 @@ const Feedback = () => {
     }
   };
 
-  const handleEndDrawing = async (e) => {
-    if (isSmallScreen) {
-      document.body.style.overflow = "auto";  // Disable scrolling
-    }
-    setDrawing(false);
-  };
+
 
   const saveFeedback = async (updatedAnnotations) => {
     if (!updatedAnnotations) {
@@ -690,15 +745,22 @@ const Feedback = () => {
                 onPlay={handlePlayVideo}
                 onEnded={handleVideoEnd}
                 className="video-js"
-                style={{ objectFit: "fill" }}
+                onLoadedMetadata={() => {
+                  // Initial setting of video dimensions
+                  setVideoDimensions({
+                    width: videoRef.current.offsetWidth,
+                    height: videoRef.current.offsetHeight,
+                  });
+                  updateDimensions();
+                }}
+                // style={{ objectFit: "fill" }}
                 poster={thumbnailUrl} // Placeholder thumbnail
               />
-
             </div>
-
             <Stage
+              ref={konvaRef}
               width={videoDimensions.width}
-              height={videoDimensions.height - controlBarHeight}
+              height={videoDimensions.height}
               className={styles.konva_stage}
               onMouseDown={handleStartDrawing}
               onMouseMove={handleDrawing}
@@ -706,15 +768,26 @@ const Feedback = () => {
               onTouchStart={handleStartDrawing}
               onTouchMove={handleDrawing}
               onTouchEnd={handleEndDrawing}
-              style={{ pointerEvents: isPaused ? "auto" : "none", cursor: drawing ? 'crosshair' : 'default', touchAction: 'none', }}
+              style={{
+                position: "absolute",
+                top: `${videoDimensions.top}px`,
+                left: `${videoDimensions.left}px`,
+                pointerEvents: isPaused ? "auto" : "none", // Disable pointer events when video is not paused
+                cursor: drawing ? 'crosshair' : 'default', // Show crosshair cursor when drawing
+                touchAction: 'none', // Prevent default touch interactions (like scrolling)
+              }}
             >
               <Layer>
                 {/* Render filtered annotations */}
                 {filteredAnnotations.map((annotation, index) => {
-                  const x = annotation?.markerDetails?.coordinates?.x1 * videoDimensions.width;
-                  const y = annotation?.markerDetails?.coordinates?.y1 * videoDimensions.height;
-                  const width = annotation?.markerDetails?.coordinates?.x2 * videoDimensions.width;
-                  const height = annotation?.markerDetails?.coordinates?.y2 * videoDimensions.height;
+                  const x = annotation.markerDetails.coordinates.x1 * videoDimensions.width;
+                  const y = annotation.markerDetails.coordinates.y1 * videoDimensions.height;
+                  const width =
+                    (annotation.markerDetails.coordinates.x2 - annotation.markerDetails.coordinates.x1) *
+                    videoDimensions.width;
+                  const height =
+                    (annotation.markerDetails.coordinates.y2 - annotation.markerDetails.coordinates.y1) *
+                    videoDimensions.height;
 
                   return (
                     <Rect
@@ -742,6 +815,7 @@ const Feedback = () => {
                 )}
               </Layer>
             </Stage>
+
           </div>
 
           <div className={styles.sidebar}>
