@@ -804,7 +804,7 @@ const Feedback = () => {
                               className={styles.time_range}
                               style={{ color: isActive(annotation) ? 'green' : 'gray' }}
                             >
-                              {annotation.timeRange.startTime}s
+                              {annotation.timeRange.startTime.toFixed(2)}s
                             </p>
                             <p>
                               {isExpanded
