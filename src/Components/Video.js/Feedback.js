@@ -365,7 +365,9 @@ const Feedback = () => {
         // Reset processed annotations if video is rewound
         annotations.forEach((annotation) => {
           if (annotation.processed && currentTime < annotation.timeRange.startTime) {
-            annotation.processed = false;
+            const mutableAnnotation = { ...annotation }; // Clone the object
+            mutableAnnotation.processed = false; // Modify the cloned object
+            // Update your annotations list with the modified object if necessary
           }
         });
 
@@ -437,6 +439,8 @@ const Feedback = () => {
       );
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
+      setAnnotations1(feedbackData);
+
       loadVideo();
       setLoading(false); // Ensure loading state is false in standalone mode
     }
@@ -581,9 +585,8 @@ const Feedback = () => {
 
       const updatedAnnotations = [...annotations, annotationData];
       setAnnotations(updatedAnnotations);
-      // setAnnotations1(updatedAnnotations);
-
-      await saveFeedback(updatedAnnotations); // Save to server
+      setAnnotations1(updatedAnnotations);
+       saveFeedback(updatedAnnotations); // Save to server
       // Add markers to the player
       if (playerRef.current && playerRef.current.markers) {
         const markers = updatedAnnotations.map((annotation) => ({
@@ -602,8 +605,6 @@ const Feedback = () => {
       setIsLoading(false); // Stop loader
     }
   };
-
-
 
   const saveFeedback = async (updatedAnnotations) => {
     if (!updatedAnnotations) {
