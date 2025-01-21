@@ -409,22 +409,32 @@ export default function CoachFeedback() {
   useEffect(() => {
     if (playerRef.current) {
       const player = playerRef.current;
-      const checkInterval = 1; // Time interval in milliseconds
+      const checkInterval = 1;
+      // Create deep copies of the annotations with their processed status
+      const mutableAnnotations = annotations.map(annotation => ({
+        ...annotation,
+        processed: false,
+        timeRange: { ...annotation.timeRange }
+      }));
+      
       const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime(); // Get the current time in seconds
-        const frameRates = frameRate || 30; // Default to 30 FPS
-        const frameDuration = 1 / frameRates; // Time per frame
-        const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
+        const currentTime = player?.currentTime();
+        const frameRates = frameRate || 30;
+        const frameDuration = 1 / frameRates;
+        const tolerance = frameDuration / 2;
 
         // Reset processed annotations if video is rewound
-        annotations.forEach((annotation) => {
+        mutableAnnotations.forEach((annotation, index) => {
           if (annotation.processed && currentTime < annotation.timeRange.startTime) {
-            annotation.processed = false;
+            mutableAnnotations[index] = {
+              ...annotation,
+              processed: false
+            };
           }
         });
 
         // Find the annotation that matches the current time range with tighter precision
-        const matchingAnnotation = annotations.find(
+        const matchingAnnotation = mutableAnnotations.find(
           (annotation) =>
             annotation?.timeRange?.startTime &&
             !annotation.processed &&
@@ -433,10 +443,17 @@ export default function CoachFeedback() {
 
         if (matchingAnnotation) {
           player.pause();
-          matchingAnnotation.processed = true; // Mark as processed
+          // Update the processed status in our mutable array
+          const index = mutableAnnotations.findIndex(a => a === matchingAnnotation);
+          if (index !== -1) {
+            mutableAnnotations[index] = {
+              ...matchingAnnotation,
+              processed: true
+            };
+          }
 
           if (!isPaused) {
-            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+            player.currentTime(matchingAnnotation.timeRange.startTime);
           }
 
           console.log(
@@ -445,10 +462,8 @@ export default function CoachFeedback() {
         }
       };
 
-      // Set an interval to check every 5 milliseconds
       const intervalId = setInterval(stopAtAnnotation, checkInterval);
 
-      // Cleanup the interval when the component unmounts or dependencies change
       return () => {
         clearInterval(intervalId);
       };

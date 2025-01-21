@@ -362,17 +362,21 @@ const Feedback = () => {
         const frameDuration = 1 / frameRates; // Time per frame
         const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
 
+        // Create a new array to hold updated annotations
+        let updatedAnnotations = [...annotations];
+        let needsUpdate = false;
+
         // Reset processed annotations if video is rewound
-        annotations.forEach((annotation) => {
+        updatedAnnotations = updatedAnnotations.map(annotation => {
           if (annotation.processed && currentTime < annotation.timeRange.startTime) {
-            const mutableAnnotation = { ...annotation }; // Clone the object
-            mutableAnnotation.processed = false; // Modify the cloned object
-            // Update your annotations list with the modified object if necessary
+            needsUpdate = true;
+            return { ...annotation, processed: false };
           }
+          return annotation;
         });
 
         // Find the annotation that matches the current time range with tighter precision
-        const matchingAnnotation = annotations.find(
+        const matchingAnnotation = updatedAnnotations.find(
           (annotation) =>
             annotation?.timeRange?.startTime &&
             !annotation.processed &&
@@ -381,7 +385,15 @@ const Feedback = () => {
 
         if (matchingAnnotation) {
           player.pause(); // Pause when annotation is found
-          matchingAnnotation.processed = true; // Mark as processed
+          
+          // Update the matching annotation's processed status
+          updatedAnnotations = updatedAnnotations.map(annotation => {
+            if (annotation === matchingAnnotation) {
+              needsUpdate = true;
+              return { ...annotation, processed: true };
+            }
+            return annotation;
+          });
 
           if (!isPaused) {
             // If the player is playing, seek to the annotation time
@@ -392,9 +404,24 @@ const Feedback = () => {
             `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
           );
         }
+
+        // Update annotations state if changes were made
+        if (needsUpdate) {
+          setAnnotations(updatedAnnotations);
+          setAnnotations1(updatedAnnotations);
+          
+          // If in standalone mode, update the Redux store
+          if (env === "standalone") {
+            const standAloneFeedback = {
+              "_id": videoId,
+              feedback: updatedAnnotations
+            };
+            dispatch(addStandaloneFeedback(standAloneFeedback));
+          }
+        }
       };
 
-      // Set an interval to check every 5 milliseconds
+      // Set an interval to check every millisecond
       const intervalId = setInterval(stopAtAnnotation, checkInterval);
 
       // Cleanup the interval when the component unmounts or dependencies change
@@ -402,11 +429,11 @@ const Feedback = () => {
         clearInterval(intervalId);
       };
     }
-  }, [annotations, frameRate, isPaused]);
+  }, [annotations, frameRate, isPaused, env, videoId, dispatch]);
 
   useEffect(() => {
     const fetchAnnotations = async () => {
-      setLoading(true); // Start loading
+      setLoading(true);
       try {
         if (!jwtToken || !videoId) {
           throw new Error("Missing required parameters for fetching annotations.");
@@ -421,29 +448,35 @@ const Feedback = () => {
         console.log("Fetched annotation data:", data);
         setAnnotations(data);
         setAnnotations1(data);
-
-        loadVideo();
       } catch (error) {
         console.error("Error fetching annotations:", error.message);
         toast.error(error.message || "An unexpected error occurred while fetching annotations.");
       } finally {
-        setLoading(false); // End loading
+        setLoading(false);
       }
     };
 
-    if (env !== "standalone") {
-      fetchAnnotations();
-    } else {
+    const initializeStandaloneData = () => {
+      setLoading(true);
+      // Use useSelector outside the effect to get the current feedback
       const standaloneVideoFeedback = standAloneFeedbacks.find(
         (feedback) => feedback._id === videoId
       );
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
       setAnnotations1(feedbackData);
+      setLoading(false);
+    };
 
-      loadVideo();
-      setLoading(false); // Ensure loading state is false in standalone mode
+    // Initialize data based on environment
+    if (env === "standalone") {
+      initializeStandaloneData();
+    } else {
+      fetchAnnotations();
     }
+
+    // Load video after data is initialized
+    loadVideo();
 
     return () => {
       if (playerRef.current) {
@@ -451,7 +484,19 @@ const Feedback = () => {
         playerRef.current = null;
       }
     };
-  }, [env, jwtToken, videoId, standAloneFeedbacks, loadVideo]);
+  }, [env, jwtToken, videoId, loadVideo]); // Removed standAloneFeedbacks from dependencies
+
+  // Add a separate effect to handle updates to standAloneFeedbacks in standalone mode
+  useEffect(() => {
+    if (env === "standalone" && videoId) {
+      const standaloneVideoFeedback = standAloneFeedbacks.find(
+        (feedback) => feedback._id === videoId
+      );
+      const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
+      setAnnotations(feedbackData);
+      setAnnotations1(feedbackData);
+    }
+  }, [env, videoId, standAloneFeedbacks]);
 
   useEffect(() => {
     const updateDimensions = () => {
