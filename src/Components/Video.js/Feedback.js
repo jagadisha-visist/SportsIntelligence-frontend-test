@@ -15,6 +15,15 @@ import styles from "./Feedback.module.scss"
 import { GET_POST_CONTENT } from "../../config/endpoints";
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from "../../redux/reducers/videoSlice";
 import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import Button from '@mui/material/Button';
+
 const Feedback = () => {
   const { postId: videoId } = useParams()
   const env = process.env.REACT_APP_ENV;
@@ -70,6 +79,12 @@ const Feedback = () => {
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   }
   const [isSmallScreen, setIsSmallScreen] = useState(false);
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editedCommentText, setEditedCommentText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [annotationToDelete, setAnnotationToDelete] = useState(null);
+  const [isSaving, setIsSaving] = useState(false); // Add this new state
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -435,6 +450,10 @@ const Feedback = () => {
     const fetchAnnotations = async () => {
       setLoading(true);
       try {
+        // Reset editing states when fetching new data
+        setEditingCommentId(null);
+        setEditedCommentText('');
+        
         if (!jwtToken || !videoId) {
           throw new Error("Missing required parameters for fetching annotations.");
         }
@@ -460,7 +479,10 @@ const Feedback = () => {
 
     const initializeStandaloneData = () => {
       setLoading(true);
-      // Use useSelector outside the effect to get the current feedback
+      // Reset editing states when initializing standalone data
+      setEditingCommentId(null);
+      setEditedCommentText('');
+      
       const standaloneVideoFeedback = standAloneFeedbacks.find(
         (feedback) => feedback._id === videoId
       );
@@ -478,9 +500,6 @@ const Feedback = () => {
     } else {
       fetchAnnotations();
     }
-
-    // Load video after data is initialized
-
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
@@ -591,15 +610,19 @@ const Feedback = () => {
   };
 
   const handleSaveAnnotation = async () => {
-
     if (!newAnnotation || !comment.trim()) {
       toast.error("Please provide a comment and select an area for annotation.");
       return;
     }
 
-    setIsLoading(true); // Start loader
+    setIsLoading(true);
 
-    try {// Calculate the frame number
+    try {
+      // Reset editing state when adding new annotation
+      setEditingCommentId(null);
+      setEditedCommentText('');
+
+      // Calculate the frame number
       if (
         !newAnnotation ||
         !videoDimensions ||
@@ -620,7 +643,7 @@ const Feedback = () => {
 
       const currentTimes = playerRef.current.currentTime();
       const annotationData = {
-        id: annotations.length + 1,
+        _id: annotations.length + 1,
         timeRange: { startTime: currentTimes, endTime: currentTimes },
         markerDetails: { coordinates: relativeCoordinates },
         comments: [
@@ -635,6 +658,7 @@ const Feedback = () => {
       setAnnotations(updatedAnnotations);
       setAnnotations1(updatedAnnotations);
       saveFeedback(updatedAnnotations); // Save to server
+      toast.success("Feedback submitted successfully!");
       // Add markers to the player
       if (playerRef.current && playerRef.current.markers) {
         const markers = updatedAnnotations.map((annotation) => ({
@@ -650,7 +674,7 @@ const Feedback = () => {
     } finally {
       setComment("");
       setNewAnnotation(null);
-      setIsLoading(false); // Stop loader
+      setIsLoading(false);
     }
   };
 
@@ -660,39 +684,42 @@ const Feedback = () => {
       return;
     }
 
-    const feedbackData = updatedAnnotations.map((annotation) => ({
-      timeRange: annotation.timeRange,
-      markerDetails: {
-        coordinates: {
-          x1: annotation.markerDetails.coordinates.x1,
-          y1: annotation.markerDetails.coordinates.y1,
-          x2: annotation.markerDetails.coordinates.x2,
-          y2: annotation.markerDetails.coordinates.y2,
-        },
-      },
-      comments: annotation.comments.map((comment) => ({
-        metaData: comment.metaData,
-        body: comment.body,
-      })),
-    }));
-
-    if (env === "standalone") {
-      const standAloneFeedback = {
-        "_id": videoId,
-        feedback: feedbackData
-      }
-      console.log("feedbackData===", standAloneFeedback)
-      dispatch(addStandaloneFeedback(standAloneFeedback))
-      dispatch(updateStandAloneVideoStatusFunction(videoId))
-      return null
-    }
+    setIsSaving(true); // Show loader when starting to save
 
     try {
+      const feedbackData = updatedAnnotations.map((annotation) => ({
+        ...(env === "standalone" ? { _id: annotation._id } : {}),
+        timeRange: annotation.timeRange,
+        markerDetails: {
+          coordinates: {
+            x1: annotation.markerDetails.coordinates.x1,
+            y1: annotation.markerDetails.coordinates.y1,
+            x2: annotation.markerDetails.coordinates.x2,
+            y2: annotation.markerDetails.coordinates.y2,
+          },
+        },
+        comments: annotation.comments.map((comment) => ({
+          metaData: comment.metaData,
+          body: comment.body,
+        })),
+      }));
+
+      if (env === "standalone") {
+        const standAloneFeedback = {
+          "_id": videoId,
+          feedback: feedbackData
+        }
+        dispatch(addStandaloneFeedback(standAloneFeedback))
+        dispatch(updateStandAloneVideoStatusFunction(videoId))
+        return null
+      }
+
       await createUpdateFeedback(jwtToken, feedbackData, videoId);
-      toast.success("Feedback submitted successfully!");
     } catch (error) {
       console.error("Error while submitting feedback:", error);
       toast.error(error.message || "Error while submitting feedback");
+    } finally {
+      setIsSaving(false); // Hide loader when done
     }
   };
 
@@ -773,6 +800,135 @@ const Feedback = () => {
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
 
+  const handleUpdateComment = async (annotation) => {
+    try {
+      if (!editedCommentText.trim()) {
+        toast.error("Comment cannot be empty");
+        return;
+      }
+
+      // Create updated annotation with new comment
+      const updatedAnnotation = {
+        ...annotation,
+        comments: [{
+          ...annotation.comments[0],
+          body: editedCommentText.trim(),
+          metaData: {
+            ...annotation.comments[0].metaData,
+            dateTime: new Date().toISOString()
+          }
+        }]
+      };
+
+      // Update annotations array
+      const updatedAnnotations = annotations1.map(a =>
+        a._id === annotation._id ? updatedAnnotation : a
+      );
+
+      // Update local state
+      setAnnotations(updatedAnnotations);
+      setAnnotations1(updatedAnnotations);
+
+      // Save to backend
+      await saveFeedback(updatedAnnotations);
+
+      // Reset edit state
+      setEditingCommentId(null);
+      setEditedCommentText('');
+
+      toast.success('Comment updated successfully');
+    } catch (error) {
+      console.error('Error updating comment:', error);
+      toast.error('Failed to update comment. Please try again.');
+    }
+  };
+
+  const handleDeleteClick = (annotation) => {
+    if (playerRef.current) {
+      playerRef.current.pause();
+    }
+    setAnnotationToDelete(annotation);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteCancel = () => {
+    if (playerRef.current) {
+      playerRef.current.play();
+    }
+    setDeleteDialogOpen(false);
+    setAnnotationToDelete(null);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!annotationToDelete) return;
+    if (playerRef.current) {
+      playerRef.current.play();
+    }
+    setDeleteDialogOpen(false);
+    setIsDeleting(true);
+
+    try {
+      // Filter out the annotation with the matching ID
+      const updatedAnnotations = annotations.filter(a => a._id !== annotationToDelete._id);
+
+      // Update local state
+      setAnnotations(updatedAnnotations);
+      setAnnotations1(updatedAnnotations);
+
+      // Update markers
+      if (playerRef.current) {
+        // First destroy existing markers
+        playerRef.current.markers.destroy();
+        
+        // Reinitialize markers plugin
+        playerRef.current.markers({
+          markerTip: {
+            display: true,
+            text: (marker) => marker.text,
+          },
+          markerStyle: {
+            width: "10px",
+            height: "20px",
+            backgroundColor: "red",
+            cursor: "pointer",
+            borderRadius: "1px",
+            bottom: "-8px",
+          },
+          markers: [] // Initialize with empty array
+        });
+
+        // Only add markers if there are annotations
+        if (updatedAnnotations.length > 0) {
+          const markers = updatedAnnotations.map((annotation) => ({
+            time: annotation.timeRange.startTime,
+            text: annotation.comments[0]?.body || "Annotation",
+          }));
+          
+          // Add new markers
+          playerRef.current.markers.add(markers);
+        }
+      }
+
+      // Save to backend
+      await saveFeedback(updatedAnnotations);
+
+      toast.success('Comment deleted successfully');
+    } catch (error) {
+      console.error('Error deleting comment:', error);
+      toast.error('Failed to delete comment. Please try again.');
+    } finally {
+      setIsDeleting(false);
+      setAnnotationToDelete(null);
+    }
+  };
+
+  // Add cleanup when component unmounts
+  useEffect(() => {
+    return () => {
+      setEditingCommentId(null);
+      setEditedCommentText('');
+    };
+  }, []);
 
   return (
     <>
@@ -907,8 +1063,9 @@ const Feedback = () => {
                     return 0;
                   })
                   .map((annotation) => {
-                    const truncatedComment = annotation.comments[0].body.slice(0, 50);
-                    const isExpanded = expandedCommentId === annotation._id; // Check if this comment is expanded
+                    const isExpanded = expandedCommentId === annotation._id;
+                    const isEditing = editingCommentId === annotation._id;
+                    const commentText = annotation.comments[0].body;
 
                     return (
                       <div
@@ -929,18 +1086,72 @@ const Feedback = () => {
                             >
                               {annotation.timeRange.startTime.toFixed(2)}s
                             </p>
-                            <p>
-                              {isExpanded
-                                ? annotation.comments[0].body // Show full comment
-                                : `${truncatedComment}`} {/* Show truncated comment */}
-                            </p>
-                            {annotation.comments[0].body.length > 50 && (
-                              <button
-                                onClick={() => toggleComment(annotation._id)} // Toggle only this comment
-                                className={styles.seeMoreButton}
-                              >
-                                {isExpanded ? 'See Less' : 'See More'}
-                              </button>
+
+                            {isEditing ? (
+                              <div className={styles.edit_container}>
+                                <textarea
+                                  value={editedCommentText}
+                                  onChange={(e) => setEditedCommentText(e.target.value)}
+                                  className={styles.edit_textarea}
+                                />
+                                <div className={styles.edit_actions}>
+                                  <button
+                                    onClick={() => handleUpdateComment(annotation)}
+                                    className={styles.save_edit}
+                                    title="Save"
+                                  >
+                                    <FontAwesomeIcon icon={faCheck} style={{ color: '#28a745' }} />
+                                  </button>
+                                  <button
+                                    onClick={() => {
+                                      setEditingCommentId(null);
+                                      setEditedCommentText('');
+                                    }}
+                                    className={styles.cancel_edit}
+                                    title="Cancel"
+                                  >
+                                    <FontAwesomeIcon icon={faXmark} style={{ color: '#dc3545' }} />
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <>
+                                <p
+                                  className={styles.comment_text}
+                                  style={{ color: isActive(annotation) ? 'green' : 'gray' }}
+                                >
+                                  {isExpanded ? commentText : `${commentText.slice(0, 50)}${commentText.length > 50 ? '...' : ''}`}
+                                </p>
+                                {commentText.length > 50 && (
+                                  <button
+                                    onClick={() => toggleComment(annotation._id)}
+                                    className={styles.seeMoreButton}
+                                  >
+                                    {isExpanded ? 'See Less' : 'See More'}
+                                  </button>
+                                )}
+
+                                <div className={styles.comment_actions}>
+                                  <button
+                                    onClick={() => {
+                                      setEditingCommentId(annotation._id);
+                                      setEditedCommentText(annotation.comments[0].body);
+                                    }}
+                                    className={styles.edit_button}
+                                    disabled={editingCommentId !== null && editingCommentId !== annotation._id}
+                                  >
+                                    <FontAwesomeIcon icon={faPenToSquare} />
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeleteClick(annotation)}
+                                    className={styles.delete_button}
+                                    disabled={editingCommentId !== null}
+                                  >
+                                    <FontAwesomeIcon icon={faTrash} />
+                                  </button>
+                                </div>
+
+                              </>
                             )}
                           </div>
                         </div>
@@ -949,10 +1160,6 @@ const Feedback = () => {
                   })
               )}
             </div>
-
-
-
-
           </div>
         </div>
 
@@ -966,6 +1173,36 @@ const Feedback = () => {
           </button>
         </div>
       </section>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={deleteDialogOpen}
+        onClose={handleDeleteCancel}
+        aria-labelledby="alert-dialog-title"
+        aria-describedby="alert-dialog-description"
+      >
+        <DialogTitle id="alert-dialog-title">
+          {"Delete Feedback"}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText id="alert-dialog-description">
+            Are you sure you want to delete this feedback? This action cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteCancel}>Cancel</Button>
+          <Button onClick={handleDeleteConfirm} autoFocus color="error">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Full Page Loader */}
+      {(isDeleting || isSaving) && (
+        <div className={styles.fullPageLoader}>
+          <div className={styles.spinner}></div>
+        </div>
+      )}
 
       <ToastContainer
         position="top-right"
