@@ -385,7 +385,7 @@ const Feedback = () => {
 
         if (matchingAnnotation) {
           player.pause(); // Pause when annotation is found
-          
+
           // Update the matching annotation's processed status
           updatedAnnotations = updatedAnnotations.map(annotation => {
             if (annotation === matchingAnnotation) {
@@ -409,7 +409,7 @@ const Feedback = () => {
         if (needsUpdate) {
           setAnnotations(updatedAnnotations);
           setAnnotations1(updatedAnnotations);
-          
+
           // If in standalone mode, update the Redux store
           if (env === "standalone") {
             const standAloneFeedback = {
@@ -448,6 +448,8 @@ const Feedback = () => {
         console.log("Fetched annotation data:", data);
         setAnnotations(data);
         setAnnotations1(data);
+        loadVideo();
+
       } catch (error) {
         console.error("Error fetching annotations:", error.message);
         toast.error(error.message || "An unexpected error occurred while fetching annotations.");
@@ -465,6 +467,8 @@ const Feedback = () => {
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
       setAnnotations1(feedbackData);
+      loadVideo();
+
       setLoading(false);
     };
 
@@ -476,7 +480,6 @@ const Feedback = () => {
     }
 
     // Load video after data is initialized
-    loadVideo();
 
     return () => {
       if (playerRef.current) {
@@ -631,7 +634,7 @@ const Feedback = () => {
       const updatedAnnotations = [...annotations, annotationData];
       setAnnotations(updatedAnnotations);
       setAnnotations1(updatedAnnotations);
-       saveFeedback(updatedAnnotations); // Save to server
+      saveFeedback(updatedAnnotations); // Save to server
       // Add markers to the player
       if (playerRef.current && playerRef.current.markers) {
         const markers = updatedAnnotations.map((annotation) => ({

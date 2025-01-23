@@ -44,7 +44,7 @@ export default function Routers() {
 
   return (
     <BrowserRouter>
-    <ScrollToTop />
+      <ScrollToTop />
       <Nav />
       <Routes>
         <Route index element={<Home />} />
@@ -56,9 +56,9 @@ export default function Routers() {
             <Route path="choose_plan" element={<ChoosePlan />} />
             <Route path="signup" element={<SignupPage />} />
 
-            
+
             <Route path='game-posts' element={<GamePostOutlet />}>
-              <Route index element={<GameVideos />} />
+              <Route index element={<Navigate to="game-videos" replace />} />
               <Route path='game-videos' element={<GameVideos />} />
               <Route path='game-videos/feedback/:postId' element={<CoachFeedback2 />} />
               <Route path='game-videos/request/:postId' element={<Requestfeedback />} />
@@ -104,7 +104,7 @@ export default function Routers() {
 
             {/* Coach Flow Routes */}
             <Route path="coach_flow" element={<LandingPage />}>
-              <Route index element={<Pending />} />
+              <Route index element={<Navigate to="pending-video" replace />} />
               <Route path="pending-video" element={<Pending />} />
               <Route path="pending-video/feedback/:postId" element={<Feedback />} />
               <Route path="reviewd-video" element={<Reviewd />} />
@@ -114,7 +114,7 @@ export default function Routers() {
         ) : env === "standalone" ? (
           <>
             <Route path="game-posts" element={<GamePostOutlet />}>
-              <Route index element={<GameVideos />} />
+              <Route index element={<Navigate to="game-videos" replace />} />
               <Route path="game-videos" element={<GameVideos />} />
               <Route path='game-videos/feedback/:postId' element={<CoachFeedback2 />} />
               <Route path='game-videos/request/:postId' element={<Requestfeedback />} />
@@ -126,7 +126,7 @@ export default function Routers() {
 
             {/* Coach FLow routes */}
             <Route path="coach_flow" element={<LandingPage />}>
-              <Route index element={<Pending />} />
+              <Route index element={<Navigate to="pending-video" replace />} />
               <Route path="pending-video" element={<Pending />} />
               <Route path="pending-video/feedback/:postId" element={<Feedback />} />
               <Route path="reviewd-video" element={<Reviewd />} />
