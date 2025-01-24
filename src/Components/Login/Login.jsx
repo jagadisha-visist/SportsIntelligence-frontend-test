@@ -26,7 +26,8 @@ const LoginPage = ({ onCancelDialog }) => {
   const [timer, setTimer] = useState(60);
   const [mobileNumber, setMobileNumber] = useState("");
   const [countryCode, setcountryCode] = useState("+91")
-  const otpInputs = useRef(Array(6).fill(null));
+  const otpInputs = useRef([]);
+  otpInputs.current = Array(4).fill(null);
   const [signupOTP, setSignupOTP] = useState(false);
   const [isError, setIsError] = useState(false)
   const [errorMsg, setErrorMsg] = useState("");
@@ -37,10 +38,14 @@ const LoginPage = ({ onCancelDialog }) => {
 
 
   const inputRef = useRef(null);
-  const optInputRef = useRef(null);
 
   useEffect(() => {
-    // Automatically focus the input field on mount
+    if (otpInputs.current[0]) {
+      otpInputs.current[0].focus();
+    }
+  }, [showOTPBox]);
+
+  useEffect(() => {
     if (inputRef.current) {
       inputRef.current.focus();
     }
@@ -52,7 +57,6 @@ const LoginPage = ({ onCancelDialog }) => {
 
 
 
-  //Redirection after some 3 sec
   useEffect(() => {
     if (isSuccess) {
       const redirectTimeout = setTimeout(() => {
@@ -64,7 +68,6 @@ const LoginPage = ({ onCancelDialog }) => {
   }, [isSuccess]);
 
   let intervalId;
-  //resend timer
   useEffect(() => {
     if (resendDisabled) {
       intervalId = setInterval(() => {
@@ -83,17 +86,14 @@ const LoginPage = ({ onCancelDialog }) => {
   }, [resendDisabled]);
 
 
-  //SEND OTP HANDLER
   const handleSendOTP = () => {
     setErrorMsg('');
     setAlertMsg("")
-    // If mobile number is not valid, set the error state to true
     if (!/^\d{10}$/.test(mobileNumber)) {
       setIsError(true)
       setErrorMsg("Please enter valid mobile number")
-      return; // Exit the function if mobile number is not valid
+      return;
     }
-    // Login OTP API Call:
     setLoading(true);
     var obj = {
       "type": signupOTP ? 'registration' : 'login',
@@ -141,9 +141,7 @@ const LoginPage = ({ onCancelDialog }) => {
   };
 
 
-  //VERIFY OTP HANDLER
   const handleVerifyOTP = () => {
-    // OTP validation
     let optInString = otp.filter(Boolean).join("");
     if (!optInString) {
       setErrorMsg("Please enter otp received on your mobile number")
@@ -181,9 +179,7 @@ const LoginPage = ({ onCancelDialog }) => {
         setRedirectionPath(response?.data?.role === "coach" ? "/coach_flow/pending-video" : "/game-posts/game-videos")
         setIsSuccess(true)
         setAlertMsg(loginErrorMsg || "OTP Verified! You're now logged in.")
-        // onCancelDialog();
       } else {
-        //clearing resend timeout and disable resent button
         console.log("Error >>>>")
         clearInterval(intervalId);
         setResendDisabled(true)
@@ -197,44 +193,38 @@ const LoginPage = ({ onCancelDialog }) => {
   };
 
   const handleResendOTP = () => {
-    //calling handleSendOTP method
     handleSendOTP()
     setTimer(60);
     setResendDisabled(true);
     setOTP(["", "", "", ""])
-    // //to show alert msg
-    // alertMsg(`OTP has been resent successfully`)
-    // setIsSuccess(true)
   };
 
   const handleChangeMobileNumber = (e) => {
     const value = e.target.value;
     setErrorMsg('');
     if (/^\d*$/.test(value) && value.length <= 10) {
-      setMobileNumber(value); // Allow updates as long as the value is numeric and within 10 digits
+      setMobileNumber(value);
     }
   };
 
   const handleOnKeyDownMobileNumber = (e) => {
     if (e.key === "Enter") {
-      handleSendOTP(); // Call your OTP sent function
+      handleSendOTP();
     }
   };
 
-  const handleChangeOTP = (index, value, e) => {
-    console.log("event key", e)
+  const handleChangeOTP = (index, value) => {
     setErrorMsg('');
+    
+    if (!/^\d*$/.test(value)) {
+      return;
+    }
+
     const newOTP = [...otp];
     newOTP[index] = value;
     setOTP(newOTP);
 
-    // Move focus to the previous input field if the current value is empty and the user presses the backspace key
-    if (value === '' && index > 0) {
-      otpInputs.current[index - 1].focus();
-    }
-
-    // Move focus to the next input field
-    if (value !== '' && index < otp.length - 1) {
+    if (value !== '' && index < 3 && otpInputs.current[index + 1]) {
       otpInputs.current[index + 1].focus();
     }
   };
@@ -249,14 +239,22 @@ const LoginPage = ({ onCancelDialog }) => {
   }
 
   const handleKeyDown = (e, index) => {
-    if (e.key === 'Enter') {
-      handleVerifyOTP(); // Call your OTP verification function
+    if (e.key === 'Backspace' && !otp[index] && index > 0 && otpInputs.current[index - 1]) {
+      otpInputs.current[index - 1].focus();
+      const newOTP = [...otp];
+      newOTP[index - 1] = '';
+      setOTP(newOTP);
+    } else if (e.key === 'Enter') {
+      handleVerifyOTP();
+    } else if (e.key === 'ArrowLeft' && index > 0 && otpInputs.current[index - 1]) {
+      otpInputs.current[index - 1].focus();
+    } else if (e.key === 'ArrowRight' && index < 3 && otpInputs.current[index + 1]) {
+      otpInputs.current[index + 1].focus();
     }
   };
 
   return (
     <div className="login-page">
-      {/* //Alert*/}
       {
         isSuccess && alertMsg && <Alert sx={{ maxWidth: "100%" }}>
           {alertMsg}
@@ -275,25 +273,9 @@ const LoginPage = ({ onCancelDialog }) => {
                     </div>
                     <div className="divider"></div>
                   </section>
-                  {/* <section className="login-options-section">
-                    <div className="login-options">
-                      <button>
-                        <i className="fab fa-google"></i>{" "}
-                      </button>
-                      <button>
-                        <i className="fab fa-facebook"></i>
-                      </button>
-                    </div>
-                  </section> */}
                 </>
             }
             <section className="mobile-login-section">
-              {/* {
-                signupOTP ?
-                  <p>Generate Signup OTP</p>
-                  :
-                  <p>or login with OTP</p>
-              } */}
               <div className="mobile-login">
                 <h5 variant="h2">Enter your mobile number</h5>
                 <div className="input_wrp">
@@ -319,7 +301,7 @@ const LoginPage = ({ onCancelDialog }) => {
                       inputmode="numeric"
                       onChange={(e) => handleChangeMobileNumber(e)}
                       onKeyDown={(e) => handleOnKeyDownMobileNumber(e)}
-                      inputRef={inputRef} // Attach the ref to the TextField
+                      inputRef={inputRef}
                       sx={{
                         fontSize: {
                           xs: '14px',
@@ -354,7 +336,7 @@ const LoginPage = ({ onCancelDialog }) => {
                     </p>
                     :
                     <p>
-                      Don’t have an account?<Link to='/signup' >Sign up</Link>{" "}
+                      Don't have an account?<Link to='/signup' >Sign up</Link>{" "}
                     </p>
                 }
               </div>
@@ -377,14 +359,15 @@ const LoginPage = ({ onCancelDialog }) => {
                   <input
                     key={index}
                     ref={(el) => (otpInputs.current[index] = el)}
-                    type="tel"
-                    pattern="[0-9]*"
-                    inputmode="numeric"
-                    value={digit}
-                    onChange={(e) => handleChangeOTP(index, e.target.value, e)}
-                    onKeyDown={(e) => handleKeyDown(e, index)} // Add this line
+                    type="text"
+                    inputMode="numeric"
+                    pattern="\d*"
                     maxLength={1}
-
+                    value={digit}
+                    onChange={(e) => handleChangeOTP(index, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e, index)}
+                    autoComplete="off"
+                    className="otp-input"
                   />
                 ))}
               </div>

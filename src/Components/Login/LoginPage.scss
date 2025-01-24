@@ -156,35 +156,29 @@
 
     .otp-inputs {
       display: flex;
-      justify-content: space-between;
-      width: 100%;
-      border: 1px solid #00000054;
-      border-radius: 1px;
-      padding: 0.5rem;
+      gap: 10px;
+      justify-content: center;
+      margin: 20px 0;
+      border: none;
 
-      input[type="tel"] {
+      input {
         width: 40px;
-        /* Adjust the width of each input field */
         height: 40px;
-        /* Adjust the height of each input field */
         text-align: center;
-        font-size: 18px;
-        border: none;
-        border-right: 1px solid #ccc;
-        border-radius: 0;
-        margin-right: 10px;
-        margin: 0;
-
+        font-size: 1.2rem;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        outline: none;
+        
         &:focus {
-          outline: none;
+          border-color: #1976d2;
+          box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
         }
       }
-
     }
 
     input:last-child {
-      border: none !important;
-
+      border: 1px solid #ccc !important;
     }
 
     .otpBtn {
@@ -358,34 +352,28 @@
 
       .otp-inputs {
         display: flex;
-        justify-content: space-between;
-        width: 100%;
-        border: 1px solid #00000054;
-        border-radius: 1px;
-        padding: 0.5rem;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
 
-        input[type="tel"] {
+        input {
           width: 40px;
-          /* Adjust the width of each input field */
           height: 40px;
-          /* Adjust the height of each input field */
           text-align: center;
-          font-size: 16px;
-          border: none;
-          border-right: 1px solid #ccc;
-          border-radius: 0;
-          margin-right: 10px;
-          margin: 0;
-
+          font-size: 1.2rem;
+          border: 1px solid #ccc;
+          border-radius: 4px;
+          outline: none;
+          
           &:focus {
-            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
           }
         }
-
       }
 
       input:last-child {
-        border: none !important;
+        border: 1px solid #ccc !important;
 
       }
 
@@ -561,34 +549,28 @@
 
       .otp-inputs {
         display: flex;
-        justify-content: space-between;
-        width: 100%;
-        border: 1px solid #00000054;
-        border-radius: 1px;
-        padding: 0.5rem;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
 
-        input[type="tel"] {
+        input {
           width: 40px;
-          /* Adjust the width of each input field */
           height: 40px;
-          /* Adjust the height of each input field */
           text-align: center;
-          font-size: 18px;
-          border: none;
-          border-right: 1px solid #ccc;
-          border-radius: 0;
-          margin-right: 10px;
-          margin: 0;
-
+          font-size: 1.2rem;
+          border: 1px solid #ccc;
+          border-radius: 4px;
+          outline: none;
+          
           &:focus {
-            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
           }
         }
-
       }
 
       input:last-child {
-        border: none !important;
+        border: 1px solid #ccc !important;
 
       }
 
@@ -763,34 +745,28 @@
 
       .otp-inputs {
         display: flex;
-        justify-content: space-between;
-        width: 100%;
-        border: 1px solid #00000054;
-        border-radius: 1px;
-        padding: 0.5rem;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
 
-        input[type="tel"] {
+        input {
           width: 40px;
-          /* Adjust the width of each input field */
           height: 40px;
-          /* Adjust the height of each input field */
           text-align: center;
-          font-size: 18px;
-          border: none;
-          border-right: 1px solid #ccc;
-          border-radius: 0;
-          margin-right: 10px;
-          margin: 0;
-
+          font-size: 1.2rem;
+          border: 1px solid #ccc;
+          border-radius: 4px;
+          outline: none;
+          
           &:focus {
-            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
           }
         }
-
       }
 
       input:last-child {
-        border: none !important;
+        border: 1px solid #ccc !important;
 
       }
 
@@ -966,34 +942,28 @@
 
       .otp-inputs {
         display: flex;
-        justify-content: space-between;
-        width: 100%;
-        border: 1px solid #00000054;
-        border-radius: 1px;
-        padding: 0.5rem;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
 
-        input[type="tel"] {
+        input {
           width: 40px;
-          /* Adjust the width of each input field */
           height: 40px;
-          /* Adjust the height of each input field */
           text-align: center;
-          font-size: 18px;
-          border: none;
-          border-right: 1px solid #ccc;
-          border-radius: 0;
-          margin-right: 10px;
-          margin: 0;
-
+          font-size: 1.2rem;
+          border: 1px solid #ccc;
+          border-radius: 4px;
+          outline: none;
+          
           &:focus {
-            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
           }
         }
-
       }
 
       input:last-child {
-        border: none !important;
+        border: 1px solid #ccc !important;
 
       }
 
@@ -1170,34 +1140,28 @@
 
       .otp-inputs {
         display: flex;
-        justify-content: space-between;
-        width: 100%;
-        border: 1px solid #00000054;
-        border-radius: 1px;
-        padding: 0.5rem;
+        gap: 10px;
+        justify-content: center;
+        margin: 20px 0;
 
-        input[type="tel"] {
+        input {
           width: 40px;
-          /* Adjust the width of each input field */
           height: 40px;
-          /* Adjust the height of each input field */
           text-align: center;
-          font-size: 18px;
-          border: none;
-          border-right: 1px solid #ccc;
-          border-radius: 0;
-          margin-right: 10px;
-          margin: 0;
-
+          font-size: 1.2rem;
+          border: 1px solid #ccc;
+          border-radius: 4px;
+          outline: none;
+          
           &:focus {
-            outline: none;
+            border-color: #1976d2;
+            box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
           }
         }
-
       }
 
       input:last-child {
-        border: none !important;
+        border: 1px solid #ccc !important;
 
       }
 
