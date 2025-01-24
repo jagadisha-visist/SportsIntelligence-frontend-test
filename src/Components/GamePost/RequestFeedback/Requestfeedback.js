@@ -28,7 +28,6 @@ export default function Requestfeedback() {
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl = videoThumbnails[reviewPostId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const userId = localStorage.getItem("BQS__ID");
-
   const [videoLoaded, setVideoLoaded] = useState(false); // Track if video is fully loaded
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const videoRef = useRef(null);
@@ -141,7 +140,7 @@ export default function Requestfeedback() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        //const url = `${GET_POST_CONTENT}?postId=${reviewPostId}&type=game`;
+        // const url = `${GET_POST_CONTENT}?postId=${reviewPostId}&type=game`;
         const url = localStorage.getItem("videoLinkInObjectStore");
         dispatch(isStarted_GetFetchVideoContent());
 
@@ -208,6 +207,7 @@ export default function Requestfeedback() {
           ref={videoRef}
           className="video-js"
           poster={thumbnailUrl}
+          
         />
 
       </div>

@@ -85,6 +85,17 @@ ol {
   top: unset !important;
 }
 
+.video-js .vjs-control{
+  z-index: 99999;
+}
+// .video-js .vjs-text-track-display{
+//   position: relative;
+
+// }
+// .konva_stage{
+//   position: absolute
+// }
+
 .video-js .vjs-control {
   width: 3em
 }

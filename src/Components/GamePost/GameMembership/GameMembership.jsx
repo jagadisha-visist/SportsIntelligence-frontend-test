@@ -34,7 +34,7 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
       marginTop: '50px',
     },
     [theme.breakpoints.down('md')]: {
-      maxWidth: '800px',
+      maxWidth: '80px',
       marginLeft: '80px',
       marginTop: '40px',
     },
@@ -126,7 +126,7 @@ const GameMembership = () => {
               ))}
             </ul>
             <div id="but-content">
-              <button className='button' onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled>
+              <button className='button' onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000", cursor:"default" }} disabled>
                 <span>{plans[0]}</span>
               </button>
             </div>
@@ -178,7 +178,7 @@ const GameMembership = () => {
               ))}
             </ul>
             <div id="but-content">
-              <button className='button' onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled>
+              <button className='button'  onClick={() => setPayDailog(true)} style={{ backgroundColor: "#E0E1E6", color: "#000000",cursor:"default"  }} disabled>
                 <span>{plans[1]}</span>
               </button>
             </div>
