@@ -1,5 +1,7 @@
 @import "../../SCSS/variables";
 
+
+
 .feedback_video {
   margin-bottom: 2rem;
 
@@ -150,6 +152,7 @@
     }
 
     .save_button {
+      margin-top: 10px;
       border: none;
       width: 100%;
       background: #026b33;
@@ -157,14 +160,12 @@
       color: #fff;
       border-radius: 5px;
       font-size: 14px;
-
       .loader {
         text-align: center;
         padding: 20px;
         font-size: 18px;
         color: #555;
       }
-
       &:disabled {
         background-color: #d3d3d3; // Grey color for disabled state
         color: #a9a9a9;
@@ -172,6 +173,29 @@
         border: none;
       }
     }
+        .audio_button {
+      border: none;
+      width: 100%;
+      background: #026b33;
+      padding: 0.5rem;
+      color: #fff;
+      border-radius: 5px;
+      font-size: 14px;
+      margin-top: 0.5rem;
+      cursor: pointer;
+      &:disabled {
+        background-color: #d3d3d3; // Grey color for disabled state
+        color: #a9a9a9;
+        cursor: not-allowed;
+        border: none;
+      }
+    }
+
+    .audio_button.recording {
+      color: red;
+      animation: pulse 1s infinite;
+    }
+
 
     .annotations_list {
       margin-top: 20px;
@@ -244,6 +268,11 @@
             font-weight: 400;
             display: flex;
             justify-content: flex-end;
+          }
+
+          audio {
+            width: 100%;
+            margin-top: 0.5rem;
           }
         }
 
@@ -341,6 +370,61 @@
           border: none;
         }
       }
+    }
+  }
+
+  .feedback_input_container {
+    position: relative;
+    display: block;
+    
+    textarea {
+      width: 100%;
+      padding: 0.5rem;
+      padding-right: 50px; // Make space for the mic button
+      margin-bottom: 0.5rem;
+      resize: vertical;
+      min-height: 80px;
+    }
+    
+    .audio_button {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 35px;
+      height: 35px;
+      min-width: 30px;
+      background: #026b33;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      margin: 0;
+      padding: 0;
+      
+      &.recording {
+        background: #ff4444;
+        color: #fff;
+        animation: pulse 1s infinite;
+      }
+    }
+  }
+
+  .audio_preview {
+    display: flex;
+    align-items: center;
+    margin-top: 0.5rem;
+    audio {
+      flex: 1;
+    }
+    .delete_button {
+      background: none;
+      border: none;
+      color: red;
+      cursor: pointer;
+      margin-left: 0.5rem;
     }
   }
 
