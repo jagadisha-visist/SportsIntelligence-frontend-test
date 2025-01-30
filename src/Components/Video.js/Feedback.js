@@ -38,6 +38,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Button from "@mui/material/Button";
 import { FaMicrophone, FaTrash as FaTrashIcon } from "react-icons/fa";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
+import { v4 as uuidv4 } from 'uuid';
 
 const Feedback = () => {
   const { postId: videoId } = useParams();
@@ -220,7 +221,7 @@ const Feedback = () => {
     const markersToAdd = annotations1.map((annotation) => {
       return {
         time: annotation.timeRange.startTime, // Directly use start time from annotation
-        text: annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
+        text: annotation?.comments?.[0]?.body.startsWith("data:audio") ? "Audio" : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
       };
     });
     playerRef.current.markers({
@@ -735,6 +736,7 @@ const Feedback = () => {
       // Add text comment if present
       if (comment.trim()) {
         commentsToAdd.push({
+          _id: uuidv4(), // Generate unique ID for each comment
           body: comment.trim(),
           metaData: {
             dateTime: new Date().toISOString(),
@@ -748,6 +750,7 @@ const Feedback = () => {
       // Add audio comment if present
       if (audioComment) {
         commentsToAdd.push({
+          _id: uuidv4(), // Generate unique ID for each comment
           body: audioComment,
           metaData: {
             dateTime: new Date().toISOString(),
@@ -760,7 +763,7 @@ const Feedback = () => {
 
       // Create separate annotation entries for each comment
       const newAnnotations = commentsToAdd.map((commentData, index) => ({
-        id: annotations.length + index + 1,
+        _id: annotations.length + index + 1,
         timeRange: { startTime: currentTimes, endTime: currentTimes },
         markerDetails: { coordinates: relativeCoordinates },
         comments: [commentData],
@@ -926,6 +929,7 @@ const Feedback = () => {
         ...annotation,
         comments: [
           {
+            _id: uuidv4(), // Generate unique ID for each comment
             ...annotation.comments[0],
             body: editedCommentText.trim(),
             metaData: {
@@ -1005,7 +1009,7 @@ const Feedback = () => {
             text: (marker) => marker.text,
           },
           markerStyle: {
-            width: "10px",
+            width: "5px",
             height: "20px",
             backgroundColor: "red",
             cursor: "pointer",
@@ -1019,7 +1023,9 @@ const Feedback = () => {
         if (updatedAnnotations.length > 0) {
           const markers = updatedAnnotations.map((annotation) => ({
             time: annotation.timeRange.startTime,
-            text: annotation.comments[0]?.body || "Annotation",
+            text: annotation?.comments?.[0]?.body.startsWith("data:audio")
+              ? "Audio"
+              : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
           }));
 
           // Add new markers
