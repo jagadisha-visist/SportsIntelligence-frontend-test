@@ -23,7 +23,7 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Button from '@mui/material/Button';
-
+import { v4 as uuidv4 } from 'uuid';
 const Feedback = () => {
   const { postId: videoId } = useParams()
   const env = process.env.REACT_APP_ENV;
@@ -643,7 +643,7 @@ const Feedback = () => {
 
       const currentTimes = playerRef.current.currentTime();
       const annotationData = {
-        _id: annotations.length + 1,
+        _id: uuidv4(),
         timeRange: { startTime: currentTimes, endTime: currentTimes },
         markerDetails: { coordinates: relativeCoordinates },
         comments: [
