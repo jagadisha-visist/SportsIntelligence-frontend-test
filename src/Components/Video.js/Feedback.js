@@ -1131,7 +1131,8 @@ const Feedback = () => {
                                   </button>
                                 )}
 
-                                <div className={styles.comment_actions}>
+                                { isActive(annotation) && (
+                                  <div className={styles.comment_actions}>
                                   <button
                                     onClick={() => {
                                       setEditingCommentId(annotation._id);
@@ -1149,7 +1150,8 @@ const Feedback = () => {
                                   >
                                     <FontAwesomeIcon icon={faTrash} />
                                   </button>
-                                </div>
+                                </div>) 
+                              }
 
                               </>
                             )}
