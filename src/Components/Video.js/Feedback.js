@@ -69,6 +69,7 @@ const Feedback = () => {
   const maxRecordingDuration =
     parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
   const ffmpeg = new FFmpeg();
+  const maxAudioFeedbacks = parseInt(process.env.REACT_APP_MAX_AUDIO_FEEDBACKS) || 2; // Default to 2 if not set
 
   console.log("videoDimensions==========", videoDimensions);
   const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
@@ -127,6 +128,7 @@ const Feedback = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [annotationToDelete, setAnnotationToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false); // Add this new state
+  const [playingAudioId, setPlayingAudioId] = useState(null);
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -747,6 +749,22 @@ const Feedback = () => {
         });
       }
 
+      // Check if adding a new audio feedback would exceed the limit
+      if (audioComment) {
+        const currentAudioFeedbacks = annotations.filter((annotation) =>
+          annotation.comments[0].body.startsWith("data:audio")
+        ).length;
+
+        if (currentAudioFeedbacks >= maxAudioFeedbacks) {
+          toast.error(
+            `Cannot add more than ${maxAudioFeedbacks} audio feedbacks per video.`
+          );
+          setAudioComment(null);
+          setAudioChunks([]);
+          return;
+        }
+      }
+
       // Add audio comment if present
       if (audioComment) {
         commentsToAdd.push({
@@ -778,7 +796,9 @@ const Feedback = () => {
       if (playerRef.current && playerRef.current.markers) {
         const markers = updatedAnnotations.map((annotation) => ({
           time: annotation.timeRange.startTime,
-          text: annotation.comments[0]?.body || "Annotation",
+          text: annotation?.comments?.[0]?.body.startsWith("data:audio")
+            ? "Audio"
+            : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
         }));
         playerRef.current.markers.add(markers); // Add updated markers
       }
@@ -892,6 +912,12 @@ const Feedback = () => {
   };
 
   const handlePlayVideo = () => {
+    // Pause any playing audio
+    document.querySelectorAll('audio').forEach(audio => {
+      audio.pause();
+    });
+    setPlayingAudioId(null);
+
     if (playerRef.current) {
       playerRef.current.play().catch((error) => {
         console.error("Error playing video:", error);
@@ -1080,7 +1106,7 @@ const Feedback = () => {
                 `Recording exceeded the maximum duration of ${maxRecordingDuration} seconds.`
               );
             }
-          }, (maxRecordingDuration + 1) * 1000);
+          }, (maxRecordingDuration + 1) * 1000); // maxRecordingDuration uses 0-based index
         })
         .catch((error) => {
           console.error("Error accessing microphone:", error);
@@ -1110,7 +1136,7 @@ const Feedback = () => {
     // Write WAV file to FFmpeg's virtual filesystem
     await ffmpeg.writeFile("input.wav", new Uint8Array(fileData));
 
-    // Convert WAV to MP3 (128kbps)
+    // Convert WAV to MP3 (64kbps)
     await ffmpeg.exec(["-i", "input.wav", "-b:a", "64k", "output.mp3"]);
 
     // Read the MP3 file from FFmpeg's filesystem
@@ -1130,6 +1156,27 @@ const Feedback = () => {
   const handleDeleteAudio = () => {
     setAudioComment(null);
     setAudioChunks([]);
+  };
+
+  const handleAudioPlay = (audioElement, annotation) => {
+    // Pause video if playing
+    if (playerRef.current) {
+      playerRef.current.pause();
+    }
+    
+    // Pause any other playing audio
+    document.querySelectorAll('audio').forEach(audio => {
+      if (audio !== audioElement) {
+        audio.pause();
+      }
+    });
+
+    setPlayingAudioId(annotation._id);
+    
+    // Add ended event listener to reset playingAudioId
+    audioElement.addEventListener('ended', () => {
+      setPlayingAudioId(null);
+    });
   };
 
   // Add cleanup when component unmounts
@@ -1261,7 +1308,11 @@ const Feedback = () => {
             </div>
             {audioComment && (
               <div className={styles.audio_preview}>
-                <audio controls src={audioComment} />
+                <audio
+                  controls
+                  src={audioComment}
+                  onPlay={(e) => handleAudioPlay(e.target, { _id: 'preview' })}
+                />
                 <button
                   className={styles.delete_button}
                   onClick={handleDeleteAudio}
@@ -1374,7 +1425,10 @@ const Feedback = () => {
                             ) : (
                               <>
                                 {commentText.startsWith("data:audio") ? (
-                                  <audio controls>
+                                  <audio
+                                    controls
+                                    onPlay={(e) => handleAudioPlay(e.target, annotation)}
+                                  >
                                     <source
                                       src={commentText}
                                       type="audio/wav"

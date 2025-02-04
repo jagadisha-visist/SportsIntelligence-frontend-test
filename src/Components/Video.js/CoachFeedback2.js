@@ -47,6 +47,7 @@ export default function CoachFeedback() {
     "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const dispatch = useDispatch();
   const [frameRate, setFrameRate] = useState(30);
+  const [playingAudioId, setPlayingAudioId] = useState(null);
 
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -571,6 +572,44 @@ export default function CoachFeedback() {
   };
   const userRole = localStorage.getItem("BQS_ROLE");
 
+  const handleAudioPlay = (audioElement, annotation) => {
+    // Pause video if playing
+    if (playerRef.current) {
+      playerRef.current.pause();
+    }
+    
+    // Pause any other playing audio
+    document.querySelectorAll('audio').forEach(audio => {
+      if (audio !== audioElement) {
+        audio.pause();
+      }
+    });
+  
+    setPlayingAudioId(annotation._id);
+    
+    // Add ended event listener to reset playingAudioId
+    audioElement.addEventListener('ended', () => {
+      setPlayingAudioId(null);
+    });
+  };
+
+  const handlePlayVideo = () => {
+    // Pause any playing audio
+    document.querySelectorAll('audio').forEach(audio => {
+      audio.pause();
+    });
+    setPlayingAudioId(null);
+  
+    if (playerRef.current) {
+      playerRef.current.play().catch((error) => {
+        console.error("Error playing video:", error);
+      });
+      setIsPaused(false);
+    } else {
+      console.error("Video reference is not yet ready.");
+    }
+  };
+
   return (
     <section className={styles.feedback_video}>
       {userRole !== "player" && (
@@ -589,6 +628,7 @@ export default function CoachFeedback() {
           <video
             key={videoKey}
             ref={videoRef}
+            onPlay={handlePlayVideo}
             className="video-js"
             onLoadedMetadata={() => {
               // Initial setting of video dimensions
@@ -692,7 +732,12 @@ export default function CoachFeedback() {
                         {annotation.comments[0].body.startsWith(
                           "data:audio"
                         ) ? (
-                          <audio controls>
+                          <audio
+                            controls
+                            onPlay={(e) =>
+                              handleAudioPlay(e.target, annotation)
+                            }
+                          >
                             <source
                               src={annotation.comments[0].body}
                               type="audio/wav"
