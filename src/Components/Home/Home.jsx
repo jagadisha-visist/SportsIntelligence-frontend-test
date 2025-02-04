@@ -88,11 +88,11 @@ export default function Home() {
       pera: "Record your training drills, practice matches, or competitive games using your smartphone. Upload the video to your Journal and follow the guidelines for accurate feedback and insights!",
       btn: "UPLOAD NOW",
       img: "assets/1st.jpeg.jpg",
-      redirectionPath: userRole === "player" 
-    ? "/game-posts/game-videos" 
-    :  userRole === "coach"
-    ? "/coach_flow/pending-video"
-    : dispatch(setIsLoginDialog(true))
+      redirectionPath: userRole === "player"
+        ? "/game-posts/game-videos"
+        : userRole === "coach"
+          ? "/coach_flow/pending-video"
+          : dispatch(setIsLoginDialog(true))
     },
     {
       head: "Request Your ",
@@ -100,11 +100,11 @@ export default function Home() {
       pera: "Upload your video and choose the area you want to improve. Our experts and Visual Intelligence Platform will create a custom feedback report just for you!",
       btn: "UPLOAD NOW",
       img: "assets/2nd.jpeg",
-      redirectionPath: userRole === "player" 
-    ? "/game-posts/game-videos" 
-    :  userRole === "coach"
-    ? "/coach_flow/pending-video"
-    : dispatch(setIsLoginDialog(true))
+      redirectionPath: userRole === "player"
+        ? "/game-posts/game-videos"
+        : userRole === "coach"
+          ? "/coach_flow/pending-video"
+          : dispatch(setIsLoginDialog(true))
     },
     {
       head: "Access All Your Videos and Reports ",
@@ -113,11 +113,11 @@ export default function Home() {
       pera: "Easily find all your uploaded videos and personalized AI feedback reports in your 'My Journal'—your one-stop space to track and improve your performance!",
       btn: "MY JOURNAL",
       img: "assets/3rd.jpeg",
-      redirectionPath: userRole === "player" 
-    ? "/game-posts/game-videos" 
-    :  userRole === "coach"
-    ? "/coach_flow/pending-video"
-    : dispatch(setIsLoginDialog(true))
+      redirectionPath: userRole === "player"
+        ? "/game-posts/game-videos"
+        : userRole === "coach"
+          ? "/coach_flow/pending-video"
+          : dispatch(setIsLoginDialog(true))
     },
   ];
   const blog = [
@@ -471,12 +471,12 @@ export default function Home() {
 
       if (userRole === "player") {
         navigate('/game-posts/game-videos');
-      } else if (userRole === "coach"){
+      } else if (userRole === "coach") {
         navigate('/coach_flow/pending-video');
       } else {
         dispatch(setIsLoginDialog(true))
       }
-      
+
       window.scrollTo(0, 0);
       setIsCTAClicked((prevState) => !prevState)
     }, 1500)
@@ -490,15 +490,15 @@ export default function Home() {
   const handleClickGetReport = () => {
     if (userRole === "player") {
       navigate('/game-posts/game-videos');
-    } else if (userRole === "coach"){
+    } else if (userRole === "coach") {
       navigate('/coach_flow/pending-video');
     } else {
       dispatch(setIsLoginDialog(true))
     }
   }
 
-  const handleClickBog = () => {
-    navigate("/blogs")
+  const handleClickBog = (index) => {
+    navigate(`/blogdetails/${index + 1}`)
   }
 
 
@@ -538,12 +538,12 @@ export default function Home() {
             <h1>TRANSFORM Your Game</h1>
             <div className="horizontal_line" />
             <p>
-            Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
+              Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
             <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>
-          <button className="arrow_dwn" 
-             onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
+          <button className="arrow_dwn"
+            onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
         </div>
       </div>
 
@@ -606,7 +606,7 @@ export default function Home() {
           <div className="hero_color"></div>
           <Slider {...settings} ref={sliderRef} className="slider">
             {blog.map((ele, index) => (
-              <div className="box" key={index} onClick={handleClickBog}>
+              <div className="box" key={index} onClick={()=> handleClickBog(index)}>
                 <div className="item">
                   <img src={ele.img} alt="" />
                   <div className="blg_info">
@@ -672,34 +672,19 @@ export default function Home() {
       </section> */}
 
       <section className="review">
-        <div className="heading">
-          <h2>Partners</h2>
+        <div className="container">
+
+          <div className="heading">
+            <h2>Partners</h2>
+          </div>
           <div className="image-grid">
-          { partners.map((ele, index) => 
-          
-             (<img src={ele.img} className = "grid-item"/>)
-              
+            {partners.map((ele, index) =>
+
+              (<img src={ele.img} className="grid-item" />)
+
             )}
           </div>
         </div>
-        <Slider {...review}>
-          {testimonials.map((review, index) => (
-            <div key={index} className="review_item" ref={testimonialsRef}>
-              <div className="box">
-                <h3>{review.author}</h3>
-                <p>
-                  <span>"</span>
-                  {expanded[index] ? review.testimonialContent : `${review.testimonialContent.substring(0, 200)}...`}
-                  {review.testimonialContent.length > 200 && (
-                    <button onClick={() => toggleReadMore(index)}>
-                      {expanded[index] ? 'Show less' : 'Read more'}
-                    </button>
-                  )}
-                </p>
-              </div>
-            </div>
-          ))}
-        </Slider>
         <div className="button">
           <button onClick={handleClickGetReport}>Get your Report</button>
         </div>

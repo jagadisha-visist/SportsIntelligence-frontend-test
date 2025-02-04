@@ -34,15 +34,17 @@ const BootstrapDialog = styled(Dialog)(({ theme }) => ({
       marginTop: '50px',
     },
     [theme.breakpoints.down('md')]: {
-      maxWidth: '80px',
-      marginLeft: '80px',
-      marginTop: '40px',
+      maxWidth: '100%',
+      marginLeft: '5%',
+      marginTop: '20%',
+     
     },
     [theme.breakpoints.down('sm')]: {
       maxWidth: '95%',
-      marginLeft: '10px',
+      marginLeft: '10%',
       marginTop: '20px',
-    },
+    }
+    ,
     // Specific styles for very small devices
     [theme.breakpoints.down('xs')]: {
       maxWidth: '100%', // Fit the screen width
@@ -203,9 +205,9 @@ const GameMembership = () => {
                 <span>Contact Sales</span>
               </button>
             </div>
-            <BootstrapDialog open={contactDailog} aria-labelledby="athlete-dialog-title" onClose={handleContactClose}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <DialogTitle>Contact Us</DialogTitle>
+            <BootstrapDialog  open={contactDailog} aria-labelledby="athlete-dialog-title" onClose={handleContactClose}>
+              <div style={{ display: 'flex', justifyContent: 'space-between'}}>
+                <DialogTitle style={{ justifyContent: 'space-between'}}  >Contact Us</DialogTitle>
                 <DialogActions>
                   <Button onClick={handleContactClose} style={{ color: 'black', fontWeight: '900', fontSize: '20px' }}>
                     <CloseIcon />

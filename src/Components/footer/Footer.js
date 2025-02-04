@@ -41,9 +41,8 @@ export default function Footer() {
                     <div className={styles.box}>
                         <h6>Contact US</h6>
                         <ul>
-                            <li><a href="mailto://info@visist.ai">info@visist.ai</a></li>
+                            <li><a href="mailto:info@visist.ai">info@visist.ai</a></li>
                             <li><a href='https://maps.app.goo.gl/nHB3ehxGGAPM3T747' target='_blank'>62/2-1, 8MAIN, 132 EMBASSY HERITAGE, MALLESWARAM, BENGALURU 560055 INDIA</a></li>
-
 
                         </ul>
                     </div>

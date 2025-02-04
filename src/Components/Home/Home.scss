@@ -67,6 +67,7 @@
       width: 492px;
       text-align: center;
     }
+
     .info p {
       text-align: center;
       font-size: 1.8rem;
@@ -531,56 +532,21 @@
       }
     }
 
-    .review_item {
-      .box {
-        display: flex;
-        justify-content: center;
-        flex-direction: column;
-        margin: 0.8rem;
-        background-color: #fff;
-        padding: 2rem 1.5rem 2rem;
-        border-radius: 10px;
-        min-height: 290px;
 
-        h3 {
-          font-size: 1.75rem;
-          font-weight: 700;
-          text-transform: uppercase;
-          padding-bottom: 1rem;
-          padding-left: 1.2rem;
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: 150px;
+      gap: 10px;
+      justify-content: center;
+      justify-items: center;
+      align-items: center;
+      margin-top: 7%;
+      margin-bottom: 7%;
+    }
 
-        }
-
-        p {
-          font-size: 1.12rem;
-          font-weight: 400;
-          position: relative;
-          padding-left: 1.5rem;
-          color: #000;
-          text-align: left;
-
-          span {
-            font-size: 4rem;
-            position: absolute;
-            top: -25px;
-            bottom: 0;
-            left: -3px;
-          }
-
-          button {
-            display: inline-block;
-            background: none;
-            border: none;
-            color: $cta_color;
-            font-weight: 600;
-            cursor: pointer;
-
-            &:hover {
-              text-decoration: underline;
-            }
-          }
-        }
-      }
+    .image-grid .grid-item {
+      height: 100%;
     }
 
     .button {
@@ -607,94 +573,7 @@
     }
   }
 
-  // .review {
-  //   padding: 4rem 0;
-  //   background-color: $primary_color;
-  //   position: relative;
 
-  //   .heading {
-  //     text-align: center;
-  //     padding-bottom: 3rem;
-
-  //     h2 {
-  //       font-size: 5.5rem;
-  //       font-weight: 800;
-  //       color: #fff;
-  //       text-transform: uppercase;
-  //       letter-spacing: 4px;
-  //     }
-  //   }
-
-  //   .review_item {
-  //     .box {
-  //       display: flex;
-  //       justify-content: center;
-  //       flex-direction: column;
-  //       margin: 0.8rem;
-  //       background-color: #fff;
-  //       padding: 2rem 1.5rem 2rem;
-  //       border-radius: 10px;
-
-  //       h3 {
-  //         font-size: 1.75rem;
-  //         font-weight: 700;
-  //         text-transform: uppercase;
-  //         padding-bottom: 1rem;
-  //         padding-left: 1.2rem;
-  //       }
-
-  //       p {
-  //         font-size: 1.12rem;
-  //         font-weight: 400;
-  //         position: relative;
-  //         padding-left: 1.5rem;
-  //         color: #000;
-  //         text-align: justify;
-
-  //         span {
-  //           font-size: 4rem;
-  //           position: absolute;
-  //           top: -25px;
-  //           bottom: 0;
-  //           left: -3px;
-  //         }
-
-  //         button {
-  //           display: inline-block;
-  //           margin-top: 1rem;
-  //           background: none;
-  //           border: none;
-  //           color: $cta_color;
-  //           font-weight: 600;
-  //           cursor: pointer;
-  //         }
-  //       }
-  //     }
-  //   }
-
-  //   .button {
-  //     position: absolute;
-  //     bottom: -20px;
-  //     left: 50%;
-  //     transform: translateX(-50%);
-
-  //     button {
-  //       padding: 0.5rem 3rem;
-  //       text-transform: uppercase;
-  //       font-weight: 600;
-  //       font-size: 1.5rem;
-  //       background-color: $cta_color;
-  //       color: $white_text_color;
-  //       border: 2px solid $white_text_color;
-  //     }
-
-  //     button:hover {
-  //       background-color: $white_text_color;
-  //       color: $cta_color;
-  //       border: 2px solid $cta_color;
-  //     }
-  //   }
-  // }
 }
 
 @media screen and (max-width: 1399px) {
@@ -1803,44 +1682,21 @@
         }
       }
 
-      .review_item {
+      .image-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: 150px;
+        gap: 10px;
+        justify-content: center;
+        justify-items: center;
+        align-items: center;
+        margin-top: 7%;
+        margin-bottom: 7%;
+      }
 
-        margin-bottom: 1rem;
 
-        .box {
-          display: flex;
-          justify-content: center;
-          flex-direction: column;
-          margin: 0.8rem;
-          background-color: #fff;
-          padding: 1rem 1.5rem 1rem;
-          border-radius: 10px;
-
-          h3 {
-            font-size: 1.2rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding-bottom: 1rem;
-            padding-left: 1.2rem;
-
-          }
-
-          p {
-            font-size: 0.9rem;
-            font-weight: 400;
-            position: relative;
-            padding-left: 1.5rem;
-            color: #000;
-
-            span {
-              font-size: 4rem;
-              position: absolute;
-              top: -25px;
-              bottom: 0;
-              left: -3px;
-            }
-          }
-        }
+      .image-grid .grid-item {
+        height: 100%;
       }
 
       .button {
@@ -2964,43 +2820,22 @@
         }
       }
 
-      .review_item {
+      .image-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: 150px;
+        gap: 10px;
+        justify-content: center;
+        justify-items: center;
+        align-items: center;
+        margin-top: 7%;
+        margin-bottom: 7%;
+      }
 
-        // margin: 1rem;
-        .box {
-          display: flex;
-          justify-content: center;
-          flex-direction: column;
-          margin: 0.8rem;
-          background-color: #fff;
-          padding: 1rem 1.5rem 1rem;
-          border-radius: 10px;
 
-          h3 {
-            font-size: 1.2rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding-bottom: 1rem;
-            padding-left: 1.2rem;
-
-          }
-
-          p {
-            font-size: 0.8rem;
-            font-weight: 400;
-            position: relative;
-            padding-left: 1.5rem;
-            color: #000;
-
-            span {
-              font-size: 4rem;
-              position: absolute;
-              top: -25px;
-              bottom: 0;
-              left: -3px;
-            }
-          }
-        }
+      .image-grid .grid-item {
+        height: 70%;
+        width: 70%;
       }
 
       .button {
@@ -3556,44 +3391,23 @@
         }
       }
 
-      .review_item {
-
-        // margin: 1rem;
-        .box {
-          display: flex;
-          justify-content: center;
-          flex-direction: column;
-          margin: 0.8rem;
-          background-color: #fff;
-          padding: 1rem 1.5rem 1rem;
-          border-radius: 10px;
-
-          h3 {
-            font-size: 1rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding-bottom: 1rem;
-            padding-left: 1.2rem;
-
-          }
-
-          p {
-            font-size: 0.8rem;
-            font-weight: 400;
-            position: relative;
-            padding-left: 1.5rem;
-            color: #000;
-
-            span {
-              font-size: 4rem;
-              position: absolute;
-              top: -25px;
-              bottom: 0;
-              left: -3px;
-            }
-          }
-        }
+      .image-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: 150px;
+        gap: 10px;
+        justify-content: center;
+        justify-items: center;
+        align-items: center;
+        margin-top: 7%;
+        margin-bottom: 7%;
       }
+
+
+      .image-grid .grid-item {
+        height: 60%;
+      }
+
 
       .button {
         position: absolute;
@@ -4134,6 +3948,10 @@
     .review {
       padding: 2.5rem 0;
       position: relative;
+
+      img {
+        width: 10%;
+      }
 
       .heading {
         text-align: center;
@@ -5947,44 +5765,8 @@
         }
       }
 
-      .review_item {
-
-        margin-bottom: 1rem;
-
-        .box {
-          display: flex;
-          justify-content: center;
-          flex-direction: column;
-          margin: 0.8rem;
-          background-color: #fff;
-          padding: 1.5rem 1rem 1rem;
-          border-radius: 10px;
-
-          h3 {
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding-bottom: 0.8rem;
-            padding-left: 1rem;
-
-          }
-
-          p {
-            font-size: 0.7rem;
-            font-weight: 400;
-            position: relative;
-            padding-left: 1.5rem;
-            color: #000;
-
-            span {
-              font-size: 4rem;
-              position: absolute;
-              top: -25px;
-              bottom: 0;
-              left: -3px;
-            }
-          }
-        }
+      .image-grid .grid-item {
+        height: 40%;
       }
 
       .button {
@@ -6559,45 +6341,8 @@
         }
       }
 
-      .review_item {
-
-        margin-bottom: 2rem;
-
-        .box {
-          display: flex;
-          justify-content: center;
-          flex-direction: column;
-          margin: 0.3rem;
-          background-color: #fff;
-          padding: 1rem 0.5rem 1rem;
-          border-radius: 10px;
-          min-height: 220px;
-
-          h3 {
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            padding-bottom: 0.8rem;
-            padding-left: 1rem;
-
-          }
-
-          p {
-            font-size: 0.7rem;
-            font-weight: 400;
-            position: relative;
-            padding-left: 1.5rem;
-            color: #000;
-
-            span {
-              font-size: 4rem;
-              position: absolute;
-              top: -25px;
-              bottom: 0;
-              left: -3px;
-            }
-          }
-        }
+      .image-grid .grid-item {
+        height: 30%;
       }
 
       .button {
@@ -7950,23 +7695,3 @@
 
 
 }
-
-
-
-.image-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  grid-template-rows: 150px;
-  gap: 10px; /* Space between images */
-  justify-content: center;
-  justify-items: center;
-  align-items: center;
-  margin-top: 7%; /* Space above the grid */
-  margin-bottom: 7%; /* Space below the grid */
-}
-
-
-.image-grid .grid-item {
-  height: 100%; /* Fixed height for grid items */
-}
-
