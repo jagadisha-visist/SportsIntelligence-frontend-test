@@ -540,7 +540,7 @@ fetch(url, {
               </div>
               <div className='input-field-cont'>
                   <div className='button-container'>
-                    <button  className="otpBtn" type='submit' onClick={submit} > Send OTP </button>
+                    <button  className="otpBtn" type='submit' onClick={submit} >Send OTP</button>
                   </div>
                 </div>
             </div>
