@@ -23,15 +23,23 @@ import {
   success_GetFetchVideoContent,
 } from "../../redux/reducers/videoSlice";
 import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
-import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
-import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
-import Button from '@mui/material/Button';
-import { v4 as uuidv4 } from 'uuid';
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faPenToSquare,
+  faTrash,
+  faCheck,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
+import Button from "@mui/material/Button";
+import { FaMicrophone, FaTrash as FaTrashIcon } from "react-icons/fa";
+import { FFmpeg } from "@ffmpeg/ffmpeg";
+import { v4 as uuidv4 } from "uuid";
+
 const Feedback = () => {
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
