@@ -1,22 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import videojs from "video.js";
 import "video.js/dist/video-js.css";
-import styles from "./Feedback.module.scss";
+import styles from "../create-feedback/CreateFeedback.module.scss";
 import "videojs-markers/dist/videojs.markers.css";
 import "videojs-markers";
 import { useDispatch, useSelector } from "react-redux";
-import { getCoachFeedback } from "../../redux/network/coachAPI";
+import { getCoachFeedback } from "../../../redux/network/coachAPI";
 import { Stage, Layer, Rect } from "react-konva";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   isStarted_GetFetchVideoContent,
   success_GetFetchVideoContent,
-} from "../../redux/reducers/videoSlice";
-import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
-import { GET_POST_CONTENT } from "../../config/endpoints";
+} from "../../../redux/reducers/videoSlice";
+import { getFetchGamePostFileThumbnail } from "../../../redux/network/videoApi";
+import { GET_POST_CONTENT } from "../../../config/endpoints";
 
-export default function CoachFeedback() {
+export default function ReviewFeedback() {
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);

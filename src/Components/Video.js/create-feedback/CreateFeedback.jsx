@@ -8,21 +8,12 @@ import { toast, ToastContainer } from "react-toastify";
 import { useNavigate, useParams } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  changeVideoPostStatus,
-  createUpdateFeedback,
-  getCoachFeedback,
-} from "../../redux/network/coachAPI";
-import { addStandaloneFeedback } from "../../redux/reducers/standaloneSlice";
-import { updateStandAloneVideoStatusFunction } from "../../redux/network/standAloneApi";
-import styles from "./Feedback.module.scss";
-import { GET_POST_CONTENT } from "../../config/endpoints";
-import {
-  error_GetFetchVideoContent,
-  isStarted_GetFetchVideoContent,
-  success_GetFetchVideoContent,
-} from "../../redux/reducers/videoSlice";
-import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
+import { changeVideoPostStatus,createUpdateFeedback, getCoachFeedback,} from "../../../redux/network/coachAPI";
+import { addStandaloneFeedback } from "../../../redux/reducers/standaloneSlice";
+import { updateStandAloneVideoStatusFunction } from "../../../redux/network/standAloneApi";
+import styles from "./CreateFeedback.module.scss";
+import {error_GetFetchVideoContent,isStarted_GetFetchVideoContent,success_GetFetchVideoContent,} from "../../../redux/reducers/videoSlice";
+import { getFetchGamePostFileThumbnail } from "../../../redux/network/videoApi";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import Dialog from "@mui/material/Dialog";
@@ -34,7 +25,7 @@ import Button from "@mui/material/Button";
 import { v4 as uuidv4 } from "uuid";
 import { FaMicrophone, FaTrash as FaTrashIcon } from "react-icons/fa";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
-const Feedback = () => {
+const CreateFeedback = () => {
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
@@ -47,27 +38,18 @@ const Feedback = () => {
   const navigate = useNavigate();
   const videoContent = useSelector((state) => state.video.videoContent);
   const dispatch = useDispatch();
-  const [videoDimensions, setVideoDimensions] = useState({
-    width: 0,
-    height: 0,
-  });
-  const standAloneFeedbacks = useSelector(
-    (state) => state.standAlone.feedbacks.feedbackData
-  );
+  const [videoDimensions, setVideoDimensions] = useState({width: 0,height: 0,});
+  const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
   const [annotations1, setAnnotations1] = useState([]);
   const [audioComment, setAudioComment] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState(null);
   const [audioChunks, setAudioChunks] = useState([]);
-  const maxRecordingDuration =
-    parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
+  const maxRecordingDuration = parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
   const ffmpeg = new FFmpeg();
   const maxAudioFeedbacks = parseInt(process.env.REACT_APP_MAX_AUDIO_FEEDBACKS) || 2; // Default to 2 if not set
-
-  console.log("videoDimensions==========", videoDimensions);
   const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
-  const controlBarHeight = 25;
   const userId = localStorage.getItem("BQS__ID");
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const firstname = localStorage.getItem("firstname");
@@ -75,9 +57,7 @@ const Feedback = () => {
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { isStarted, isError, error, data } = useSelector(
-    (state) => state.video.video
-  );
+  const {data } = useSelector((state) => state.video.video);
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl =
@@ -86,10 +66,9 @@ const Feedback = () => {
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
   const konvaRef = useRef(null);
-  // console.log("frameRate===", frameRate);
+
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
-
     const monthNames = [
       "January",
       "February",
@@ -150,15 +129,11 @@ const Feedback = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        // const url = `${GET_POST_CONTENT}?postId=${videoId}&type=game`;
         const url = localStorage.getItem("videoLinkInObjectStore");
         dispatch(isStarted_GetFetchVideoContent());
 
         const response = await fetch(url, {
           method: "GET",
-          // headers: {
-          //   'Authorization': `Bearer ${jwtToken}`,
-          // },
         });
 
         if (!response.ok) {
@@ -193,7 +168,6 @@ const Feedback = () => {
           dispatch(success_GetFetchVideoContent(res));
           setVideoLoaded(true);
           setVideoKey(Date.now()); // Mark the video as loaded
-          // Play the video only when the data is loaded
         });
       } catch (error) {
         dispatch(
@@ -208,7 +182,6 @@ const Feedback = () => {
   }, [videoId, dispatch, jwtToken]);
 
   const playerMarkers = (annotations1) => {
-    console.log("playerMakers-----------------", annotations1);
     if (!playerRef.current) {
       console.error("Player instance is not available.");
       return;
@@ -235,7 +208,6 @@ const Feedback = () => {
         bottom: "-8px",
       },
       onMarkerClick: (marker) => {
-        // Seek to the marker's time when clicked
         console.log("Marker clicked at time:", marker.time, currentTime);
       },
       onMarkerReached: (marker) => {
@@ -255,8 +227,6 @@ const Feedback = () => {
           playerMarkers(annotations1); // Initialize markers with annotations
         } else {
           // playerMarkers(annotations);
-          console.warn("anotations--------play", annotations);
-
           playerMarkers([]);
         }
       } else {
@@ -330,8 +300,6 @@ const Feedback = () => {
             doubleClick: false,
             hotkeys: false,
           },
-          // responsive: true,
-          // fluid: true,
           inactivityTimeout: 0,
           playsinline: true,
         });
@@ -343,7 +311,6 @@ const Feedback = () => {
           const videoRatio = videoWidth / videoHeight;
           console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
           setFrameRate(videoRatio);
-          // Attempt to detect frame rate (if metadata or API supports it)
           let detectedFps = 30; // Default to 30 FPS
 
           try {
@@ -480,12 +447,6 @@ const Feedback = () => {
             // If the player is playing, seek to the annotation time
             player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
           }
-
-          console.log(
-            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
-              4
-            )}, currentTime: ${player.currentTime().toFixed(4)}`
-          );
         }
 
         // Update annotations state if changes were made
@@ -507,7 +468,6 @@ const Feedback = () => {
       // Set an interval to check every millisecond
       const intervalId = setInterval(stopAtAnnotation, checkInterval);
 
-      // Cleanup the interval when the component unmounts or dependencies change
       return () => {
         clearInterval(intervalId);
       };
@@ -582,7 +542,6 @@ const Feedback = () => {
     };
   }, [env, jwtToken, videoId, loadVideo]); // Removed standAloneFeedbacks from dependencies
 
-  // Add a separate effect to handle updates to standAloneFeedbacks in standalone mode
   useEffect(() => {
     if (env === "standalone" && videoId) {
       const standaloneVideoFeedback = standAloneFeedbacks.find(
@@ -923,7 +882,7 @@ const Feedback = () => {
   };
 
   const handleVideoEnd = () => {
-    setIsPaused(false); // Set paused to false when the video ends
+    setIsPaused(false); 
   };
 
   const filteredAnnotations = annotations.filter((annotation) => {
@@ -1173,7 +1132,6 @@ const Feedback = () => {
     });
   };
 
-  // Add cleanup when component unmounts
   useEffect(() => {
     return () => {
       setEditingCommentId(null);
@@ -1211,7 +1169,6 @@ const Feedback = () => {
                   });
                   updateDimensions();
                 }}
-                // style={{ objectFit: "fill" }}
                 poster={thumbnailUrl} // Placeholder thumbnail
               />
             </div>
@@ -1559,4 +1516,4 @@ const Feedback = () => {
   );
 };
 
-export default Feedback;
+export default CreateFeedback;
