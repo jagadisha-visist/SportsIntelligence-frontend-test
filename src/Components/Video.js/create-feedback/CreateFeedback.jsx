@@ -8,11 +8,11 @@ import { toast, ToastContainer } from "react-toastify";
 import { useNavigate, useParams } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from "react-redux";
-import { changeVideoPostStatus,createUpdateFeedback, getCoachFeedback,} from "../../../redux/network/coachAPI";
+import { changeVideoPostStatus, createUpdateFeedback, getCoachFeedback, } from "../../../redux/network/coachAPI";
 import { addStandaloneFeedback } from "../../../redux/reducers/standaloneSlice";
 import { updateStandAloneVideoStatusFunction } from "../../../redux/network/standAloneApi";
 import styles from "./CreateFeedback.module.scss";
-import {error_GetFetchVideoContent,isStarted_GetFetchVideoContent,success_GetFetchVideoContent,} from "../../../redux/reducers/videoSlice";
+import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, } from "../../../redux/reducers/videoSlice";
 import { getFetchGamePostFileThumbnail } from "../../../redux/network/videoApi";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
@@ -25,6 +25,7 @@ import Button from "@mui/material/Button";
 import { v4 as uuidv4 } from "uuid";
 import { FaMicrophone, FaTrash as FaTrashIcon } from "react-icons/fa";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
+import VideoAnnotationCanvas from "../componnets/videoAnnotationCanvas";
 const CreateFeedback = () => {
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
@@ -38,7 +39,7 @@ const CreateFeedback = () => {
   const navigate = useNavigate();
   const videoContent = useSelector((state) => state.video.videoContent);
   const dispatch = useDispatch();
-  const [videoDimensions, setVideoDimensions] = useState({width: 0,height: 0,});
+  const [videoDimensions, setVideoDimensions] = useState({ width: 0, height: 0, });
   const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
   const [annotations1, setAnnotations1] = useState([]);
@@ -57,7 +58,7 @@ const CreateFeedback = () => {
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
-  const {data } = useSelector((state) => state.video.video);
+  const { data } = useSelector((state) => state.video.video);
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl =
@@ -502,7 +503,7 @@ const CreateFeedback = () => {
         console.error("Error fetching annotations:", error.message);
         toast.error(
           error.message ||
-            "An unexpected error occurred while fetching annotations."
+          "An unexpected error occurred while fetching annotations."
         );
       } finally {
         setLoading(false);
@@ -851,7 +852,7 @@ const CreateFeedback = () => {
     } catch (error) {
       toast.error(
         error.message ||
-          "An error occurred while updating the video status. Please try again."
+        "An error occurred while updating the video status. Please try again."
       );
     }
   };
@@ -882,7 +883,7 @@ const CreateFeedback = () => {
   };
 
   const handleVideoEnd = () => {
-    setIsPaused(false); 
+    setIsPaused(false);
   };
 
   const filteredAnnotations = annotations.filter((annotation) => {
@@ -1116,7 +1117,7 @@ const CreateFeedback = () => {
     if (playerRef.current) {
       playerRef.current.pause();
     }
-    
+
     // Pause any other playing audio
     document.querySelectorAll('audio').forEach(audio => {
       if (audio !== audioElement) {
@@ -1125,7 +1126,7 @@ const CreateFeedback = () => {
     });
 
     setPlayingAudioId(annotation._id);
-    
+
     // Add ended event listener to reset playingAudioId
     audioElement.addEventListener('ended', () => {
       setPlayingAudioId(null);
@@ -1172,7 +1173,7 @@ const CreateFeedback = () => {
                 poster={thumbnailUrl} // Placeholder thumbnail
               />
             </div>
-            <Stage
+            {/* <Stage
               ref={konvaRef}
               width={videoDimensions.width}
               height={videoDimensions.height}
@@ -1193,7 +1194,6 @@ const CreateFeedback = () => {
               }}
             >
               <Layer>
-                {/* Render filtered annotations */}
                 {filteredAnnotations.map((annotation, index) => {
                   const x =
                     annotation.markerDetails.coordinates.x1 *
@@ -1223,7 +1223,6 @@ const CreateFeedback = () => {
                   );
                 })}
 
-                {/* New annotation (if exists) */}
                 {newAnnotation && (
                   <Rect
                     x={newAnnotation.x}
@@ -1235,7 +1234,19 @@ const CreateFeedback = () => {
                   />
                 )}
               </Layer>
-            </Stage>
+            </Stage> */}
+
+            <VideoAnnotationCanvas
+              stageRef={konvaRef}
+              stageProps={getKonvaStageProps()}
+              annotations={annotations}
+              playerRef={playerRef}
+              newAnnotation={newAnnotation}
+              videoDimensions={videoDimensions}
+              isDrawingEnabled={true}
+              isPaused={isPaused}
+              className={styles.konva_stage}
+            />
           </div>
 
           <div className={styles.sidebar}>
@@ -1247,9 +1258,8 @@ const CreateFeedback = () => {
                 placeholder="Feedback"
               />
               <button
-                className={`${styles.audio_button} ${
-                  isRecording ? styles.recording : ""
-                }`}
+                className={`${styles.audio_button} ${isRecording ? styles.recording : ""
+                  }`}
                 onClick={
                   isRecording ? handleStopRecording : handleStartRecording
                 }
@@ -1398,9 +1408,8 @@ const CreateFeedback = () => {
                                   >
                                     {isExpanded
                                       ? commentText
-                                      : `${commentText.slice(0, 50)}${
-                                          commentText.length > 50 ? "..." : ""
-                                        }`}
+                                      : `${commentText.slice(0, 50)}${commentText.length > 50 ? "..." : ""
+                                      }`}
                                   </p>
                                 )}
                                 {commentText.length > 50 &&
