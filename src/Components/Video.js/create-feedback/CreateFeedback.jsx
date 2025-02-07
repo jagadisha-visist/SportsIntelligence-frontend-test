@@ -25,7 +25,9 @@ import Button from "@mui/material/Button";
 import { v4 as uuidv4 } from "uuid";
 import { FaMicrophone, FaTrash as FaTrashIcon } from "react-icons/fa";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
-import VideoAnnotationCanvas from "../componnets/videoAnnotationCanvas";
+import FeedbackList from "../componnets/FeedbackList";
+import AnnotationStage from "../componnets/Annotations";
+import VideoPlayer from "../componnets/VideojsPlayer";
 const CreateFeedback = () => {
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
@@ -61,9 +63,7 @@ const CreateFeedback = () => {
   const { data } = useSelector((state) => state.video.video);
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
-  const thumbnailUrl =
-    videoThumbnails[videoId] ||
-    "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
   const konvaRef = useRef(null);
@@ -182,470 +182,7 @@ const CreateFeedback = () => {
     fetchData();
   }, [videoId, dispatch, jwtToken]);
 
-  const playerMarkers = (annotations1) => {
-    if (!playerRef.current) {
-      console.error("Player instance is not available.");
-      return;
-    }
 
-    const markersToAdd = annotations1.map((annotation) => {
-      return {
-        time: annotation.timeRange.startTime, // Directly use start time from annotation
-        text: annotation?.comments?.[0]?.body.startsWith("data:audio") ? "Audio" : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
-      };
-    });
-    playerRef.current.markers({
-      markers: markersToAdd,
-      markerTip: {
-        display: true,
-        text: (marker) => marker.text, // Show annotation text on hover
-      },
-      markerStyle: {
-        width: "5px",
-        height: "20px",
-        backgroundColor: "red",
-        cursor: "pointer",
-        borderRadius: "1px",
-        bottom: "-8px",
-      },
-      onMarkerClick: (marker) => {
-        console.log("Marker clicked at time:", marker.time, currentTime);
-      },
-      onMarkerReached: (marker) => {
-        const time = playerRef.current.currentTime();
-        console.log(
-          `Reached marker at time: ${marker.time} with text: ${time}`
-        );
-      },
-    });
-  };
-
-  useEffect(() => {
-    try {
-      if (playerRef.current) {
-        if (annotations1.length > 0) {
-          console.log("Initializing markers with annotations:", annotations1);
-          playerMarkers(annotations1); // Initialize markers with annotations
-        } else {
-          // playerMarkers(annotations);
-          playerMarkers([]);
-        }
-      } else {
-        console.warn("Player instance is not available.");
-      }
-    } catch (error) {
-      console.error("Error while initializing markers:", error.message);
-    }
-  }, [annotations1]);
-
-  const updateDimensions = () => {
-    if (videoRef.current) {
-      const video = videoRef.current;
-      const containerWidth = video.offsetWidth;
-      const containerHeight = video.offsetHeight;
-
-      const videoAspectRatio = video.videoWidth / video.videoHeight;
-      const containerAspectRatio = containerWidth / containerHeight;
-
-      let displayWidth, displayHeight;
-      let top = 0;
-      let left = 0;
-
-      if (containerAspectRatio > videoAspectRatio) {
-        // Container is wider than the video aspect ratio
-        displayHeight = containerHeight;
-        displayWidth = videoAspectRatio * displayHeight;
-
-        // Center the video horizontally
-        left = (containerWidth - displayWidth) / 2;
-      } else {
-        // Container is taller than the video aspect ratio
-        displayWidth = containerWidth;
-        displayHeight = displayWidth / videoAspectRatio;
-
-        // Center the video vertically
-        top = (containerHeight - displayHeight) / 2;
-      }
-
-      setVideoDimensions({
-        width: displayWidth,
-        height: displayHeight,
-        top: top,
-        left: left,
-      });
-    }
-  };
-
-  const loadVideo = useCallback(() => {
-    // Check if the video reference and `videoLoaded` are ready
-    if (videoRef.current && !playerRef.current && videoLoaded) {
-      try {
-        const videoUrl =
-          env === "standalone"
-            ? "/video_js.mp4"
-            : videoContent?.videoContentUrl;
-        const fileType = videoUrl.split(".").pop().toLowerCase();
-        const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
-        const player = videojs(videoRef.current, {
-          controls: true,
-          preload: "auto",
-          playbackRates: [0.5, 1, 1.5, 2],
-          poster: thumbnailUrl,
-          sources: [{ src: videoUrl, type: mimeType }],
-          controlBar: {
-            stayActive: true,
-            fullscreenToggle: false,
-            pictureInPictureToggle: false,
-          },
-          userActions: {
-            doubleClick: false,
-            hotkeys: false,
-          },
-          inactivityTimeout: 0,
-          playsinline: true,
-        });
-
-        playerRef.current = player;
-        player.on("loadeddata", () => {
-          const videoWidth = player.videoWidth();
-          const videoHeight = player.videoHeight();
-          const videoRatio = videoWidth / videoHeight;
-          console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
-          setFrameRate(videoRatio);
-          let detectedFps = 30; // Default to 30 FPS
-
-          try {
-            const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
-            if (videoTrack && videoTrack.frameRate) {
-              detectedFps = videoTrack.frameRate; // Use detected frame rate
-            } else {
-              setFrameRate(detectedFps);
-            }
-          } catch (error) {
-            console.warn(
-              "Failed to detect frame rate. Using default 30 FPS.",
-              error
-            );
-          }
-
-          // Update state with the detected frame rate
-          console.log(`Frame rate set to: ${detectedFps} FPS`);
-        });
-
-        player.on("timeupdate", () => {
-          if (playerRef.current) {
-            const currentTime = playerRef.current.currentTime();
-            setCurrentTime(currentTime);
-          }
-        });
-
-        player.on("play", () => {
-          console.log("Video is play");
-        });
-        player.on("pause", () => {
-          console.log("Video is pause");
-          console.log(
-            "currentTimeRef.current===",
-            playerRef.current.currentTime()
-          );
-        });
-
-        player.on("canplay", () => {
-          setLoading(false);
-        });
-
-        window.addEventListener("resize", updateDimensions);
-        updateDimensions();
-
-        player.on("error", () => {
-          const error = player.error();
-          let errorMessage = "An unknown error occurred.";
-          switch (error.code) {
-            case 2:
-              errorMessage = "Network error: Unable to load the video.";
-              break;
-            case 4:
-              errorMessage =
-                fileType === "mov"
-                  ? "Unsupported format: .mov files may not be supported in this browser."
-                  : "Unsupported format: The video type is not compatible.";
-              break;
-          }
-          console.error(errorMessage);
-          toast.error(errorMessage);
-        });
-      } catch (initializationError) {
-        console.error(
-          "Error initializing Video.js player:",
-          initializationError
-        );
-        toast.error(
-          "Failed to initialize the video player. Please contact support."
-        );
-      }
-    } else {
-      console.warn(
-        "Video reference is not available. Skipping player initialization."
-      );
-    }
-
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
-      }
-      window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
-    };
-  }, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
-
-  useEffect(() => {
-    if (playerRef.current) {
-      const player = playerRef.current;
-      const checkInterval = 1; // Time interval in milliseconds
-      const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime(); // Get the current time in seconds
-        const frameRates = frameRate || 30; // Default to 30 FPS
-        const frameDuration = 1 / frameRates; // Time per frame
-        const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
-
-        // Create a new array to hold updated annotations
-        let updatedAnnotations = [...annotations];
-        let needsUpdate = false;
-
-        // Reset processed annotations if video is rewound
-        updatedAnnotations = updatedAnnotations.map((annotation) => {
-          if (
-            annotation.processed &&
-            currentTime < annotation.timeRange.startTime
-          ) {
-            needsUpdate = true;
-            return { ...annotation, processed: false };
-          }
-          return annotation;
-        });
-
-        // Find the annotation that matches the current time range with tighter precision
-        const matchingAnnotation = updatedAnnotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            !annotation.processed &&
-            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
-        );
-
-        if (matchingAnnotation) {
-          player.pause(); // Pause when annotation is found
-
-          // Update the matching annotation's processed status
-          updatedAnnotations = updatedAnnotations.map((annotation) => {
-            if (annotation === matchingAnnotation) {
-              needsUpdate = true;
-              return { ...annotation, processed: true };
-            }
-            return annotation;
-          });
-
-          if (!isPaused) {
-            // If the player is playing, seek to the annotation time
-            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
-          }
-        }
-
-        // Update annotations state if changes were made
-        if (needsUpdate) {
-          setAnnotations(updatedAnnotations);
-          setAnnotations1(updatedAnnotations);
-
-          // If in standalone mode, update the Redux store
-          if (env === "standalone") {
-            const standAloneFeedback = {
-              _id: videoId,
-              feedback: updatedAnnotations,
-            };
-            dispatch(addStandaloneFeedback(standAloneFeedback));
-          }
-        }
-      };
-
-      // Set an interval to check every millisecond
-      const intervalId = setInterval(stopAtAnnotation, checkInterval);
-
-      return () => {
-        clearInterval(intervalId);
-      };
-    }
-  }, [annotations, frameRate, isPaused, env, videoId, dispatch]);
-
-  useEffect(() => {
-    const fetchAnnotations = async () => {
-      setLoading(true);
-      try {
-        // Reset editing states when fetching new data
-        setEditingCommentId(null);
-        setEditedCommentText("");
-
-        if (!jwtToken || !videoId) {
-          throw new Error(
-            "Missing required parameters for fetching annotations."
-          );
-        }
-        const response = await getCoachFeedback(jwtToken, videoId);
-        const data = response.data;
-
-        if (!Array.isArray(data)) {
-          throw new Error("Invalid data format received from the server.");
-        }
-
-        console.log("Fetched annotation data:", data);
-        setAnnotations(data);
-        setAnnotations1(data);
-        loadVideo();
-      } catch (error) {
-        console.error("Error fetching annotations:", error.message);
-        toast.error(
-          error.message ||
-          "An unexpected error occurred while fetching annotations."
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    const initializeStandaloneData = () => {
-      setLoading(true);
-      // Reset editing states when initializing standalone data
-      setEditingCommentId(null);
-      setEditedCommentText("");
-
-      const standaloneVideoFeedback = standAloneFeedbacks.find(
-        (feedback) => feedback._id === videoId
-      );
-      const feedbackData = standaloneVideoFeedback
-        ? [...standaloneVideoFeedback.feedback]
-        : [];
-      setAnnotations(feedbackData);
-      setAnnotations1(feedbackData);
-      loadVideo();
-
-      setLoading(false);
-    };
-
-    // Initialize data based on environment
-    if (env === "standalone") {
-      initializeStandaloneData();
-    } else {
-      fetchAnnotations();
-    }
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
-      }
-    };
-  }, [env, jwtToken, videoId, loadVideo]); // Removed standAloneFeedbacks from dependencies
-
-  useEffect(() => {
-    if (env === "standalone" && videoId) {
-      const standaloneVideoFeedback = standAloneFeedbacks.find(
-        (feedback) => feedback._id === videoId
-      );
-      const feedbackData = standaloneVideoFeedback
-        ? [...standaloneVideoFeedback.feedback]
-        : [];
-      setAnnotations(feedbackData);
-      setAnnotations1(feedbackData);
-    }
-  }, [env, videoId, standAloneFeedbacks]);
-
-  useEffect(() => {
-    const updateDimensions = () => {
-      if (videoRef.current) {
-        const video = videoRef.current;
-        const containerWidth = video.offsetWidth;
-        const containerHeight = video.offsetHeight;
-
-        const videoAspectRatio = video.videoWidth / video.videoHeight;
-        const containerAspectRatio = containerWidth / containerHeight;
-
-        let displayWidth, displayHeight;
-        let top = 0;
-        let left = 0;
-
-        if (containerAspectRatio > videoAspectRatio) {
-          // Container is wider than the video aspect ratio
-          displayHeight = containerHeight;
-          displayWidth = videoAspectRatio * displayHeight;
-
-          // Center the video horizontally
-          left = (containerWidth - displayWidth) / 2;
-        } else {
-          // Container is taller than the video aspect ratio
-          displayWidth = containerWidth;
-          displayHeight = displayWidth / videoAspectRatio;
-
-          // Center the video vertically
-          top = (containerHeight - displayHeight) / 2;
-        }
-
-        setVideoDimensions({
-          width: displayWidth,
-          height: displayHeight,
-          top: top,
-          left: left,
-        });
-      }
-    };
-
-    const handleLoadedMetadata = () => {
-      updateDimensions();
-    };
-
-    const currentVideoRef = videoRef.current;
-
-    if (currentVideoRef) {
-      currentVideoRef.addEventListener("loadedmetadata", handleLoadedMetadata);
-    }
-
-    return () => {
-      if (currentVideoRef) {
-        currentVideoRef.removeEventListener(
-          "loadedmetadata",
-          handleLoadedMetadata
-        );
-      }
-    };
-  }, []);
-
-  const handleStartDrawing = (e) => {
-    if (isSmallScreen) {
-      document.body.style.overflow = "hidden"; // Disable scrolling
-    }
-    const { x, y } = e.target.getStage().getPointerPosition();
-    setNewAnnotation({
-      x,
-      y,
-      width: 0,
-      height: 0,
-    });
-    setDrawing(true);
-  };
-
-  const handleDrawing = async (e) => {
-    if (!drawing) return;
-
-    const { x, y } = e.target.getStage().getPointerPosition();
-    setNewAnnotation((prev) => ({
-      ...prev,
-      width: x - prev?.x,
-      height: y - prev?.y,
-    }));
-  };
-
-  const handleEndDrawing = async (e) => {
-    if (isSmallScreen) {
-      document.body.style.overflow = "auto"; // Disable scrolling
-    }
-    setDrawing(false);
-  };
 
   const handleSaveAnnotation = async () => {
     if (!newAnnotation) {
@@ -1155,97 +692,45 @@ const CreateFeedback = () => {
               </div>
             )}
             <div className={styles.video_controls}>
-              <video
-                key={videoKey}
-                ref={videoRef}
-                onPause={handlePauseVideo}
-                onPlay={handlePlayVideo}
-                onEnded={handleVideoEnd}
-                className="video-js"
-                onLoadedMetadata={() => {
-                  // Initial setting of video dimensions
-                  setVideoDimensions({
-                    width: videoRef.current.offsetWidth,
-                    height: videoRef.current.offsetHeight,
-                  });
-                  updateDimensions();
-                }}
-                poster={thumbnailUrl} // Placeholder thumbnail
+              <VideoPlayer
+                videoId={videoId}
+                currentTime={currentTime}
+                videoLoaded={videoLoaded}
+                videoContent={videoContent}
+                annotations={annotations}
+                setAnnotations={setAnnotations}
+                setAnnotations1={setAnnotations1}
+                setLoading={setLoading}
+                setVideoLoaded={setVideoLoaded}
+                setVideoKey={setVideoKey}
+                setFrameRate={setFrameRate}
+                setCurrentTime={setCurrentTime}
+                setVideoDimensions={setVideoDimensions}
+                thumbnailUrl={thumbnailUrl}
+                playerRef={playerRef}
+                videoRef={videoRef}
+                setEditingCommentId={setEditingCommentId}
+                handlePauseVideo={handlePauseVideo}
+                handlePlayVideo={handlePlayVideo}
+                handleVideoEnd={handleVideoEnd}
+                standAloneFeedbacks={standAloneFeedbacks}
+                setEditedCommentText={setEditedCommentText}
+                frameRate={frameRate}
+                isPaused={isPaused}
+                addStandaloneFeedback={addStandaloneFeedback}
+                getCoachFeedback={getCoachFeedback}
+                videoKey={videoKey}
               />
             </div>
-            {/* <Stage
-              ref={konvaRef}
-              width={videoDimensions.width}
-              height={videoDimensions.height}
-              className={styles.konva_stage}
-              onMouseDown={handleStartDrawing}
-              onMouseMove={handleDrawing}
-              onMouseUp={handleEndDrawing}
-              onTouchStart={handleStartDrawing}
-              onTouchMove={handleDrawing}
-              onTouchEnd={handleEndDrawing}
-              style={{
-                position: "absolute",
-                top: `${videoDimensions.top}px`,
-                left: `${videoDimensions.left}px`,
-                pointerEvents: isPaused ? "auto" : "none", // Disable pointer events when video is not paused
-                cursor: drawing ? "crosshair" : "default", // Show crosshair cursor when drawing
-                touchAction: "none", // Prevent default touch interactions (like scrolling)
-              }}
-            >
-              <Layer>
-                {filteredAnnotations.map((annotation, index) => {
-                  const x =
-                    annotation.markerDetails.coordinates.x1 *
-                    videoDimensions.width;
-                  const y =
-                    annotation.markerDetails.coordinates.y1 *
-                    videoDimensions.height;
-                  const width =
-                    (annotation.markerDetails.coordinates.x2 -
-                      annotation.markerDetails.coordinates.x1) *
-                    videoDimensions.width;
-                  const height =
-                    (annotation.markerDetails.coordinates.y2 -
-                      annotation.markerDetails.coordinates.y1) *
-                    videoDimensions.height;
-
-                  return (
-                    <Rect
-                      key={index}
-                      x={x}
-                      y={y}
-                      width={width}
-                      height={height}
-                      fill="rgba(255, 255, 0, 0)"
-                      stroke="yellow"
-                    />
-                  );
-                })}
-
-                {newAnnotation && (
-                  <Rect
-                    x={newAnnotation.x}
-                    y={newAnnotation.y}
-                    width={newAnnotation.width}
-                    height={newAnnotation.height}
-                    fill="rgba(255, 0, 0, 0.04)"
-                    stroke="yellow"
-                  />
-                )}
-              </Layer>
-            </Stage> */}
-
-            <VideoAnnotationCanvas
-              stageRef={konvaRef}
-              stageProps={getKonvaStageProps()}
-              annotations={annotations}
-              playerRef={playerRef}
-              newAnnotation={newAnnotation}
+    
+            <AnnotationStage
               videoDimensions={videoDimensions}
-              isDrawingEnabled={true}
+              annotations={filteredAnnotations}
+              newAnnotation={newAnnotation}
+              setNewAnnotation={setNewAnnotation}
+              drawing={drawing}
+              setDrawing={setDrawing}
               isPaused={isPaused}
-              className={styles.konva_stage}
             />
           </div>
 
@@ -1295,172 +780,26 @@ const CreateFeedback = () => {
                 "Save Feedback"
               )}
             </button>
-
-            <div className={styles.annotations_list}>
-              <h4>Feedback List</h4>
-              {loading ? ( // Show loader when data is loading
-                <div className={styles.loader}>Loading...</div>
-              ) : annotations.length === 0 ? (
-                // Show "Data Not Found" message when annotations array is empty
-                <div className={styles.no_data}>
-                  <p>Feedback not found</p>
-                </div>
-              ) : (
-                annotations
-                  .sort((a, b) => {
-                    const aActive = isActive(a);
-                    const bActive = isActive(b);
-
-                    if (aActive && !bActive) return -1;
-                    if (!aActive && bActive) return 1;
-                    return 0;
-                  })
-                  .map((annotation) => {
-                    const isExpanded = expandedCommentId === annotation._id;
-                    const isEditing = editingCommentId === annotation._id;
-                    const commentText = annotation.comments[0].body;
-
-                    return (
-                      <div
-                        key={annotation.id}
-                        className={styles.annotation_item}
-                      >
-                        <div
-                          className={styles.annotation_header}
-                          style={{
-                            backgroundColor: isActive(annotation)
-                              ? "yellow"
-                              : "#fff",
-                            border: isActive(annotation)
-                              ? "2px solid green"
-                              : "1px solid gray",
-                          }}
-                        >
-                          <div className={styles.name}>
-                            <p
-                              className={styles.time_range}
-                              style={{
-                                color: isActive(annotation) ? "green" : "gray",
-                              }}
-                            >
-                              {annotation.timeRange.startTime.toFixed(2)}s
-                            </p>
-
-                            {isEditing ? (
-                              <div className={styles.edit_container}>
-                                <textarea
-                                  value={editedCommentText}
-                                  onChange={(e) =>
-                                    setEditedCommentText(e.target.value)
-                                  }
-                                  className={styles.edit_textarea}
-                                />
-                                <div className={styles.edit_actions}>
-                                  <button
-                                    onClick={() =>
-                                      handleUpdateComment(annotation)
-                                    }
-                                    className={styles.save_edit}
-                                    title="Save"
-                                  >
-                                    <FontAwesomeIcon
-                                      icon={faCheck}
-                                      style={{ color: "#28a745" }}
-                                    />
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setEditingCommentId(null);
-                                      setEditedCommentText("");
-                                    }}
-                                    className={styles.cancel_edit}
-                                    title="Cancel"
-                                  >
-                                    <FontAwesomeIcon
-                                      icon={faXmark}
-                                      style={{ color: "#dc3545" }}
-                                    />
-                                  </button>
-                                </div>
-                              </div>
-                            ) : (
-                              <>
-                                {commentText.startsWith("data:audio") ? (
-                                  <audio
-                                    controls
-                                    onPlay={(e) => handleAudioPlay(e.target, annotation)}
-                                  >
-                                    <source
-                                      src={commentText}
-                                      type="audio/wav"
-                                    />
-                                    Your browser does not support the audio
-                                    element.
-                                  </audio>
-                                ) : (
-                                  <p
-                                    className={styles.comment_text}
-                                    style={{
-                                      color: isActive(annotation)
-                                        ? "green"
-                                        : "gray",
-                                    }}
-                                  >
-                                    {isExpanded
-                                      ? commentText
-                                      : `${commentText.slice(0, 50)}${commentText.length > 50 ? "..." : ""
-                                      }`}
-                                  </p>
-                                )}
-                                {commentText.length > 50 &&
-                                  !commentText.startsWith("data:audio") && (
-                                    <button
-                                      onClick={() =>
-                                        toggleComment(annotation._id)
-                                      }
-                                      className={styles.seeMoreButton}
-                                    >
-                                      {isExpanded ? "See Less" : "See More"}
-                                    </button>
-                                  )}
-
-                                <div className={styles.comment_actions}>
-                                  {!commentText.startsWith("data:audio") && (
-                                    <button
-                                      onClick={() => {
-                                        setEditingCommentId(annotation._id);
-                                        setEditedCommentText(
-                                          annotation.comments[0].body
-                                        );
-                                      }}
-                                      className={styles.edit_button}
-                                      disabled={
-                                        editingCommentId !== null &&
-                                        editingCommentId !== annotation._id
-                                      }
-                                    >
-                                      <FontAwesomeIcon icon={faPenToSquare} />
-                                    </button>
-                                  )}
-                                  <button
-                                    onClick={() =>
-                                      handleDeleteClick(annotation)
-                                    }
-                                    className={styles.delete_button}
-                                    disabled={editingCommentId !== null}
-                                  >
-                                    <FontAwesomeIcon icon={faTrash} />
-                                  </button>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
-              )}
-            </div>
+            <FeedbackList
+              annotations={annotations}
+              videoContent={videoContent}
+              isActive={isActive}
+              handleDeleteClick={handleDeleteClick}
+              handleAudioPlay={handleAudioPlay}
+              handleUpdateComment={handleUpdateComment}
+              expandedCommentId={expandedCommentId}
+              editingCommentId={editingCommentId}
+              setExpandedCommentId={setExpandedCommentId}
+              setEditingCommentId={setEditingCommentId}
+              editedCommentText={editedCommentText}
+              setEditedCommentText={setEditedCommentText}
+              handleDeleteConfirm={handleDeleteConfirm}
+              handleDeleteCancel={handleDeleteCancel}
+              handleDeleteAudio={handleDeleteAudio}
+              isDeleting={isDeleting}
+              isSaving={isSaving}
+              toggleComment={toggleComment}
+            />
           </div>
         </div>
 

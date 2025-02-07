@@ -15,6 +15,7 @@ import videojs from 'video.js';
 import 'video.js/dist/video-js.css';
 import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { getFetchGamePostFileThumbnail } from '../../../redux/network/videoApi';
+import VideoPlayer from '../../Video.js/componnets/VideojsPlayer';
 
 export default function Requestfeedback() {
   const env = process.env.REACT_APP_ENV;
@@ -146,10 +147,7 @@ export default function Requestfeedback() {
 
         const response = await fetch(url, {
           method: 'GET'
-          // ,
-          // headers: {
-          //   Authorization: `Bearer ${jwtToken}`,
-          // },
+         
         });
 
         if (!response.ok) {
@@ -201,14 +199,22 @@ export default function Requestfeedback() {
             <div className={styles.spinner}></div>
           </div>
         )}
-        
+
         <video
           key={videoKey}
           ref={videoRef}
           className="video-js"
           poster={thumbnailUrl}
-          
+
         />
+        {/* <VideoPlayer
+          playerRef={playerRef}
+          videoRef={videoRef}
+          thumbnailUrl={thumbnailUrl}
+          videoContent={videoContent}
+          setVideoLoaded={setVideoLoaded}
+          setVideoKey={setVideoKey}
+        /> */}
 
       </div>
       {state === 'created' && (
