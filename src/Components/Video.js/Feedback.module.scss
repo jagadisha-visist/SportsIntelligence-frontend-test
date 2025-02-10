@@ -407,7 +407,7 @@
       &.recording {
         background: #ff4444;
         color: #fff;
-        animation: pulse 1s infinite;
+        animation: pulse 1.5s ease-in-out infinite;
       }
     }
   }
@@ -772,4 +772,17 @@
 @keyframes spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.1);
+    background: #ff0000;
+  }
+  100% {
+    transform: scale(1);
+  }
 }
