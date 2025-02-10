@@ -1081,12 +1081,13 @@ const Feedback = () => {
           };
 
           recorder.onstop = async () => {
-            setAudioChunks(chunks);
-            const audioBlob = new Blob(chunks, { type: "audio/wav" });
-
-            // Convert WAV to MP3
-            const base64MP3 = await convertWavToMp3(audioBlob);
-            setAudioComment(base64MP3);
+            // Only process the audio if recording wasn't stopped due to timeout
+            if (!recorder.exceededMaxDuration) {
+              setAudioChunks(chunks);
+              const audioBlob = new Blob(chunks, { type: "audio/wav" });
+              const base64MP3 = await convertWavToMp3(audioBlob);
+              setAudioComment(base64MP3);
+            }
           };
 
           recorder.start();
@@ -1095,13 +1096,14 @@ const Feedback = () => {
           // Stop recording after maxRecordingDuration seconds
           setTimeout(() => {
             if (recorder.state === "recording") {
+              recorder.exceededMaxDuration = true; // Mark that we stopped due to timeout
               recorder.stop();
               setIsRecording(false);
-              toast.error(
-                `Recording exceeded the maximum duration of ${maxRecordingDuration} seconds.`
-              );
+              setAudioComment(null);
+              setAudioChunks([]);
+              toast.error(`Please record the audio again under the duration of ${maxRecordingDuration} seconds.`);
             }
-          }, (maxRecordingDuration + 1) * 1000); // maxRecordingDuration uses 0-based index
+          }, (maxRecordingDuration + 1) * 1000);
         })
         .catch((error) => {
           console.error("Error accessing microphone:", error);
