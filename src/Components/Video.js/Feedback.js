@@ -65,6 +65,7 @@ const Feedback = () => {
     parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
   const ffmpeg = new FFmpeg();
   const maxAudioFeedbacks = parseInt(process.env.REACT_APP_MAX_AUDIO_FEEDBACKS) || 2; // Default to 2 if not set
+  const [mediaStream, setMediaStream] = useState(null); // Add this new state
 
   console.log("videoDimensions==========", videoDimensions);
   const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
@@ -1072,6 +1073,7 @@ const Feedback = () => {
       navigator.mediaDevices
         .getUserMedia({ audio: true })
         .then((stream) => {
+          setMediaStream(stream); // Store the stream
           const recorder = new MediaRecorder(stream);
           setMediaRecorder(recorder);
           const chunks = [];
@@ -1081,6 +1083,7 @@ const Feedback = () => {
           };
 
           recorder.onstop = async () => {
+            stopMediaTracks(); // Stop media tracks after recording
             // Only process the audio if recording wasn't stopped due to timeout
             if (!recorder.exceededMaxDuration) {
               setAudioChunks(chunks);
@@ -1101,7 +1104,9 @@ const Feedback = () => {
               setIsRecording(false);
               setAudioComment(null);
               setAudioChunks([]);
-              toast.error(`Please record the audio again under the duration of ${maxRecordingDuration} seconds.`);
+              toast.error(
+                `Please record the audio again under the duration of ${maxRecordingDuration} seconds.`
+              );
             }
           }, (maxRecordingDuration + 1) * 1000);
         })
@@ -1114,10 +1119,20 @@ const Feedback = () => {
     }
   };
 
+  const stopMediaTracks = () => {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(track => {
+        track.stop();
+      });
+      setMediaStream(null);
+    }
+  };
+
   const handleStopRecording = () => {
     if (mediaRecorder && mediaRecorder.state === "recording") {
       mediaRecorder.stop();
       setIsRecording(false);
+      stopMediaTracks(); // Stop media tracks after recording
     }
   };
 
@@ -1424,6 +1439,7 @@ const Feedback = () => {
                                 {commentText.startsWith("data:audio") ? (
                                   <audio
                                     controls
+                                    key={annotation._id}
                                     onPlay={(e) => handleAudioPlay(e.target, annotation)}
                                   >
                                     <source
