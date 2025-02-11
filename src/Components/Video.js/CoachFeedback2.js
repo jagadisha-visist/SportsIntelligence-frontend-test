@@ -733,6 +733,7 @@ export default function CoachFeedback() {
                           "data:audio"
                         ) ? (
                           <audio
+                            key={annotation._id}
                             controls
                             onPlay={(e) =>
                               handleAudioPlay(e.target, annotation)
