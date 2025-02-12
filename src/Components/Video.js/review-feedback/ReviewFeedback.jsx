@@ -155,25 +155,6 @@ export default function ReviewFeedback() {
     fetchData();
   }, [videoId, dispatch, jwtToken]);
 
-
-  const isActive = (annotation) => {
-    return (
-      currentTime >= annotation.timeRange.startTime &&
-      currentTime <= annotation.timeRange.endTime + 0.3
-    );
-  };
-
-  const filteredAnnotations = annotations.filter((annotation) => {
-    const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
-    const { startTime, endTime } = annotation.timeRange; // Extract start and end times of the annotation
-    return currentTime >= startTime && currentTime <= endTime;
-  });
-
-  const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
-  const toggleComment = (id) => {
-    console.log("Id here", id);
-    setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
-  };
   const userRole = localStorage.getItem("BQS_ROLE");
 
   const handleAudioPlay = (audioElement, annotation) => {
@@ -232,8 +213,9 @@ export default function ReviewFeedback() {
 
           <AnnotationStage
             videoDimensions={videoDimensions}
-            annotations={filteredAnnotations}
+            annotations={annotations}
             isPaused={isPaused}
+            playerRef={playerRef}
           />
         </div>
 
@@ -241,11 +223,8 @@ export default function ReviewFeedback() {
           <FeedbackList
             annotations={annotations}
             videoContent={videoContent}
-            isActive={isActive}
             handleAudioPlay={handleAudioPlay}
-            expandedCommentId={expandedCommentId}
-            setExpandedCommentId={setExpandedCommentId}
-            toggleComment={toggleComment}
+            currentTime={currentTime}
           />
         </div>
       </div>

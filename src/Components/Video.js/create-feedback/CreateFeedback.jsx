@@ -30,12 +30,11 @@ import AnnotationStage from "../componnets/Annotations";
 import VideoPlayer from "../componnets/VideojsPlayer";
 const CreateFeedback = () => {
   const { postId: videoId } = useParams();
-  const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
   const playerRef = useRef(null);
   const [isPaused, setIsPaused] = useState(false);
   const [comment, setComment] = useState("");
-  const [newAnnotation, setNewAnnotation] = useState(null);
+  const [newAnnotation, setNewAnnotation] = useState({x1: 0, y1: 0, x2: 0, y2:0});
   const [currentTime, setCurrentTime] = useState(0);
   const [drawing, setDrawing] = useState(false);
   const navigate = useNavigate();
@@ -52,7 +51,7 @@ const CreateFeedback = () => {
   const maxRecordingDuration = parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
   const ffmpeg = new FFmpeg();
   const maxAudioFeedbacks = parseInt(process.env.REACT_APP_MAX_AUDIO_FEEDBACKS) || 2; // Default to 2 if not set
-  const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
+  // Track the expanded comment ID
   const userId = localStorage.getItem("BQS__ID");
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const firstname = localStorage.getItem("firstname");
@@ -103,6 +102,7 @@ const CreateFeedback = () => {
   const [annotationToDelete, setAnnotationToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false); // Add this new state
   const [playingAudioId, setPlayingAudioId] = useState(null);
+  const env = process.env.REACT_APP_ENV;
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -182,13 +182,11 @@ const CreateFeedback = () => {
     fetchData();
   }, [videoId, dispatch, jwtToken]);
 
-
-
   const handleSaveAnnotation = async () => {
-    if (!newAnnotation) {
-      toast.error("Please select an area for annotation.");
-      return;
-    }
+    // if (!newAnnotation) {
+    //   toast.error("Please select an area for annotation.");
+    //   return;
+    // }
 
     if (!comment.trim() && !audioComment) {
       toast.error("Please provide a comment or record an audio comment.");
@@ -204,7 +202,7 @@ const CreateFeedback = () => {
 
       // Calculate the frame number
       if (
-        !newAnnotation ||
+        // !newAnnotation ||
         !videoDimensions ||
         !videoDimensions.width ||
         !videoDimensions.height
@@ -215,10 +213,10 @@ const CreateFeedback = () => {
       }
 
       const relativeCoordinates = {
-        x1: newAnnotation?.x / videoDimensions.width,
-        y1: newAnnotation?.y / videoDimensions.height,
-        x2: (newAnnotation?.x + newAnnotation.width) / videoDimensions.width,
-        y2: (newAnnotation?.y + newAnnotation.height) / videoDimensions.height,
+        x1: newAnnotation?.x / videoDimensions?.width,
+        y1: newAnnotation?.y / videoDimensions?.height,
+        x2: (newAnnotation?.x + newAnnotation?.width) / videoDimensions?.width,
+        y2: (newAnnotation?.y + newAnnotation?.height) / videoDimensions?.height,
       };
 
       const currentTimes = playerRef.current.currentTime();
@@ -274,7 +272,7 @@ const CreateFeedback = () => {
       const newAnnotations = commentsToAdd.map((commentData, index) => ({
         _id: annotations.length + index + 1,
         timeRange: { startTime: currentTimes, endTime: currentTimes },
-        markerDetails: { coordinates: relativeCoordinates },
+        markerDetails: { coordinates: relativeCoordinates ? relativeCoordinates : "" },
         comments: [commentData],
       }));
 
@@ -303,6 +301,7 @@ const CreateFeedback = () => {
       setIsLoading(false);
     }
   };
+  
 
   const saveFeedback = async (updatedAnnotations) => {
     if (!updatedAnnotations) {
@@ -318,10 +317,10 @@ const CreateFeedback = () => {
         timeRange: annotation.timeRange,
         markerDetails: {
           coordinates: {
-            x1: annotation.markerDetails.coordinates.x1,
-            y1: annotation.markerDetails.coordinates.y1,
-            x2: annotation.markerDetails.coordinates.x2,
-            y2: annotation.markerDetails.coordinates.y2,
+            x1: annotation.markerDetails.coordinates.x1 || 0,
+            y1: annotation.markerDetails.coordinates.y1 || 0,
+            x2: annotation.markerDetails.coordinates.x2 || 0,
+            y2: annotation.markerDetails.coordinates.y2 || 0,
           },
         },
         comments: annotation.comments.map((comment) => ({
@@ -349,14 +348,7 @@ const CreateFeedback = () => {
     }
   };
 
-  const isActive = (annotation) => {
-    return (
-      currentTime >= annotation.timeRange.startTime &&
-      currentTime <= annotation.timeRange.startTime + 0.3
-    );
-  };
-
-  const cancel = () => {
+  const backNavigation = () => {
     navigate("/coach_flow/pending-video");
   };
 
@@ -421,17 +413,6 @@ const CreateFeedback = () => {
 
   const handleVideoEnd = () => {
     setIsPaused(false);
-  };
-
-  const filteredAnnotations = annotations.filter((annotation) => {
-    const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
-    const { startTime, endTime } = annotation.timeRange; // Extract start and end times of the annotation
-    return currentTime >= startTime && currentTime <= endTime;
-  });
-
-  const toggleComment = (id) => {
-    console.log("Id here", id);
-    setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
 
   const handleUpdateComment = async (annotation) => {
@@ -720,16 +701,18 @@ const CreateFeedback = () => {
                 addStandaloneFeedback={addStandaloneFeedback}
                 getCoachFeedback={getCoachFeedback}
                 videoKey={videoKey}
+                env={env}
               />
             </div>
     
             <AnnotationStage
               videoDimensions={videoDimensions}
-              annotations={filteredAnnotations}
+              annotations={annotations}
               newAnnotation={newAnnotation}
               setNewAnnotation={setNewAnnotation}
               drawing={drawing}
               setDrawing={setDrawing}
+              playerRef={playerRef}
               isPaused={isPaused}
             />
           </div>
@@ -783,13 +766,10 @@ const CreateFeedback = () => {
             <FeedbackList
               annotations={annotations}
               videoContent={videoContent}
-              isActive={isActive}
               handleDeleteClick={handleDeleteClick}
               handleAudioPlay={handleAudioPlay}
               handleUpdateComment={handleUpdateComment}
-              expandedCommentId={expandedCommentId}
               editingCommentId={editingCommentId}
-              setExpandedCommentId={setExpandedCommentId}
               setEditingCommentId={setEditingCommentId}
               editedCommentText={editedCommentText}
               setEditedCommentText={setEditedCommentText}
@@ -798,13 +778,14 @@ const CreateFeedback = () => {
               handleDeleteAudio={handleDeleteAudio}
               isDeleting={isDeleting}
               isSaving={isSaving}
-              toggleComment={toggleComment}
+              currentTime={currentTime}
+
             />
           </div>
         </div>
 
         <div className={styles.actions}>
-          <button className={styles.cancel} onClick={cancel}>
+          <button className={styles.cancel} onClick={backNavigation}>
             Cancel
           </button>
           <button

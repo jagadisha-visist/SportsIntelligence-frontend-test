@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Stage, Layer, Rect } from "react-konva";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
-const AnnotationStage = ({ videoDimensions, annotations, newAnnotation, setNewAnnotation, drawing, setDrawing, isPaused }) => {
+const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation, setNewAnnotation, drawing, setDrawing, isPaused }) => {
   const handleStartDrawing = (e) => {
     const { x, y } = e.target.getStage().getPointerPosition();
     setNewAnnotation({
@@ -28,6 +28,12 @@ const AnnotationStage = ({ videoDimensions, annotations, newAnnotation, setNewAn
   const handleEndDrawing = () => {
     setDrawing(false);
   };
+  
+  const filteredAnnotations = annotations.filter((annotation) => {
+    const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
+    const { startTime, endTime } = annotation.timeRange; // Extract start and end times of the annotation
+    return currentTime >= startTime && currentTime <= endTime;
+  });
 
   return (
     <Stage
@@ -48,9 +54,10 @@ const AnnotationStage = ({ videoDimensions, annotations, newAnnotation, setNewAn
         cursor: drawing ? "crosshair" : "default",
         touchAction: "none",
       }}
+
     >
       <Layer>
-        {annotations.map((annotation, index) => {
+        {filteredAnnotations.map((annotation, index) => {
           const x = annotation.markerDetails.coordinates.x1 * videoDimensions.width;
           const y = annotation.markerDetails.coordinates.y1 * videoDimensions.height;
           const width = (annotation.markerDetails.coordinates.x2 - annotation.markerDetails.coordinates.x1) * videoDimensions.width;

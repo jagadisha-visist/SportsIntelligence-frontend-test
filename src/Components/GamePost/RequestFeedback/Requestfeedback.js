@@ -4,16 +4,13 @@ import styles from '../../VideoPlayerModel/VideoPlayerModel.module.scss';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { changeVideoPostStatus } from '../../../redux/network/coachAPI';
 import { updateStandAloneVideoStatusFunction } from '../../../redux/network/standAloneApi';
-import {
-  error_GetFetchVideoContent,
-  isStarted_GetFetchVideoContent,
+import {error_GetFetchVideoContent,isStarted_GetFetchVideoContent,
   success_GetFetchVideoContent,
   toggleVideoSortDropdown,
 } from '../../../redux/reducers/videoSlice';
 import { useNavigate } from 'react-router-dom';
 import videojs from 'video.js';
 import 'video.js/dist/video-js.css';
-import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { getFetchGamePostFileThumbnail } from '../../../redux/network/videoApi';
 import VideoPlayer from '../../Video.js/componnets/VideojsPlayer';
 
@@ -107,7 +104,6 @@ export default function Requestfeedback() {
       };
     }
   }, [videoLoaded, videoContent.videoContentUrl]);
-
 
   const changeVideoStatus = async () => {
     if (env === 'standalone') {
@@ -207,14 +203,6 @@ export default function Requestfeedback() {
           poster={thumbnailUrl}
 
         />
-        {/* <VideoPlayer
-          playerRef={playerRef}
-          videoRef={videoRef}
-          thumbnailUrl={thumbnailUrl}
-          videoContent={videoContent}
-          setVideoLoaded={setVideoLoaded}
-          setVideoKey={setVideoKey}
-        /> */}
 
       </div>
       {state === 'created' && (

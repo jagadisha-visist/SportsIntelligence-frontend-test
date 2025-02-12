@@ -8,10 +8,9 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
-const VideoPlayer = ({ videoId, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId,handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText,frameRate,isPaused,addStandaloneFeedback,getCoachFeedback, videoKey }) => {
+const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId,handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText,frameRate,isPaused,addStandaloneFeedback,getCoachFeedback, videoKey }) => {
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
-  const env = process.env.REACT_APP_ENV;
 
   const playerMarkers = (annotations) => {
     if (!playerRef.current) {
@@ -193,8 +192,8 @@ const VideoPlayer = ({ videoId, currentTime, videoLoaded, videoContent, annotati
 
     return () => {
       if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
+        // playerRef.current.dispose();
+        // playerRef.current = null;
       }
       window.removeEventListener("resize", updateDimensions);
     };
@@ -357,12 +356,12 @@ const VideoPlayer = ({ videoId, currentTime, videoLoaded, videoContent, annotati
     } else {
       fetchAnnotations();
     }
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
-      }
-    };
+    // return () => {
+    //   if (playerRef.current) {
+    //     playerRef.current.dispose();
+    //     playerRef.current = null;
+    //   }
+    // };
   }, [env, jwtToken, videoId, loadVideo]);
 
   useEffect(() => {
@@ -371,7 +370,7 @@ const VideoPlayer = ({ videoId, currentTime, videoLoaded, videoContent, annotati
       const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
       setAnnotations(feedbackData);
     }
-  }, [env, videoId, standAloneFeedbacks]);
+  }, [videoId, standAloneFeedbacks]);
 
   useEffect(() => {
     const updateDimensions = () => {

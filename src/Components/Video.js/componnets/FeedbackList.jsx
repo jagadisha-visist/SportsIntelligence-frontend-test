@@ -1,24 +1,34 @@
-import React from "react";
+import React, { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
-import { FaTrash as FaTrashIcon } from "react-icons/fa";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
 const FeedbackList = ({
   annotations,
   loading,
-  isActive,
-  expandedCommentId,
   editingCommentId,
   editedCommentText,
   setEditingCommentId,
   setEditedCommentText,
   handleUpdateComment,
   handleDeleteClick,
-  toggleComment,
   handleAudioPlay,
-  playingAudioId,
+  currentTime
 }) => {
+  const [expandedCommentId, setExpandedCommentId] = useState(null);
+
+  const toggleComment = (id) => {
+    console.log("Id here", id);
+    setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
+  };
+
+  const activeCommnet = (annotation) => {
+    return (
+      currentTime >= annotation.timeRange.startTime &&
+      currentTime <= annotation.timeRange.startTime + 0.3
+    );
+  };
+
   return (
     <div className={styles.annotations_list}>
       <h4>Feedback List</h4>
@@ -31,8 +41,8 @@ const FeedbackList = ({
       ) : (
         annotations
           .sort((a, b) => {
-            const aActive = isActive(a);
-            const bActive = isActive(b);
+            const aActive = activeCommnet(a);
+            const bActive = activeCommnet(b);
 
             if (aActive && !bActive) return -1;
             if (!aActive && bActive) return 1;
@@ -48,8 +58,8 @@ const FeedbackList = ({
                 <div
                   className={styles.annotation_header}
                   style={{
-                    backgroundColor: isActive(annotation) ? "yellow" : "#fff",
-                    border: isActive(annotation)
+                    backgroundColor: activeCommnet(annotation) ? "yellow" : "#fff",
+                    border: activeCommnet(annotation)
                       ? "2px solid green"
                       : "1px solid gray",
                   }}
@@ -58,7 +68,7 @@ const FeedbackList = ({
                     <p
                       className={styles.time_range}
                       style={{
-                        color: isActive(annotation) ? "green" : "gray",
+                        color: activeCommnet(annotation) ? "green" : "gray",
                       }}
                     >
                       {annotation.timeRange.startTime.toFixed(2)}s
@@ -111,7 +121,7 @@ const FeedbackList = ({
                           <p
                             className={styles.comment_text}
                             style={{
-                              color: isActive(annotation) ? "green" : "gray",
+                              color: activeCommnet(annotation) ? "green" : "gray",
                             }}
                           >
                             {isExpanded
@@ -130,7 +140,7 @@ const FeedbackList = ({
                             </button>
                           )}
 
-                        {handleUpdateComment &&
+                        {handleUpdateComment && activeCommnet(annotation) &&
                           <div className={styles.comment_actions}>
                             {!commentText.startsWith("data:audio") && (
                               <button

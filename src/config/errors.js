@@ -104,7 +104,7 @@ const handleAllGenericErrors = (response) => {
 
     // Handling generic errors
 
-    if (subCode == 0) {
+    if (subCode === 0) {
         return handleSuccessError(subCode);
     } else if (subCode >= 1 && subCode <= 10) {
         return handleAuthError(subCode);
