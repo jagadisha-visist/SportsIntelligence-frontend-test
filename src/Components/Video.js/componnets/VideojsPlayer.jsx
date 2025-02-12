@@ -192,8 +192,8 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
 
     return () => {
       if (playerRef.current) {
-        // playerRef.current.dispose();
-        // playerRef.current = null;
+        playerRef.current.dispose();
+        playerRef.current = null;
       }
       window.removeEventListener("resize", updateDimensions);
     };
@@ -356,12 +356,12 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
     } else {
       fetchAnnotations();
     }
-    // return () => {
-    //   if (playerRef.current) {
-    //     playerRef.current.dispose();
-    //     playerRef.current = null;
-    //   }
-    // };
+    return () => {
+      if (playerRef.current) {
+        playerRef.current.dispose();
+        playerRef.current = null;
+      }
+    };
   }, [env, jwtToken, videoId, loadVideo]);
 
   useEffect(() => {
