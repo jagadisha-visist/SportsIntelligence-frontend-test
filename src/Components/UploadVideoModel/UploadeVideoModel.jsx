@@ -51,8 +51,7 @@ const UploadeVideoModel = () => {
         // await clearDatabase()
         setUploadResponse('')
         // setUploadSuccess(false)
-        // setSelectedFile(null)
-        setUploadProgress(0)
+        // setSelectedFile(null)        setUploadProgress(0)
     }
 
     const handleFileInput = async (event) => {

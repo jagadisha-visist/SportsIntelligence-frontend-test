@@ -9,12 +9,15 @@ import { getCoachFeedback } from "../../redux/network/coachAPI";
 import { Stage, Layer, Rect } from "react-konva";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
-import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from "../../redux/reducers/videoSlice";
+import {
+  isStarted_GetFetchVideoContent,
+  success_GetFetchVideoContent,
+} from "../../redux/reducers/videoSlice";
 import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
 import { GET_POST_CONTENT } from "../../config/endpoints";
 
 export default function CoachFeedback() {
-  const { postId: videoId } = useParams()
+  const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
   const userId = localStorage.getItem("BQS__ID");
@@ -23,29 +26,44 @@ export default function CoachFeedback() {
   const [currentTime, setCurrentTime] = useState(0);
   const [drawing, setDrawing] = useState(false);
   const navigate = useNavigate();
-  const videoContent = useSelector(state => state.video.videoContent);
+  const videoContent = useSelector((state) => state.video.videoContent);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const [videoDimensions, setVideoDimensions] = useState({});
-  const standAloneFeedbacks = useSelector(state => state.standAlone.feedbacks.feedbackData);
+  const standAloneFeedbacks = useSelector(
+    (state) => state.standAlone.feedbacks.feedbackData
+  );
   const [annotations, setAnnotations] = useState([]);
-  const firstname = localStorage.getItem('firstname');
-  const lastname = localStorage.getItem('lastname');
+  const firstname = localStorage.getItem("firstname");
+  const lastname = localStorage.getItem("lastname");
   const [videoKey, setVideoKey] = useState(Date.now());
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+  const { isStarted, isError, error, data } = useSelector(
+    (state) => state.video.video
+  );
   const [videoThumbnails, setVideoThumbnails] = useState({});
-  const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg"
+  const thumbnailUrl =
+    videoThumbnails[videoId] ||
+    "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const dispatch = useDispatch();
   const [frameRate, setFrameRate] = useState(30);
+  const [playingAudioId, setPlayingAudioId] = useState(null);
 
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
     const monthNames = [
-      "January", "February", "March",
-      "April", "May", "June", "July",
-      "August", "September", "October",
-      "November", "December"
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December",
     ];
     const day = inputDate.getDate();
     const monthIndex = inputDate.getMonth();
@@ -53,8 +71,10 @@ export default function CoachFeedback() {
     const hours = inputDate.getHours();
     const minutes = inputDate.getMinutes();
 
-    return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-  }
+    return `${day} ${monthNames[monthIndex]} ${year} ${hours
+      .toString()
+      .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+  };
 
   // useEffect(() => {
   //   const handleBeforeUnload = () => {
@@ -79,16 +99,21 @@ export default function CoachFeedback() {
   //   };
   // }, [navigate]);
 
-
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
-
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
-          const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
-          setVideoThumbnails(prev => ({ ...prev, [reviewPostId]: thumbnailUrl }));
+          const thumbnailUrl = await getFetchGamePostFileThumbnail(
+            jwtToken,
+            reviewPostId,
+            tnPath
+          );
+          setVideoThumbnails((prev) => ({
+            ...prev,
+            [reviewPostId]: thumbnailUrl,
+          }));
         } catch (error) {
-          console.error('Error fetching thumbnail:', error);
+          console.error("Error fetching thumbnail:", error);
         }
       };
       data?.forEach((item) => {
@@ -113,7 +138,7 @@ export default function CoachFeedback() {
         });
 
         if (!response.ok) {
-          throw new Error('Failed to fetch video');
+          throw new Error("Failed to fetch video");
         }
 
         const reader = response.body.getReader();
@@ -130,11 +155,13 @@ export default function CoachFeedback() {
                 return pump();
               });
             }
-          }
+          },
         });
 
         const responseBlob = await new Response(stream).blob();
-        const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
+        const file = new File([responseBlob], "video.mp4", {
+          type: "video/mp4",
+        });
         const fr = new FileReader();
         fr.readAsDataURL(file);
         fr.addEventListener("load", () => {
@@ -146,7 +173,7 @@ export default function CoachFeedback() {
         });
       } catch (error) {
         // dispatch(error_GetFetchVideoContert(error.message || "Error while fetching video"));
-        console.error('Error fetching video:', error);
+        console.error("Error fetching video:", error);
       }
     };
     fetchData();
@@ -212,7 +239,6 @@ export default function CoachFeedback() {
   };
 
   useEffect(() => {
-
     const resizeObserver = new ResizeObserver(() => {
       updateDimensions();
     });
@@ -226,7 +252,6 @@ export default function CoachFeedback() {
       }
     };
   }, [videoRef.current?.clientWidth, videoRef.current?.clientHeight]);
-
 
   const playerMarkers = (annotations) => {
     if (!playerRef.current) {
@@ -243,7 +268,7 @@ export default function CoachFeedback() {
     playerRef.current.markers({
       markers: markersToAdd,
       markerStyle: {
-        width: "10px",
+        width: "5px",
         height: "20px",
         backgroundColor: "red",
         cursor: "pointer",
@@ -272,10 +297,7 @@ export default function CoachFeedback() {
     });
   };
 
-
-
   const loadVideo = useCallback(() => {
-
     const handleTimeout = () => {
       toast.error("Video loading timed out. Please try again.");
       window.location.reload(); // Reload the browser to reset video loading
@@ -286,7 +308,9 @@ export default function CoachFeedback() {
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
         const videoUrl =
-          env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+          env === "standalone"
+            ? "/video_js.mp4"
+            : videoContent?.videoContentUrl;
 
         // Determine MIME type based on file extension
         const fileType = videoUrl.split(".").pop().toLowerCase(); // Extract file extension
@@ -411,12 +435,12 @@ export default function CoachFeedback() {
       const player = playerRef.current;
       const checkInterval = 1;
       // Create deep copies of the annotations with their processed status
-      const mutableAnnotations = annotations.map(annotation => ({
+      const mutableAnnotations = annotations.map((annotation) => ({
         ...annotation,
         processed: false,
-        timeRange: { ...annotation.timeRange }
+        timeRange: { ...annotation.timeRange },
       }));
-      
+
       const stopAtAnnotation = () => {
         const currentTime = player?.currentTime();
         const frameRates = frameRate || 30;
@@ -425,10 +449,13 @@ export default function CoachFeedback() {
 
         // Reset processed annotations if video is rewound
         mutableAnnotations.forEach((annotation, index) => {
-          if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+          if (
+            annotation.processed &&
+            currentTime < annotation.timeRange.startTime
+          ) {
             mutableAnnotations[index] = {
               ...annotation,
-              processed: false
+              processed: false,
             };
           }
         });
@@ -444,11 +471,13 @@ export default function CoachFeedback() {
         if (matchingAnnotation) {
           player.pause();
           // Update the processed status in our mutable array
-          const index = mutableAnnotations.findIndex(a => a === matchingAnnotation);
+          const index = mutableAnnotations.findIndex(
+            (a) => a === matchingAnnotation
+          );
           if (index !== -1) {
             mutableAnnotations[index] = {
               ...matchingAnnotation,
-              processed: true
+              processed: true,
             };
           }
 
@@ -457,7 +486,9 @@ export default function CoachFeedback() {
           }
 
           console.log(
-            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(4)}, currentTime: ${player.currentTime().toFixed(4)}`
+            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
+              4
+            )}, currentTime: ${player.currentTime().toFixed(4)}`
           );
         }
       };
@@ -474,7 +505,9 @@ export default function CoachFeedback() {
     const fetchAnnotations = async () => {
       try {
         if (!jwtToken || !videoId) {
-          throw new Error("Missing required parameters for fetching annotations.");
+          throw new Error(
+            "Missing required parameters for fetching annotations."
+          );
         }
         const response = await getCoachFeedback(jwtToken, videoId);
         const data = response.data;
@@ -488,7 +521,10 @@ export default function CoachFeedback() {
         loadVideo();
       } catch (error) {
         console.error("Error fetching annotations:", error.message);
-        toast.error(error.message || "An unexpected error occurred while fetching annotations.");
+        toast.error(
+          error.message ||
+            "An unexpected error occurred while fetching annotations."
+        );
       }
     };
 
@@ -498,7 +534,9 @@ export default function CoachFeedback() {
       const standaloneVideoFeedback = standAloneFeedbacks.find(
         (feedback) => feedback._id === videoId
       );
-      const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
+      const feedbackData = standaloneVideoFeedback
+        ? [...standaloneVideoFeedback.feedback]
+        : [];
       setAnnotations(feedbackData);
       loadVideo();
     }
@@ -518,8 +556,8 @@ export default function CoachFeedback() {
     );
   };
 
-  const controlBarHeight = 20
-  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"))
+  const controlBarHeight = 20;
+  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
 
   const filteredAnnotations = annotations.filter((annotation) => {
     const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
@@ -532,12 +570,54 @@ export default function CoachFeedback() {
     console.log("Id here", id);
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
   };
-  const userRole = localStorage.getItem('BQS_ROLE');
+  const userRole = localStorage.getItem("BQS_ROLE");
+
+  const handleAudioPlay = (audioElement, annotation) => {
+    // Pause video if playing
+    if (playerRef.current) {
+      playerRef.current.pause();
+    }
+    
+    // Pause any other playing audio
+    document.querySelectorAll('audio').forEach(audio => {
+      if (audio !== audioElement) {
+        audio.pause();
+      }
+    });
+  
+    setPlayingAudioId(annotation._id);
+    
+    // Add ended event listener to reset playingAudioId
+    audioElement.addEventListener('ended', () => {
+      setPlayingAudioId(null);
+    });
+  };
+
+  const handlePlayVideo = () => {
+    // Pause any playing audio
+    document.querySelectorAll('audio').forEach(audio => {
+      audio.pause();
+    });
+    setPlayingAudioId(null);
+  
+    if (playerRef.current) {
+      playerRef.current.play().catch((error) => {
+        console.error("Error playing video:", error);
+      });
+      setIsPaused(false);
+    } else {
+      console.error("Video reference is not yet ready.");
+    }
+  };
 
   return (
     <section className={styles.feedback_video}>
       {userRole !== "player" && (
-        <h1>{firstname || ""} {lastname || ""}<span> @{dataFormatter(reviewPost?.updatedAt)}</span></h1>)}
+        <h1>
+          {firstname || ""} {lastname || ""}
+          <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
+        </h1>
+      )}
       <div className={styles.video_section}>
         <div className={styles.video_container}>
           {!videoLoaded && (
@@ -548,6 +628,7 @@ export default function CoachFeedback() {
           <video
             key={videoKey}
             ref={videoRef}
+            onPlay={handlePlayVideo}
             className="video-js"
             onLoadedMetadata={() => {
               // Initial setting of video dimensions
@@ -569,20 +650,26 @@ export default function CoachFeedback() {
               top: `${videoDimensions.top}px`,
               left: `${videoDimensions.left}px`,
               pointerEvents: isPaused ? "auto" : "none", // Disable pointer events when video is not paused
-              cursor: drawing ? 'crosshair' : 'default', // Show crosshair cursor when drawing
-              touchAction: 'none', // Prevent default touch interactions (like scrolling)
+              cursor: drawing ? "crosshair" : "default", // Show crosshair cursor when drawing
+              touchAction: "none", // Prevent default touch interactions (like scrolling)
             }}
           >
             <Layer>
               {/* Render filtered annotations */}
               {filteredAnnotations.map((annotation, index) => {
-                const x = annotation.markerDetails.coordinates.x1 * videoDimensions.width;
-                const y = annotation.markerDetails.coordinates.y1 * videoDimensions.height;
+                const x =
+                  annotation.markerDetails.coordinates.x1 *
+                  videoDimensions.width;
+                const y =
+                  annotation.markerDetails.coordinates.y1 *
+                  videoDimensions.height;
                 const width =
-                  (annotation.markerDetails.coordinates.x2 - annotation.markerDetails.coordinates.x1) *
+                  (annotation.markerDetails.coordinates.x2 -
+                    annotation.markerDetails.coordinates.x1) *
                   videoDimensions.width;
                 const height =
-                  (annotation.markerDetails.coordinates.y2 - annotation.markerDetails.coordinates.y1) *
+                  (annotation.markerDetails.coordinates.y2 -
+                    annotation.markerDetails.coordinates.y1) *
                   videoDimensions.height;
 
                 return (
@@ -597,11 +684,8 @@ export default function CoachFeedback() {
                   />
                 );
               })}
-
-
             </Layer>
           </Stage>
-
         </div>
 
         <div className={styles.sidebar}>
@@ -617,49 +701,80 @@ export default function CoachFeedback() {
                 return 0;
               })
               .map((annotation) => {
-                const truncatedComment = annotation.comments[0].body.slice(0, 50);
+                const truncatedComment = annotation.comments[0].body.slice(
+                  0,
+                  50
+                );
                 const isExpanded = expandedCommentId === annotation._id; // Check if this comment is expanded
 
                 return (
-                  <div
-                    key={annotation.id}
-                    className={styles.annotation_item}
-                  >
+                  <div key={annotation.id} className={styles.annotation_item}>
                     <div
                       className={styles.annotation_header}
                       style={{
-                        backgroundColor: isActive(annotation) ? 'yellow' : '#fff',
-                        border: isActive(annotation) ? '2px solid green' : '1px solid gray',
+                        backgroundColor: isActive(annotation)
+                          ? "yellow"
+                          : "#fff",
+                        border: isActive(annotation)
+                          ? "2px solid green"
+                          : "1px solid gray",
                       }}
                     >
                       <div className={styles.name}>
-                        <p className={styles.time_range} style={{ color: isActive(annotation) ? 'green' : 'gray', }}>
+                        <p
+                          className={styles.time_range}
+                          style={{
+                            color: isActive(annotation) ? "green" : "gray",
+                          }}
+                        >
                           {annotation.timeRange.startTime.toFixed(2)}s
                         </p>
-                        <p>
-                          {isExpanded
-                            ? annotation.comments[0].body 
-                            : `${truncatedComment}`} {/* Show truncated comment */}
-                        </p>
-                        {annotation.comments[0].body.length > 50 && (
-                          <button
-                            onClick={() => toggleComment(annotation._id)} // Toggle only this comment
-                            className={styles.seeMoreButton}
+                        {annotation.comments[0].body.startsWith(
+                          "data:audio"
+                        ) ? (
+                          <audio
+                            key={annotation._id}
+                            controls
+                            onPlay={(e) =>
+                              handleAudioPlay(e.target, annotation)
+                            }
                           >
-                            {isExpanded ? 'See Less' : 'See More'}
-                          </button>
+                            <source
+                              src={annotation.comments[0].body}
+                              type="audio/wav"
+                            />
+                            Your browser does not support the audio element.
+                          </audio>
+                        ) : (
+                          <p>
+                            {isExpanded
+                              ? annotation.comments[0].body
+                              : `${truncatedComment}`}{" "}
+                            {/* Show truncated comment */}
+                          </p>
                         )}
+                        {annotation.comments[0].body.length > 50 &&
+                          !annotation.comments[0].body.startsWith(
+                            "data:audio"
+                          ) && (
+                            <button
+                              onClick={() => toggleComment(annotation._id)} // Toggle only this comment
+                              className={styles.seeMoreButton}
+                            >
+                              {isExpanded ? "See Less" : "See More"}
+                            </button>
+                          )}
                       </div>
                     </div>
-                    {annotation.isNew && <span className={styles.newLabel}>New</span>}
+                    {annotation.isNew && (
+                      <span className={styles.newLabel}>New</span>
+                    )}
                   </div>
                 );
               })}
           </div>
-
         </div>
       </div>
     </section>
   );
 }
-
