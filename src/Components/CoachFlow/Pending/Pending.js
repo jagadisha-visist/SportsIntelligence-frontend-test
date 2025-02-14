@@ -2,16 +2,13 @@ import React, { useState, useEffect } from 'react';
 import styles from "./Pending.module.scss"
 import { faCirclePlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Button, Pagination, Stack } from '@mui/material'; // Material UI Dialog components
+import { Button} from '@mui/material'; // Material UI Dialog components
 import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from 'react-redux';
 import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
 import thumbnail from './thumbnail.jpg';
-import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from '../../../redux/reducers/videoSlice';
-import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { useNavigate } from 'react-router-dom';
-import Feedback from '../../Video.js/Feedback';
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
