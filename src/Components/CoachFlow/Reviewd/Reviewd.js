@@ -4,7 +4,7 @@ import styles from "../Pending/Pending.module.scss"
 import { faCirclePlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
-import { Dialog, IconButton, DialogContent, DialogTitle, Button, Pagination, Stack } from '@mui/material'
+import { Dialog, IconButton, DialogContent, DialogTitle, Button, Pagination, Stack, Box, CircularProgress } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close';
 
 import { toast, ToastContainer } from 'react-toastify';
@@ -224,6 +224,11 @@ const Reviewd = () => {
             </div>
             <div className={styles.video_section}>
                 {/* <h1>My Reviews</h1> */}
+                {isStarted ? 
+               <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
+               <CircularProgress /> <p>Loading....</p>
+           </Box>
+                : 
                 <div className={styles.wrp_video}>
 
                     {
@@ -234,7 +239,7 @@ const Reviewd = () => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
 
                                 return (
-                                    <div className={styles.video_wrapper} key={video._id}>
+                                    <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)}>
                                         <div className={styles.data_icons_container}>
                                             <div className={styles.date_cont}>
                                                 <span></span>
@@ -268,7 +273,7 @@ const Reviewd = () => {
 
                     }
 
-                </div>
+                </div>}
                 {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     {COUNT > 0 && (
                         <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>

@@ -29,7 +29,7 @@ const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation
     setDrawing(false);
   };
   
-  const filteredAnnotations = annotations.filter((annotation) => {
+  const filteredAnnotations = annotations?.filter((annotation) => {
     const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
     const { startTime, endTime } = annotation.timeRange; // Extract start and end times of the annotation
     return currentTime >= startTime && currentTime <= endTime;
@@ -57,7 +57,7 @@ const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation
 
     >
       <Layer>
-        {filteredAnnotations.map((annotation, index) => {
+        {filteredAnnotations?.map((annotation, index) => {
           const x = annotation.markerDetails.coordinates.x1 * videoDimensions.width;
           const y = annotation.markerDetails.coordinates.y1 * videoDimensions.height;
           const width = (annotation.markerDetails.coordinates.x2 - annotation.markerDetails.coordinates.x1) * videoDimensions.width;

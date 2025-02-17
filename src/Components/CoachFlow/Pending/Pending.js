@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styles from "./Pending.module.scss"
 import { faCirclePlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Button} from '@mui/material'; // Material UI Dialog components
+import { Box, Button, CircularProgress } from '@mui/material'; // Material UI Dialog components
 import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from 'react-redux';
@@ -129,18 +129,6 @@ const Pending = () => {
         console.log("filteredVideos", filteredVideos); // This should now reflect correctly
     }
 
-    // {
-    //     env !== "standalone" && (
-    //         localStorage.setItem("firstname", video?.poster?.profileData?.name?.firstName || "")
-    //     )
-    // }
-    // {
-    //     env !== "standalone" && (
-    //         localStorage.setItem("lastname", video?.poster?.profileData?.name?.lastName || "")
-    //     )
-    // }
-
-
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -190,45 +178,52 @@ const Pending = () => {
             </div>
             <div className={styles.video_section}>
                 {/* <h1>Video Queue</h1> */}
-                <div className={styles.wrp_video}>
-                    {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
-                        (env === "standalone" ? filteredVideos : data)?.map((video) => {
-                            const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
-                            return (
-                                <div className={styles.video_wrapper} key={video._id}>
-                                    {/* Video Date Section */}
-                                    <div className={styles.data_icons_container}>
-                                        <div className={styles.date_cont}>
-                                            <span></span>
-                                            <p>{dataFormatter(video.updatedAt)}</p>
-                                        </div>
-                                    </div>
+                {isStarted ?
+                    <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
+                        <CircularProgress /> <p>Loading....</p>
+                    </Box>
 
-                                    {/* Video Box Section */}
-                                    <div className={styles.video_box}>
-                                        <div
-                                            className={styles.video_cont}
-                                            style={{ backgroundImage: `url(${thumbnailUrl})` }}
-                                        >
-                                            <Button onClick={() => handlePlayClick(video)}>Ready for Feedback</Button>
+                    :
+                    <div className={styles.wrp_video}>
+                        {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
+                            (env === "standalone" ? filteredVideos : data)?.map((video) => {
+                                const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
+                                return (
+                                                    
+                                                    <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
+                                        {/* Video Date Section */}
+                                        <div className={styles.data_icons_container}>
+                                            <div className={styles.date_cont}>
+                                                <span></span>
+                                                <p>{dataFormatter(video.updatedAt)}</p>
+                                            </div>
                                         </div>
-                                        <div className={styles.icons}>
+
+                                        {/* Video Box Section */}
+                                        <div className={styles.video_box}>
                                             <div
-                                                className={styles.play_icon}
-                                                onClick={() => handlePlayClick(video)}
+                                                className={styles.video_cont}
+                                                style={{ backgroundImage: `url(${thumbnailUrl})` }}
                                             >
-                                                <FontAwesomeIcon icon={faCirclePlay} />
-                                                <span>Play</span>
+                                                <Button onClick={() => handlePlayClick(video)}>Ready for Feedback</Button>
+                                            </div>
+                                            <div className={styles.icons}>
+                                                <div
+                                                    className={styles.play_icon}
+                                                >
+                                                    <FontAwesomeIcon icon={faCirclePlay} />
+                                                    <span>Play</span>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                            );
-                        })
-                    ) : (
-                        <p>No videos available</p>
-                    )}
-                </div>
+                                );
+                            })
+                        ) : (
+                            <p>No videos available</p>
+                        )}
+                    </div>}
+
 
                 {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     {COUNT > 0 && (
