@@ -29,6 +29,7 @@
     "fs": "^0.0.1-security",
     "fs-extra": "^11.2.0",
     "interactjs": "^1.10.27",
+    "jspdf": "^2.5.2",
     "konva": "^9.3.16",
     "luxon": "^3.5.0",
     "react": "^18.2.0",

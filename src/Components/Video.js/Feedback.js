@@ -24,7 +24,12 @@ import {
 } from "../../redux/reducers/videoSlice";
 import { getFetchGamePostFileThumbnail } from "../../redux/network/videoApi";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import {
+  faPenToSquare,
+  faTrash,
+  faCheck,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -34,6 +39,8 @@ import Button from "@mui/material/Button";
 import { v4 as uuidv4 } from "uuid";
 import { FaMicrophone, FaTrash as FaTrashIcon } from "react-icons/fa";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
+import jsPDF from "jspdf";
+
 const Feedback = () => {
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
@@ -63,7 +70,8 @@ const Feedback = () => {
   const maxRecordingDuration =
     parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
   const ffmpeg = new FFmpeg();
-  const maxAudioFeedbacks = parseInt(process.env.REACT_APP_MAX_AUDIO_FEEDBACKS) || 2; // Default to 2 if not set
+  const maxAudioFeedbacks =
+    parseInt(process.env.REACT_APP_MAX_AUDIO_FEEDBACKS) || 2; // Default to 2 if not set
   const [mediaStream, setMediaStream] = useState(null); // Add this new state
 
   console.log("videoDimensions==========", videoDimensions);
@@ -218,7 +226,9 @@ const Feedback = () => {
     const markersToAdd = annotations1.map((annotation) => {
       return {
         time: annotation.timeRange.startTime, // Directly use start time from annotation
-        text: annotation?.comments?.[0]?.body.startsWith("data:audio") ? "Audio" : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
+        text: annotation?.comments?.[0]?.body.startsWith("data:audio")
+          ? "Audio"
+          : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
       };
     });
     playerRef.current.markers({
@@ -908,7 +918,7 @@ const Feedback = () => {
 
   const handlePlayVideo = () => {
     // Pause any playing audio
-    document.querySelectorAll('audio').forEach(audio => {
+    document.querySelectorAll("audio").forEach((audio) => {
       audio.pause();
     });
     setPlayingAudioId(null);
@@ -1120,7 +1130,7 @@ const Feedback = () => {
 
   const stopMediaTracks = () => {
     if (mediaStream) {
-      mediaStream.getTracks().forEach(track => {
+      mediaStream.getTracks().forEach((track) => {
         track.stop();
       });
       setMediaStream(null);
@@ -1174,20 +1184,176 @@ const Feedback = () => {
     if (playerRef.current) {
       playerRef.current.pause();
     }
-    
+
     // Pause any other playing audio
-    document.querySelectorAll('audio').forEach(audio => {
+    document.querySelectorAll("audio").forEach((audio) => {
       if (audio !== audioElement) {
         audio.pause();
       }
     });
 
     setPlayingAudioId(annotation._id);
-    
+
     // Add ended event listener to reset playingAudioId
-    audioElement.addEventListener('ended', () => {
+    audioElement.addEventListener("ended", () => {
       setPlayingAudioId(null);
     });
+  };
+
+  const captureVideoFrame = async () => {
+    if (!playerRef.current || !konvaRef.current) return null;
+
+    try {
+      // Pause the video
+      playerRef.current.pause();
+
+      // Get the video container element
+      const videoContainer = document.querySelector(".video-js");
+      if (!videoContainer) return null;
+
+      // Create a container div for the screenshot
+      const container = document.createElement("div");
+      container.style.position = "relative";
+      container.style.width = `${videoDimensions.width}px`;
+      container.style.height = `${videoDimensions.height}px`;
+
+      // Get video screenshot
+      const video = videoContainer.querySelector("video");
+      const canvas = document.createElement("canvas");
+      canvas.width = videoDimensions.width;
+      canvas.height = videoDimensions.height;
+      const ctx = canvas.getContext("2d");
+
+      // Draw video frame
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      // Draw Konva stage (annotations)
+      const stageDataUrl = konvaRef.current.toDataURL();
+      const stageImg = new Image();
+
+      return new Promise((resolve) => {
+        stageImg.onload = () => {
+          // Draw the annotations over the video frame
+          ctx.drawImage(stageImg, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        stageImg.src = stageDataUrl;
+      });
+    } catch (error) {
+      console.error("Error capturing video frame:", error);
+      return null;
+    }
+  };
+
+  const downloadPDF = async () => {
+    try {
+      setIsLoading(true);
+      const doc = new jsPDF("p", "pt", "a4");
+      const margins = {
+        top: 40,
+        bottom: 40,
+        left: 40,
+        right: 40,
+      };
+      const pageWidth =
+        doc.internal.pageSize.getWidth() - margins.left - margins.right;
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const contentHeight = pageHeight - margins.top - margins.bottom;
+
+      // Add title
+      let yPosition = margins.top;
+      doc.setFontSize(20);
+      doc.text("Video Feedback Report", margins.left, yPosition);
+      yPosition += 40;
+
+      // Add player name and date
+      doc.setFontSize(12);
+      doc.text(`Player: ${firstname} ${lastname}`, margins.left, yPosition);
+      yPosition += 20;
+      doc.text(
+        `Date: ${dataFormatter(reviewPost?.updatedAt)}`,
+        margins.left,
+        yPosition
+      );
+      yPosition += 40;
+
+      // Sort annotations by timestamp
+      const sortedAnnotations = [...annotations].sort(
+        (a, b) => a.timeRange.startTime - b.timeRange.startTime
+      );
+
+      // Process each annotation
+      for (const annotation of sortedAnnotations) {
+        const imgHeight = (pageWidth * 9) / 16; // Image height based on 16:9 ratio
+        const feedbackTextHeight = 100; // Estimated height for feedback text
+        const timestampHeight = 25; // Height for timestamp
+        const totalItemHeight =
+          imgHeight + feedbackTextHeight + timestampHeight + 40; // Total height needed
+
+        // Check if there's enough space on current page
+        if (yPosition + totalItemHeight > pageHeight - margins.bottom) {
+          doc.addPage();
+          yPosition = margins.top;
+        }
+
+        // Add timestamp
+        doc.setFontSize(14);
+        doc.setTextColor(0, 102, 51);
+        doc.text(
+          `Timestamp: ${annotation.timeRange.startTime.toFixed(2)}s`,
+          margins.left,
+          yPosition
+        );
+        yPosition += timestampHeight;
+
+        // Capture and add frame
+        if (playerRef.current) {
+          playerRef.current.currentTime(annotation.timeRange.startTime);
+          await new Promise((resolve) => setTimeout(resolve, 200));
+
+          const frameImage = await captureVideoFrame();
+          if (frameImage) {
+            try {
+              doc.addImage(
+                frameImage,
+                "PNG",
+                margins.left,
+                yPosition,
+                pageWidth,
+                imgHeight
+              );
+              yPosition += imgHeight + 20;
+            } catch (imgError) {
+              console.error("Error adding image to PDF:", imgError);
+            }
+          }
+        }
+
+        // Add feedback text
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+        const feedback = annotation.comments[0].body;
+
+        if (feedback.startsWith("data:audio")) {
+          doc.text("[Audio Feedback]", margins.left, yPosition);
+          yPosition += 20;
+        } else {
+          const lines = doc.splitTextToSize("Feedback: " + feedback, pageWidth);
+          doc.text(lines, margins.left, yPosition);
+          yPosition += lines.length * 15 + 30;
+        }
+
+        yPosition += 40; // Space between annotations
+      }
+
+      // Save the PDF
+      doc.save("video-feedback.pdf");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Error generating PDF. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Add cleanup when component unmounts
@@ -1322,7 +1488,7 @@ const Feedback = () => {
                 <audio
                   controls
                   src={audioComment}
-                  onPlay={(e) => handleAudioPlay(e.target, { _id: 'preview' })}
+                  onPlay={(e) => handleAudioPlay(e.target, { _id: "preview" })}
                 />
                 <button
                   className={styles.delete_button}
@@ -1439,7 +1605,9 @@ const Feedback = () => {
                                   <audio
                                     controls
                                     key={annotation._id}
-                                    onPlay={(e) => handleAudioPlay(e.target, annotation)}
+                                    onPlay={(e) =>
+                                      handleAudioPlay(e.target, annotation)
+                                    }
                                   >
                                     <source
                                       src={commentText}
@@ -1519,6 +1687,13 @@ const Feedback = () => {
         <div className={styles.actions}>
           <button className={styles.cancel} onClick={cancel}>
             Cancel
+          </button>
+          <button
+            className={styles.download}
+            onClick={downloadPDF}
+            disabled={annotations.length === 0}
+          >
+            Download Report
           </button>
           <button
             disabled={
