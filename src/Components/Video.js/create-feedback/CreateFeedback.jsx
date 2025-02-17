@@ -427,7 +427,7 @@ const CreateFeedback = () => {
         ...annotation,
         comments: [
           {
-            _id: uuidv4(), // Generate unique ID for each comment
+            _id: annotation._id, // Generate unique ID for each comment
             ...annotation.comments[0],
             body: editedCommentText.trim(),
             metaData: {
