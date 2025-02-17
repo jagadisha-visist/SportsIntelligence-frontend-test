@@ -518,7 +518,7 @@ const GameVideos = () => {
 
                                         return (
                                             <div className={`${styles.video_wrapper} ${deletedPostId === ele._id ? styles.deleting : ''}`}
-                                                key={ele._id}>
+                                                key={ele._id} onClick={() => handlePlayClick(ele)} >
                                                 <div className={styles.data_icons_container}>
                                                     <div className={styles.date_cont}>
                                                         <span></span>

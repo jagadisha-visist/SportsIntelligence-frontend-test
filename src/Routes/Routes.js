@@ -55,8 +55,6 @@ export default function Routers() {
             <Route path="upload" element={<Upload />} />
             <Route path="choose_plan" element={<ChoosePlan />} />
             <Route path="signup" element={<SignupPage />} />
-
-
             <Route path='game-posts' element={<GamePostOutlet />}>
               <Route index element={<Navigate to="game-videos" replace />} />
               <Route path='game-videos' element={<GameVideos />} />

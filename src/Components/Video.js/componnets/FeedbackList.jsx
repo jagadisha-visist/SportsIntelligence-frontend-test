@@ -34,13 +34,12 @@ const FeedbackList = ({
       <h4>Feedback List</h4>
       {loading ? (
         <div className={styles.loader}>Loading...</div>
-      ) : annotations.length === 0 ? (
+      ) : annotations?.length === 0 ? (
         <div className={styles.no_data}>
           <p>Feedback not found</p>
         </div>
       ) : (
-        annotations
-          .sort((a, b) => {
+        annotations?.sort((a, b) => {
             const aActive = activeCommnet(a);
             const bActive = activeCommnet(b);
 

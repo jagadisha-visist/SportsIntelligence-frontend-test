@@ -30,28 +30,35 @@ import AnnotationStage from "../componnets/Annotations";
 import VideoPlayer from "../componnets/VideojsPlayer";
 const CreateFeedback = () => {
   const { postId: videoId } = useParams();
+  const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
   const playerRef = useRef(null);
   const [isPaused, setIsPaused] = useState(false);
   const [comment, setComment] = useState("");
-  const [newAnnotation, setNewAnnotation] = useState({x1: 0, y1: 0, x2: 0, y2:0});
+  const [newAnnotation, setNewAnnotation] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [drawing, setDrawing] = useState(false);
   const navigate = useNavigate();
   const videoContent = useSelector((state) => state.video.videoContent);
   const dispatch = useDispatch();
-  const [videoDimensions, setVideoDimensions] = useState({ width: 0, height: 0, });
+  const [videoDimensions, setVideoDimensions] = useState({width: 0,
+    height: 0,
+  });
   const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
-  const [annotations1, setAnnotations1] = useState([]);
+  const [onceTimeAnnotaions, setOnceTimeAnnotaions] = useState([]);
   const [audioComment, setAudioComment] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState(null);
   const [audioChunks, setAudioChunks] = useState([]);
-  const maxRecordingDuration = parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
+  const maxRecordingDuration =
+    parseInt(process.env.REACT_APP_MAX_RECORDING_DURATION) || 4; // Default to 4 seconds if not set
   const ffmpeg = new FFmpeg();
   const maxAudioFeedbacks = parseInt(process.env.REACT_APP_MAX_AUDIO_FEEDBACKS) || 2; // Default to 2 if not set
-  // Track the expanded comment ID
+  const [mediaStream, setMediaStream] = useState(null); // Add this new state
+
+  const [expandedCommentId, setExpandedCommentId] = useState(null); // Track the expanded comment ID
+  const controlBarHeight = 25;
   const userId = localStorage.getItem("BQS__ID");
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const firstname = localStorage.getItem("firstname");
@@ -59,16 +66,21 @@ const CreateFeedback = () => {
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { data } = useSelector((state) => state.video.video);
+  const { isStarted, isError, error, data } = useSelector(
+    (state) => state.video.video
+  );
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
-  const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const thumbnailUrl =
+    videoThumbnails[videoId] ||
+    "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
   const konvaRef = useRef(null);
-
+  // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
+
     const monthNames = [
       "January",
       "February",
@@ -94,7 +106,6 @@ const CreateFeedback = () => {
       .toString()
       .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
   };
-  const [isSmallScreen, setIsSmallScreen] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editedCommentText, setEditedCommentText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -102,7 +113,6 @@ const CreateFeedback = () => {
   const [annotationToDelete, setAnnotationToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false); // Add this new state
   const [playingAudioId, setPlayingAudioId] = useState(null);
-  const env = process.env.REACT_APP_ENV;
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -129,6 +139,7 @@ const CreateFeedback = () => {
 
   useEffect(() => {
     const fetchData = async () => {
+      setLoading(true)
       try {
         const url = localStorage.getItem("videoLinkInObjectStore");
         dispatch(isStarted_GetFetchVideoContent());
@@ -168,7 +179,7 @@ const CreateFeedback = () => {
           const res = fr.result;
           dispatch(success_GetFetchVideoContent(res));
           setVideoLoaded(true);
-          setVideoKey(Date.now()); // Mark the video as loaded
+          setVideoKey(Date.now()); 
         });
       } catch (error) {
         dispatch(
@@ -177,32 +188,25 @@ const CreateFeedback = () => {
           )
         );
         console.error("Error fetching video:", error);
+      } finally {
+        setLoading(false);
       }
     };
     fetchData();
   }, [videoId, dispatch, jwtToken]);
 
   const handleSaveAnnotation = async () => {
-    // if (!newAnnotation) {
-    //   toast.error("Please select an area for annotation.");
-    //   return;
-    // }
-
+    
     if (!comment.trim() && !audioComment) {
       toast.error("Please provide a comment or record an audio comment.");
       return;
     }
-
     setIsLoading(true);
-
     try {
-      // Reset editing state when adding new annotation
       setEditingCommentId(null);
       setEditedCommentText("");
 
-      // Calculate the frame number
       if (
-        // !newAnnotation ||
         !videoDimensions ||
         !videoDimensions.width ||
         !videoDimensions.height
@@ -219,7 +223,7 @@ const CreateFeedback = () => {
         y2: (newAnnotation?.y + newAnnotation?.height) / videoDimensions?.height,
       };
 
-      const currentTimes = playerRef.current.currentTime();
+      const currentTimes = playerRef?.current?.currentTime();
 
       // Create array to hold comments
       const commentsToAdd = [];
@@ -237,24 +241,6 @@ const CreateFeedback = () => {
           type: "text",
         });
       }
-
-      // Check if adding a new audio feedback would exceed the limit
-      if (audioComment) {
-        const currentAudioFeedbacks = annotations.filter((annotation) =>
-          annotation.comments[0].body.startsWith("data:audio")
-        ).length;
-
-        if (currentAudioFeedbacks >= maxAudioFeedbacks) {
-          toast.error(
-            `Cannot add more than ${maxAudioFeedbacks} audio feedbacks per video.`
-          );
-          setAudioComment(null);
-          setAudioChunks([]);
-          return;
-        }
-      }
-
-      // Add audio comment if present
       if (audioComment) {
         commentsToAdd.push({
           _id: uuidv4(), // Generate unique ID for each comment
@@ -267,19 +253,17 @@ const CreateFeedback = () => {
           type: "audio",
         });
       }
-
       // Create separate annotation entries for each comment
       const newAnnotations = commentsToAdd.map((commentData, index) => ({
         _id: annotations.length + index + 1,
         timeRange: { startTime: currentTimes, endTime: currentTimes },
-        markerDetails: { coordinates: relativeCoordinates ? relativeCoordinates : "" },
+        markerDetails: { coordinates: relativeCoordinates },
         comments: [commentData],
       }));
 
       const updatedAnnotations = [...annotations, ...newAnnotations];
       setAnnotations(updatedAnnotations);
-      setAnnotations1(updatedAnnotations);
-      saveFeedback(updatedAnnotations); // Save to server
+      saveFeedback(updatedAnnotations); 
       toast.success("Feedback submitted successfully!");
       // Add markers to the player
       if (playerRef.current && playerRef.current.markers) {
@@ -301,23 +285,20 @@ const CreateFeedback = () => {
       setIsLoading(false);
     }
   };
-  
 
   const saveFeedback = async (updatedAnnotations) => {
     if (!updatedAnnotations) {
       toast.error("Please add Makers and commnets");
       return;
     }
-
     setIsSaving(true); // Show loader when starting to save
-
     try {
       const feedbackData = updatedAnnotations.map((annotation) => ({
         ...(env === "standalone" ? { _id: annotation._id } : {}),
         timeRange: annotation.timeRange,
         markerDetails: {
           coordinates: {
-            x1: annotation.markerDetails.coordinates.x1 || 0,
+            x1: annotation.markerDetails.coordinates.x1 || 0 ,
             y1: annotation.markerDetails.coordinates.y1 || 0,
             x2: annotation.markerDetails.coordinates.x2 || 0,
             y2: annotation.markerDetails.coordinates.y2 || 0,
@@ -412,7 +393,7 @@ const CreateFeedback = () => {
   };
 
   const handleVideoEnd = () => {
-    setIsPaused(false);
+    setIsPaused(false); // Set paused to false when the video ends
   };
 
   const handleUpdateComment = async (annotation) => {
@@ -439,13 +420,13 @@ const CreateFeedback = () => {
       };
 
       // Update annotations array
-      const updatedAnnotations = annotations1.map((a) =>
+      const updatedAnnotations = annotations.map((a) =>
         a._id === annotation._id ? updatedAnnotation : a
       );
 
       // Update local state
       setAnnotations(updatedAnnotations);
-      setAnnotations1(updatedAnnotations);
+      setOnceTimeAnnotaions(updatedAnnotations);
 
       // Save to backend
       await saveFeedback(updatedAnnotations);
@@ -493,7 +474,7 @@ const CreateFeedback = () => {
 
       // Update local state
       setAnnotations(updatedAnnotations);
-      setAnnotations1(updatedAnnotations);
+      setOnceTimeAnnotaions(updatedAnnotations);
 
       // Update markers
       if (playerRef.current) {
@@ -549,6 +530,7 @@ const CreateFeedback = () => {
       navigator.mediaDevices
         .getUserMedia({ audio: true })
         .then((stream) => {
+          setMediaStream(stream); // Store the stream
           const recorder = new MediaRecorder(stream);
           setMediaRecorder(recorder);
           const chunks = [];
@@ -558,12 +540,14 @@ const CreateFeedback = () => {
           };
 
           recorder.onstop = async () => {
-            setAudioChunks(chunks);
-            const audioBlob = new Blob(chunks, { type: "audio/wav" });
-
-            // Convert WAV to MP3
-            const base64MP3 = await convertWavToMp3(audioBlob);
-            setAudioComment(base64MP3);
+            stopMediaTracks(); // Stop media tracks after recording
+            // Only process the audio if recording wasn't stopped due to timeout
+            if (!recorder.exceededMaxDuration) {
+              setAudioChunks(chunks);
+              const audioBlob = new Blob(chunks, { type: "audio/wav" });
+              const base64MP3 = await convertWavToMp3(audioBlob);
+              setAudioComment(base64MP3);
+            }
           };
 
           recorder.start();
@@ -572,13 +556,16 @@ const CreateFeedback = () => {
           // Stop recording after maxRecordingDuration seconds
           setTimeout(() => {
             if (recorder.state === "recording") {
+              recorder.exceededMaxDuration = true; // Mark that we stopped due to timeout
               recorder.stop();
               setIsRecording(false);
+              setAudioComment(null);
+              setAudioChunks([]);
               toast.error(
-                `Recording exceeded the maximum duration of ${maxRecordingDuration} seconds.`
+                `Please record the audio again under the duration of ${maxRecordingDuration} seconds.`
               );
             }
-          }, (maxRecordingDuration + 1) * 1000); // maxRecordingDuration uses 0-based index
+          }, (maxRecordingDuration + 1) * 1000);
         })
         .catch((error) => {
           console.error("Error accessing microphone:", error);
@@ -589,14 +576,23 @@ const CreateFeedback = () => {
     }
   };
 
+  const stopMediaTracks = () => {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach(track => {
+        track.stop();
+      });
+      setMediaStream(null);
+    }
+  };
+
   const handleStopRecording = () => {
     if (mediaRecorder && mediaRecorder.state === "recording") {
       mediaRecorder.stop();
       setIsRecording(false);
+      stopMediaTracks(); // Stop media tracks after recording
     }
   };
 
-  // Converts WAV to MP3 using FFmpeg.js
   const convertWavToMp3 = async (audioBlob) => {
     if (!ffmpeg.loaded) {
       await ffmpeg.load();
@@ -651,13 +647,6 @@ const CreateFeedback = () => {
     });
   };
 
-  useEffect(() => {
-    return () => {
-      setEditingCommentId(null);
-      setEditedCommentText("");
-    };
-  }, []);
-
   return (
     <>
       <section className={styles.feedback_video}>
@@ -680,7 +669,7 @@ const CreateFeedback = () => {
                 videoContent={videoContent}
                 annotations={annotations}
                 setAnnotations={setAnnotations}
-                setAnnotations1={setAnnotations1}
+                setOnceTimeAnnotaions={setOnceTimeAnnotaions}
                 setLoading={setLoading}
                 setVideoLoaded={setVideoLoaded}
                 setVideoKey={setVideoKey}
@@ -704,7 +693,7 @@ const CreateFeedback = () => {
                 env={env}
               />
             </div>
-    
+
             <AnnotationStage
               videoDimensions={videoDimensions}
               annotations={annotations}
@@ -779,7 +768,6 @@ const CreateFeedback = () => {
               isDeleting={isDeleting}
               isSaving={isSaving}
               currentTime={currentTime}
-
             />
           </div>
         </div>

@@ -8,11 +8,12 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
-const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId,handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText,frameRate,isPaused,addStandaloneFeedback,getCoachFeedback, videoKey }) => {
+const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey }) => {
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
 
   const playerMarkers = (annotations) => {
+    console.log("playerMakers-----------------", annotations);
     if (!playerRef.current) {
       console.error("Player instance is not available.");
       return;
@@ -39,6 +40,7 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
         bottom: "-8px",
       },
       onMarkerClick: (marker) => {
+        // Seek to the marker's time when clicked
         console.log("Marker clicked at time:", marker.time, currentTime);
       },
       onMarkerReached: (marker) => {
@@ -53,11 +55,13 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
   useEffect(() => {
     try {
       if (playerRef.current) {
-        if (annotations.length > 0) {
+        if (annotations?.length > 0) {
           console.log("Initializing markers with annotations:", annotations);
           playerMarkers(annotations); // Initialize markers with annotations
         } else {
           // playerMarkers(annotations);
+          console.warn("anotations--------play", annotations);
+
           playerMarkers([]);
         }
       } else {
@@ -67,6 +71,7 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
       console.error("Error while initializing markers:", error.message);
     }
   }, [annotations]);
+
   const updateDimensions = () => {
     if (videoRef.current) {
       const video = videoRef.current;
@@ -81,16 +86,22 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
       let left = 0;
 
       if (containerAspectRatio > videoAspectRatio) {
+        // Container is wider than the video aspect ratio
         displayHeight = containerHeight;
         displayWidth = videoAspectRatio * displayHeight;
+
+        // Center the video horizontally
         left = (containerWidth - displayWidth) / 2;
       } else {
+        // Container is taller than the video aspect ratio
         displayWidth = containerWidth;
         displayHeight = displayWidth / videoAspectRatio;
+
+        // Center the video vertically
         top = (containerHeight - displayHeight) / 2;
       }
 
-      setVideoDimensions &&  setVideoDimensions({
+      setVideoDimensions && setVideoDimensions({
         width: displayWidth,
         height: displayHeight,
         top: top,
@@ -100,9 +111,13 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
   };
 
   const loadVideo = useCallback(() => {
+    // Check if the video reference and `videoLoaded` are ready
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
-        const videoUrl = env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl;
+        const videoUrl =
+          env === "standalone"
+            ? "/video_js.mp4"
+            : videoContent?.videoContentUrl;
         const fileType = videoUrl.split(".").pop().toLowerCase();
         const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
         const player = videojs(videoRef.current, {
@@ -120,6 +135,8 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
             doubleClick: false,
             hotkeys: false,
           },
+          // responsive: true,
+          // fluid: true,
           inactivityTimeout: 0,
           playsinline: true,
         });
@@ -129,21 +146,27 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
           const videoWidth = player.videoWidth();
           const videoHeight = player.videoHeight();
           const videoRatio = videoWidth / videoHeight;
+          console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
           setFrameRate(videoRatio);
-          let detectedFps = 30;
+          // Attempt to detect frame rate (if metadata or API supports it)
+          let detectedFps = 30; // Default to 30 FPS
 
           try {
             const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
             if (videoTrack && videoTrack.frameRate) {
-              detectedFps = videoTrack.frameRate;
+              detectedFps = videoTrack.frameRate; // Use detected frame rate
             } else {
               setFrameRate(detectedFps);
             }
           } catch (error) {
-            console.warn("Failed to detect frame rate. Using default 30 FPS.", error);
+            console.warn(
+              "Failed to detect frame rate. Using default 30 FPS.",
+              error
+            );
           }
 
-          setFrameRate(detectedFps);
+          // Update state with the detected frame rate
+          console.log(`Frame rate set to: ${detectedFps} FPS`);
         });
 
         player.on("timeupdate", () => {
@@ -158,11 +181,14 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
         });
         player.on("pause", () => {
           console.log("Video is pause");
-          console.log("currentTimeRef.current===", playerRef.current.currentTime());
+          console.log(
+            "currentTimeRef.current===",
+            playerRef.current.currentTime()
+          );
         });
 
         player.on("canplay", () => {
-          setLoading  && setLoading(false);
+          setLoading(false);
         });
 
         window.addEventListener("resize", updateDimensions);
@@ -176,18 +202,28 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
               errorMessage = "Network error: Unable to load the video.";
               break;
             case 4:
-              errorMessage = fileType === "mov" ? "Unsupported format: .mov files may not be supported in this browser." : "Unsupported format: The video type is not compatible.";
+              errorMessage =
+                fileType === "mov"
+                  ? "Unsupported format: .mov files may not be supported in this browser."
+                  : "Unsupported format: The video type is not compatible.";
               break;
           }
           console.error(errorMessage);
           toast.error(errorMessage);
         });
       } catch (initializationError) {
-        console.error("Error initializing Video.js player:", initializationError);
-        toast.error("Failed to initialize the video player. Please contact support.");
+        console.error(
+          "Error initializing Video.js player:",
+          initializationError
+        );
+        toast.error(
+          "Failed to initialize the video player. Please contact support."
+        );
       }
     } else {
-      console.warn("Video reference is not available. Skipping player initialization.");
+      console.warn(
+        "Video reference is not available. Skipping player initialization."
+      );
     }
 
     return () => {
@@ -195,89 +231,48 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
         playerRef.current.dispose();
         playerRef.current = null;
       }
-      window.removeEventListener("resize", updateDimensions);
+      window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
     };
-  }, [videoLoaded, videoContent?.videoContentUrl, env, thumbnailUrl]);
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const url = localStorage.getItem("videoLinkInObjectStore");
-        dispatch(isStarted_GetFetchVideoContent());
-
-        const response = await fetch(url, {
-          method: "GET",
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch video");
-        }
-
-        const reader = response.body.getReader();
-        const stream = new ReadableStream({
-          start(controller) {
-            return pump();
-            function pump() {
-              return reader.read().then(({ done, value }) => {
-                if (done) {
-                  controller.close();
-                  return;
-                }
-                controller.enqueue(value);
-                return pump();
-              });
-            }
-          },
-        });
-
-        const responseBlob = await new Response(stream).blob();
-        const file = new File([responseBlob], "video.mp4", {
-          type: "video/mp4",
-        });
-        const fr = new FileReader();
-        fr.readAsDataURL(file);
-        fr.addEventListener("load", () => {
-          const res = fr.result;
-          dispatch(success_GetFetchVideoContent(res));
-          setVideoLoaded(true);
-          setVideoKey(Date.now());
-        });
-      } catch (error) {
-        dispatch(error_GetFetchVideoContent(error.message || "Error while fetching video"));
-        console.error("Error fetching video:", error);
-      }
-    };
-    fetchData();
-  }, [videoId, dispatch, jwtToken]);
+  }, [videoLoaded, videoContent?.videoContentUrl]);
 
   useEffect(() => {
     if (playerRef.current) {
       const player = playerRef.current;
-      const checkInterval = 1;
+      const checkInterval = 1; // Time interval in milliseconds
       const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime();
-        const frameRates = frameRate || 30;
-        const frameDuration = 1 / frameRates;
-        const tolerance = frameDuration / 2;
+        const currentTime = player?.currentTime(); // Get the current time in seconds
+        const frameRates = frameRate || 30; // Default to 30 FPS
+        const frameDuration = 1 / frameRates; // Time per frame
+        const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
 
+        // Create a new array to hold updated annotations
         let updatedAnnotations = [...annotations];
         let needsUpdate = false;
 
+        // Reset processed annotations if video is rewound
         updatedAnnotations = updatedAnnotations.map((annotation) => {
-          if (annotation.processed && currentTime < annotation.timeRange.startTime) {
+          if (
+            annotation.processed &&
+            currentTime < annotation.timeRange.startTime
+          ) {
             needsUpdate = true;
             return { ...annotation, processed: false };
           }
           return annotation;
         });
 
+        // Find the annotation that matches the current time range with tighter precision
         const matchingAnnotation = updatedAnnotations.find(
-          (annotation) => annotation?.timeRange?.startTime && !annotation.processed && Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
+          (annotation) =>
+            annotation?.timeRange?.startTime &&
+            !annotation.processed &&
+            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
         );
 
         if (matchingAnnotation) {
-          player.pause();
+          player.pause(); // Pause when annotation is found
 
+          // Update the matching annotation's processed status
           updatedAnnotations = updatedAnnotations.map((annotation) => {
             if (annotation === matchingAnnotation) {
               needsUpdate = true;
@@ -287,12 +282,22 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
           });
 
           if (!isPaused) {
-            player.currentTime(matchingAnnotation.timeRange.startTime);
+            // If the player is playing, seek to the annotation time
+            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
           }
+
+          console.log(
+            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
+              4
+            )}, currentTime: ${player.currentTime().toFixed(4)}`
+          );
         }
 
+        // Update annotations state if changes were made
         if (needsUpdate) {
           setAnnotations(updatedAnnotations);
+
+          // If in standalone mode, update the Redux store
           if (env === "standalone") {
             const standAloneFeedback = {
               _id: videoId,
@@ -303,8 +308,10 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
         }
       };
 
+      // Set an interval to check every millisecond
       const intervalId = setInterval(stopAtAnnotation, checkInterval);
 
+      // Cleanup the interval when the component unmounts or dependencies change
       return () => {
         clearInterval(intervalId);
       };
@@ -313,14 +320,8 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
 
   useEffect(() => {
     const fetchAnnotations = async () => {
-     setLoading && setLoading(true);
+      if (!getCoachFeedback) return;
       try {
-        setEditingCommentId &&   setEditingCommentId(null);
-        setEditedCommentText &&  setEditedCommentText("");
-
-        if (!jwtToken || !videoId) {
-          throw new Error("Missing required parameters for fetching annotations.");
-        }
         const response = await getCoachFeedback(jwtToken, videoId);
         const data = response.data;
 
@@ -328,34 +329,34 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
           throw new Error("Invalid data format received from the server.");
         }
 
+        console.log("Fetched annotation data:", data);
         setAnnotations(data);
         loadVideo();
       } catch (error) {
         console.error("Error fetching annotations:", error.message);
-        // toast.error(error.message || "An unexpected error occurred while fetching annotations.");
-      } finally {
-        setLoading && setLoading(false);
+        toast.error(
+          error.message ||
+          "An unexpected error occurred while fetching annotations."
+        );
       }
     };
 
     const initializeStandaloneData = () => {
-      setLoading  && setLoading(true);
-      setEditingCommentId && setEditingCommentId(null);
-      setEditedCommentText && setEditedCommentText("");
-
-      const standaloneVideoFeedback = standAloneFeedbacks.find((feedback) => feedback._id === videoId);
-      const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
+      const standaloneVideoFeedback = standAloneFeedbacks.find(
+        (feedback) => feedback._id === videoId
+      );
+      const feedbackData = standaloneVideoFeedback
+        ? [...standaloneVideoFeedback.feedback]
+        : [];
       setAnnotations(feedbackData);
       loadVideo();
-
-      setLoading && setLoading(false);
     };
-
     if (env === "standalone") {
       initializeStandaloneData();
     } else {
       fetchAnnotations();
     }
+
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
@@ -366,11 +367,15 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
 
   useEffect(() => {
     if (env === "standalone" && videoId) {
-      const standaloneVideoFeedback = standAloneFeedbacks.find((feedback) => feedback._id === videoId);
-      const feedbackData = standaloneVideoFeedback ? [...standaloneVideoFeedback.feedback] : [];
+      const standaloneVideoFeedback = standAloneFeedbacks.find(
+        (feedback) => feedback._id === videoId
+      );
+      const feedbackData = standaloneVideoFeedback
+        ? [...standaloneVideoFeedback.feedback]
+        : [];
       setAnnotations(feedbackData);
     }
-  }, [videoId, standAloneFeedbacks]);
+  }, [env, videoId, standAloneFeedbacks]);
 
   useEffect(() => {
     const updateDimensions = () => {
@@ -387,16 +392,22 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
         let left = 0;
 
         if (containerAspectRatio > videoAspectRatio) {
+          // Container is wider than the video aspect ratio
           displayHeight = containerHeight;
           displayWidth = videoAspectRatio * displayHeight;
+
+          // Center the video horizontally
           left = (containerWidth - displayWidth) / 2;
         } else {
+          // Container is taller than the video aspect ratio
           displayWidth = containerWidth;
           displayHeight = displayWidth / videoAspectRatio;
+
+          // Center the video vertically
           top = (containerHeight - displayHeight) / 2;
         }
 
-        setVideoDimensions &&  setVideoDimensions({
+        setVideoDimensions && setVideoDimensions({
           width: displayWidth,
           height: displayHeight,
           top: top,
@@ -417,7 +428,10 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
 
     return () => {
       if (currentVideoRef) {
-        currentVideoRef.removeEventListener("loadedmetadata", handleLoadedMetadata);
+        currentVideoRef.removeEventListener(
+          "loadedmetadata",
+          handleLoadedMetadata
+        );
       }
     };
   }, []);
@@ -438,7 +452,7 @@ const VideoPlayer = ({ videoId,env, currentTime, videoLoaded, videoContent, anno
           onEnded={handleVideoEnd}
           className="video-js"
           onLoadedMetadata={() => {
-            setVideoDimensions &&  setVideoDimensions({
+            setVideoDimensions && setVideoDimensions({
               width: videoRef.current.offsetWidth,
               height: videoRef.current.offsetHeight,
             });
