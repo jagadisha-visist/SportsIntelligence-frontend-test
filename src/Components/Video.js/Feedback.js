@@ -1246,6 +1246,12 @@ const Feedback = () => {
   };
 
   const downloadPDF = async () => {
+    // Check if there's an unsaved annotation
+      setComment("");
+      setAudioComment(null);
+      setNewAnnotation(null);
+      setIsLoading(false);
+
     try {
       setIsLoading(true);
       const doc = new jsPDF("p", "pt", "a4");
