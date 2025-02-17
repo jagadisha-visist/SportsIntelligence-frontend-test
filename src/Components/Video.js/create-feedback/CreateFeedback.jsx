@@ -270,7 +270,7 @@ const CreateFeedback = () => {
 
       // Create separate annotation entries for each comment
       const newAnnotations = commentsToAdd.map((commentData, index) => ({
-        _id: annotations.length + index + 1,
+        _id: uuidv4(),
         timeRange: { startTime: currentTimes, endTime: currentTimes },
         markerDetails: { coordinates: relativeCoordinates ? relativeCoordinates : "" },
         comments: [commentData],
@@ -427,7 +427,7 @@ const CreateFeedback = () => {
         ...annotation,
         comments: [
           {
-            _id: annotation._id, // Generate unique ID for each comment
+            _id: uuidv4(), // Generate unique ID for each comment
             ...annotation.comments[0],
             body: editedCommentText.trim(),
             metaData: {
