@@ -33,9 +33,9 @@ import Stats from '../Components/GameFeedback/Stats/Stats';
 import LandingPage from '../Components/CoachFlow/landingPage';
 import Pending from '../Components/CoachFlow/Pending/Pending';
 import Reviewd from '../Components/CoachFlow/Reviewd/Reviewd';
-import CoachFeedback2 from '../Components/Video.js/CoachFeedback2';
-import Feedback from '../Components//Video.js/Feedback';
 import Requestfeedback from '../Components/GamePost/RequestFeedback/Requestfeedback';
+import CreateFeedback from '../Components/Video.js/create-feedback/CreateFeedback';
+import ReviewFeedback from '../Components/Video.js/review-feedback/ReviewFeedback';
 
 
 
@@ -55,15 +55,13 @@ export default function Routers() {
             <Route path="upload" element={<Upload />} />
             <Route path="choose_plan" element={<ChoosePlan />} />
             <Route path="signup" element={<SignupPage />} />
-
-
             <Route path='game-posts' element={<GamePostOutlet />}>
               <Route index element={<Navigate to="game-videos" replace />} />
               <Route path='game-videos' element={<GameVideos />} />
-              <Route path='game-videos/feedback/:postId' element={<CoachFeedback2 />} />
+              <Route path='game-videos/feedback/:postId' element={<ReviewFeedback />} />
               <Route path='game-videos/request/:postId' element={<Requestfeedback />} />
               <Route path='game-reports' element={<GameReports />} />
-              <Route path='game-reports/feedback/:postId' element={<CoachFeedback2 />} />
+              <Route path='game-reports/feedback/:postId' element={<ReviewFeedback />} />
               <Route path='game-membership' element={<GameMembership />} />
               <Route path='game-supports' element={<GameSupport />} />
               <Route />
@@ -106,9 +104,9 @@ export default function Routers() {
             <Route path="coach_flow" element={<LandingPage />}>
               <Route index element={<Navigate to="pending-video" replace />} />
               <Route path="pending-video" element={<Pending />} />
-              <Route path="pending-video/feedback/:postId" element={<Feedback />} />
+              <Route path="pending-video/feedback/:postId" element={<CreateFeedback />} />
               <Route path="reviewd-video" element={<Reviewd />} />
-              <Route path="reviewd-video/feedback/:postId" element={<CoachFeedback2 />} />
+              <Route path="reviewd-video/feedback/:postId" element={<ReviewFeedback />} />
             </Route>
           </>
         ) : env === "standalone" ? (
@@ -116,10 +114,10 @@ export default function Routers() {
             <Route path="game-posts" element={<GamePostOutlet />}>
               <Route index element={<Navigate to="game-videos" replace />} />
               <Route path="game-videos" element={<GameVideos />} />
-              <Route path='game-videos/feedback/:postId' element={<CoachFeedback2 />} />
+              <Route path='game-videos/feedback/:postId' element={<ReviewFeedback />} />
               <Route path='game-videos/request/:postId' element={<Requestfeedback />} />
               <Route path="game-reports" element={<GameReports />} />
-              <Route path='game-reports/feedback/:postId' element={<CoachFeedback2 />} />
+              <Route path='game-reports/feedback/:postId' element={<ReviewFeedback />} />
               <Route path="game-membership" element={<GameMembership />} />
               <Route path="game-supports" element={<GameSupport />} />
             </Route>
@@ -128,9 +126,9 @@ export default function Routers() {
             <Route path="coach_flow" element={<LandingPage />}>
               <Route index element={<Navigate to="pending-video" replace />} />
               <Route path="pending-video" element={<Pending />} />
-              <Route path="pending-video/feedback/:postId" element={<Feedback />} />
+              <Route path="pending-video/feedback/:postId" element={<CreateFeedback />} />
               <Route path="reviewd-video" element={<Reviewd />} />
-              <Route path="reviewd-video/feedback/:postId" element={<CoachFeedback2 />} />
+              <Route path="reviewd-video/feedback/:postId" element={<ReviewFeedback />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" />} />
