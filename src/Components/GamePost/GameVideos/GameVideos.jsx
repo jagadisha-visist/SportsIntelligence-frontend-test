@@ -19,6 +19,7 @@ import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi';
+import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
 
 const dropdownOptions = [
     { value: 'default', label: 'Default' },
@@ -98,6 +99,7 @@ const GameVideos = () => {
     const [selectedVideo, setSelectedVideo] = useState(null)
     const [isModalOpen, setIsModalOpen] = useState(false);
     const env = process.env.REACT_APP_ENV;
+    const [searchTerm, setSearchTerm] = useState("");
 
     useEffect(() => {
         setSortOption("default");
@@ -228,7 +230,8 @@ const GameVideos = () => {
         } else {
             // if (data.length < videocoutn)
             // {
-                navigate(`request/${postId}`)
+            console.log("tags", video.tags);
+            navigate(`request/${postId}`, { state: { videoTags: video.tags } })
             //}
             // else {
 
@@ -475,6 +478,14 @@ const GameVideos = () => {
 
     const videocoutn = postCountData?.data?.count
 
+
+    const setSearchText = (searchText) => {
+        console.log("setting searchterm" ,searchText);
+        setSearchTerm(searchText);
+        console.log("setting searchterm 1" , searchTerm);
+    };
+    
+
     return (
         <>
             <div className={styles.videos_section}>
@@ -493,6 +504,8 @@ const GameVideos = () => {
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
+                <div><SearchVideoWithTagName setSearchText={setSearchText} /> </div>
+                
                 {jwtToken && (
                     <>
                         <div className={styles.header_section}>
@@ -510,8 +523,11 @@ const GameVideos = () => {
                             <div>
 
                                 <div className={styles.wrp}>
-                                    {data?.map((ele, index) => {
-                                        // alert(JSON.stringify(data[0].game[0].path.split('/').pop().split('.').shift()))
+                                    {data?.filter(video => 
+                                        video.tags.some(tag => searchTerm.length == 0 || tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())
+                                        || searchTerm.toLowerCase().includes(tag.tagName.toLowerCase())
+                                    ) 
+                                    ).map((ele, index) => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                         const isFavAnimated = animatedFavs[ele._id];

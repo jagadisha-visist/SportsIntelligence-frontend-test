@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import styles from '../../VideoPlayerModel/VideoPlayerModel.module.scss';
+import { useLocation } from 'react-router-dom';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { changeVideoPostStatus } from '../../../redux/network/coachAPI';
 import { updateStandAloneVideoStatusFunction } from '../../../redux/network/standAloneApi';
@@ -34,6 +35,8 @@ export default function Requestfeedback() {
   const playerRef = useRef(null);
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const videoTags = location.state?.videoTags || [];
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -216,9 +219,17 @@ useEffect(() => {
           setLoading={setLoading} 
           videoKey={videoKey}
         />
-
-
       </div>
+
+      <div>
+        {videoTags.map((tag, index) => (
+                        <span key={index} style={styles.tag}>
+                            {tag.tagName}&nbsp;&nbsp;&nbsp;&nbsp;
+                        </span>
+                            ))
+        }
+      </div>
+      
       {state === 'created' && (
         <div className={styles.buttonContainer}>
           <button className={styles.buttonOutline} onClick={cancel}>
