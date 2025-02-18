@@ -28,6 +28,8 @@ import { FFmpeg } from "@ffmpeg/ffmpeg";
 import FeedbackList from "../componnets/FeedbackList";
 import AnnotationStage from "../componnets/Annotations";
 import VideoPlayer from "../componnets/VideojsPlayer";
+import jsPDF from "jspdf";
+
 const CreateFeedback = () => {
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
@@ -647,6 +649,179 @@ const CreateFeedback = () => {
     });
   };
 
+  const captureVideoFrame = async () => {
+    if (!playerRef.current) return null;
+
+    try {
+      // Get the video element and its dimensions
+      const videoElement = playerRef.current.tech().el();
+      const videoWidth = videoElement.videoWidth;
+      const videoHeight = videoElement.videoHeight;
+
+      // Create main canvas
+      const canvas = document.createElement("canvas");
+      canvas.width = videoWidth;
+      canvas.height = videoHeight;
+      const ctx = canvas.getContext("2d");
+
+      // Draw video frame
+      ctx.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
+
+      // Find the current annotation
+      const currentTime = playerRef.current.currentTime();
+      const currentAnnotation = annotations.find(
+        (ann) => Math.abs(ann.timeRange.startTime - currentTime) < 0.1
+      );
+
+      if (currentAnnotation && currentAnnotation.markerDetails.coordinates) {
+        // Draw bounding box
+        const coords = currentAnnotation.markerDetails.coordinates;
+
+        // Match the annotation styling from AnnotationStage
+        ctx.strokeStyle = "yellow"; // Match the yellow stroke from annotations
+        ctx.lineWidth = 3; // Match the line width
+
+        // Convert relative coordinates to absolute pixels
+        const x = coords.x1 * videoWidth;
+        const y = coords.y1 * videoHeight;
+        const width = (coords.x2 - coords.x1) * videoWidth;
+        const height = (coords.y2 - coords.y1) * videoHeight;
+
+        // Draw transparent fill first
+        ctx.fillStyle = "rgba(255, 255, 0, 0)"; // Transparent fill like annotations
+        ctx.fillRect(x, y, width, height);
+
+        // Draw the stroke
+        ctx.strokeRect(x, y, width, height);
+      }
+
+      return canvas.toDataURL("image/jpeg", 1.0); // Use maximum quality for better box visibility
+    } catch (error) {
+      console.error("Error capturing video frame:", error);
+      return null;
+    }
+  };
+
+  const downloadPDF = async () => {
+    if (newAnnotation || isRecording) {
+      setComment("");
+      setAudioComment(null);
+      setNewAnnotation(null);
+      setIsLoading(false);
+    }
+
+    try {
+      setIsLoading(true);
+      const doc = new jsPDF("p", "pt", "a4");
+      const margins = {
+        top: 40,
+        bottom: 40,
+        left: 40,
+        right: 40,
+      };
+      const pageWidth =
+        doc.internal.pageSize.getWidth() - margins.left - margins.right;
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      // Add title and metadata
+      let yPosition = margins.top;
+      doc.setFontSize(20);
+      doc.text("Video Feedback Report", margins.left, yPosition);
+      yPosition += 40;
+
+      doc.setFontSize(12);
+      doc.text(`Player: ${firstname} ${lastname}`, margins.left, yPosition);
+      yPosition += 20;
+      doc.text(
+        `Date: ${dataFormatter(reviewPost?.updatedAt)}`,
+        margins.left,
+        yPosition
+      );
+      yPosition += 40;
+
+      const sortedAnnotations = [...annotations].sort(
+        (a, b) => a.timeRange.startTime - b.timeRange.startTime
+      );
+
+      for (const annotation of sortedAnnotations) {
+        const imgHeight = (pageWidth * 9) / 16;
+        const textHeight = 100;
+        const totalHeight = imgHeight + textHeight + 60;
+
+        if (yPosition + totalHeight > pageHeight - margins.bottom) {
+          doc.addPage();
+          yPosition = margins.top;
+        }
+
+        // Add timestamp
+        doc.setFontSize(14);
+        doc.setTextColor(0, 102, 51);
+        doc.text(
+          `Timestamp: ${annotation.timeRange.startTime.toFixed(2)}s`,
+          margins.left,
+          yPosition
+        );
+        yPosition += 25;
+
+        // Set video time and wait for frame to load
+        if (playerRef.current) {
+          playerRef.current.pause();
+          playerRef.current.currentTime(annotation.timeRange.startTime);
+
+          // Wait for frame to be ready
+          await new Promise((resolve) => {
+            playerRef.current.one("seeked", async () => {
+              await new Promise((r) => setTimeout(r, 100)); // Small delay to ensure frame is rendered
+              const frameImage = await captureVideoFrame();
+              if (frameImage) {
+                try {
+                  // Add image to PDF with compression
+                  doc.addImage(
+                    frameImage,
+                    "JPEG",
+                    margins.left,
+                    yPosition,
+                    pageWidth,
+                    imgHeight,
+                    "",
+                    "FAST"
+                  );
+                  yPosition += imgHeight + 20;
+                } catch (imgError) {
+                  console.error("Error adding image to PDF:", imgError);
+                }
+              }
+              resolve();
+            });
+          });
+        }
+
+        // Add feedback text
+        doc.setFontSize(12);
+        doc.setTextColor(0, 0, 0);
+        const feedback = annotation.comments[0].body;
+
+        if (feedback.startsWith("data:audio")) {
+          doc.text("[Audio Feedback]", margins.left, yPosition);
+          yPosition += 20;
+        } else {
+          const lines = doc.splitTextToSize("Feedback: " + feedback, pageWidth);
+          doc.text(lines, margins.left, yPosition);
+          yPosition += lines.length * 15 + 30;
+        }
+
+        yPosition += 20;
+      }
+
+      doc.save("video-feedback.pdf");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Error generating PDF. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <>
       <section className={styles.feedback_video}>
@@ -775,6 +950,13 @@ const CreateFeedback = () => {
         <div className={styles.actions}>
           <button className={styles.cancel} onClick={backNavigation}>
             Cancel
+          </button>
+          <button
+            className={styles.download}
+            onClick={downloadPDF}
+            disabled={annotations.length === 0}
+          >
+            Download Report
           </button>
           <button
             disabled={
