@@ -4,12 +4,13 @@ import { useDispatch, useSelector } from 'react-redux'
 import { setIsLoginDialog, setUploadGuidelineVideoDialogOpen, setVideoUploadDialogOpen } from '../../redux/reducers/loginSlice'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import { PUT_CREATE_GAME } from '../../config/endpoints'
+import { PUT_CREATE_GAME , GET_ALL_TAGS} from '../../config/endpoints'
 import styles from './UploadVideoModel.module.scss'
 import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { getAllPostCounts, getVideos } from '../../redux/network/videoApi'
 import { toggleVideoSortDropdown } from '../../redux/reducers/videoSlice'
+
 
 const UploadeVideoModel = () => {
     const dispatch = useDispatch()
@@ -22,6 +23,8 @@ const UploadeVideoModel = () => {
     const env = process.env.REACT_APP_ENV;
     useEffect(() => {
         window.scrollTo(0, 0);
+
+        getAllTags();
     }, []);
 
     useEffect(() => {
@@ -45,6 +48,33 @@ const UploadeVideoModel = () => {
     const remainingTimeRef = useRef(10); // Ref to hold remaining time (in seconds)
 
     const cancelTokenSource = useRef(null); // Ref to hold cancel token
+    const [tagsFetchedSuccessfull, setTagsFetchedSuccessfull] = useState(true);
+    const tagsFetchedFailureMsg = "Unable to fetch tags";
+    const [tagList, setTagList] = useState([]);
+    const [selectedTagList, setSelectedTagList] = useState([]);
+    const TAGS_QUERY_KEY = '&tags=';
+
+
+    const getAllTags = async () => {
+        try {
+            const response = await axios.get(GET_ALL_TAGS, {
+                headers: {
+                    "Authorization": `Bearer ${jwtToken}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+    
+            if (response.status === 200) {
+                setTagList(response.data.data);
+            } else {
+
+                setTagsFetchedSuccessfull(false);
+            }
+        } catch (err) {
+                setTagsFetchedSuccessfull(false);
+        }
+    };
+    
 
 
     const handleOnClickbrowseFile = async () => {
@@ -117,9 +147,9 @@ const UploadeVideoModel = () => {
         cancelTokenSource.current = axios.CancelToken.source();
         const startTime = Date.now(); // Define and initialize startTime
 
-
-        const url = `${PUT_CREATE_GAME}`
-
+        
+        const url = `${PUT_CREATE_GAME}${createQueryParamsForTags()}`
+        
         try {
             const response = await axios.put(url, selectedFile, {
                 headers: {
@@ -208,6 +238,13 @@ const UploadeVideoModel = () => {
 
     };
 
+    const createQueryParamsForTags = () => {
+
+        return(selectedTagList.length > 0 ?  TAGS_QUERY_KEY + selectedTagList.map(tag => tag._id).join(','): '');
+        
+    
+    };
+
     const handlePause = () => {
         if (cancelTokenSource.current) {
             cancelTokenSource.current.cancel("Upload paused by user");
@@ -275,6 +312,22 @@ const UploadeVideoModel = () => {
         dispatch(setUploadGuidelineVideoDialogOpen(true))
         dispatch(setVideoUploadDialogOpen(false))
     }
+
+    const addTagsToSelectedTagList = (selectedTag) => {
+
+        console.log(selectedTag);
+
+        selectedTag = JSON.parse(selectedTag);
+        if(!selectedTagList.some(tag => tag._id === selectedTag._id))
+        {
+            setSelectedTagList([...selectedTagList, selectedTag]);
+        }
+    };
+
+    // Remove tag from selectedTagList
+    const removeTagFromSelectedTagList = (tagId) => {
+        setSelectedTagList(selectedTagList.filter(tag => tag._id !== tagId));
+    };
 
     return (
 
@@ -348,6 +401,32 @@ const UploadeVideoModel = () => {
                             </div>
                         </>
                     )}
+
+                 { !tagsFetchedSuccessfull ? tagsFetchedFailureMsg: <div></div>}
+                <select
+                    id="tags"
+                    defaultValue=""
+                    onChange={(e) => addTagsToSelectedTagList(e.target.value)}
+                >
+                    <option value="">-- Select Tags --</option>
+                    {tagList.map((tag) => (
+                        <option key={tag._id} value={JSON.stringify(tag)}>
+                            {tag.tagName}
+                        </option>
+                    ))}
+                </select>
+
+               
+                <div>
+                    {selectedTagList.map(tag => (
+                        <span key={tag._id} >
+                            {tag.tagName}
+                            <button onClick={() => removeTagFromSelectedTagList(tag._id)} style={{ marginLeft: '5px' }}>
+                                X
+                            </button>
+                        </span>
+                    ))}
+                </div> 
 
                     <div className={styles.button_container}>
                         <button onClick={handleUpload} disabled={uploadProgress > 0 ? true : false}>UPLOAD</button>
