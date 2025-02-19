@@ -29,6 +29,8 @@ import FeedbackList from "../componnets/FeedbackList";
 import AnnotationStage from "../componnets/Annotations";
 import VideoPlayer from "../componnets/VideojsPlayer";
 import jsPDF from "jspdf";
+import { useLocation } from 'react-router-dom';
+import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
 
 const CreateFeedback = () => {
   const { postId: videoId } = useParams();
@@ -79,6 +81,8 @@ const CreateFeedback = () => {
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
   const konvaRef = useRef(null);
+  const location = useLocation();
+  const videoTagList = location.state?.videoTags || [];
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -946,6 +950,8 @@ const CreateFeedback = () => {
             />
           </div>
         </div>
+              
+        <GameVideoDetails videoTagList={videoTagList}/>
 
         <div className={styles.actions}>
           <button className={styles.cancel} onClick={backNavigation}>

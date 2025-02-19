@@ -47,7 +47,7 @@ const UploadeVideoModel = () => {
     const remainingTimeRef = useRef(10); // Ref to hold remaining time (in seconds)
 
     const cancelTokenSource = useRef(null); // Ref to hold cancel token
-    const [selectedTagList, setSelectedTagList] = useState([]);
+    const [selectedTagListInParent, setSelectedTagListInParent] = useState([]);
     const TAGS_QUERY_KEY = '&tags=';
 
 
@@ -218,7 +218,7 @@ const UploadeVideoModel = () => {
 
     const createQueryParamsForTags = () => {
 
-        return(selectedTagList.length > 0 ?  TAGS_QUERY_KEY + selectedTagList.map(tag => tag._id).join(','): '');
+        return(selectedTagListInParent.length > 0 ?  TAGS_QUERY_KEY + selectedTagListInParent.map(tag => tag._id).join(','): '');
         
     
     };
@@ -301,7 +301,7 @@ const UploadeVideoModel = () => {
         sx={{
             "& .MuiPaper-root": {
                 width: "70%", 
-                height: "70%",
+                height: "77%",
                 maxWidth: "none",
                 overflow: "visible",
             }
@@ -376,7 +376,7 @@ const UploadeVideoModel = () => {
                     )}
 
 
-                <VideoTagsSelectContainer />
+                <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent}/>
 
                 
 

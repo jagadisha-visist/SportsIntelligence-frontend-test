@@ -226,7 +226,7 @@ const GameVideos = () => {
         localStorage.setItem("prevPath", JSON.stringify(pathname));
 
         if (video.state === "reviewed") {
-            navigate(`feedback/${postId}`)
+            navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
         } else {
             // if (data.length < videocoutn)
             // {

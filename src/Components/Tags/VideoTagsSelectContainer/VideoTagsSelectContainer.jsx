@@ -4,7 +4,7 @@ import VideoTagSelect from '../VideoTagSelect/VideoTagSelect'
 import { GET_ALL_TAGS} from '../../../config/endpoints'
 import axios from 'axios'
 
-const VideoTagsSelectContainer = ({ }) => {
+const VideoTagsSelectContainer = ({ setSelectedTagListInParent }) => {
 
    const [tagsFetchedSuccessfull, setTagsFetchedSuccessfull] = useState(true);
    const tagsFetchedFailureMsg = "Unable to fetch tags";
@@ -50,11 +50,16 @@ const VideoTagsSelectContainer = ({ }) => {
     if(!selectedTagList.some(tag => tag._id === selectedTag._id))
     {
         setSelectedTagList([...selectedTagList, selectedTag]);
+        setSelectedTagListInParent(selectedTagList);
     }
+
+
+    
   };
 
   const removeTagFromSelectedTagList = (tagId) => {
     setSelectedTagList(selectedTagList.filter(tag => tag._id !== tagId));
+    setSelectedTagListInParent(selectedTagList);
   };
 
   return (
