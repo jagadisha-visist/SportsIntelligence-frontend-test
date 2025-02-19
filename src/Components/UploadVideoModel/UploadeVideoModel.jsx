@@ -297,12 +297,12 @@ const UploadeVideoModel = () => {
 
 
         <Dialog onClose={handleClose} open={open} 
-        
+         fullWidth
         sx={{
             "& .MuiPaper-root": {
                 width: "70%", 
-                height: "77%",
                 maxWidth: "none",
+                maxHeight: "100vh",
                 overflow: "visible",
             }
         }}>
