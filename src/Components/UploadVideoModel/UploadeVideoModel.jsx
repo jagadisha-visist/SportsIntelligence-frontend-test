@@ -408,7 +408,7 @@ const UploadeVideoModel = () => {
                     defaultValue=""
                     onChange={(e) => addTagsToSelectedTagList(e.target.value)}
                 >
-                    <option value="">-- Select Tags --</option>
+                    <option value="">Select Tags</option>
                     {tagList.map((tag) => (
                         <option key={tag._id} value={JSON.stringify(tag)}>
                             {tag.tagName}

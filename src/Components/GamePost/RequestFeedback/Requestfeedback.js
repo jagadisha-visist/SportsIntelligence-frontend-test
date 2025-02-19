@@ -16,6 +16,7 @@ import 'video.js/dist/video-js.css';
 import { getFetchGamePostFileThumbnail } from '../../../redux/network/videoApi';
 import VideoPlayer from '../../Video.js/componnets/VideojsPlayer';
 import { ToastContainer } from 'react-toastify';
+import  GameVideoDetails from '../GameVideoDetails/GameVideoDetails';
 
 export default function Requestfeedback() {
   const env = process.env.REACT_APP_ENV;
@@ -36,7 +37,7 @@ export default function Requestfeedback() {
   const dispatch = useDispatch();
   const [loading, setLoading] = useState(true);
   const location = useLocation();
-  const videoTags = location.state?.videoTags || [];
+  const videoTagList = location.state?.videoTags || [];
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -222,14 +223,25 @@ useEffect(() => {
       </div>
 
       <div>
-        {videoTags.map((tag, index) => (
-                        <span key={index} style={styles.tag}>
-                            {tag.tagName}&nbsp;&nbsp;&nbsp;&nbsp;
-                        </span>
-                            ))
-        }
+
+
+
+        <GameVideoDetails videoTagList={videoTagList}/>
+        {/* <VideoTagsContainer videoTagList={videoTagList}/> */}
+
+        {/* {videoTags.map((tagDetails, index) => 
+
+
+                  (<VideoTag tagDetails={tagDetails} index={index}/>
+                        // <span key={index} >
+                        //     {tagDetails.tagName}&nbsp;&nbsp;&nbsp;&nbsp;
+                        // </span>
+                        //     ))
+                  ))
+        } */}
+        
       </div>
-      
+
       {state === 'created' && (
         <div className={styles.buttonContainer}>
           <button className={styles.buttonOutline} onClick={cancel}>
