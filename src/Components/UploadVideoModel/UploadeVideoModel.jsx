@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Dialog, LinearProgress } from '@mui/material'
+import { Dialog, LinearProgress, PaperProps } from '@mui/material'
 import { useDispatch, useSelector } from 'react-redux'
 import { setIsLoginDialog, setUploadGuidelineVideoDialogOpen, setVideoUploadDialogOpen } from '../../redux/reducers/loginSlice'
 import { useNavigate } from 'react-router-dom'
@@ -24,8 +24,6 @@ const UploadeVideoModel = () => {
     const env = process.env.REACT_APP_ENV;
     useEffect(() => {
         window.scrollTo(0, 0);
-
-        getAllTags();
     }, []);
 
     useEffect(() => {
@@ -49,32 +47,11 @@ const UploadeVideoModel = () => {
     const remainingTimeRef = useRef(10); // Ref to hold remaining time (in seconds)
 
     const cancelTokenSource = useRef(null); // Ref to hold cancel token
-    const [tagsFetchedSuccessfull, setTagsFetchedSuccessfull] = useState(true);
-    const tagsFetchedFailureMsg = "Unable to fetch tags";
-    const [tagList, setTagList] = useState([]);
     const [selectedTagList, setSelectedTagList] = useState([]);
     const TAGS_QUERY_KEY = '&tags=';
 
 
-    const getAllTags = async () => {
-        try {
-            const response = await axios.get(GET_ALL_TAGS, {
-                headers: {
-                    "Authorization": `Bearer ${jwtToken}`,
-                    'Content-Type': 'application/json'
-                }
-            });
-    
-            if (response.status === 200) {
-                setTagList(response.data.data);
-            } else {
-
-                setTagsFetchedSuccessfull(false);
-            }
-        } catch (err) {
-                setTagsFetchedSuccessfull(false);
-        }
-    };
+   
     
 
 
@@ -314,26 +291,21 @@ const UploadeVideoModel = () => {
         dispatch(setVideoUploadDialogOpen(false))
     }
 
-    const addTagsToSelectedTagList = (selectedTag) => {
-
-        console.log(selectedTag);
-
-        selectedTag = JSON.parse(selectedTag);
-        if(!selectedTagList.some(tag => tag._id === selectedTag._id))
-        {
-            setSelectedTagList([...selectedTagList, selectedTag]);
-        }
-    };
-
-    // Remove tag from selectedTagList
-    const removeTagFromSelectedTagList = (tagId) => {
-        setSelectedTagList(selectedTagList.filter(tag => tag._id !== tagId));
-    };
+   
 
     return (
 
 
-        <Dialog onClose={handleClose} open={open} fullWidth>
+        <Dialog onClose={handleClose} open={open} 
+        
+        sx={{
+            "& .MuiPaper-root": {
+                width: "70%", 
+                height: "70%",
+                maxWidth: "none",
+                overflow: "visible",
+            }
+        }}>
             <div className={styles.container_upload_section}>
                 <div className={styles.header}>
                     <h2>Upload your video</h2>
@@ -403,24 +375,8 @@ const UploadeVideoModel = () => {
                         </>
                     )}
 
-                 { !tagsFetchedSuccessfull ? tagsFetchedFailureMsg: <div></div>}
-                <div className={styles.tagListDropdown}>
-                    <select
-                        id="tags"
-                        defaultValue=""
-                        onChange={(e) => addTagsToSelectedTagList(e.target.value)}
-                    >
-                        <option value="">Select Tags</option>
-                        {tagList.map((tag) => (
-                            <option key={tag._id} value={JSON.stringify(tag)}>
-                                {tag.tagName}
-                            </option>
-                        ))}
-                    </select>
-                </div>
 
-                <VideoTagsSelectContainer selectedTagList={selectedTagList} 
-                removeTagFromSelectedTagList={removeTagFromSelectedTagList}/>
+                <VideoTagsSelectContainer />
 
                 
 

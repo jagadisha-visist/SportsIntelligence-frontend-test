@@ -9,8 +9,8 @@ const VideoTagSelect = ({ tagDetails, index, sendTagForRemoval }) => {
   return (
     <span key={index}  className='video-tag'>
       {tagDetails.tagName}
-      <button onClick={() => sendTagForRemoval(tagDetails._id)} style={{ marginLeft: '5px' }}>
-       X
+      <button className='cancelButton' onClick={() => sendTagForRemoval(tagDetails._id)} >
+       x
       </button>
     </span>
   );
