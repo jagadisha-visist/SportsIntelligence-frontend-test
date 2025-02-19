@@ -10,6 +10,7 @@ import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { getAllPostCounts, getVideos } from '../../redux/network/videoApi'
 import { toggleVideoSortDropdown } from '../../redux/reducers/videoSlice'
+import VideoTagsSelectContainer from '../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer'
 
 
 const UploadeVideoModel = () => {
@@ -403,30 +404,25 @@ const UploadeVideoModel = () => {
                     )}
 
                  { !tagsFetchedSuccessfull ? tagsFetchedFailureMsg: <div></div>}
-                <select
-                    id="tags"
-                    defaultValue=""
-                    onChange={(e) => addTagsToSelectedTagList(e.target.value)}
-                >
-                    <option value="">Select Tags</option>
-                    {tagList.map((tag) => (
-                        <option key={tag._id} value={JSON.stringify(tag)}>
-                            {tag.tagName}
-                        </option>
-                    ))}
-                </select>
+                <div className={styles.tagListDropdown}>
+                    <select
+                        id="tags"
+                        defaultValue=""
+                        onChange={(e) => addTagsToSelectedTagList(e.target.value)}
+                    >
+                        <option value="">Select Tags</option>
+                        {tagList.map((tag) => (
+                            <option key={tag._id} value={JSON.stringify(tag)}>
+                                {tag.tagName}
+                            </option>
+                        ))}
+                    </select>
+                </div>
 
-               
-                <div>
-                    {selectedTagList.map(tag => (
-                        <span key={tag._id} >
-                            {tag.tagName}
-                            <button onClick={() => removeTagFromSelectedTagList(tag._id)} style={{ marginLeft: '5px' }}>
-                                X
-                            </button>
-                        </span>
-                    ))}
-                </div> 
+                <VideoTagsSelectContainer selectedTagList={selectedTagList} 
+                removeTagFromSelectedTagList={removeTagFromSelectedTagList}/>
+
+                
 
                     <div className={styles.button_container}>
                         <button onClick={handleUpload} disabled={uploadProgress > 0 ? true : false}>UPLOAD</button>
