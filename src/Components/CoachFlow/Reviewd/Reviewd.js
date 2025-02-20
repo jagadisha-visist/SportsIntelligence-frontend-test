@@ -248,8 +248,7 @@ const Reviewd = () => {
 
                         (env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
                             (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                video.tags.some(tag => searchTerm.length == 0 || tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())
-                                || searchTerm.toLowerCase().includes(tag.tagName.toLowerCase()))
+                                video.tags.some(tag => searchTerm.length == 0 || tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
                             ).map((video) => {
                                 console.log("video", video);
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;

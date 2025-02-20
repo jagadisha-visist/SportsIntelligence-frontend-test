@@ -524,9 +524,7 @@ const GameVideos = () => {
 
                                 <div className={styles.wrp}>
                                     {data?.filter(video => 
-                                        video.tags.some(tag => searchTerm.length == 0 || tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())
-                                        || searchTerm.toLowerCase().includes(tag.tagName.toLowerCase())
-                                    ) 
+                                        video.tags.some(tag => searchTerm.length == 0 || tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
                                     ).map((ele, index) => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
