@@ -252,10 +252,10 @@ function checkIfItValidWeight(weight) {
 
     emailjs
       .send(
-        "service_5kvg58n",
-        "template_15pzhmw",
+        "service_g3g1fvg",
+        "template_acvo2f8",
         templateParams,
-        "Kga9o5_4z32csGE66"
+        "bYVVrfFc_rSWzL0qZ"
       )
       .then(
         (response) => {
