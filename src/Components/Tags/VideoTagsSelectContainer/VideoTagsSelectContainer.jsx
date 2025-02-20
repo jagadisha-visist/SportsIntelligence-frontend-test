@@ -19,6 +19,12 @@ const VideoTagsSelectContainer = ({ setSelectedTagListInParent }) => {
            getAllTags();
        }, []);
 
+    
+    useEffect(() => {
+        setSelectedTagListInParent(selectedTagList);
+        
+        
+    }, [selectedTagList]);
 
    const getAllTags = async () => {
     try {
@@ -44,22 +50,14 @@ const VideoTagsSelectContainer = ({ setSelectedTagListInParent }) => {
 
   const addTagsToSelectedTagList = (selectedTag) => {
 
-    console.log(selectedTag);
-
     selectedTag = JSON.parse(selectedTag);
     if(!selectedTagList.some(tag => tag._id === selectedTag._id))
-    {
         setSelectedTagList([...selectedTagList, selectedTag]);
-        setSelectedTagListInParent(selectedTagList);
-    }
 
-
-    
   };
 
   const removeTagFromSelectedTagList = (tagId) => {
     setSelectedTagList(selectedTagList.filter(tag => tag._id !== tagId));
-    setSelectedTagListInParent(selectedTagList);
   };
 
   return (

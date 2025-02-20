@@ -13,7 +13,7 @@ import { toggleVideoSortDropdown } from '../../redux/reducers/videoSlice'
 import VideoTagsSelectContainer from '../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer'
 
 
-const UploadeVideoModel = () => {
+const UploadVideoModel = () => {
     const dispatch = useDispatch()
 
     const open = useSelector(state => state.login.isVideoUploadDialogOpen)
@@ -291,8 +291,6 @@ const UploadeVideoModel = () => {
         dispatch(setVideoUploadDialogOpen(false))
     }
 
-   
-
     return (
 
 
@@ -376,7 +374,8 @@ const UploadeVideoModel = () => {
                     )}
 
 
-                <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent}/>
+                <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent} 
+                />
 
                 
 
@@ -397,4 +396,4 @@ const UploadeVideoModel = () => {
     )
 }
 
-export default UploadeVideoModel
+export default UploadVideoModel

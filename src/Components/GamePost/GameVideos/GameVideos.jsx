@@ -13,7 +13,7 @@ import { deleteVideoPost, error_GetFetchVideoContent, isStarted_GetFetchVideoCon
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { buyReviewCredits, getUserProfile } from '../../../redux/network/userApi';
-import UploadeVideoModel from '../../UploadVideoModel/UploadeVideoModel';
+import UploadVideoModel from '../../UploadVideoModel/UploadVideoModel';
 import { setVideoUploadDialogOpen } from '../../../redux/reducers/loginSlice';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
@@ -589,7 +589,7 @@ const GameVideos = () => {
                 </div>
 
                
-                <UploadeVideoModel/> 
+                <UploadVideoModel/> 
 
 
                 {selectedVideo && (
