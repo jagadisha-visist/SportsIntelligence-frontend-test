@@ -49,12 +49,11 @@ const VideoTagsSelectContainer = ({ setSelectedTagListInParent }) => {
 
 
   const addTagsToSelectedTagList = (selectedTag) => {
-    try{
+    
         selectedTag = JSON.parse(selectedTag);
         if(!selectedTagList.some(tag => tag._id === selectedTag._id))
             setSelectedTagList([...selectedTagList, selectedTag]);
-        }
-
+        
   };
 
   const removeTagFromSelectedTagList = (tagId) => {
