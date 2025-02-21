@@ -24,6 +24,7 @@
     "dexie": "^4.0.4",
     "dexie-react-hooks": "^1.1.7",
     "email-validator": "^2.0.4",
+    "emailjs-com": "^3.2.0",
     "env-cmd": "^10.1.0",
     "fabric": "^6.4.3",
     "fs": "^0.0.1-security",
