@@ -41,6 +41,6 @@ export const BUY_CREDIT = `${BORQS_URL}/assetmgmt/user/buy-credit`;
 export const GET_TESTIMONIALS = `${BORQS_URL}/assetmgmt/testimonial/search`;
 export const POST_FEEDBACK_URL = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/feedbacks;
 export const CHANGE_POST_STATUS = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/state;
-export const GET_ALL_TAGS = `${BORQS_URL}/assetmgmt/tag`
+export const GET_ALL_TAGS = `${BORQS_URL}/assetmgmt/tags`
 // standalone url
 
