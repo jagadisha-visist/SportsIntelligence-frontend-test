@@ -198,7 +198,7 @@ const Pending = () => {
                     <div className={styles.wrp_video}>
                         {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
                             (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                video.tags.some(tag => searchTerm.length == 0 || tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
+                                ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
                             ).map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 return (

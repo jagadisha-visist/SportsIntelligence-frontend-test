@@ -226,7 +226,7 @@ useEffect(() => {
 
 
 
-        <GameVideoDetails videoTagList={videoTagList}/>
+        { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
         {/* <VideoTagsContainer videoTagList={videoTagList}/> */}
 
         {/* {videoTags.map((tagDetails, index) => 

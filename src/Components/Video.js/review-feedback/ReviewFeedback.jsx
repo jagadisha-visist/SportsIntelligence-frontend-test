@@ -235,7 +235,7 @@ export default function ReviewFeedback() {
         </div>
       </div>
       <div>
-      <GameVideoDetails videoTagList={videoTagList}/>
+      { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
       </div>
       <ToastContainer
         position="top-right"

@@ -267,6 +267,7 @@ const GameVideos = () => {
 
 
         try {
+            console.log("length is ", data.length);
             const response = await fetch(url, {
                 method: "GET" //,
                 // headers: {
@@ -524,7 +525,7 @@ const GameVideos = () => {
 
                                 <div className={styles.wrp}>
                                     {data?.filter(video => 
-                                        video.tags.some(tag => searchTerm.length == 0 || tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
+                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
                                     ).map((ele, index) => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;

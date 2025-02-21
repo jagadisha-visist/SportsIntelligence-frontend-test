@@ -951,7 +951,7 @@ const CreateFeedback = () => {
           </div>
         </div>
               
-        <GameVideoDetails videoTagList={videoTagList}/>
+        { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
 
         <div className={styles.actions}>
           <button className={styles.cancel} onClick={backNavigation}>
