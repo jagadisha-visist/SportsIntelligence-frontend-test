@@ -16,6 +16,7 @@ import thumbnail from './thumbnail.jpg';
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from '../../../redux/reducers/videoSlice';
 import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { useNavigate } from 'react-router-dom';
+import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -83,6 +84,7 @@ const Reviewd = () => {
     const videocoutn = postCountData?.data?.count
 
     const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    const [searchTerm, setSearchTerm] = useState("");
 
     let filteredVideos = [];
     if (env === "standalone") {
@@ -191,7 +193,7 @@ const Reviewd = () => {
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
         localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
-        navigate(`/coach_flow/reviewd-video/feedback/${postId}`);
+        navigate(`/coach_flow/reviewd-video/feedback/${postId}`, { state: { videoTags: video.tags } });
 
         if (env === "standalone") {
             return null;
@@ -204,6 +206,14 @@ const Reviewd = () => {
         }
 
     }
+
+    
+    const setSearchText = (searchText) => {
+        console.log("setting searchterm" ,searchText);
+        setSearchTerm(searchText);
+        console.log("setting searchterm 1" , searchTerm);
+    };
+
     return (
         <div>
             {/* Thumbnail Grid */}
@@ -222,6 +232,9 @@ const Reviewd = () => {
                     Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                 </div> */}
             </div>
+
+            <SearchVideoWithTagName setSearchText={setSearchText}/>
+            
             <div className={styles.video_section}>
                 {/* <h1>My Reviews</h1> */}
                 {isStarted ? 
@@ -234,7 +247,9 @@ const Reviewd = () => {
                     {
 
                         (env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
-                            (env === "standalone" ? filteredVideos : data)?.map((video) => {
+                            (env === "standalone" ? filteredVideos : data)?.filter(video => 
+                                ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                            ).map((video) => {
                                 console.log("video", video);
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
 

@@ -1,17 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { Dialog, LinearProgress } from '@mui/material'
+import { Dialog, LinearProgress, PaperProps } from '@mui/material'
 import { useDispatch, useSelector } from 'react-redux'
 import { setIsLoginDialog, setUploadGuidelineVideoDialogOpen, setVideoUploadDialogOpen } from '../../redux/reducers/loginSlice'
 import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
-import { PUT_CREATE_GAME } from '../../config/endpoints'
+import { PUT_CREATE_GAME , GET_ALL_TAGS} from '../../config/endpoints'
 import styles from './UploadVideoModel.module.scss'
 import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice'
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { getAllPostCounts, getVideos } from '../../redux/network/videoApi'
 import { toggleVideoSortDropdown } from '../../redux/reducers/videoSlice'
+import VideoTagsSelectContainer from '../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer'
 
-const UploadeVideoModel = () => {
+
+const UploadVideoModel = () => {
     const dispatch = useDispatch()
 
     const open = useSelector(state => state.login.isVideoUploadDialogOpen)
@@ -45,6 +47,12 @@ const UploadeVideoModel = () => {
     const remainingTimeRef = useRef(10); // Ref to hold remaining time (in seconds)
 
     const cancelTokenSource = useRef(null); // Ref to hold cancel token
+    const [selectedTagListInParent, setSelectedTagListInParent] = useState([]);
+    const TAGS_QUERY_KEY = '&tags=';
+
+
+   
+    
 
 
     const handleOnClickbrowseFile = async () => {
@@ -117,9 +125,9 @@ const UploadeVideoModel = () => {
         cancelTokenSource.current = axios.CancelToken.source();
         const startTime = Date.now(); // Define and initialize startTime
 
-
-        const url = `${PUT_CREATE_GAME}`
-
+        
+        const url = `${PUT_CREATE_GAME}${createQueryParamsForTags()}`
+        
         try {
             const response = await axios.put(url, selectedFile, {
                 headers: {
@@ -208,6 +216,13 @@ const UploadeVideoModel = () => {
 
     };
 
+    const createQueryParamsForTags = () => {
+
+        return(selectedTagListInParent.length > 0 ?  TAGS_QUERY_KEY + selectedTagListInParent.map(tag => tag._id).join(','): '');
+        
+    
+    };
+
     const handlePause = () => {
         if (cancelTokenSource.current) {
             cancelTokenSource.current.cancel("Upload paused by user");
@@ -279,7 +294,16 @@ const UploadeVideoModel = () => {
     return (
 
 
-        <Dialog onClose={handleClose} open={open} fullWidth>
+        <Dialog onClose={handleClose} open={open} 
+         fullWidth
+        sx={{
+            "& .MuiPaper-root": {
+                width: "70%", 
+                maxWidth: "none",
+                maxHeight: "100vh",
+                overflow: "visible",
+            }
+        }}>
             <div className={styles.container_upload_section}>
                 <div className={styles.header}>
                     <h2>Upload your video</h2>
@@ -349,6 +373,12 @@ const UploadeVideoModel = () => {
                         </>
                     )}
 
+
+                <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent} 
+                />
+
+                
+
                     <div className={styles.button_container}>
                         <button onClick={handleUpload} disabled={uploadProgress > 0 ? true : false}>UPLOAD</button>
                     </div>
@@ -366,4 +396,4 @@ const UploadeVideoModel = () => {
     )
 }
 
-export default UploadeVideoModel
+export default UploadVideoModel
