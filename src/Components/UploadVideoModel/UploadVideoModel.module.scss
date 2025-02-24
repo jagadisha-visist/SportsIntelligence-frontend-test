@@ -3,7 +3,7 @@
 .container_upload_section {
     position: relative;
     padding: 2rem 3rem;
-    width : 100%;
+    overflow: auto;
 
     .drag_over {
         border-color: $cta_color;
