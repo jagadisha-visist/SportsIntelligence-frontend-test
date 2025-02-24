@@ -15,7 +15,13 @@ import styles from "./CreateFeedback.module.scss";
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, } from "../../../redux/reducers/videoSlice";
 import { getFetchGamePostFileThumbnail } from "../../../redux/network/videoApi";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import {
+  faPenToSquare,
+  faTrash,
+  faCheck,
+  faXmark,
+  faBolt
+} from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -119,6 +125,11 @@ const CreateFeedback = () => {
   const [annotationToDelete, setAnnotationToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false); // Add this new state
   const [playingAudioId, setPlayingAudioId] = useState(null);
+
+  const handleGenerateAIFeedback = () => {
+    // Logic to generate AI feedback
+    toast.info("AI Feedback generation is not implemented yet.");
+  };
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -883,6 +894,13 @@ const CreateFeedback = () => {
           </div>
 
           <div className={styles.sidebar}>
+            <button
+              className={styles.generate_ai_feedback_button}
+              onClick={handleGenerateAIFeedback}
+            >
+              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} />
+              Generate AI Feedback
+            </button>
             <h4>Add Feedback</h4>
             <div className={styles.feedback_input_container}>
               <textarea

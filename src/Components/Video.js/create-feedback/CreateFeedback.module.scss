@@ -137,6 +137,26 @@
       margin-top: 3rem;
     }
 
+    .generate_ai_feedback_button {
+      width: 100%;
+      background: #026b33;
+      color: #fff;
+      border: none;
+      padding: 0.5rem;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 1rem;
+      &:hover {
+        background: #015426;
+      }
+      &:disabled {
+        background-color: #d3d3d3;
+        color: #a9a9a9;
+        cursor: not-allowed;
+      }
+    }
+
     h4 {
       margin-bottom: 1rem;
       font-size: 16px;
