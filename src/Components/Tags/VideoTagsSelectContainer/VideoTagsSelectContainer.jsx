@@ -82,11 +82,14 @@ const VideoTagsSelectContainer = ({ setSelectedTagListInParent }) => {
 
 
                 <div>
+                    <div className='video-tags'>
                     {selectedTagList.map((tagDetails, index) => 
                         (<VideoTagSelect tagDetails={tagDetails} index={index} 
-                          sendTagForRemoval={removeTagFromSelectedTagList}/>)
+                          sendTagForRemoval={removeTagFromSelectedTagList}
+                          />)
 
                     )}
+                    </div>
                 </div> 
 
         </div>
