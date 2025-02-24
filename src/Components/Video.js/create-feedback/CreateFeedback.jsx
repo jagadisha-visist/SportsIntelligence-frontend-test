@@ -226,7 +226,8 @@ const CreateFeedback = () => {
         x1: newAnnotation?.x / videoDimensions?.width,
         y1: newAnnotation?.y / videoDimensions?.height,
         x2: (newAnnotation?.x + newAnnotation?.width) / videoDimensions?.width,
-        y2: (newAnnotation?.y + newAnnotation?.height) / videoDimensions?.height,
+        y2:
+          (newAnnotation?.y + newAnnotation?.height) / videoDimensions?.height,
       };
 
       const currentTimes = playerRef?.current?.currentTime();
@@ -653,59 +654,6 @@ const CreateFeedback = () => {
     });
   };
 
-  const captureVideoFrame = async () => {
-    if (!playerRef.current) return null;
-
-    try {
-      // Get the video element and its dimensions
-      const videoElement = playerRef.current.tech().el();
-      const videoWidth = videoElement.videoWidth;
-      const videoHeight = videoElement.videoHeight;
-
-      // Create main canvas
-      const canvas = document.createElement("canvas");
-      canvas.width = videoWidth;
-      canvas.height = videoHeight;
-      const ctx = canvas.getContext("2d");
-
-      // Draw video frame
-      ctx.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
-
-      // Find the current annotation
-      const currentTime = playerRef.current.currentTime();
-      const currentAnnotation = annotations.find(
-        (ann) => Math.abs(ann.timeRange.startTime - currentTime) < 0.1
-      );
-
-      if (currentAnnotation && currentAnnotation.markerDetails.coordinates) {
-        // Draw bounding box
-        const coords = currentAnnotation.markerDetails.coordinates;
-
-        // Match the annotation styling from AnnotationStage
-        ctx.strokeStyle = "yellow"; // Match the yellow stroke from annotations
-        ctx.lineWidth = 3; // Match the line width
-
-        // Convert relative coordinates to absolute pixels
-        const x = coords.x1 * videoWidth;
-        const y = coords.y1 * videoHeight;
-        const width = (coords.x2 - coords.x1) * videoWidth;
-        const height = (coords.y2 - coords.y1) * videoHeight;
-
-        // Draw transparent fill first
-        ctx.fillStyle = "rgba(255, 255, 0, 0)"; // Transparent fill like annotations
-        ctx.fillRect(x, y, width, height);
-
-        // Draw the stroke
-        ctx.strokeRect(x, y, width, height);
-      }
-
-      return canvas.toDataURL("image/jpeg", 1.0); // Use maximum quality for better box visibility
-    } catch (error) {
-      console.error("Error capturing video frame:", error);
-      return null;
-    }
-  };
-
   const downloadPDF = async () => {
     if (newAnnotation || isRecording) {
       setComment("");
@@ -743,11 +691,23 @@ const CreateFeedback = () => {
       );
       yPosition += 40;
 
-      const sortedAnnotations = [...annotations].sort(
-        (a, b) => a.timeRange.startTime - b.timeRange.startTime
+      // Group annotations by timestamp
+      const groupedAnnotations = annotations.reduce((groups, annotation) => {
+        const time = annotation.timeRange.startTime;
+        if (!groups[time]) {
+          groups[time] = [];
+        }
+        groups[time].push(annotation);
+        return groups;
+      }, {});
+
+      // Sort timestamps
+      const sortedTimestamps = Object.keys(groupedAnnotations).sort(
+        (a, b) => parseFloat(a) - parseFloat(b)
       );
 
-      for (const annotation of sortedAnnotations) {
+      for (const timestamp of sortedTimestamps) {
+        const annotationsAtTime = groupedAnnotations[timestamp];
         const imgHeight = (pageWidth * 9) / 16;
         const textHeight = 100;
         const totalHeight = imgHeight + textHeight + 60;
@@ -761,7 +721,7 @@ const CreateFeedback = () => {
         doc.setFontSize(14);
         doc.setTextColor(0, 102, 51);
         doc.text(
-          `Timestamp: ${annotation.timeRange.startTime.toFixed(2)}s`,
+          `Timestamp: ${parseFloat(timestamp).toFixed(2)}s`,
           margins.left,
           yPosition
         );
@@ -770,48 +730,85 @@ const CreateFeedback = () => {
         // Set video time and wait for frame to load
         if (playerRef.current) {
           playerRef.current.pause();
-          playerRef.current.currentTime(annotation.timeRange.startTime);
+          playerRef.current.currentTime(parseFloat(timestamp));
 
           // Wait for frame to be ready
           await new Promise((resolve) => {
             playerRef.current.one("seeked", async () => {
-              await new Promise((r) => setTimeout(r, 100)); // Small delay to ensure frame is rendered
-              const frameImage = await captureVideoFrame();
-              if (frameImage) {
-                try {
-                  // Add image to PDF with compression
-                  doc.addImage(
-                    frameImage,
-                    "JPEG",
-                    margins.left,
-                    yPosition,
-                    pageWidth,
-                    imgHeight,
-                    "",
-                    "FAST"
-                  );
-                  yPosition += imgHeight + 20;
-                } catch (imgError) {
-                  console.error("Error adding image to PDF:", imgError);
+              await new Promise((r) => setTimeout(r, 100));
+
+              // Create canvas with all annotations for this timestamp
+              const canvas = document.createElement("canvas");
+              const videoElement = playerRef.current.tech().el();
+              const videoWidth = videoElement.videoWidth;
+              const videoHeight = videoElement.videoHeight;
+              canvas.width = videoWidth;
+              canvas.height = videoHeight;
+              const ctx = canvas.getContext("2d");
+
+              // Draw video frame
+              ctx.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
+
+              // Draw all annotations for this timestamp
+              annotationsAtTime.forEach((annotation) => {
+                if (annotation.markerDetails.coordinates) {
+                  const coords = annotation.markerDetails.coordinates;
+                  ctx.strokeStyle = "yellow";
+                  ctx.lineWidth = 6;
+
+                  const x = coords.x1 * videoWidth;
+                  const y = coords.y1 * videoHeight;
+                  const width = (coords.x2 - coords.x1) * videoWidth;
+                  const height = (coords.y2 - coords.y1) * videoHeight;
+
+                  ctx.fillStyle = "rgba(255, 255, 0, 0)";
+                  ctx.fillRect(x, y, width, height);
+                  ctx.strokeRect(x, y, width, height);
                 }
+              });
+
+              const frameImage = canvas.toDataURL("image/jpeg", 1.0);
+              try {
+                doc.addImage(
+                  frameImage,
+                  "JPEG",
+                  margins.left,
+                  yPosition,
+                  pageWidth,
+                  imgHeight,
+                  "",
+                  "FAST"
+                );
+                yPosition += imgHeight + 20;
+              } catch (imgError) {
+                console.error("Error adding image to PDF:", imgError);
               }
               resolve();
             });
           });
         }
 
-        // Add feedback text
+        // Add feedback text for all annotations at this timestamp
         doc.setFontSize(12);
         doc.setTextColor(0, 0, 0);
-        const feedback = annotation.comments[0].body;
 
-        if (feedback.startsWith("data:audio")) {
-          doc.text("[Audio Feedback]", margins.left, yPosition);
-          yPosition += 20;
-        } else {
-          const lines = doc.splitTextToSize("Feedback: " + feedback, pageWidth);
-          doc.text(lines, margins.left, yPosition);
-          yPosition += lines.length * 15 + 30;
+        for (const annotation of annotationsAtTime) {
+          const feedback = annotation.comments[0].body;
+          if (feedback.startsWith("data:audio")) {
+            doc.text(
+              "[Please visit the Visist Portal to listen to the audio feedbacks]",
+              margins.left,
+              yPosition
+            );
+            yPosition += 20;
+          } else {
+            const lines = doc.splitTextToSize(
+              "Feedback: " + feedback,
+              pageWidth
+            );
+            doc.text(lines, margins.left, yPosition);
+            yPosition += lines.length * 15 + 30;
+          }
         }
 
         yPosition += 20;
