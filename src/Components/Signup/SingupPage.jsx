@@ -11,6 +11,9 @@ import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch } from 'react-redux';
 import { SERVER_MESSAGE } from "../../config/settings";
 import validator from "email-validator";
+import { toast, ToastContainer } from "react-toastify";
+import emailjs from "emailjs-com";
+import "react-toastify/dist/ReactToastify.css";
 
 const SignupPage = () => {
 
@@ -239,7 +242,52 @@ function checkIfItValidWeight(weight) {
   return weight >= weightLowerLimit && weight <= weightHigherLimit ? true  : false;
 }
 
+  const sendEmailToVisistAI = (name, phone) => {
+    const templateParams = {
+      to_name: "Visist.AI",
+      from_name: name,
+      message: `Name: ${name}, Mobile No: ${phone}`,
+    };
+    setLoading(true);
 
+    emailjs
+      .send(
+        "service_g3g1fvg",
+        "template_acvo2f8",
+        templateParams,
+        "bYVVrfFc_rSWzL0qZ"
+      )
+      .then(
+        (response) => {
+          console.log(
+            "Email sent successfully!",
+            response.status,
+            response.text
+          );
+          setData({
+            name: "",
+            dob: "",
+            gender: "",
+            height: "",
+            weight: "",
+            email: "",
+            coach: "",
+            phone: "",
+            countryCode: "+1", // default country code
+          });
+          setLoading(false);
+
+          toast.success(
+            "Your Details are sent to Visist.AI. You will be contacted soon."
+          );
+        },
+        (error) => {
+          setLoading(false);
+          console.error("Failed to send email.", error);
+          toast.error("Failed to send email. Please try again later.");
+        }
+      );
+  };
 
   let submit = async (e) => {
     e.preventDefault();
@@ -287,23 +335,23 @@ function checkIfItValidWeight(weight) {
         const emailError = validateEmail(email);
         if (emailError) formErrors.email = emailError;
     }
-  // Phone Error Check
-  if (error && error.phone) {
-    formErrors.phone = error.phone;
-  }
+    // Phone Error Check
+    if (error && error.phone) {
+      formErrors.phone = error.phone;
+    }
 
-  // If there are errors, set them and stop submission
-  if (Object.keys(formErrors).length > 0) {
-    setError(formErrors);
-    return;
-  }
+    // If there are errors, set them and stop submission
+    if (Object.keys(formErrors).length > 0) {
+      setError(formErrors);
+      return;
+    }
 
     const obj = {
-      "type": "registration",
-      "phone": {
-        "cc": `${countryCode}`,
-        "number": `${phone}`
-      }
+      type: "registration",
+      phone: {
+        cc: `${countryCode}`,
+        number: `${phone}`,
+      },
     };
 
     try {
@@ -319,34 +367,32 @@ function checkIfItValidWeight(weight) {
         setResendDisabled(true);
         // let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
         // console.log("respons==>",response.data.message)
-        setErrorMsg( "OTP has been sent");
-        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id)
-      }
-      else {
+        setErrorMsg("OTP has been sent");
+        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id);
+      } else {
         setErrorMsg(handleOtpError(response)); // Set phone-specific error
-        setIsSuccess(false)
+        setIsSuccess(false);
       }
-    }
-     catch (err) {
-      console.error("Error:", err);
-      console.log("error response==>",err.response.data.message);
+    } catch (err) {
+      if (err.response.data.subCode === 209) {
+        sendEmailToVisistAI(name, phone);
+      } else {
+        console.error("Error:", err);
+        console.log("error response==>", err.response.data.message);
 
-      const errorMessage = handleOtpError(err.response.data) || "Something went wrong";
-      console.log("error response==>", errorMessage);
-      setError({ phone: errorMessage }); // Set phone-specific error
-    
+        const errorMessage =
+          handleOtpError(err.response.data) || "Something went wrong";
+        console.log("error response==>", errorMessage);
+        setError({ phone: errorMessage }); // Set phone-specific error
+      }
     }
   };
 
-
-
-
-
   const handleOtpChange = (value, index) => {
-    const newOtp = [...otp];  // Create a new copy of the OTP array
-    newOtp[index] = value.slice(0, 1);  // Only keep the first character
-    setOtp(newOtp);  // Update the OTP state with the new array
-  
+    const newOtp = [...otp]; // Create a new copy of the OTP array
+    newOtp[index] = value.slice(0, 1); // Only keep the first character
+    setOtp(newOtp); // Update the OTP state with the new array
+
     // Automatically focus the next input field if the current one is filled
     if (value && index < otp.length - 1) {
       const nextInput = document.getElementById(`otp-${index + 1}`);
@@ -355,84 +401,79 @@ function checkIfItValidWeight(weight) {
   };
   //handling verify otp
 
-  const handleVerifyOTP=async()=>{
-    setLoading(true)
-    setIsSuccess(false)
-    
+  const handleVerifyOTP = async () => {
+    setLoading(true);
+    setIsSuccess(false);
+
     var obj = {
-      "otpToken": {
-        "type": "registration",
-        "otp": `${enteredOTP.replace(/\s+/g, '')}`
+      otpToken: {
+        type: "registration",
+        otp: `${enteredOTP.replace(/\s+/g, "")}`,
       },
 
-      "profileData": {
-        "name": {
-          "firstName" : `${name}`
+      profileData: {
+        name: {
+          firstName: `${name}`,
         },
-        "dob":`${formatDateToDDMMYYYY(dob)}`,
-        "gender":`${gender}`,
-        "weight": `${weight}`,
-        "height": `${height}`,
-        "gamingProfile": {
-          "coachName": `${coach}`,
-        }
+        dob: `${formatDateToDDMMYYYY(dob)}`,
+        gender: `${gender}`,
+        weight: `${weight}`,
+        height: `${height}`,
+        gamingProfile: {
+          coachName: `${coach}`,
+        },
       },
-      "email":`${email}`,
-    }
-  
-  const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID")
-  // const BQS_ID = localStorage.getItem('BQS__ID');
-// if (!BQS_ID) {
-//     console.error("BQS_ID is not available in localStorage.");
-//     setErrorMsg("Session expired. Please log in again.");
-//     // navigate('/login'); // Redirect to login or appropriate page
-//     return;
-// }
+      email: `${email}`,
+    };
 
-const url = POST_REGISTER_LOGIN + "/" + BQS_ID;
+    const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID");
+    // const BQS_ID = localStorage.getItem('BQS__ID');
+    // if (!BQS_ID) {
+    //     console.error("BQS_ID is not available in localStorage.");
+    //     setErrorMsg("Session expired. Please log in again.");
+    //     // navigate('/login'); // Redirect to login or appropriate page
+    //     return;
+    // }
 
-console.log("url", url);
+    const url = POST_REGISTER_LOGIN + "/" + BQS_ID;
 
-fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(obj),
-})
-    .then(res => res.json())
-    .then(response => {
+    console.log("url", url);
+
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(obj),
+    })
+      .then((res) => res.json())
+      .then((response) => {
         console.log("SIGN UP POST RESPONSE: ", response);
         const regErrorMessage = handleRegisterError(response);
-        if (response && 'code' in response && response['code'] == 200) {
-            setIsSuccess(true);
-            alert("Signup successful")
-            setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
-            localStorage.setItem('BQS__ID', response.data["_id"]);
-            localStorage.setItem('BQS_TOKEN', response.data.token.token);
-            localStorage.setItem('BQS_ROLE', response.data.role);
-            // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
-            // alert(response.data.profileData.name.firstName)
-            if(localStorage.getItem('BQS_ROLE') === playerRole)
-            {
-              navigate('/upload');
-            }
-            else {
-              navigate('/coach_flow/pending-video');
-            }
-            
+        if (response && "code" in response && response["code"] == 200) {
+          setIsSuccess(true);
+          alert("Signup successful");
+          setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
+          localStorage.setItem("BQS__ID", response.data["_id"]);
+          localStorage.setItem("BQS_TOKEN", response.data.token.token);
+          localStorage.setItem("BQS_ROLE", response.data.role);
+          // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
+          // alert(response.data.profileData.name.firstName)
+          if (localStorage.getItem("BQS_ROLE") === playerRole) {
+            navigate("/upload");
+          } else {
+            navigate("/coach_flow/pending-video");
+          }
         } else {
-            //setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
-            setErrorMsg(handleRegisterError(response));
-            // alert("Something went wrong! Try again later.")
+          //setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
+          setErrorMsg(handleRegisterError(response));
+          // alert("Something went wrong! Try again later.")
         }
-    })
-    .catch(error => {
+      })
+      .catch((error) => {
         console.error("Exception Login API: ", error);
         setErrorMsg(error.message || "Something went wrong! Try again later.");
-    })
-    .finally(() => setLoading(false));
-
-  }
-
+      })
+      .finally(() => setLoading(false));
+  };
 
   const formatDateToDDMMYYYY = (dob) => {
     if (!dob) return "";
@@ -442,13 +483,25 @@ fetch(url, {
 
   return (
     <>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="dark"
+      />
       <div className="personalDetails_con">
         <h1 className="heading">SIGN UP</h1>
         <form>
           <fieldset className="content_con">
             <div className="content_box">
               <div className="personal-fields-container">
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="name">Name</label>
                   <input
                     type="text"
@@ -456,9 +509,10 @@ fetch(url, {
                     name="name"
                     value={name}
                     onChange={handleChange}
-                  /> {error.name && <p className="error-message">{error.name}</p>}
+                  />{" "}
+                  {error.name && <p className="error-message">{error.name}</p>}
                 </div>
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="dob">DOB</label>
                   <input
                     type="date"
@@ -466,28 +520,40 @@ fetch(url, {
                     id="dob"
                     value={dob}
                     onChange={handleChange}
-                  /> {error.dob && <p className="error-message">{error.dob}</p>}
+                  />{" "}
+                  {error.dob && <p className="error-message">{error.dob}</p>}
                 </div>
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="gender">Gender</label>
-                  <select name="gender" id="gender" value={gender}  onChange={handleChange}>
-                  <option value="">Select Gender</option>
+                  <select
+                    name="gender"
+                    id="gender"
+                    value={gender}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select Gender</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
-                  </select>  {error.gender && <p className="error-message">{error.gender}</p>}
+                  </select>{" "}
+                  {error.gender && (
+                    <p className="error-message">{error.gender}</p>
+                  )}
                 </div>
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="weight">Weight</label>
                   <input
-                    type="text"  
+                    type="text"
                     name="weight"
                     id="weight"
                     placeholder="Enter your weight in kg.."
                     onChange={handleChange}
                     value={weight}
-                  /> {error.weight && <p className="error-message">{error.weight}</p>}
+                  />{" "}
+                  {error.weight && (
+                    <p className="error-message">{error.weight}</p>
+                  )}
                 </div>
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="height">Height</label>
                   <input
                     type="text"
@@ -496,9 +562,12 @@ fetch(url, {
                     placeholder="Enter your height in cm.."
                     onChange={handleChange}
                     value={height}
-                  /> {error.height && <p className="error-message">{error.height}</p>}
+                  />{" "}
+                  {error.height && (
+                    <p className="error-message">{error.height}</p>
+                  )}
                 </div>
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="email">Email Id</label>
                   <input
                     type="email"
@@ -506,15 +575,24 @@ fetch(url, {
                     name="email"
                     value={email}
                     onChange={handleChange}
-                  />  {error.email && <p className="error-message">{error.email}</p>}
+                  />{" "}
+                  {error.email && (
+                    <p className="error-message">{error.email}</p>
+                  )}
                 </div>
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="coach">Coach (optional)</label>
-                  <input type="text" id="coach" name="coach" value={coach} onChange={handleChange}/>
+                  <input
+                    type="text"
+                    id="coach"
+                    name="coach"
+                    value={coach}
+                    onChange={handleChange}
+                  />
                 </div>
-                <div className='input-field-cont'>
+                <div className="input-field-cont">
                   <label htmlFor="phone">Phone number</label>
-                  <div className='mobile-number-field-con'>
+                  <div className="mobile-number-field-con">
                     <select
                       name="countryCode"
                       id="countryCode"
@@ -534,15 +612,19 @@ fetch(url, {
                       onChange={handleChange}
                     />
                   </div>
-                  {error.phone && <p className="error-message">{error.phone}</p>}
+                  {error.phone && (
+                    <p className="error-message">{error.phone}</p>
+                  )}
                 </div>
                 
               </div>
-              <div className='input-field-cont'>
-                  <div className='button-container'>
-                    <button  className="otpBtn" type='submit' onClick={submit} >Send OTP</button>
-                  </div>
+              <div className="input-field-cont">
+                <div className="button-container">
+                  <button className="otpBtn" type="submit" onClick={submit}>
+                    {loading ? <LoadingButton /> : "Send OTP"}
+                  </button>
                 </div>
+              </div>
             </div>
           </fieldset>
         </form>

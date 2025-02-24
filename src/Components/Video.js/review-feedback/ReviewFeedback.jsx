@@ -9,6 +9,7 @@ import { getCoachFeedback } from "../../../redux/network/coachAPI";
 import { Stage, Layer, Rect } from "react-konva";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
+import { useLocation } from 'react-router-dom';
 import {
   isStarted_GetFetchVideoContent,
   success_GetFetchVideoContent,
@@ -18,6 +19,7 @@ import { GET_POST_CONTENT } from "../../../config/endpoints";
 import FeedbackList from "../componnets/FeedbackList";
 import AnnotationStage from "../componnets/Annotations";
 import VideoPlayer from "../componnets/VideojsPlayer";
+import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
 
 export default function ReviewFeedback() {
   const { postId: videoId } = useParams();
@@ -51,7 +53,10 @@ export default function ReviewFeedback() {
   const dispatch = useDispatch();
   const [frameRate, setFrameRate] = useState(30);
   const [playingAudioId, setPlayingAudioId] = useState(null);
+  const location = useLocation();
+  const videoTagList = location.state?.videoTags || [];
 
+  
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
     const monthNames = [
@@ -73,6 +78,7 @@ export default function ReviewFeedback() {
     const year = inputDate.getFullYear();
     const hours = inputDate.getHours();
     const minutes = inputDate.getMinutes();
+   
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours
       .toString()
@@ -227,6 +233,9 @@ export default function ReviewFeedback() {
             currentTime={currentTime}
           />
         </div>
+      </div>
+      <div>
+      { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
       </div>
       <ToastContainer
         position="top-right"

@@ -1,0 +1,50 @@
+.video-tags-select-container {
+  display: flex;
+  gap: .5%; /* Space between tags */
+  background-color : #D9F0DE;
+  border-radius: 8px;
+  padding: 2%;
+  margin-bottom: 3%;
+  
+
+.tagListDropdown {
+  position: relative;
+  display: inline-block;
+
+  select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #247E45; // Green border
+      border-radius: 8px;
+      background-color: white;
+      font-size: 16px;
+      cursor: pointer;
+      transition: border-color 0.1s ease-in-out, box-shadow 0.1s ease-in-out;
+
+      &:hover {
+          background-color : #D9F0DE;
+      }
+
+      &:focus {
+          outline: none;
+          box-shadow: 0 0 5px #000000;
+      }
+
+      option {
+          background-color: #D9F0DE; // Default background
+          color: black;
+          padding: 10px;
+          font-weight: bold;
+
+
+          
+      }
+
+  }
+}
+
+
+
+}
+
+

@@ -13,13 +13,15 @@ import { deleteVideoPost, error_GetFetchVideoContent, isStarted_GetFetchVideoCon
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { buyReviewCredits, getUserProfile } from '../../../redux/network/userApi';
-import UploadeVideoModel from '../../UploadVideoModel/UploadeVideoModel';
+import UploadVideoModel from '../../UploadVideoModel/UploadVideoModel';
 import { setVideoUploadDialogOpen } from '../../../redux/reducers/loginSlice';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi';
 import {  } from "@mui/material";
+import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
+
 const dropdownOptions = [
     { value: 'default', label: 'Default' },
     { value: 'created', label: 'Uploaded' },
@@ -100,6 +102,8 @@ const GameVideos = () => {
     const env = process.env.REACT_APP_ENV;
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedPost, setSelectedPost] = useState(null);
+    const [searchTerm, setSearchTerm] = useState("");
+
 
     useEffect(() => {
         setSortOption("default");
@@ -226,11 +230,12 @@ const GameVideos = () => {
         localStorage.setItem("prevPath", JSON.stringify(pathname));
 
         if (video.state === "reviewed") {
-            navigate(`feedback/${postId}`)
+            navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
         } else {
             // if (data.length < videocoutn)
             // {
-            navigate(`request/${postId}`)
+            console.log("tags", video.tags);
+            navigate(`request/${postId}`, { state: { videoTags: video.tags } })
             //}
             // else {
 
@@ -266,6 +271,7 @@ const GameVideos = () => {
 
 
         try {
+            console.log("length is ", data.length);
             const response = await fetch(url, {
                 method: "GET" //,
                 // headers: {
@@ -482,6 +488,14 @@ const GameVideos = () => {
 
     const videocoutn = postCountData?.data?.count
 
+
+    const setSearchText = (searchText) => {
+        console.log("setting searchterm" ,searchText);
+        setSearchTerm(searchText);
+        console.log("setting searchterm 1" , searchTerm);
+    };
+    
+
     return (
         <>
             <div className={styles.videos_section}>
@@ -500,6 +514,8 @@ const GameVideos = () => {
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
+                <div><SearchVideoWithTagName setSearchText={setSearchText} /> </div>
+                
                 {jwtToken && (
                     <>
                         <div className={styles.header_section}>
@@ -517,8 +533,9 @@ const GameVideos = () => {
                             <div>
 
                                 <div className={styles.wrp}>
-                                    {data?.map((ele, index) => {
-                                        // alert(JSON.stringify(data[0].game[0].path.split('/').pop().split('.').shift()))
+                                    {data?.filter(video => 
+                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                                    ).map((ele, index) => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                         const isFavAnimated = animatedFavs[ele._id];
@@ -592,8 +609,8 @@ const GameVideos = () => {
                     <i className="fa-solid fa-plus"></i>
                 </div>
 
-
-                <UploadeVideoModel />
+     
+                <UploadVideoModel/> 
 
 
                 {selectedVideo && (

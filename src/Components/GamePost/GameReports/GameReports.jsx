@@ -16,7 +16,7 @@ import { GET_POST_CONTENT } from '../../../config/endpoints';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
-
+import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -105,6 +105,7 @@ const GameReports = () => {
     const [sortOption, setSortOption] = useState('reviewed');
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
 
 
     useEffect(() => {
@@ -336,13 +337,14 @@ const GameReports = () => {
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
-        navigate(`feedback/${postId}`)
+        console.log("My reports", )
+        navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
 
 
         if (env === "standalone") {
             if (video.state === "reviewed") {
                 // setIsModalOpen(true)
-                navigate(`feedback/${postId}`)
+                navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
             } else {
                 setOpen(isOpen);
             }
@@ -368,6 +370,14 @@ const GameReports = () => {
         setSelectedVideo(null);
         setIsModalOpen(false);
     };
+
+    const setSearchText = (searchText) => {
+        console.log("setting searchterm" ,searchText);
+        setSearchTerm(searchText);
+        console.log("setting searchterm 1" , searchTerm);
+    };
+
+
     const videocoutn = postCountData?.data?.count
 
     return (
@@ -380,6 +390,8 @@ const GameReports = () => {
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
+
+            <SearchVideoWithTagName setSearchText={setSearchText}/>
             <div className={styles.videos_section}>
                 {jwtToken && (
                     <>
@@ -414,7 +426,9 @@ const GameReports = () => {
                                 <div className={styles.wrp}>
                                     {
 
-                                        (env === "standalone" ? filteredVideos : data)?.map((ele, index) => {
+                                        (env === "standalone" ? filteredVideos : data)?.filter(video => 
+                                            ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                                        ).map((ele, index) => {
                                             console.log(`Video ${index}`, ele);
                                             const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                             const isFavAnimated = animatedFavs[ele._id];
