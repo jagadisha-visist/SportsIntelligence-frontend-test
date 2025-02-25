@@ -1,9 +1,13 @@
 export const SNACKBAR_TIMEOUT = 5;  //seconds
 export const LOGIN_REDIRECT = `/`;
+
 // export const BORQS_URL = "http://stg.borqs.io";
 // export const BORQS_URL = "http://api.visist.ai";
 //export const BORQS_URL = "https://api-prod.visist.ai";
+// export const BORQS_URL = "https://api-live.visist.ai";
 export const BORQS_URL = "https://3.108.19.186";
+//export const BORQS_URL = "http://localhost:9002";
+
 export const POST_REGISTRATION_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
 export const POST_REGISTER = `${BORQS_URL}/assetmgmt/user/register`;
 export const POST_REGISTER_LOGIN = `${BORQS_URL}/assetmgmt/user/register-login`;
@@ -38,7 +42,7 @@ export const GET_STORE_MASTER_EP = `${BORQS_URL}/admin/store/master`;
 export const BUY_CREDIT = `${BORQS_URL}/assetmgmt/user/buy-credit`;
 export const GET_TESTIMONIALS = `${BORQS_URL}/assetmgmt/testimonial/search`;
 export const POST_FEEDBACK_URL = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/feedbacks;
-export const CHANGE_POST_STATUS = `${BORQS_URL}/assetmgmt/post` // NEED TO ADD /{postId}/state;
-
+export const CHANGE_POST_STATUS = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/state;
+export const GET_ALL_TAGS = `${BORQS_URL}/assetmgmt/tags`
 // standalone url
 

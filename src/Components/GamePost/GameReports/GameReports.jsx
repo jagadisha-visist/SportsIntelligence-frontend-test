@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import styles from './GameReports.module.scss';
-import { Box, Button, CircularProgress, Dialog, DialogContent, DialogTitle, IconButton, Pagination, Stack } from '@mui/material';
+import { Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Pagination, Stack } from '@mui/material';
 import { useSelector, useDispatch } from 'react-redux';
 import { deleteGamePost, getAllPostCounts, getFetchGamePostFileThumbnail, getVideos, markGamePostFav } from '../../../redux/network/videoApi';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -16,7 +16,7 @@ import { GET_POST_CONTENT } from '../../../config/endpoints';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
-
+import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -77,7 +77,8 @@ const GameReports = () => {
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
     const { isStarted, isError, error, data } = useSelector(state => state.video.video);
-
+    const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+    const [selectedPost, setSelectedPost] = useState(null);
 
     let filteredVideos = [];
     if (env === "standalone") {
@@ -104,6 +105,7 @@ const GameReports = () => {
     const [sortOption, setSortOption] = useState('reviewed');
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
+    const [searchTerm, setSearchTerm] = useState("");
 
 
     useEffect(() => {
@@ -285,39 +287,46 @@ const GameReports = () => {
         }
     }
 
-    async function handleClickDel(postData) {
-        const res = await deleteGamePost(jwtToken, postData._id);
-        setAvoidUpdateTrigger(true);
-
-        if (res && res.code === 200) {
-            setTimeout(() => {
-                setAvoidUpdateTrigger(false);
-            }, 1000);
-
-            // Trigger the animation by setting the deletedPostId state
-            setDeletedPostId(postData._id);
-            // Delay the actual deletion to allow the animation to play
-            setTimeout(() => {
-                dispatch(deleteVideoPost(postData._id));
-                setDeletedPostId(null);
-
-                // Check if current page is empty after deletion
-                if (data.length === 1 && page > 1) {
-                    setAvoidUpdateTrigger(false) // set this false to re-render component
-                    setPage(prevPage => prevPage - 1);
-                    setSkip(prevSkip => prevSkip - limit);
-                }
-
-                setUpdateTrigger(prev => !prev); // Toggle updateTrigger to re-render component
-            }, 800); // Adjust the delay to match the animation duration
-
-
-
-        } else {
-            dispatch(setAlertMessage(res.message || "Something went wrong"));
-            dispatch(setAlertType("error"));
-        }
-    }
+     const handleClickDel = (postData) => {
+            setSelectedPost(postData);
+            setOpenDeleteDialog(true);
+        };
+    
+        const confirmDelete = async () => {
+            if (!selectedPost) return;
+    
+            setOpenDeleteDialog(false);
+    
+            if (env === "standalone") {
+                return null;
+            }
+    
+            const res = await deleteGamePost(jwtToken, selectedPost._id);
+            setAvoidUpdateTrigger(true);
+    
+            if (res && res.code === 200) {
+                setTimeout(() => {
+                    setAvoidUpdateTrigger(false);
+                }, 1000);
+    
+                setDeletedPostId(selectedPost._id);
+                setTimeout(() => {
+                    dispatch(deleteVideoPost(selectedPost._id));
+                    setDeletedPostId(null);
+    
+                    if (data.length === 1 && page > 1) {
+                        setAvoidUpdateTrigger(false);
+                        setPage(prevPage => prevPage - 1);
+                        setSkip(prevSkip => prevSkip - limit);
+                    }
+    
+                    setUpdateTrigger(prev => !prev);
+                }, 800);
+            } else {
+                dispatch(setAlertMessage(res.message || "Something went wrong"));
+                dispatch(setAlertType("error"));
+            }
+        };
 
 
     async function handlePlayClick(video, isOpen = true) {
@@ -328,13 +337,14 @@ const GameReports = () => {
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
-        navigate(`feedback/${postId}`)
+        console.log("My reports", )
+        navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
 
 
         if (env === "standalone") {
             if (video.state === "reviewed") {
                 // setIsModalOpen(true)
-                navigate(`feedback/${postId}`)
+                navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
             } else {
                 setOpen(isOpen);
             }
@@ -360,6 +370,14 @@ const GameReports = () => {
         setSelectedVideo(null);
         setIsModalOpen(false);
     };
+
+    const setSearchText = (searchText) => {
+        console.log("setting searchterm" ,searchText);
+        setSearchTerm(searchText);
+        console.log("setting searchterm 1" , searchTerm);
+    };
+
+
     const videocoutn = postCountData?.data?.count
 
     return (
@@ -372,6 +390,8 @@ const GameReports = () => {
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
+
+            <SearchVideoWithTagName setSearchText={setSearchText}/>
             <div className={styles.videos_section}>
                 {jwtToken && (
                     <>
@@ -406,14 +426,16 @@ const GameReports = () => {
                                 <div className={styles.wrp}>
                                     {
 
-                                        (env === "standalone" ? filteredVideos : data)?.map((ele, index) => {
+                                        (env === "standalone" ? filteredVideos : data)?.filter(video => 
+                                            ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                                        ).map((ele, index) => {
                                             console.log(`Video ${index}`, ele);
                                             const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                             const isFavAnimated = animatedFavs[ele._id];
 
                                             return (
                                                 <div className={`${styles.video_wrapper} ${deletedPostId === ele._id ? styles.deleting : ''}`}
-                                                    key={ele._id} onClick={() => handlePlayClick(ele)}>
+                                                    key={ele._id}>
                                                     <div className={styles.data_icons_container}>
                                                         <div className={styles.date_cont}>
                                                             <span></span>
@@ -430,12 +452,25 @@ const GameReports = () => {
 
 
                                                             <i className="fa-solid fa-delete"></i>
-                                                            <DeleteForeverIcon sx={{ color: "#247E45", cursor: "pointer" }} onClick={() => handleClickDel(ele)} />
+                                                            <DeleteForeverIcon
+                                                            sx={{ color: "#247E45", cursor: "pointer" }}
+                                                            onClick={() => handleClickDel(ele)}
+                                                        />
+
+                                                        {/* Delete Confirmation Dialog */}
+                                                        <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
+                                                            <DialogTitle>Confirm Deletion</DialogTitle>
+                                                            <DialogContent>Are you sure you want to delete this video?</DialogContent>
+                                                            <DialogActions>
+                                                                <Button onClick={() => setOpenDeleteDialog(false)} color="secondary">Cancel</Button>
+                                                                <Button onClick={confirmDelete} color="error">Delete</Button>
+                                                            </DialogActions>
+                                                        </Dialog>
                                                         </div>
 
                                                     </div>
 
-                                                    <div className={styles.video_box} >
+                                                    <div className={styles.video_box}   onClick={() => handlePlayClick(ele)}>
                                                         <div className={styles.video_cont} style={{ backgroundImage: `url(${thumbnailUrl})` }}>
                                                             {
                                                                 ele.state === "reviewed" ? <Button onClick={() => handlePlayClick(ele)}>View report</Button> : <Button style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled={true}>Waiting on Feedback</Button>
