@@ -37,6 +37,8 @@ import VideoPlayer from "../componnets/VideojsPlayer";
 import jsPDF from "jspdf";
 import { useLocation } from 'react-router-dom';
 import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
+import axios from 'axios';
+import { GENERATE_AI_FEEDBACKS } from '../../../config/endpoints';
 
 const CreateFeedback = () => {
   const { postId: videoId } = useParams();
@@ -89,6 +91,7 @@ const CreateFeedback = () => {
   const konvaRef = useRef(null);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
+  const url = localStorage.getItem("videoLinkInObjectStore");
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -158,7 +161,7 @@ const CreateFeedback = () => {
     const fetchData = async () => {
       setLoading(true)
       try {
-        const url = localStorage.getItem("videoLinkInObjectStore");
+        
         dispatch(isStarted_GetFetchVideoContent());
 
         const response = await fetch(url, {
@@ -834,6 +837,46 @@ const CreateFeedback = () => {
     }
   };
 
+
+  const handleGenerateAiFeedbackClick = () => 
+  {
+
+    const aiFeedbackParams = {
+
+      videoUrl : url,
+      videoTags: videoTagList,
+
+    };
+
+    const stringifiedAiFeedbackParams = JSON.stringify(aiFeedbackParams);
+
+    const apiUrl = GENERATE_AI_FEEDBACKS.replace('{postId}',videoId);
+
+     
+    
+
+        axios.post(apiUrl, stringifiedAiFeedbackParams, {
+            headers: {
+                "Authorization": `Bearer ${jwtToken}`,
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(res => {
+                console.log("ai-feedbacks", res);
+                if (res.data.code === 200) {
+                   
+                } else{
+                    throw new Error(res.data.message || "Something went wrong!");
+                }
+            })
+            .catch(error => {
+                console.error("Error", error);
+                
+            });
+
+
+  };
+
   return (
     <>
       <section className={styles.feedback_video}>
@@ -896,11 +939,13 @@ const CreateFeedback = () => {
           <div className={styles.sidebar}>
             <button
               className={styles.generate_ai_feedback_button}
-              onClick={handleGenerateAIFeedback}
+              onClick={handleGenerateAiFeedbackClick}
             >
-              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} />
+
+            <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
               Generate AI Feedback
             </button>
+
             <h4>Add Feedback</h4>
             <div className={styles.feedback_input_container}>
               <textarea
