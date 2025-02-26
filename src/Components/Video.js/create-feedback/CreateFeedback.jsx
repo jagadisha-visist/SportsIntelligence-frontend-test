@@ -860,7 +860,7 @@ const CreateFeedback = () => {
 
         axios.post(apiUrl, stringifiedAiFeedbackParams, {
             headers: {
-                "Authorization": `Bearer ${jwtToken}`,
+                // "Authorization": `Bearer ${jwtToken}`,
                 'Content-Type': 'application/json'
             }
         })
