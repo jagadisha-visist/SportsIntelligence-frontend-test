@@ -39,8 +39,11 @@ import { useLocation } from 'react-router-dom';
 import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
 import axios from 'axios';
 import { GENERATE_AI_FEEDBACKS } from '../../../config/endpoints';
+import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 
 const CreateFeedback = () => {
+
+  const tagHelper = new TagHelper();
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
@@ -844,7 +847,7 @@ const CreateFeedback = () => {
     const aiFeedbackParams = {
 
       videoUrl : url,
-      videoTags: videoTagList,
+      videoTags: tagHelper.extractTagNamesFromObjects(videoTagList),
 
     };
 
@@ -857,7 +860,7 @@ const CreateFeedback = () => {
 
         axios.post(apiUrl, stringifiedAiFeedbackParams, {
             headers: {
-                "Authorization": `Bearer ${jwtToken}`,
+                // "Authorization": `Bearer ${jwtToken}`,
                 'Content-Type': 'application/json'
             }
         })
