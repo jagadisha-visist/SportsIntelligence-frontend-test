@@ -148,7 +148,12 @@
       cursor: pointer;
       margin-bottom: 1rem;
       &:hover {
-        background: #015426;
+        background: #FFFFFF;
+        color: #026b33;
+      }
+      &:active {
+        outline: none;
+        box-shadow: 0 0 5px #000000;
       }
       &:disabled {
         background-color: #d3d3d3;
