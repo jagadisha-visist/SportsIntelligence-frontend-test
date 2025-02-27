@@ -55,7 +55,6 @@ const UploadVideoModel = () => {
   const TAGS_QUERY_KEY = "&tags=";
 
   const [isRecording, setIsRecording] = useState(false);
-  const [recordedVideo, setRecordedVideo] = useState(null);
   const [stream, setStream] = useState(null);
   const [mediaRecorder, setMediaRecorder] = useState(null);
   const videoRef = useRef(null);
@@ -126,7 +125,6 @@ const UploadVideoModel = () => {
     }
 
     setSelectedFile(file);
-    setRecordedVideo(URL.createObjectURL(tempVideoBlob));
     setShowFilenameInput(false);
     setTempVideoBlob(null);
     setFilename("");
@@ -329,6 +327,8 @@ const UploadVideoModel = () => {
     // setSelectedFile(null);
     setUploadProgress(0);
     setUploadResponse("");
+    setShowFilenameInput(false);
+    setTempVideoBlob(null);
   };
 
   const handleDrop = (event) => {
@@ -413,7 +413,7 @@ const UploadVideoModel = () => {
                     Save
                   </button>
                 </div>
-              ) : !isRecording && !recordedVideo ? (
+              ) : !isRecording && !selectedFile ? (
                 <button
                   className={styles.record_button}
                   onClick={startRecording}
@@ -428,7 +428,7 @@ const UploadVideoModel = () => {
                   Stop Recording
                 </button>
               ) : null}
-              <div className={styles.browse_container}>
+              {!tempVideoBlob && <div className={styles.browse_container}>
                 <p className={styles.fileSupportedType}>
                   Files supported: MP4, MOV, MKV
                 </p>
@@ -455,7 +455,7 @@ const UploadVideoModel = () => {
                     />
                   </label>
                 </p>
-              </div>
+              </div>}
             </div>
           ) : (
             <div className={styles.browse_container}>
