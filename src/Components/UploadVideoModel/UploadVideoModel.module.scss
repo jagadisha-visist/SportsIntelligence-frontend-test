@@ -186,6 +186,41 @@
 
 }
 
+.filename_input_container {
+  display: flex;
+  gap: 10px;
+  margin: 15px 0;
+  width: 100%;
+  max-width: 400px;
+
+  .filename_input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 2px solid #247E45;
+    border-radius: 4px;
+    font-size: 14px;
+    outline: none;
+
+    &:focus {
+      border-color: #1a5c31;
+    }
+  }
+
+  .save_filename_button {
+    padding: 8px 20px;
+    background-color: #247E45;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+
+    &:hover {
+      background-color: #1a5c31;
+    }
+  }
+}
+
 .bottom_wrap {
     padding: 10px;
 
@@ -195,5 +230,64 @@
         cursor: pointer;
         color: $cta_color;
         font-weight: 600;
+    }
+}
+
+.record_container {
+    margin-bottom: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+
+    video {
+        width: 100%;
+        max-width: 400px;
+        margin-bottom: 15px;
+        border-radius: 8px;
+    }
+}
+
+.record_button {
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: none;
+    background-color: #247E45;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 10px 0;
+    
+    &.recording {
+        background-color: #dc3545;
+        animation: pulse 1.5s infinite;
+    }
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+.recorded_video_container {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+    background: #f5f5f5;
+    border-radius: 8px;
+    overflow: hidden;
+
+    video {
+        width: 100%;
+        height: auto;
+        display: block;
+        background: #f5f5f5;
     }
 }
