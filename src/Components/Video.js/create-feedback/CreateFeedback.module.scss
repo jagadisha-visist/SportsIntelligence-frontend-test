@@ -370,6 +370,23 @@
           border: none;
         }
       }
+
+      &.download {
+        background: #026b33;
+        color: #fff;
+        border: 2px solid #026b33;
+        
+        &:disabled {
+          background-color: #d3d3d3;
+          color: #a9a9a9;
+          cursor: not-allowed;
+          border: none;
+        }
+        
+        &:not(:disabled):hover {
+          background: #015426;
+        }
+      }
     }
   }
 
@@ -692,6 +709,23 @@
             color: #a9a9a9;
             cursor: not-allowed;
             border: none;
+          }
+        }
+
+        &.download {
+          background: #026b33;
+          color: #fff;
+          border: 2px solid #026b33;
+          
+          &:disabled {
+            background-color: #d3d3d3;
+            color: #a9a9a9;
+            cursor: not-allowed;
+            border: none;
+          }
+          
+          &:not(:disabled):hover {
+            background: #015426;
           }
         }
       }
