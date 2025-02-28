@@ -420,7 +420,7 @@ export default function Nav() {
         <nav>
           <div className="top_nav">
             <div className="container">
-              <div onClick={(e) => handleLoginClick(e)} className='pro_cont'>
+              <div onClick={(e) => { if (!jwtToken) handleLoginClick(e); }}  className='pro_cont'>
                 <button className="profile" >
                   <svg
                     viewBox="0 0 53 53"

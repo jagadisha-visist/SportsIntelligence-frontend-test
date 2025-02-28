@@ -439,21 +439,17 @@ const GameVideos = () => {
     }
 
     const handleClickUploadVideo = () => {
+        // Disable body scroll
+        document.body.classList.remove("modal-open");
 
-        // if (data.length < videocoutn )
-        // {
+    
         if (env === "standalone") {
-            dispatch(addStandAloneVideoFunction())
+            dispatch(addStandAloneVideoFunction());
         } else {
-            dispatch(setVideoUploadDialogOpen(true))
+            dispatch(setVideoUploadDialogOpen(true));
         }
-        //}
-
-        // else {
-        //     alert("You have reached max number of uploads under your subscription" );
-        // }
-
-    }
+    };
+    
 
     function handleClickViewReport(postData) {
         localStorage.setItem("reviewPostData", JSON.stringify(postData));

@@ -25,7 +25,7 @@ const UploadeVideoModel = () => {
     }, []);
 
     useEffect(() => {
-        if(env !== "standalone"){
+        if (env !== "standalone") {
             if (!jwtToken) dispatch(setIsLoginDialog(true))
         }
     }, [jwtToken]);
@@ -238,7 +238,7 @@ const UploadeVideoModel = () => {
         const maxSize = 250 * 1024 * 1024;
         if (file) {
             if (file.size > maxSize) {
-                setUploadResponse("Selected file is too large. Please choose a file less than 250MB.");
+                setUploadResponse("Selected file is too large. Please choose a file less than 200 MB.");
                 return;
             } else {
                 setSelectedFile(file);
@@ -269,6 +269,8 @@ const UploadeVideoModel = () => {
         setSelectedFile(null)
         setUploadResponse("")
         handleCancel()
+        document.body.style.overflow = "visible";
+
     }
 
     const handleOpenUploadVideoGuidelineDialog = () => {
@@ -323,7 +325,7 @@ const UploadeVideoModel = () => {
                         <>
                             <div className={styles.progress_container}>
                                 <div className={styles.button_group}>
-                                    {selectedFile?.name && <p>{selectedFile?.name}</p>}
+                                    {selectedFile?.name && <p className={styles.filename}>{selectedFile?.name}</p>}
                                     <div>
                                         {/* {paused ? (
                     <button onClick={handleResume} disabled={uploadProgress === 100}>
