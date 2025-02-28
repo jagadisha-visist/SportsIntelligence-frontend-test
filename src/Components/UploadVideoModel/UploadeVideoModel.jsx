@@ -269,7 +269,7 @@ const UploadeVideoModel = () => {
         setSelectedFile(null)
         setUploadResponse("")
         handleCancel()
-        document.body.style.overflow = "visible";
+        document.body.classList.remove("modal-open");
 
     }
 
