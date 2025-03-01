@@ -66,12 +66,41 @@ const UploadVideoModel = () => {
 
   const startRecording = async () => {
     try {
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-      });
-      setStream(mediaStream);
-      videoRef.current.srcObject = mediaStream;
+      const constraints = {
+        video: {
+          facingMode: { exact: "environment" }, // This forces the back camera
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+      };
 
+      // Fallback to any available camera if back camera fails
+      const fallbackConstraints = {
+        video: {
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+      };
+
+      let mediaStream;
+      try {
+        // First try with back camera
+        mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err) {
+        // If back camera fails, try with default camera
+        console.log("Back camera not available, trying fallback...");
+        mediaStream = await navigator.mediaDevices.getUserMedia(
+          fallbackConstraints
+        );
+      }
+
+      // Set stream in state and video element
+      setStream(mediaStream);
+      if (videoRef.current) {
+        videoRef.current.srcObject = mediaStream;
+      }
+
+      // Create MediaRecorder after we have the stream
       const recorder = new MediaRecorder(mediaStream);
       const chunks = [];
 
@@ -322,6 +351,22 @@ const UploadVideoModel = () => {
     if (cancelTokenSource.current) {
       cancelTokenSource.current.cancel("Upload cancelled by user");
       cancelTokenSource.current = null;
+    }
+    if (isRecording) {
+      // Stop the recording
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
+      // Stop all tracks in the stream
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      // Reset recording states
+      setIsRecording(false);
+      setStream(null);
+      setMediaRecorder(null);
+      setTempVideoBlob(null);
+    setShowFilenameInput(false);
     }
     setUploading(false);
     // setSelectedFile(null);
