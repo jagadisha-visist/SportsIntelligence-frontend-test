@@ -58,7 +58,7 @@ const UploadVideoModel = () => {
   const [stream, setStream] = useState(null);
   const [mediaRecorder, setMediaRecorder] = useState(null);
   const videoRef = useRef(null);
-  const isMobile = useMediaQuery("(max-width:768px)");
+  const isMobile = useMediaQuery("(max-width:1024px)");
 
   const [showFilenameInput, setShowFilenameInput] = useState(false);
   const [tempVideoBlob, setTempVideoBlob] = useState(null);
@@ -72,6 +72,7 @@ const UploadVideoModel = () => {
           width: { ideal: 1920 },
           height: { ideal: 1080 },
         },
+        audio: true,
       };
 
       // Fallback to any available camera if back camera fails
@@ -80,6 +81,7 @@ const UploadVideoModel = () => {
           width: { ideal: 1920 },
           height: { ideal: 1080 },
         },
+        audio: true,
       };
 
       let mediaStream;
@@ -440,7 +442,17 @@ const UploadVideoModel = () => {
                 ref={videoRef}
                 autoPlay
                 muted
-                style={{ display: isRecording ? "block" : "none" }}
+                playsInline // Add this attribute to prevent full-screen on ios devices
+                style={{
+                  display: isRecording ? "block" : "none",
+                  width: "100%",
+                  height: "auto",
+                  maxHeight: "50vh",
+                  objectFit: "cover",
+                  borderRadius: "8px",
+                  WebkitAppearance: "none", // Prevent iOS styling
+                  background: "#000", // Add black background
+                }}
               />
               {showFilenameInput ? (
                 <div className={styles.filename_input_container}>
