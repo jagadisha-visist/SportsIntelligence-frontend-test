@@ -6,12 +6,9 @@ export const LOGIN_REDIRECT = `/`;
 //export const BORQS_URL = "https://api-prod.visist.ai";
 // export const BORQS_URL = "https://api-live.visist.ai";
 //export const BORQS_URL = "https://3.108.19.186";
-<<<<<<< HEAD
-export const BORQS_URL = "http://13.201.15.31";
-//export const BORQS_URL = "http://localhost:9002";
-=======
+//export const BORQS_URL = "https://13.201.15.31";
 export const BORQS_URL = "http://localhost:9002";
->>>>>>> 305b0ca (dagster; start; added changes to call b.e api to trigger dagster)
+
 
 export const POST_REGISTRATION_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
 export const POST_REGISTER = `${BORQS_URL}/assetmgmt/user/register`;
@@ -49,11 +46,8 @@ export const GET_TESTIMONIALS = `${BORQS_URL}/assetmgmt/testimonial/search`;
 export const POST_FEEDBACK_URL = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/feedbacks;
 export const CHANGE_POST_STATUS = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/state;
 export const GET_ALL_TAGS = `${BORQS_URL}/assetmgmt/tags`;
-<<<<<<< HEAD
 export const GENERATE_AI_FEEDBACKS = `${BORQS_URL}/assetmgmt/post/{postId}/ai-feedbacks?action=generate%20ai%20feedbacks`; 
-=======
-export const GENERATE_AI_FEEDBACKS = `${BORQS_URL}/assetmgmt/post/{postId}/ai-feedbacks`; 
->>>>>>> 305b0ca (dagster; start; added changes to call b.e api to trigger dagster)
+
 
 // standalone url
 
