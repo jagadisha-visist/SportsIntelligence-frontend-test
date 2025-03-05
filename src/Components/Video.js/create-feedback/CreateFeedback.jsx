@@ -41,6 +41,7 @@ import axios from 'axios';
 import { GENERATE_AI_FEEDBACKS , 
          GET_AI_FEEDBACK_STATE } from '../../../config/endpoints';
 import TagHelper from '../../../helpers/PostHelpers/TagHelper';
+import { FlashOnRounded } from "@mui/icons-material";
 
 const CreateFeedback = () => {
 
@@ -133,14 +134,22 @@ const CreateFeedback = () => {
   const [isSaving, setIsSaving] = useState(false); // Add this new state
   const [playingAudioId, setPlayingAudioId] = useState(null);
   const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
+  const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
+  const [isGeneratingFeedback, setIsGeneratingFeedback] = 
+        useState(location.state?.aiFeedbackState === 'review_requested' ?  true : false);
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 15000;
+  const POLLING_INTERVAL_IN_SECS = 1000;
+  const [aiFeedbackState, setAiFeedbackState] = useState(location.state?.aiFeedbackState);
+  
 
   const handleGenerateAIFeedback = () => {
     // Logic to generate AI feedback
     toast.info("AI Feedback generation is not implemented yet.");
   };
+
+  useEffect(() => {
+  },[]);
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -166,6 +175,8 @@ const CreateFeedback = () => {
   }, [data, jwtToken, userId, env]);
 
   useEffect(() => {
+
+    console.log("ai feedback state is" ,isGeneratingFeedback);
     const fetchData = async () => {
       setLoading(true)
       try {
@@ -848,6 +859,7 @@ const CreateFeedback = () => {
 
   const handleGenerateAiFeedbackClick = async () => 
   {
+    setIsGeneratingFeedback(true);
 
     const aiFeedbackParams = {
 
@@ -867,8 +879,9 @@ const CreateFeedback = () => {
             }
         });
 
-    
-     if (res.data.code === 409) {
+     
+
+     if (res.data.code === 200) {
           console.log("triggered job");     
           startPollingAiFeedbackState();    
      } 
@@ -883,36 +896,36 @@ const CreateFeedback = () => {
     try {
       const getAiFeedbackStateUrl = GET_AI_FEEDBACK_STATE.replace("{postId}", videoId);
 
-      const response = await axios.get(getAiFeedbackStateUrl, {
+      return axios.get(getAiFeedbackStateUrl, {
         headers: {
           "Content-Type": "application/json",
         },
+      }).then((response) => {
+        console.log("aistate is1 ", aiFeedbackState);
+        setAiFeedbackState(response.data.data.aiFeedbackState);
+        console.log("aistate is2 ", aiFeedbackState);
+        return response.data.data.aiFeedbackState;
+      }
+
+      ).catch((error) => {
+        console.err(error);
+        return null;
       });
 
-      // if (response.data.aiFeedbackState === AI_FEEDBACK_REVIEWED) {
-      //   //setPollAiFeedbackState(false);
-        
-      // }
-      // if (response.data.aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED) {
-      //   setPollAiFeedbackState(true);
-      //   toast.success("AI feedback has been generated successfully!");
-      // }
-
-      return response.data.state;
     } catch (error) {
-      console.error("Error checking AI feedback state:", error);
-      return null;
+
     }
   };
   
-  const startPollingAiFeedbackState = () => {
+  const startPollingAiFeedbackState = async () => {
     const interval = setInterval(async () => {
      try {
-        const state = await getAiFeedbackState();
-    
-        if (state === AI_FEEDBACK_REVIEWED) {
+        const latestAiFeedbackState = await getAiFeedbackState();
+        console.log("state is ", latestAiFeedbackState);
+        if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
           toast.success("AI feedback has been generated successfully!");
           clearInterval(interval);
+          setIsGeneratingFeedback(false);
         }
      }
      catch(ex)
@@ -981,15 +994,23 @@ const CreateFeedback = () => {
             />
           </div>
 
+          
           <div className={styles.sidebar}>
-            <button
-              className={styles.generate_ai_feedback_button}
-              onClick={handleGenerateAiFeedbackClick}
-            >
+            
 
-            <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
-              Generate AI Feedback
-            </button>
+              <button
+                className={` ${ isGeneratingFeedback === false ? 
+                  styles.generate_ai_feedback_button : styles.generate_ai_feedback_button_clicked}`}
+                onClick={handleGenerateAiFeedbackClick}
+              >
+
+              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
+                { isGeneratingFeedback === true? GENERATE_AI_FEEDBACK_BUTTON_STATE[1] :
+                
+                   GENERATE_AI_FEEDBACK_BUTTON_STATE[0]  }
+              
+              </button>
+
 
             <h4>Add Feedback</h4>
             <div className={styles.feedback_input_container}>

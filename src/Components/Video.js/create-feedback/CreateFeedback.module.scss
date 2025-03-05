@@ -160,7 +160,21 @@
         color: #a9a9a9;
         cursor: not-allowed;
       }
+
+      
     }
+
+    .generate_ai_feedback_button_clicked {
+      width: 100%;
+      background: #C7C7C7;
+      color: #FFFFFF;
+      border: none;
+      padding: 0.5rem;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: not-allowed;
+      margin-bottom: 1rem;  
+      }
 
     h4 {
       margin-bottom: 1rem;

@@ -154,8 +154,12 @@ const Pending = () => {
     async function handlePlayClick(video) {
         const postId = video._id;
         const videoLinkInObjectStore = video.game[0].path;
+        const aiFeedbackState = video?.aiFeedbackState ? video.aiFeedbackState : "created" ;
+        console.log("aistate", aiFeedbackState)
         setSelectedVideo(video); // Set the selected video state
-        navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags } });
+        navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags , 
+                                                                             aiFeedbackState : aiFeedbackState
+        } });
         console.log("postId==", postId);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
