@@ -38,7 +38,8 @@ import jsPDF from "jspdf";
 import { useLocation } from 'react-router-dom';
 import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
 import axios from 'axios';
-import { GENERATE_AI_FEEDBACKS } from '../../../config/endpoints';
+import { GENERATE_AI_FEEDBACKS , 
+         GET_AI_FEEDBACK_STATE } from '../../../config/endpoints';
 import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 
 const CreateFeedback = () => {
@@ -131,6 +132,10 @@ const CreateFeedback = () => {
   const [annotationToDelete, setAnnotationToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false); // Add this new state
   const [playingAudioId, setPlayingAudioId] = useState(null);
+  const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
+  const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
+  const AI_FEEDBACK_REVIEWED = "reviewed";
+  const POLLING_INTERVAL_IN_SECS = 15000;
 
   const handleGenerateAIFeedback = () => {
     // Logic to generate AI feedback
@@ -841,7 +846,7 @@ const CreateFeedback = () => {
   };
 
 
-  const handleGenerateAiFeedbackClick = () => 
+  const handleGenerateAiFeedbackClick = async () => 
   {
 
     const aiFeedbackParams = {
@@ -855,29 +860,66 @@ const CreateFeedback = () => {
 
     const apiUrl = GENERATE_AI_FEEDBACKS.replace('{postId}',videoId);
 
-     
-    
-
-        axios.post(apiUrl, stringifiedAiFeedbackParams, {
+    const res = await axios.post(apiUrl, stringifiedAiFeedbackParams, {
             headers: {
                 // "Authorization": `Bearer ${jwtToken}`,
                 'Content-Type': 'application/json'
             }
-        })
-            .then(res => {
-                console.log("ai-feedbacks", res);
-                if (res.data.code === 200) {
-                   
-                } else{
-                    throw new Error(res.data.message || "Something went wrong!");
-                }
-            })
-            .catch(error => {
-                console.error("Error", error);
-                
-            });
+        });
+
+    
+     if (res.data.code === 409) {
+          console.log("triggered job");     
+          startPollingAiFeedbackState();    
+     } 
+     //else{
+    //     throw new Error(res.data.message || "Something went wrong!");
+    // }
 
 
+  };
+
+  const getAiFeedbackState = async () => {
+    try {
+      const getAiFeedbackStateUrl = GET_AI_FEEDBACK_STATE.replace("{postId}", videoId);
+
+      const response = await axios.get(getAiFeedbackStateUrl, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      // if (response.data.aiFeedbackState === AI_FEEDBACK_REVIEWED) {
+      //   //setPollAiFeedbackState(false);
+        
+      // }
+      // if (response.data.aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED) {
+      //   setPollAiFeedbackState(true);
+      //   toast.success("AI feedback has been generated successfully!");
+      // }
+
+      return response.data.state;
+    } catch (error) {
+      console.error("Error checking AI feedback state:", error);
+      return null;
+    }
+  };
+  
+  const startPollingAiFeedbackState = () => {
+    const interval = setInterval(async () => {
+     try {
+        const state = await getAiFeedbackState();
+    
+        if (state === AI_FEEDBACK_REVIEWED) {
+          toast.success("AI feedback has been generated successfully!");
+          clearInterval(interval);
+        }
+     }
+     catch(ex)
+     {
+      clearInterval(interval);
+     }
+    }, POLLING_INTERVAL_IN_SECS); // Poll every 30 seconds
   };
 
   return (
