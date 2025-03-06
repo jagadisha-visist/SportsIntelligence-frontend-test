@@ -60,9 +60,21 @@ const UploadVideoModel = () => {
   const videoRef = useRef(null);
   const isMobile = useMediaQuery("(max-width:1024px)");
 
-  const [showFilenameInput, setShowFilenameInput] = useState(false);
   const [tempVideoBlob, setTempVideoBlob] = useState(null);
-  const [filename, setFilename] = useState("");
+
+  const [recordingTime, setRecordingTime] = useState(0);
+  const [recordingInterval, setRecordingInterval] = useState(null);
+  const RECORDING_LIMIT = 5 * 60; // 5 minutes in seconds
+
+  const generateFileName = () => {
+    const date = new Date();
+    const timestamp = date
+      .toISOString()
+      .replace(/[:.]/g, "-")
+      .replace("T", "_")
+      .slice(0, -5);
+    return `${userId}_${timestamp}.mp4`;
+  };
 
   const startRecording = async () => {
     try {
@@ -109,13 +121,35 @@ const UploadVideoModel = () => {
       recorder.ondataavailable = (e) => chunks.push(e.data);
       recorder.onstop = () => {
         const blob = new Blob(chunks, { type: "video/mp4" });
-        setTempVideoBlob(blob);
-        setShowFilenameInput(true);
+        const autoFileName = generateFileName();
+        const file = new File([blob], autoFileName, { type: "video/mp4" });
+        setSelectedFile(file);
+        setTempVideoBlob(null);
+        clearInterval(recordingInterval);
+        setRecordingTime(0);
       };
 
       setMediaRecorder(recorder);
       recorder.start();
       setIsRecording(true);
+
+      // Start the timer
+      const interval = setInterval(() => {
+        setRecordingTime((prevTime) => {
+          if (prevTime >= RECORDING_LIMIT - 1) {
+            stopRecording();
+            return 0;
+          }
+          return prevTime + 1;
+        });
+      }, 1000);
+
+      setRecordingInterval(interval);
+
+      // Automatically stop after 5 minutes
+      setTimeout(() => {
+        stopRecording();
+      }, RECORDING_LIMIT * 1000);
     } catch (error) {
       console.error("Error accessing camera:", error);
       setUploadResponse("Error accessing camera. Please check permissions.");
@@ -127,38 +161,19 @@ const UploadVideoModel = () => {
       mediaRecorder.stop();
       stream.getTracks().forEach((track) => track.stop());
       setIsRecording(false);
+      clearInterval(recordingInterval);
+      setRecordingTime(0);
     }
+  };
+
+  const formatRemainingTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
   };
 
   const handleRecordingComplete = () => {
     stopRecording();
-  };
-
-  const createFileFromBlob = () => {
-    if (!tempVideoBlob || !filename.trim()) {
-      setUploadResponse("Please enter a valid filename");
-      return;
-    }
-
-    // Remove any existing .mp4 extension from the filename
-    const sanitizedFilename = filename.trim().replace(/\.mp4$/i, "");
-
-    const file = new File([tempVideoBlob], `${sanitizedFilename}.mp4`, {
-      type: "video/mp4",
-    });
-
-    const maxSize = 250 * 1024 * 1024;
-    if (file.size > maxSize) {
-      setUploadResponse(
-        "Selected file is too large. Please choose a file less than 200MB."
-      );
-      return;
-    }
-
-    setSelectedFile(file);
-    setShowFilenameInput(false);
-    setTempVideoBlob(null);
-    setFilename("");
   };
 
   const handleOnClickbrowseFile = async () => {
@@ -174,15 +189,14 @@ const UploadVideoModel = () => {
     setUploadProgress(0);
 
     const file = event?.target?.files[0];
-    setSelectedFile(file);
+    if (file) {
+      const autoFileName = generateFileName();
+      const newFile = new File([file], file.name, { type: file.type });
+      setSelectedFile(newFile);
+    }
   };
 
   const handleUpload = async () => {
-    if (showFilenameInput) {
-      setUploadResponse("Please save the file before uploading");
-      return;
-    }
-
     if (paused) {
       startTimeRef.current = Date.now() - elapsedTimeRef.current;
     } else {
@@ -368,13 +382,11 @@ const UploadVideoModel = () => {
       setStream(null);
       setMediaRecorder(null);
       setTempVideoBlob(null);
-    setShowFilenameInput(false);
     }
     setUploading(false);
     // setSelectedFile(null);
     setUploadProgress(0);
     setUploadResponse("");
-    setShowFilenameInput(false);
     setTempVideoBlob(null);
   };
 
@@ -389,7 +401,8 @@ const UploadVideoModel = () => {
         );
         return;
       } else {
-        setSelectedFile(file);
+        const newFile = new File([file], file.name, { type: file.type });
+        setSelectedFile(newFile);
       }
     }
     event.target.classList.remove(styles.drag_over);
@@ -403,7 +416,6 @@ const UploadVideoModel = () => {
 
   const handleDragLeave = (event) => {
     event.preventDefault();
-    // Remove visual indication for drag and drop area
     event.target.classList.remove(styles.drag_over);
   };
 
@@ -443,7 +455,7 @@ const UploadVideoModel = () => {
                 ref={videoRef}
                 autoPlay
                 muted
-                playsInline // Add this attribute to prevent full-screen on ios devices
+                playsInline
                 style={{
                   display: isRecording ? "block" : "none",
                   width: "100%",
@@ -451,40 +463,35 @@ const UploadVideoModel = () => {
                   maxHeight: "50vh",
                   objectFit: "cover",
                   borderRadius: "8px",
-                  WebkitAppearance: "none", // Prevent iOS styling
-                  background: "#000", // Add black background
+                  WebkitAppearance: "none",
+                  background: "#000",
                 }}
               />
-              {showFilenameInput ? (
-                <div className={styles.filename_input_container}>
-                  <input
-                    type="text"
-                    placeholder="Enter filename"
-                    value={filename}
-                    onChange={(e) => setFilename(e.target.value)}
-                    className={styles.filename_input}
-                  />
-                  <button
-                    className={styles.save_filename_button}
-                    onClick={createFileFromBlob}
-                  >
-                    Save
-                  </button>
-                </div>
-              ) : !isRecording && !selectedFile ? (
+              {!isRecording && !selectedFile ? (
                 <button
                   className={styles.record_button}
                   onClick={startRecording}
                 >
-                  Start Recording
+                  Start 5min Recording
                 </button>
               ) : isRecording ? (
-                <button
-                  className={`${styles.record_button} ${styles.recording}`}
-                  onClick={handleRecordingComplete}
-                >
-                  Stop Recording
-                </button>
+                <div className={styles.recording_container}>
+                  <button
+                    className={`${styles.record_button} ${styles.recording}`}
+                    onClick={handleRecordingComplete}
+                  >
+                    Stop Recording (
+                    {formatRemainingTime(RECORDING_LIMIT - recordingTime)})
+                  </button>
+                  <div className={styles.recording_progress}>
+                    <div
+                      className={styles.progress_bar}
+                      style={{
+                        width: `${(recordingTime / RECORDING_LIMIT) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
               ) : null}
               {!tempVideoBlob && (
                 <div className={styles.browse_container}>
@@ -492,28 +499,32 @@ const UploadVideoModel = () => {
                     Files supported: MP4, MOV, MKV
                   </p>
                   <p className={styles.fileSupportedType}>Size Limit:200MB</p>
-                  <p
-                    className={styles.browseFile}
-                    style={{ marginTop: "0rem", marginBottom: "0rem" }}
-                  >
-                    or{" "}
-                    <label
-                      onClick={(e) => {
-                        if (uploading) e.preventDefault();
-                        else handleOnClickbrowseFile();
-                      }}
-                      style={{ cursor: uploading ? "not-allowed" : "pointer" }}
+                  {!isRecording && (
+                    <p
+                      className={styles.browseFile}
+                      style={{ marginTop: "0rem", marginBottom: "0rem" }}
                     >
-                      browse files
-                      <input
-                        type="file"
-                        onChange={handleFileInput}
-                        accept=".mov,.mkv,.mp4,video/*"
-                        style={{ width: "0px", opacity: 0 }}
-                        disabled={uploading}
-                      />
-                    </label>
-                  </p>
+                      or{" "}
+                      <label
+                        onClick={(e) => {
+                          if (uploading) e.preventDefault();
+                          else handleOnClickbrowseFile();
+                        }}
+                        style={{
+                          cursor: uploading ? "not-allowed" : "pointer",
+                        }}
+                      >
+                        browse files
+                        <input
+                          type="file"
+                          onChange={handleFileInput}
+                          accept=".mov,.mkv,.mp4,video/*"
+                          style={{ width: "0px", opacity: 0 }}
+                          disabled={uploading}
+                        />
+                      </label>
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -627,7 +638,6 @@ const UploadVideoModel = () => {
         />
         <div className={styles.progress_info}>
           <p>{uploadProgress}%</p>
-          {/* <p>{remainingTimeRef.current}s remaining</p> */}
           <p>{timeRemaining}s remaining</p>
         </div>
       </div>

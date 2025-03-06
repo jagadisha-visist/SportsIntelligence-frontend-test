@@ -126,7 +126,6 @@
             font-size: 16px;
             font-weight: 600;
             text-align: center;
-            width: 50%; // Limit width to 50% of the container
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -191,40 +190,8 @@
 
 }
 
-.filename_input_container {
-  display: flex;
-  gap: 10px;
-  margin: 15px 0;
-  width: 100%;
-  max-width: 400px;
-
-  .filename_input {
-    flex: 1;
-    padding: 8px 12px;
-    border: 2px solid #247E45;
-    border-radius: 4px;
-    font-size: 14px;
-    outline: none;
-
-    &:focus {
-      border-color: #1a5c31;
-    }
-  }
-
-  .save_filename_button {
-    padding: 8px 20px;
-    background-color: #247E45;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: bold;
-
-    &:hover {
-      background-color: #1a5c31;
-    }
-  }
-}
+// Remove the filename input container styles as they're no longer needed
+// .filename_input_container { ... }
 
 .bottom_wrap {
     padding: 10px;
@@ -264,7 +231,7 @@
     margin: 10px 0;
     
     &.recording {
-        background-color: #dc3545;
+        background-color: #ff4444;
         animation: pulse 1.5s infinite;
     }
 }
@@ -274,7 +241,7 @@
         opacity: 1;
     }
     50% {
-        opacity: 0.5;
+        opacity: 0.7;
     }
     100% {
         opacity: 1;
@@ -295,4 +262,25 @@
         display: block;
         background: #f5f5f5;
     }
+}
+
+.recording_container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.recording_progress {
+  width: 100%;
+  height: 4px;
+  background-color: #ddd;
+  border-radius: 2px;
+  overflow: hidden;
+
+  .progress_bar {
+    height: 100%;
+    background-color: #ff4444;
+    transition: width 1s linear;
+  }
 }

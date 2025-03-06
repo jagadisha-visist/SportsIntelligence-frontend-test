@@ -33,6 +33,20 @@ export default function Footer() {
                         <ul>
                             <li><Link to="/blogs">Blog</Link></li>
                             <li><Link to="/about">About us</Link></li>
+                            <li className={styles.socialIcons}>
+                                <a href="https://www.linkedin.com/company/visist-ai/" target="_blank" rel="noopener noreferrer">
+                                    <i className="fa-brands fa-linkedin"></i>
+                                </a>
+                                <a href="https://www.instagram.com/visist.ai/" target="_blank" rel="noopener noreferrer">
+                                    <i className="fa-brands fa-instagram"></i>
+                                </a>
+                                <a href="https://x.com/visist_ai" target="_blank" rel="noopener noreferrer">
+                                    <i className="fa-brands fa-twitter"></i>
+                                </a>
+                                <a href="https://www.facebook.com/profile.php?id=61573845208381" target="_blank" rel="noopener noreferrer">
+                                    <i className="fa-brands fa-facebook"></i>
+                                </a>
+                            </li>
                         </ul>
                     </div>
                     <div className={styles.box}>
