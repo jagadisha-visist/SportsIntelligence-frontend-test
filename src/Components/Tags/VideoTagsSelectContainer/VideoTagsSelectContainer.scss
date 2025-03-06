@@ -5,15 +5,24 @@
   border-radius: 8px;
   padding: 2%;
   margin-bottom: 3%;
+  width: 100%;
+  min-width: 190px;
   
 
 .tagListDropdown {
   position: relative;
   display: inline-block;
+  height: 50%;
+  padding: 2%;
+  
 
   select {
       width: 100%;
+      height:70%;
       padding: 10px;
+      min-width: 160px;
+      min-height: 40px;
+      width:20%;
       border: 2px solid #247E45; // Green border
       border-radius: 8px;
       background-color: white;
@@ -48,3 +57,22 @@
 }
 
 
+.video-tags {
+  display: flex; /* Makes this a flex container */
+  flex-wrap: wrap; /* Allows inner elements to wrap */
+  gap: 3px;
+  padding: 2px;
+  
+}
+
+
+
+@media (max-width: 600px) {
+  .video-tags-select-container {
+    flex-direction: column; /* Stack first and second divs */
+  }
+
+  .video-tags {
+    flex-wrap: wrap; /* Allow items inside to wrap */
+  }
+}
