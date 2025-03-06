@@ -926,6 +926,7 @@ const CreateFeedback = () => {
           toast.success("AI feedback has been generated successfully!");
           clearInterval(interval);
           setIsGeneratingFeedback(false);
+          setVideoKey(Date().now);
         }
      }
      catch(ex)
@@ -978,6 +979,7 @@ const CreateFeedback = () => {
                 addStandaloneFeedback={addStandaloneFeedback}
                 getCoachFeedback={getCoachFeedback}
                 videoKey={videoKey}
+                key={videoKey}
                 env={env}
               />
             </div>

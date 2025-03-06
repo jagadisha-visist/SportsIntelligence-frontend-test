@@ -50,7 +50,7 @@ export default function CoachFeedback({ videoId }) {
           setLoading(false);
         }
       };
-      fetchAnnotations();
+      fetchAnnotations();videoId
     } else {
       const standaloneVideoFeedback = standAloneFeedbacks.find((feedback) => feedback._id === videoId)
       console.log("standaloneVideoFeedback", standaloneVideoFeedback)
@@ -60,7 +60,7 @@ export default function CoachFeedback({ videoId }) {
       setLoading(false);
     }
 
-  }, [env, jwtToken, videoId]);
+  }, [env, jwtToken, ]);
 
   useEffect(() => {
     if (videoRef.current && annotationData.length > 0) {
