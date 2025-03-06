@@ -191,7 +191,7 @@ const UploadVideoModel = () => {
     const file = event?.target?.files[0];
     if (file) {
       const autoFileName = generateFileName();
-      const newFile = new File([file], autoFileName, { type: file.type });
+      const newFile = new File([file], file.name, { type: file.type });
       setSelectedFile(newFile);
     }
   };
@@ -401,8 +401,7 @@ const UploadVideoModel = () => {
         );
         return;
       } else {
-        const autoFileName = generateFileName();
-        const newFile = new File([file], autoFileName, { type: file.type });
+        const newFile = new File([file], file.name, { type: file.type });
         setSelectedFile(newFile);
       }
     }
