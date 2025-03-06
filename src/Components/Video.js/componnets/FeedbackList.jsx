@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import ClearButton from "../../ClearButton/ClearButton";
 import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
 const FeedbackList = ({
   annotations,
+  clearAllFeedbacks,
   loading,
   editingCommentId,
   editedCommentText,
@@ -31,7 +33,14 @@ const FeedbackList = ({
 
   return (
     <div className={styles.annotations_list}>
-      <h4>Feedback List</h4>
+
+      <div style={{ display: "inline-block", marginRight: "8px" }}>
+      <h4 >
+        Feedback List <ClearButton clearAllFeedbacks={clearAllFeedbacks}/> </h4>
+      </div>
+
+     
+
       {loading ? (
         <div className={styles.loader}>Loading...</div>
       ) : annotations?.length === 0 ? (

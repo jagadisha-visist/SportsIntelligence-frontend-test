@@ -63,6 +63,7 @@ const CreateFeedback = () => {
   });
   const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
+
   const [onceTimeAnnotaions, setOnceTimeAnnotaions] = useState([]);
   const [audioComment, setAudioComment] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -149,7 +150,11 @@ const CreateFeedback = () => {
   };
 
   useEffect(() => {
+
+     //createUpdateFeedback(jwtToken, [], videoId);
   },[]);
+
+
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -233,6 +238,13 @@ const CreateFeedback = () => {
     };
     fetchData();
   }, [videoId, dispatch, jwtToken]);
+
+const clearAllFeedbacks = async() => {
+
+    await createUpdateFeedback(jwtToken, [], videoId);
+    setAnnotations([]);
+ };
+
 
   const handleSaveAnnotation = async () => {
     
@@ -1061,6 +1073,7 @@ const CreateFeedback = () => {
             </button>
             <FeedbackList
               annotations={annotations}
+              clearAllFeedbacks={clearAllFeedbacks}
               videoContent={videoContent}
               handleDeleteClick={handleDeleteClick}
               handleAudioPlay={handleAudioPlay}

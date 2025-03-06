@@ -50,7 +50,7 @@ export default function CoachFeedback({ videoId }) {
           setLoading(false);
         }
       };
-      fetchAnnotations();videoId
+      fetchAnnotations();
     } else {
       const standaloneVideoFeedback = standAloneFeedbacks.find((feedback) => feedback._id === videoId)
       console.log("standaloneVideoFeedback", standaloneVideoFeedback)
