@@ -55,8 +55,6 @@ const LoginPage = ({ onCancelDialog }) => {
     otpInputs[0]?.current?.focus()
   }, [signupOTP]);
 
-
-
   useEffect(() => {
     if (isSuccess) {
       const redirectTimeout = setTimeout(() => {
@@ -68,6 +66,7 @@ const LoginPage = ({ onCancelDialog }) => {
   }, [isSuccess]);
 
   let intervalId;
+
   useEffect(() => {
     if (resendDisabled) {
       intervalId = setInterval(() => {
@@ -84,7 +83,6 @@ const LoginPage = ({ onCancelDialog }) => {
     }
     return () => clearInterval(intervalId);
   }, [resendDisabled]);
-
 
   const handleSendOTP = () => {
     setErrorMsg('');
@@ -140,9 +138,9 @@ const LoginPage = ({ onCancelDialog }) => {
     }).finally(() => setLoading(false));
   };
 
-
   const handleVerifyOTP = () => {
     let optInString = otp.filter(Boolean).join("");
+
     if (!optInString) {
       setErrorMsg("Please enter otp received on your mobile number")
       setIsError(true)
@@ -170,6 +168,7 @@ const LoginPage = ({ onCancelDialog }) => {
     }).then(response => {
       console.log("LOGIN-OTP RESPONSE: ", response);
       const loginErrorMsg = SERVER_MESSAGE ? response.message : handleLoginError(response)
+
       if (response && 'code' in response && response['code'] == 200) {
         localStorage.setItem('BQS__ID', response.data["_id"]);
         localStorage.setItem('BQS_TOKEN', response.data.token.token);
@@ -219,7 +218,6 @@ const LoginPage = ({ onCancelDialog }) => {
     if (!/^\d*$/.test(value)) {
       return;
     }
-
     const newOTP = [...otp];
     newOTP[index] = value;
     setOTP(newOTP);

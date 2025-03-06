@@ -30,11 +30,11 @@ const UploadVideoModel = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    if (env !== "standalone") {
-      if (!jwtToken) dispatch(setIsLoginDialog(true));
-    }
-  }, [jwtToken]);
+    useEffect(() => {
+        if (env !== "standalone") {
+            if (!jwtToken) dispatch(setIsLoginDialog(true))
+        }
+    }, [jwtToken]);
 
   const [uploading, setUploading] = useState(false); // State to track uploading status
   const [uploadProgress, setUploadProgress] = useState(0); // State to track upload progress
@@ -150,7 +150,7 @@ const UploadVideoModel = () => {
     const maxSize = 250 * 1024 * 1024;
     if (file.size > maxSize) {
       setUploadResponse(
-        "Selected file is too large. Please choose a file less than 250MB."
+        "Selected file is too large. Please choose a file less than 200MB."
       );
       return;
     }
@@ -416,6 +416,7 @@ const UploadVideoModel = () => {
     setSelectedFile(null);
     setUploadResponse("");
     handleCancel();
+    document.body.classList.remove("modal-open");
   };
 
   const handleOpenUploadVideoGuidelineDialog = () => {
@@ -485,34 +486,36 @@ const UploadVideoModel = () => {
                   Stop Recording
                 </button>
               ) : null}
-              {!tempVideoBlob && <div className={styles.browse_container}>
-                <p className={styles.fileSupportedType}>
-                  Files supported: MP4, MOV, MKV
-                </p>
-                <p className={styles.fileSupportedType}>Size Limit:200MB</p>
-                <p
-                  className={styles.browseFile}
-                  style={{ marginTop: "0rem", marginBottom: "0rem" }}
-                >
-                  or{" "}
-                  <label
-                    onClick={(e) => {
-                      if (uploading) e.preventDefault();
-                      else handleOnClickbrowseFile();
-                    }}
-                    style={{ cursor: uploading ? "not-allowed" : "pointer" }}
+              {!tempVideoBlob && (
+                <div className={styles.browse_container}>
+                  <p className={styles.fileSupportedType}>
+                    Files supported: MP4, MOV, MKV
+                  </p>
+                  <p className={styles.fileSupportedType}>Size Limit:200MB</p>
+                  <p
+                    className={styles.browseFile}
+                    style={{ marginTop: "0rem", marginBottom: "0rem" }}
                   >
-                    browse files
-                    <input
-                      type="file"
-                      onChange={handleFileInput}
-                      accept=".mov,.mkv,.mp4,video/*"
-                      style={{ width: "0px", opacity: 0 }}
-                      disabled={uploading}
-                    />
-                  </label>
-                </p>
-              </div>}
+                    or{" "}
+                    <label
+                      onClick={(e) => {
+                        if (uploading) e.preventDefault();
+                        else handleOnClickbrowseFile();
+                      }}
+                      style={{ cursor: uploading ? "not-allowed" : "pointer" }}
+                    >
+                      browse files
+                      <input
+                        type="file"
+                        onChange={handleFileInput}
+                        accept=".mov,.mkv,.mp4,video/*"
+                        style={{ width: "0px", opacity: 0 }}
+                        disabled={uploading}
+                      />
+                    </label>
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             <div className={styles.browse_container}>
@@ -569,7 +572,9 @@ const UploadVideoModel = () => {
             <>
               <div className={styles.progress_container}>
                 <div className={styles.button_group}>
-                  {selectedFile?.name && <p>{selectedFile?.name}</p>}
+                  {selectedFile?.name && (
+                    <p className={styles.filename}>{selectedFile?.name}</p>
+                  )}
                   <div>
                     {/* {paused ? (
                     <button onClick={handleResume} disabled={uploadProgress === 100}>
