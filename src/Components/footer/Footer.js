@@ -5,9 +5,6 @@ import styles from "./Footer.module.scss"
 export default function Footer() {
     const location = useLocation()
     const isReportsPath = location.pathname.startsWith('/reports/');
-
-
-
     const [currentYear, setCurrentYear] = useState('');
 
     const scrollToTop = () => {

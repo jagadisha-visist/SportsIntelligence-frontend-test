@@ -465,6 +465,7 @@ export default function Home() {
   //Button functionality
   const [isCTAClicked, setIsCTAClicked] = useState(false)
   const navigate = useNavigate();
+
   const upload = () => {
     setIsCTAClicked((prevState) => !prevState)
     setTimeout(() => {
@@ -526,9 +527,11 @@ export default function Home() {
 
   return (
     <div className="homePage">
+
       <div className="banner">
         <marquee >We are in beta trial, If you want to participate please reach out to info@visist.ai</marquee>
       </div>
+
       <div className="background-video">
         <video autoPlay loop muted playsInline>
           <source src="/assets/NewHeroVideo.mp4" type="video/mp4" />
@@ -631,6 +634,7 @@ export default function Home() {
               </div>
             ))}
           </Slider>
+
           <div style={{ textAlign: 'center', marginTop: '10px', color: "white" }}>
             <button
               style={{ marginRight: '0px', border: "none", backgroundColor: "transparent", color: "white" }}
@@ -648,6 +652,7 @@ export default function Home() {
               <i className="fa-solid fa-caret-right" style={{ fontSize: "20px" }}></i>
             </button>
           </div>
+          
         </div>
       </section>
 

@@ -30,11 +30,11 @@ const UploadVideoModel = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  useEffect(() => {
-    if (env !== "standalone") {
-      if (!jwtToken) dispatch(setIsLoginDialog(true));
-    }
-  }, [jwtToken]);
+    useEffect(() => {
+        if (env !== "standalone") {
+            if (!jwtToken) dispatch(setIsLoginDialog(true))
+        }
+    }, [jwtToken]);
 
   const [uploading, setUploading] = useState(false); // State to track uploading status
   const [uploadProgress, setUploadProgress] = useState(0); // State to track upload progress
@@ -429,6 +429,7 @@ const UploadVideoModel = () => {
     setSelectedFile(null);
     setUploadResponse("");
     handleCancel();
+    document.body.classList.remove("modal-open");
   };
 
   const handleOpenUploadVideoGuidelineDialog = () => {
@@ -583,7 +584,9 @@ const UploadVideoModel = () => {
             <>
               <div className={styles.progress_container}>
                 <div className={styles.button_group}>
-                  {selectedFile?.name && <p>{selectedFile?.name}</p>}
+                  {selectedFile?.name && (
+                    <p className={styles.filename}>{selectedFile?.name}</p>
+                  )}
                   <div>
                     {/* {paused ? (
                     <button onClick={handleResume} disabled={uploadProgress === 100}>
