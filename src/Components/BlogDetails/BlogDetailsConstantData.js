@@ -9,8 +9,87 @@ import relaxationFocus from './relaxationFocus.png'
 import rotationSwing from './rotationSwing.png'
 import powerOfVideo from './powerOfVideoAna.png'
 import blog3 from './blog3Img.png';
+import dirtpathstoglobal from './dirtpathstoglobal.jpg';
 
 export const blogDetails = [
+
+        {
+        id: 1,
+        head: "From Dirt Paths to Global Stages",
+        date: "5 March 2025",
+        name: [
+            {
+                description: [
+                    { para: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how technology, passion, and relentless determination are transforming ordinary dreams into extraordinary achievements." },
+                    { para: "The Impossible Becomes Possible" },
+                    { para: "Every great journey begins with a single step—often on an uneven, dusty track, with borrowed dreams and limited resources. But today's grassroots athletes are proving that boundaries are meant to be shattered." }
+                ]
+            },
+            {
+                type: "🏆 The Game Changers: Stories That Inspire",
+                description: [
+                    { para: "1. Neeraj Chopra: Precision Beyond Tradition" },
+                    { para: "Imagine a young boy from Haryana's rural landscape, throwing javelins with makeshift equipment. Today, Neeraj Chopra isn't just an athlete; he's a movement. High-speed cameras and biomechanical analysis transformed his raw talent into Olympic gold. A 2-degree angle adjustment became the difference between potential and perfection." },
+                    { para: "Key Insight: Technology doesn't replace hard work—it amplifies it." },
+                    { para: "2. Mary Kom: Fighting Beyond Boundaries" },
+                    { para: "From Manipur's challenging terrains, Mary Kom didn't just box—she revolutionized women's sports. Video analysis tools became her strategic weapon, breaking down opponents' patterns with scientific precision. Six World Championships later, she's more than a boxer—she's an icon of resilience." },
+                    { para: "Technology's Role: Converting instinct into strategic brilliance." },
+                    { para: "3. Dipa Karmakar: Defying Gravity's Limitations" },
+                    { para: "Tripura's gymnastics marvel started with scooter parts as training equipment. Smartphone videos and advanced motion tracking transformed her technique. The dangerous Produnova vault wasn't just a move—it was a statement that limitations are often just perceptions." },
+                    { para: "Breakthrough Moment: When innovative technology meets unyielding spirit." },
+                    { para: "4. Dutee Chand: Running Against All Odds" },
+                    { para: "From rural Odisha's dirt tracks to international sprinting stages, Dutee's journey is powered by laser timing systems and advanced stride analysis. GPS tracking and heart rate monitoring turned her raw speed into calculated performance." },
+                    { para: "Empowerment Mantra: Data doesn't discriminate; talent does." },
+                    { para: "5. Avinash Sable: Calculating Success" },
+                    { para: "Transforming from a 6km school run to steeplechase glory, Avinash proves that smart training trumps traditional methods. VO2 max testing and lactate threshold monitoring turned his endurance into a science." },
+                    { para: "Performance Formula: Technology + Technique = Excellence" }
+                ]
+            },
+            {
+                type: "The Technology Toolkit Revolutionizing Sports",
+                description: [
+                    { para: "Wearable Performance Trackers" },
+                    { para: "Real-time biomechanical data" },
+                    { para: "Personalized training insights" },
+                    { para: "AI-Powered Movement Analysis" },
+                    { para: "Precise technique refinement" },
+                    { para: "Injury prevention strategies" },
+                    { para: "Virtual Reality Training" },
+                    { para: "Mental preparation" },
+                    { para: "Tactical simulation" },
+                    { para: "Nutrition and Recovery Apps" },
+                    { para: "Customized diet plans" },
+                    { para: "Recovery optimization" }
+                ]
+            },
+            {
+                type: "Beyond Technology: The Human Spirit",
+                description: [
+                    { para: "While technology provides tools, the real magic lies in:" },
+                    { para: "Unwavering determination" },
+                    { para: "Supportive ecosystems" },
+                    { para: "Belief in oneself" },
+                    { para: "Continuous learning" }
+                ]
+            },
+            {
+                type: "A Call to Aspiring Athletes",
+                description: [
+                    { para: "Your limitations are often just unexplored opportunities. Embrace technology, seek knowledge, and remember: every global champion started exactly where you are right now." },
+                    { para: "🌟 Your Journey Matters" },
+                    { para: "Whether you're training in a village gymnasium or dreaming on a local playground, your potential is limitless. Technology is your ally, but your spirit is your true superpower." },
+                    { para: "Stay Curious. Stay Hungry. Keep Pushing Boundaries." }
+                ]
+            },
+            {
+                type: "Conclusion",
+                description: [
+                    { para: "Inspired by the champions who prove that with the right mix of technology, training, and tenacity, extraordinary is just the beginning." },
+                    { para: "#GrassrootsChampions #SportsTech #IndianAthletes #DreamBig" }
+                ]
+            }
+        ]
+    },
 
     {
         id: 1, head: "Perfect Smash!",
@@ -266,7 +345,8 @@ export const blogDetails = [
 ];
 
 export const recent_blogs = [
-    { id: 1, head: "PERFECT SMASH!", description: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak....", img: gripTech },
-    { id: 2, head: "THE POWER OF VIDEO ANALYSIS IN SPORTS", description: "Video analysis is a transformative tool for athletes and coaches aiming to enhance performance and strategy....", img: powerOfVideo },
-    { id: 3, head: "Video Analysis in Performance Sports", description: "Video analysis has become an integral tool for sports coaches and athletes to enhance performance. Here are four....", img: blog3 },
+    { id: 1, head: "From Dirt Paths to Global Stages", description: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how....", img: dirtpathstoglobal },
+    { id: 2, head: "PERFECT SMASH!", description: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak....", img: gripTech },
+    { id: 3, head: "THE POWER OF VIDEO ANALYSIS IN SPORTS", description: "Video analysis is a transformative tool for athletes and coaches aiming to enhance performance and strategy....", img: powerOfVideo },
+    { id: 4, head: "Video Analysis in Performance Sports", description: "Video analysis has become an integral tool for sports coaches and athletes to enhance performance. Here are four....", img: blog3 },
 ];
