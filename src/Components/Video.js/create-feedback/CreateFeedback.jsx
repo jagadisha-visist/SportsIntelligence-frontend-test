@@ -138,6 +138,8 @@ const CreateFeedback = () => {
   const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
   const [isGeneratingFeedback, setIsGeneratingFeedback] = 
         useState(location.state?.aiFeedbackState === 'review_requested' ?  true : false);
+  
+  const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
   const POLLING_INTERVAL_IN_SECS = 1000;
@@ -241,8 +243,13 @@ const CreateFeedback = () => {
 
 const clearAllFeedbacks = async() => {
 
-    await createUpdateFeedback(jwtToken, [], videoId);
+    setAiFeedbackState(AI_FEEDBACK_CREATED);
+    const response = await createUpdateFeedback(jwtToken, [], videoId);
     setAnnotations([]);
+    console.log("clear", JSON.stringify(response));
+
+    setAiFeedbackState(response.data.aiFeedbackState);
+  
  };
 
 
@@ -872,6 +879,7 @@ const clearAllFeedbacks = async() => {
   const handleGenerateAiFeedbackClick = async () => 
   {
     setIsGeneratingFeedback(true);
+    setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);
 
     const aiFeedbackParams = {
 
@@ -894,8 +902,9 @@ const clearAllFeedbacks = async() => {
      
 
      if (res.data.code === 200) {
-          console.log("triggered job");     
-          startPollingAiFeedbackState();    
+          console.log("triggered job", res.data);     
+          startPollingAiFeedbackState(); 
+          setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);   
      } 
      //else{
     //     throw new Error(res.data.message || "Something went wrong!");
@@ -913,9 +922,7 @@ const clearAllFeedbacks = async() => {
           "Content-Type": "application/json",
         },
       }).then((response) => {
-        console.log("aistate is1 ", aiFeedbackState);
         setAiFeedbackState(response.data.data.aiFeedbackState);
-        console.log("aistate is2 ", aiFeedbackState);
         return response.data.data.aiFeedbackState;
       }
 
@@ -934,11 +941,12 @@ const clearAllFeedbacks = async() => {
      try {
         const latestAiFeedbackState = await getAiFeedbackState();
         console.log("state is ", latestAiFeedbackState);
+        setAiFeedbackState(latestAiFeedbackState);
         if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
           toast.success("AI feedback has been generated successfully!");
           clearInterval(interval);
           setIsGeneratingFeedback(false);
-          setVideoKey(Date().now);
+          setVideoKey(`video-${new Date().getTime()}`);
         }
      }
      catch(ex)
@@ -1013,15 +1021,18 @@ const clearAllFeedbacks = async() => {
             
 
               <button
-                className={` ${ isGeneratingFeedback === false ? 
+                className={` ${ aiFeedbackState === 'created' ? 
                   styles.generate_ai_feedback_button : styles.generate_ai_feedback_button_clicked}`}
                 onClick={handleGenerateAiFeedbackClick}
               >
 
               <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
-                { isGeneratingFeedback === true? GENERATE_AI_FEEDBACK_BUTTON_STATE[1] :
+                {  aiFeedbackState === 'created' ? 
+                    GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 
+                    (aiFeedbackState === 'review_requested' ?
                 
-                   GENERATE_AI_FEEDBACK_BUTTON_STATE[0]  }
+                   GENERATE_AI_FEEDBACK_BUTTON_STATE[1]
+                    : GENERATE_AI_FEEDBACK_BUTTON_STATE[2])  }
               
               </button>
 
