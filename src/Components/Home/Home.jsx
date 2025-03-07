@@ -123,7 +123,7 @@ export default function Home() {
   const blog = [
           {
       head: "From Dirt Paths to Global Stages",
-      pera: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how....",
+      pera: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how technology, passion, and relentless.....",
       ownerName: "Visist Team",
       date: "5 March 2025",
       type: [
@@ -134,8 +134,8 @@ export default function Home() {
       img: "assets/dirtpathstoglobal.jpg",
     },
     {
-      head: "Perfect Smash!",
-      pera: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak response from opponents. The world record for a smash is staggering 565 km/hour!...",
+      head: "Perfect Smash in Badminton!",
+      pera: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak response from opponents. The world record ...",
       ownerName: "Visist Team",
       date: "30 May 2024",
       type: [
