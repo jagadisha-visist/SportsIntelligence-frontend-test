@@ -97,6 +97,7 @@ const CreateFeedback = () => {
   const konvaRef = useRef(null);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
+  const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
@@ -246,6 +247,7 @@ const clearAllFeedbacks = async() => {
     setAiFeedbackState(AI_FEEDBACK_CREATED);
     const response = await createUpdateFeedback(jwtToken, [], videoId);
     setAnnotations([]);
+    setVideoKey(`video-${new Date().getTime()}`);
     console.log("clear", JSON.stringify(response));
 
     setAiFeedbackState(response.data.aiFeedbackState);
@@ -1013,6 +1015,7 @@ const clearAllFeedbacks = async() => {
               setDrawing={setDrawing}
               playerRef={playerRef}
               isPaused={isPaused}
+              key={videoKey}
             />
           </div>
 
@@ -1099,6 +1102,7 @@ const clearAllFeedbacks = async() => {
               isDeleting={isDeleting}
               isSaving={isSaving}
               currentTime={currentTime}
+              showClearButton={true}
             />
           </div>
         </div>

@@ -231,6 +231,7 @@ export default function ReviewFeedback() {
             videoContent={videoContent}
             handleAudioPlay={handleAudioPlay}
             currentTime={currentTime}
+            showClearButton={false}
           />
         </div>
       </div>

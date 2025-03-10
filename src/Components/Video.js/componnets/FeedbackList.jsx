@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useLocation } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import ClearButton from "../../ClearButton/ClearButton";
-import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { faPenToSquare, faTrash, faCheck, faXmark  } from '@fortawesome/free-solid-svg-icons';
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
 const FeedbackList = ({
@@ -15,9 +15,12 @@ const FeedbackList = ({
   handleUpdateComment,
   handleDeleteClick,
   handleAudioPlay,
-  currentTime
+  currentTime,
+  showClearButton
+
 }) => {
   const [expandedCommentId, setExpandedCommentId] = useState(null);
+  
 
   const toggleComment = (id) => {
     console.log("Id here", id);
@@ -36,7 +39,7 @@ const FeedbackList = ({
 
       <div style={{ display: "inline-block", marginRight: "8px" }}>
       <h4 >
-        Feedback List <ClearButton clearAllFeedbacks={clearAllFeedbacks}/> </h4>
+        Feedback List {showClearButton && <ClearButton clearAllFeedbacks={clearAllFeedbacks}/>} </h4>
       </div>
 
      
