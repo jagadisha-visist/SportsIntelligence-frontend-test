@@ -92,7 +92,7 @@ export const blogDetails = [
     },
 
     {
-        id: 1, head: "Perfect Smash in Badminton!",
+        id: 2, head: "Perfect Smash in Badminton!",
         date: "30 May 2024",
         name: [
             {
@@ -217,7 +217,7 @@ export const blogDetails = [
         ]
     },
     {
-        id: 2,
+        id: 3,
         head: "The Power of Video Analysis in Sports",
         date: "2 June 2024",
 
@@ -262,7 +262,7 @@ export const blogDetails = [
         ]
     },
     {
-        id: 3,
+        id: 4,
         head: "Video Analysis in Performance Sports",
         date: "28 June 2024",
         name: [
