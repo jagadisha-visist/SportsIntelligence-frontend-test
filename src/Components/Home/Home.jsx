@@ -127,8 +127,8 @@ export default function Home() {
       ownerName: "Visist Team",
       date: "5 March 2025",
       type: [
-        { typeName: "Video analysis" },
-        { typeName: "Benefits" },
+        { typeName: "DreamBig" },
+        { typeName: "IndianAthletes" },
 
       ],
       img: "assets/dirtpathstoglobal.jpg",

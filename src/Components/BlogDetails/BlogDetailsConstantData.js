@@ -13,15 +13,15 @@ import dirtpathstoglobal from './dirtpathstoglobal.jpg';
 
 export const blogDetails = [
 
-        {
+    {
         id: 1,
         head: "From Dirt Paths to Global Stages",
         date: "5 March 2025",
         name: [
             {
+                type: "The Impossible Becomes Possible",
                 description: [
                     { para: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how technology, passion, and relentless determination are transforming ordinary dreams into extraordinary achievements." },
-                    { para: "The Impossible Becomes Possible" },
                     { para: "Every great journey begins with a single step—often on an uneven, dusty track, with borrowed dreams and limited resources. But today's grassroots athletes are proving that boundaries are meant to be shattered." }
                 ]
             },
@@ -47,29 +47,41 @@ export const blogDetails = [
             },
             {
                 type: "The Technology Toolkit Revolutionizing Sports",
-                description: [
-                    { para: "Wearable Performance Trackers" },
-                    { para: "Real-time biomechanical data" },
-                    { para: "Personalized training insights" },
-                    { para: "AI-Powered Movement Analysis" },
-                    { para: "Precise technique refinement" },
-                    { para: "Injury prevention strategies" },
-                    { para: "Virtual Reality Training" },
-                    { para: "Mental preparation" },
-                    { para: "Tactical simulation" },
-                    { para: "Nutrition and Recovery Apps" },
-                    { para: "Customized diet plans" },
-                    { para: "Recovery optimization" }
+                subType: "1. Wearable Performance Trackers",
+                lists: [
+                    "Real-time biomechanical data",
+                    "Personalized training insights"
+                ]
+            },
+            {
+                subType: "2. AI-Powered Movement Analysis",
+                lists: [
+                    "Precise technique refinement",
+                    "Injury prevention strategies"
+                ]
+            },
+            {
+                subType: "3. Virtual Reality Training",
+                lists: [
+                    "Mental preparation",
+                    "Tactical simulation"
+                ]
+            },
+            {
+                subType: "4. Nutrition and Recovery Apps",
+                lists: [
+                    "Customized diet plans",
+                    "Recovery optimization"
                 ]
             },
             {
                 type: "Beyond Technology: The Human Spirit",
-                description: [
-                    { para: "While technology provides tools, the real magic lies in:" },
-                    { para: "Unwavering determination" },
-                    { para: "Supportive ecosystems" },
-                    { para: "Belief in oneself" },
-                    { para: "Continuous learning" }
+                subType: "While technology provides tools, the real magic lies in:",
+                lists: [
+                    "Unwavering determination",
+                    "Supportive ecosystems",
+                    "Belief in oneself",
+                    "Continuous learning"
                 ]
             },
             {
@@ -81,13 +93,6 @@ export const blogDetails = [
                     { para: "Stay Curious. Stay Hungry. Keep Pushing Boundaries." }
                 ]
             },
-            {
-                type: "Conclusion",
-                description: [
-                    { para: "Inspired by the champions who prove that with the right mix of technology, training, and tenacity, extraordinary is just the beginning." },
-                    { para: "#GrassrootsChampions #SportsTech #IndianAthletes #DreamBig" }
-                ]
-            }
         ]
     },
 
