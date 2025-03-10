@@ -25,6 +25,7 @@ const UploadVideoModel = () => {
   const navigate = useNavigate();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const userId = localStorage.getItem("BQS__ID");
+  const userName = localStorage.getItem("BQS_USER_NAME");
   const env = process.env.REACT_APP_ENV;
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -73,7 +74,7 @@ const UploadVideoModel = () => {
       .replace(/[:.]/g, "-")
       .replace("T", "_")
       .slice(0, -5);
-    return `${userId}_${timestamp}.mp4`;
+    return `${userName}_${timestamp}.mp4`;
   };
 
   const startRecording = async () => {
@@ -472,7 +473,7 @@ const UploadVideoModel = () => {
                   className={styles.record_button}
                   onClick={startRecording}
                 >
-                  Start 5min Recording
+                  Start Recording 5 mns
                 </button>
               ) : isRecording ? (
                 <div className={styles.recording_container}>
