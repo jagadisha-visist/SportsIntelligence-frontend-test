@@ -55,6 +55,8 @@ const Pending = () => {
     const [searchTerm, setSearchTerm] = useState("");
 
 
+
+
     //All Posts Count
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
@@ -159,6 +161,7 @@ const Pending = () => {
         setSelectedVideo(video); // Set the selected video state
         navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags , 
                                                                              aiFeedbackState : aiFeedbackState
+
         } });
         console.log("postId==", postId);
         localStorage.setItem("reviewPostId", postId);
@@ -181,6 +184,8 @@ const Pending = () => {
         setSearchTerm(searchText);
         console.log("setting searchterm 1" , searchTerm);
     };
+
+
 
     return (
         <div>
@@ -300,9 +305,3 @@ const Pending = () => {
 };
 
 export default Pending;
-
-
-
-
-
-

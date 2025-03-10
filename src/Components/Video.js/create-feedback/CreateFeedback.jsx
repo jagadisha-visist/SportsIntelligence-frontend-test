@@ -145,6 +145,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_REVIEWED = "reviewed";
   const POLLING_INTERVAL_IN_SECS = 1000;
   const [aiFeedbackState, setAiFeedbackState] = useState(location.state?.aiFeedbackState);
+  const RELOADED_PAGE_STR = "reload";
   
 
   const handleGenerateAIFeedback = () => {
@@ -152,10 +153,17 @@ const CreateFeedback = () => {
     toast.info("AI Feedback generation is not implemented yet.");
   };
 
-  useEffect(() => {
-
-     //createUpdateFeedback(jwtToken, [], videoId);
-  },[]);
+  
+      useEffect(() => {
+  
+          const entries = window.performance.getEntriesByType("navigation");
+          if (entries.length > 0 && entries[0].type === RELOADED_PAGE_STR) {
+            getAiFeedbackState();
+  
+          }
+  
+  
+      } , []);
 
 
 
@@ -880,37 +888,41 @@ const clearAllFeedbacks = async() => {
 
   const handleGenerateAiFeedbackClick = async () => 
   {
-    setIsGeneratingFeedback(true);
-    setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);
 
-    const aiFeedbackParams = {
+    if(aiFeedbackState === AI_FEEDBACK_CREATED)
+    {
+      setIsGeneratingFeedback(true);
+      setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);
 
-      videoUrl : url,
-      videoTags: tagHelper.extractTagNamesFromObjects(videoTagList),
+      const aiFeedbackParams = {
 
-    };
+        videoUrl : url,
+        videoTags: tagHelper.extractTagNamesFromObjects(videoTagList),
 
-    const stringifiedAiFeedbackParams = JSON.stringify(aiFeedbackParams);
+      };
 
-    const apiUrl = GENERATE_AI_FEEDBACKS.replace('{postId}',videoId);
+      const stringifiedAiFeedbackParams = JSON.stringify(aiFeedbackParams);
 
-    const res = await axios.post(apiUrl, stringifiedAiFeedbackParams, {
-            headers: {
-                // "Authorization": `Bearer ${jwtToken}`,
-                'Content-Type': 'application/json'
-            }
-        });
+      const apiUrl = GENERATE_AI_FEEDBACKS.replace('{postId}',videoId);
 
-     
+      const res = await axios.post(apiUrl, stringifiedAiFeedbackParams, {
+              headers: {
+                  // "Authorization": `Bearer ${jwtToken}`,
+                  'Content-Type': 'application/json'
+              }
+          });
 
-     if (res.data.code === 200) {
-          console.log("triggered job", res.data);     
-          startPollingAiFeedbackState(); 
-          setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);   
-     } 
-     //else{
-    //     throw new Error(res.data.message || "Something went wrong!");
-    // }
+      
+
+      if (res.data.code === 200) {
+            console.log("triggered job", res.data);     
+            startPollingAiFeedbackState(); 
+            setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);   
+      } 
+      //else{
+      //     throw new Error(res.data.message || "Something went wrong!");
+      // }
+    }
 
 
   };

@@ -173,7 +173,8 @@
       border-radius: 5px;
       font-size: 14px;
       cursor: not-allowed;
-      margin-bottom: 1rem;  
+      margin-bottom: 1rem;
+      pointer-events: none;
       }
 
     h4 {
