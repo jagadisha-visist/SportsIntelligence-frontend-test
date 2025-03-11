@@ -252,14 +252,17 @@ const CreateFeedback = () => {
 
 const clearAllFeedbacks = async() => {
 
+  if (annotations !== null && annotations.length > 0)
+  {
     setAiFeedbackState(AI_FEEDBACK_CREATED);
     const response = await createUpdateFeedback(jwtToken, [], videoId);
     setAnnotations([]);
     setDrawing(false);
+    setIsPaused(false);
     setVideoKey(`video-${new Date().getTime()}`);
     console.log("clear", JSON.stringify(response));
-
     setAiFeedbackState(response.data.aiFeedbackState);
+  }
   
  };
 
@@ -961,6 +964,8 @@ const clearAllFeedbacks = async() => {
           toast.success("AI feedback has been generated successfully!");
           clearInterval(interval);
           setIsGeneratingFeedback(false);
+          setIsPaused(false);
+          setDrawing(false);
           setVideoKey(`video-${new Date().getTime()}`);
         }
      }
