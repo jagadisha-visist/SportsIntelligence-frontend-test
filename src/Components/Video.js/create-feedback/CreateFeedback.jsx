@@ -255,6 +255,7 @@ const clearAllFeedbacks = async() => {
     setAiFeedbackState(AI_FEEDBACK_CREATED);
     const response = await createUpdateFeedback(jwtToken, [], videoId);
     setAnnotations([]);
+    setDrawing(false);
     setVideoKey(`video-${new Date().getTime()}`);
     console.log("clear", JSON.stringify(response));
 
