@@ -1,13 +1,19 @@
-import './App.scss';
-import Routers from "./Routes/Routes"
-import { useEffect } from 'react';
-import { refreshToken, userLogout } from './redux/network/userApi';
-import { setAlertMessage, setAlertType } from './redux/reducers/alertSlice';
-import { useDispatch } from 'react-redux';
+import "./App.scss";
+import Routers from "./Routes/Routes";
+import { useEffect } from "react";
+import { refreshToken, userLogout } from "./redux/network/userApi";
+import { setAlertMessage, setAlertType } from "./redux/reducers/alertSlice";
+import { useDispatch } from "react-redux";
+import ReactGA from "react-ga4";
 
 function App() {
-  const dispatch = useDispatch()
+  const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
+
+  // Track page views
+  useEffect(() => {
+    ReactGA.send({ hitType: "pageview", page: window.location.pathname });
+  }, []);
 
   // const handleRefreshToken = () => {
   //   refreshToken().then(response => {
