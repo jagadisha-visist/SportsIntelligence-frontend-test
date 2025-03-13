@@ -5,17 +5,26 @@ import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { Provider } from 'react-redux';
 import store from './redux/store'
-const root = ReactDOM.createRoot(document.getElementById('root'));
-// console.log = console.warn = console.error = console.info = console.debug = function () {};
-root.render(
+import ReactGA from 'react-ga4';
 
+const root = ReactDOM.createRoot(document.getElementById('root'));
+
+// Initialize GA4 with your measurement ID
+ReactGA.initialize("G-BXTGKB28NF"); 
+
+root.render(
   <Provider store={store}>
     <App />
   </Provider>
-
 );
 
-// If you want to start measuring performance in your app, pass a function
-// to log results (for example: reportWebVitals(console.log))
-// or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals
-reportWebVitals();
+// Modified web vitals reporting to include GA
+reportWebVitals(metric => {
+  ReactGA.event({
+    category: 'Web Vitals',
+    action: metric.name,
+    value: Math.round(metric.value),
+    label: metric.id,
+    nonInteraction: true,
+  });
+});
