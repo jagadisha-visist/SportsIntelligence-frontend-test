@@ -31,11 +31,11 @@ const UploadVideoModel = () => {
     window.scrollTo(0, 0);
   }, []);
 
-    useEffect(() => {
-        if (env !== "standalone") {
-            if (!jwtToken) dispatch(setIsLoginDialog(true))
-        }
-    }, [jwtToken]);
+  useEffect(() => {
+    if (env !== "standalone") {
+      if (!jwtToken) dispatch(setIsLoginDialog(true));
+    }
+  }, [jwtToken]);
 
   const [uploading, setUploading] = useState(false); // State to track uploading status
   const [uploadProgress, setUploadProgress] = useState(0); // State to track upload progress
@@ -76,6 +76,8 @@ const UploadVideoModel = () => {
       .slice(0, -5);
     return `${userName}_${timestamp}.mp4`;
   };
+
+  const isClosingRef = useRef(false);
 
   const startRecording = async () => {
     try {
@@ -121,10 +123,13 @@ const UploadVideoModel = () => {
 
       recorder.ondataavailable = (e) => chunks.push(e.data);
       recorder.onstop = () => {
-        const blob = new Blob(chunks, { type: "video/mp4" });
-        const autoFileName = generateFileName();
-        const file = new File([blob], autoFileName, { type: "video/mp4" });
-        setSelectedFile(file);
+        // Only set selected file if we're not closing the modal
+        if (!isClosingRef.current) {
+          const blob = new Blob(chunks, { type: "video/mp4" });
+          const autoFileName = generateFileName();
+          const file = new File([blob], autoFileName, { type: "video/mp4" });
+          setSelectedFile(file);
+        }
         setTempVideoBlob(null);
         clearInterval(recordingInterval);
         setRecordingTime(0);
@@ -378,6 +383,8 @@ const UploadVideoModel = () => {
       if (stream) {
         stream.getTracks().forEach((track) => track.stop());
       }
+      clearInterval(recordingInterval);
+      setRecordingTime(0);
       // Reset recording states
       setIsRecording(false);
       setStream(null);
@@ -385,7 +392,7 @@ const UploadVideoModel = () => {
       setTempVideoBlob(null);
     }
     setUploading(false);
-    // setSelectedFile(null);
+    setSelectedFile(null);
     setUploadProgress(0);
     setUploadResponse("");
     setTempVideoBlob(null);
@@ -425,11 +432,36 @@ const UploadVideoModel = () => {
   };
 
   const handleClose = () => {
-    dispatch(setVideoUploadDialogOpen(false));
+    isClosingRef.current = true; // Set closing flag
+
+    // Stop recording if active
+    if (mediaRecorder && mediaRecorder.state !== "inactive") {
+      mediaRecorder.stop();
+    }
+    if (stream) {
+      stream.getTracks().forEach((track) => track.stop());
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+
+    // Reset all states
+    setIsRecording(false);
+    setStream(null);
+    setMediaRecorder(null);
     setSelectedFile(null);
     setUploadResponse("");
-    handleCancel();
+    clearInterval(recordingInterval);
+    setRecordingTime(0);
+
+    // Close dialog
+    dispatch(setVideoUploadDialogOpen(false));
     document.body.classList.remove("modal-open");
+
+    // Reset closing flag after a short delay
+    setTimeout(() => {
+      isClosingRef.current = false;
+    }, 100);
   };
 
   const handleOpenUploadVideoGuidelineDialog = () => {
@@ -626,7 +658,7 @@ const UploadVideoModel = () => {
           <div className={styles.button_container}>
             <button
               onClick={handleUpload}
-              disabled={uploadProgress > 0 ? true : false}
+              disabled={uploadProgress > 0 || isRecording}
             >
               UPLOAD
             </button>
