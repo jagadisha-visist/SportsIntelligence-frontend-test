@@ -144,6 +144,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
   const POLLING_INTERVAL_IN_SECS = 1000;
+  const STOP_POLLING_AFTER_SECS = 13000;
   const [aiFeedbackState, setAiFeedbackState] = useState(location.state?.aiFeedbackState);
   const RELOADED_PAGE_STR = "reload";
   
@@ -974,6 +975,12 @@ const clearAllFeedbacks = async() => {
       clearInterval(interval);
      }
     }, POLLING_INTERVAL_IN_SECS); // Poll every 30 seconds
+
+
+    setTimeout(() => {
+      console.log("⏳ Stopping polling after 30 seconds...");
+      clearInterval(interval);
+    }, STOP_POLLING_AFTER_SECS); // 30 seconds timeout
   };
 
   return (
