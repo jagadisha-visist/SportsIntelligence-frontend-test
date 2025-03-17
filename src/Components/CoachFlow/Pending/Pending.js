@@ -31,6 +31,26 @@ const dataFormatter = (dateString) => {
 }
 
 
+const extractTitle = (videoPath) => {
+    if (!videoPath) return "Unknown Title";  
+    const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, ""); 
+    return filename 
+};
+const truncateTitle = (filename) => {
+    if (!filename) return "";
+    const words = filename.split(" ");
+    return words.length > 6 ? words.slice(0, 6).join(" ") + " .." : filename;
+};
+
+const extractPlayerName = (video) => {
+    if (!video || !video.poster || !video.poster.profileData || !video.poster.profileData.name) {
+        return "Unknown";  // Handle missing values safely
+    }
+
+    const { firstName = "",  lastName = "" } = video.poster.profileData.name;
+    return `${firstName}  ${lastName}`.trim(); 
+};
+
 const Pending = () => {
     const env = process.env.REACT_APP_ENV;
     const dispatch = useDispatch();
@@ -215,10 +235,15 @@ const Pending = () => {
                                                     <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
                                         {/* Video Date Section */}
                                         <div className={styles.data_icons_container}>
-                                            <div className={styles.date_cont}>
-                                                <span></span>
-                                                <p>{dataFormatter(video.updatedAt)}</p>
+                                        <div className={styles.date_cont}>
+                                            <div className={styles.leftContent}>
+                                            <p className={styles.playerName}>{extractPlayerName(video)}</p>
+                                            <p className={styles.videoTitle}>{truncateTitle(extractTitle(video.game[0]?.path))}</p>
+                                                
                                             </div>
+                                            <p className={styles.videoDate}>{dataFormatter(video.updatedAt)}</p>
+                                        </div>
+
                                         </div>
 
                                         {/* Video Box Section */}
