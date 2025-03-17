@@ -17,6 +17,11 @@ const SearchVideoWithTagName = ({ setSearchText }) => {
                 placeholder={searchBoxPlaceholder}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleSearch();
+                    }
+                  }}
                 className= 'searchBox'
                 
             />
