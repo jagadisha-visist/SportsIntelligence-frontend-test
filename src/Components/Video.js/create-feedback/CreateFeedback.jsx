@@ -74,6 +74,7 @@ const CreateFeedback = () => {
   const firstname = localStorage.getItem("firstname");
   const lastname = localStorage.getItem("lastname");
   const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
+  const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const { isStarted, isError, error, data } = useSelector(
@@ -125,6 +126,13 @@ const CreateFeedback = () => {
   const [annotationToDelete, setAnnotationToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false); // Add this new state
   const [playingAudioId, setPlayingAudioId] = useState(null);
+  const extractTitle = (url) => {
+    if (!url) return "Unknown Title";
+    return url.split("/").pop().split(".")[0]; // Extract filename without extension
+  };
+  const videoTitle = extractTitle(videoUrl);
+  localStorage.setItem("videoTitle", videoTitle);
+
 
   const handleGenerateAIFeedback = () => {
     // Logic to generate AI feedback
@@ -692,6 +700,7 @@ const CreateFeedback = () => {
       doc.text("Video Feedback Report", margins.left, yPosition);
       yPosition += 40;
 
+    
       doc.setFontSize(12);
       doc.text(`Player: ${firstname} ${lastname}`, margins.left, yPosition);
       yPosition += 20;
@@ -837,10 +846,11 @@ const CreateFeedback = () => {
   return (
     <>
       <section className={styles.feedback_video}>
-        <h1>
-          {firstname || ""} {lastname || ""}
-          <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
-        </h1>
+            <h1>
+               {localStorage.getItem("videoTitle") || "Unknown Title"} -
+                {firstname || ""} {lastname || ""}
+               <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
+            </h1>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
             {!videoLoaded && (
