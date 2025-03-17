@@ -1,4 +1,6 @@
 .video-tags-container {
+  max-width: 100%;
   display: flex;
-  gap: .5%; /* Space between tags */
+  gap: 5px; /* Space between tags */
+  flex-wrap: wrap;
 }
