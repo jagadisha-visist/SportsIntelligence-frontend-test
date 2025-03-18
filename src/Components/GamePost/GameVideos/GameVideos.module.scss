@@ -51,6 +51,7 @@
 
     }
 
+
     .video_wrapper {
         display: flex;
         flex-direction: column;
@@ -687,6 +688,7 @@
 
 
 
+
         .wrp {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -844,6 +846,7 @@
         }
 
 
+
         .video_wrapper {
             display: flex;
             flex-direction: column;
@@ -947,3 +950,11 @@
         align-items: center;
     }
 }
+
+.noVideosFoundForTag {
+    color: red;
+    font-size: 18px;
+    text-align: center;
+    align-items: center;
+    margin-top: 10%;
+  }
