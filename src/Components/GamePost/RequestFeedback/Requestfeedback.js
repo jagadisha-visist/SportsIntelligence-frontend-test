@@ -21,15 +21,16 @@ import  GameVideoDetails from '../GameVideoDetails/GameVideoDetails';
 export default function Requestfeedback() {
   const env = process.env.REACT_APP_ENV;
   const jwtToken = localStorage.getItem('BQS_TOKEN');
+  const [isMounted, setIsMounted] = useState(false);
   const reviewPostId = localStorage.getItem('reviewPostId');
-  const reviewPost = JSON.parse(localStorage.getItem('reviewPost'));
+  const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
   const state = reviewPost.state;
   const videoContent = useSelector((state) => state.video.videoContent);
   const navigate = useNavigate();
-  const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+  const [data , setData] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl = videoThumbnails[reviewPostId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
-  const userId = localStorage.getItem("BQS__ID");
+  const [userId, setUserId] = useState(localStorage.getItem("BQS__ID"));
   const [videoLoaded, setVideoLoaded] = useState(false); // Track if video is fully loaded
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const videoRef = useRef(null);
@@ -80,6 +81,7 @@ console.log("hello");
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
 
+      console.log("################## loading 1");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -88,11 +90,11 @@ console.log("hello");
           console.error('Error fetching thumbnail:', error);
         }
       };
-      data?.forEach((item) => {
-        fetchThumbnail(item._id, item.game[0]?.tnPath);
-      });
+        fetchThumbnail(data._id, data.game[0]?.tnPath);
+
     }
-  }, [data, jwtToken, userId]);
+  }, []);
+
 
 useEffect(() => {
       if (videoRef.current && videoLoaded) {
@@ -144,6 +146,7 @@ useEffect(() => {
         };
       }
     }, [videoLoaded, videoContent.videoContentUrl]);
+
   const changeVideoStatus = async () => {
     if (env === 'standalone') {
       const videoState = 'review_requested';

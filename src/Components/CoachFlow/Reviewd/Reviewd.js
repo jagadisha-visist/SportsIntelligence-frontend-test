@@ -210,7 +210,7 @@ const Reviewd = () => {
 
         setSelectedVideo(video);
         localStorage.setItem("reviewPostId", postId);
-        localStorage.setItem("reviewPost", JSON.stringify(video));
+        localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
         localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
         navigate(`/coach_flow/reviewd-video/feedback/${postId}`, { state: { videoTags: video.tags } });
 
