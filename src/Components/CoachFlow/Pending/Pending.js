@@ -182,7 +182,7 @@ const Pending = () => {
         console.log("postId==", postId);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
-        localStorage.setItem("videoLinkInObjectStore1", videoLinkInObjectStore);
+        localStorage.setItem("videoLinkInObjectStore", videoLinkInObjectStore);
 
         navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags , 
                                                                              aiFeedbackState : aiFeedbackState
