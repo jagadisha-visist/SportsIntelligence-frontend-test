@@ -81,13 +81,12 @@ const CreateFeedback = () => {
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const firstname = localStorage.getItem("firstname");
   const lastname = localStorage.getItem("lastname");
-  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
+  const reviewPostId = localStorage.getItem('reviewPostId');
+  const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { isStarted, isError, error, data } = useSelector(
-    (state) => state.video.video
-  );
+    const [data , setData] = useState(reviewPost);
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl =
@@ -136,6 +135,18 @@ const CreateFeedback = () => {
   const [annotationToDelete, setAnnotationToDelete] = useState(null);
   const [isSaving, setIsSaving] = useState(false); // Add this new state
   const [playingAudioId, setPlayingAudioId] = useState(null);
+  const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
+  const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
+  const [isGeneratingFeedback, setIsGeneratingFeedback] = 
+        useState(location.state?.aiFeedbackState === 'review_requested' ?  true : false);
+  
+  const AI_FEEDBACK_CREATED = "created";
+  const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
+  const AI_FEEDBACK_REVIEWED = "reviewed";
+  const POLLING_INTERVAL_IN_SECS = 1000;
+  const STOP_POLLING_AFTER_SECS = 13000;
+  const [aiFeedbackState, setAiFeedbackState] = useState(location.state?.aiFeedbackState);
+  const RELOADED_PAGE_STR = "reload";
   const extractTitle = (url) => {
     if (!url) return "Unknown Title";
     return url.split("/").pop().split(".")[0]; // Extract filename without extension
@@ -164,7 +175,7 @@ const CreateFeedback = () => {
 
 
   useEffect(() => {
-    if (data?.length > 0 && jwtToken && env !== "standalone") {
+    if (data !== null && jwtToken && env !== "standalone") {
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(
@@ -177,14 +188,13 @@ const CreateFeedback = () => {
             [reviewPostId]: thumbnailUrl,
           }));
         } catch (error) {
-          console.error("Error fetching thumbnail:", error);
+          console.log("Error fetching thumbnail:", error);
         }
       };
-      data?.forEach((item) => {
-        fetchThumbnail(item._id, item.game[0]?.tnPath);
-      });
+    
+      fetchThumbnail(data._id, data.game[0]?.tnPath);
     }
-  }, [data, jwtToken, userId, env]);
+  }, []); //data, jwtToken, userId, env
 
   useEffect(() => {
 
@@ -942,7 +952,7 @@ const clearAllFeedbacks = async() => {
       }
 
       ).catch((error) => {
-        console.err(error);
+        console.error(error);
         return null;
       });
 

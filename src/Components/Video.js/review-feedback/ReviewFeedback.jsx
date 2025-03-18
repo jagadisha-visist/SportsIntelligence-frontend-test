@@ -43,9 +43,8 @@ export default function ReviewFeedback() {
   const [videoKey, setVideoKey] = useState(Date.now());
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
-  const { isStarted, isError, error, data } = useSelector(
-    (state) => state.video.video
-  );
+  const reviewPostId = localStorage.getItem('reviewPostId');
+  const [data , setData ] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl =
     videoThumbnails[videoId] ||
@@ -86,7 +85,7 @@ export default function ReviewFeedback() {
   };
 
   useEffect(() => {
-    if (data?.length > 0 && jwtToken && env !== "standalone") {
+    if (data !== null && jwtToken && env !== "standalone") {
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(
@@ -102,9 +101,9 @@ export default function ReviewFeedback() {
           console.error("Error fetching thumbnail:", error);
         }
       };
-      data?.forEach((item) => {
-        fetchThumbnail(item._id, item.game[0]?.tnPath);
-      });
+
+      fetchThumbnail(data._id, data.game[0]?.tnPath);
+
     }
   }, [data, jwtToken, userId]);
 

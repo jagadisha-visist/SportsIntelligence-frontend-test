@@ -179,14 +179,16 @@ const Pending = () => {
         const aiFeedbackState = video?.aiFeedbackState ? video.aiFeedbackState : "created" ;
         console.log("aistate", aiFeedbackState)
         setSelectedVideo(video); // Set the selected video state
+        console.log("postId==", postId);
+        localStorage.setItem("reviewPostId", postId);
+        localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
+        localStorage.setItem("videoLinkInObjectStore1", videoLinkInObjectStore);
+
         navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags , 
                                                                              aiFeedbackState : aiFeedbackState
 
         } });
-        console.log("postId==", postId);
-        localStorage.setItem("reviewPostId", postId);
-        localStorage.setItem("reviewPost", JSON.stringify(video));
-        localStorage.setItem("videoLinkInObjectStore", videoLinkInObjectStore);
+       
 
         if (env !== "standalone") {
             const { firstName, lastName } = video?.poster?.profileData?.name || {};

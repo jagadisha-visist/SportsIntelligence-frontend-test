@@ -336,6 +336,8 @@ const GameReports = () => {
         localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem("reviewPost", JSON.stringify(video));
+        localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
+        localStorage.setItem("prevPath", JSON.stringify(pathname));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
         console.log("My reports", )
         navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
