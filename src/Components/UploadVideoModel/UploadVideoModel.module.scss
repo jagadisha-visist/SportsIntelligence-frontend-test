@@ -89,11 +89,21 @@
                 color: black;
                 font-weight: 700;
                 margin-top: 2rem;
+                text-align: center; 
+                width: 100%;
 
                 label {
                     color: $cta_color;
                     cursor: pointer;
                     text-decoration: underline;
+                }
+
+                // iPhone specific fixes
+                @supports (-webkit-touch-callout: none) {
+                    display: flex;
+                    justify-content: center;
+                    align-items: center;
+                    gap: 4px;
                 }
             }
 

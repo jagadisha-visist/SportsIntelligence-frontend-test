@@ -126,9 +126,18 @@ const UploadVideoModel = () => {
         // Only set selected file if we're not closing the modal
         if (!isClosingRef.current) {
           const blob = new Blob(chunks, { type: "video/mp4" });
-          const autoFileName = generateFileName();
-          const file = new File([blob], autoFileName, { type: "video/mp4" });
-          setSelectedFile(file);
+          const maxSize = 250 * 1024 * 1024; // 250MB in bytes
+
+          if (blob.size > maxSize) {
+            setUploadResponse(
+              "Recorded video is too large. Please record a shorter video (less than 250MB)."
+            );
+            setSelectedFile(null);
+          } else {
+            const autoFileName = generateFileName();
+            const file = new File([blob], autoFileName, { type: "video/mp4" });
+            setSelectedFile(file);
+          }
         }
         setTempVideoBlob(null);
         clearInterval(recordingInterval);
@@ -142,19 +151,23 @@ const UploadVideoModel = () => {
       // Start the timer
       const interval = setInterval(() => {
         setRecordingTime((prevTime) => {
-          if (prevTime >= RECORDING_LIMIT - 1) {
-            stopRecording();
-            return 0;
+          const newTime = prevTime + 1;
+          if (newTime >= RECORDING_LIMIT) {
+            document.getElementById("stopRecordingButton").click();
+            clearInterval(interval);
+            return RECORDING_LIMIT;
           }
-          return prevTime + 1;
+          return newTime;
         });
       }, 1000);
 
       setRecordingInterval(interval);
 
-      // Automatically stop after 5 minutes
+      // Automatically stop when time limit is reached
       setTimeout(() => {
-        stopRecording();
+        if (mediaRecorder?.state === "recording") {
+          document.getElementById("stopRecordingButton").click();
+        }
       }, RECORDING_LIMIT * 1000);
     } catch (error) {
       console.error("Error accessing camera:", error);
@@ -510,6 +523,7 @@ const UploadVideoModel = () => {
               ) : isRecording ? (
                 <div className={styles.recording_container}>
                   <button
+                    id="stopRecordingButton"
                     className={`${styles.record_button} ${styles.recording}`}
                     onClick={handleRecordingComplete}
                   >

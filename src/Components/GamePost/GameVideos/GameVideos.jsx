@@ -576,6 +576,7 @@ const GameVideos = () => {
                                                             ele.state === "created" ? <Button onClick={() => handlePlayClick(ele)}>Ready to Submit</Button> : ele.state === "reviewed" ? <Button onClick={() => handlePlayClick(ele)}>View report</Button> : <Button style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled={true}>Waiting for Feedback</Button>
                                                         }
                                                     </div>
+
                                                     <div className={styles.icons}>
                                                         <div className={styles.play_icon} onClick={() => handlePlayClick(ele)}>
                                                             <FontAwesomeIcon icon={faCirclePlay} />
@@ -586,6 +587,11 @@ const GameVideos = () => {
                                             </div>
                                         );
                                     })}
+                                </div>
+
+                                <div>{data?.filter(video => 
+                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                                    ).length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 </div>
                                 {/* {env !== "standalone" &&
                                     <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>
