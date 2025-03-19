@@ -7,7 +7,7 @@ export const videoSlice = createSlice({
             isStarted: false,
             isError: false,
             error: '',
-            data: [],
+            data: null,
         },
         videoContent: {
             isStartedvideoContent: false,
