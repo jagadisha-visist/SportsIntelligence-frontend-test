@@ -16,6 +16,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { getAllPostCounts, getVideos } from "../../redux/network/videoApi";
 import { toggleVideoSortDropdown } from "../../redux/reducers/videoSlice";
 import VideoTagsSelectContainer from "../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer";
+import RecordRTC from "recordrtc";
 
 const UploadVideoModel = () => {
   const dispatch = useDispatch();
@@ -65,7 +66,7 @@ const UploadVideoModel = () => {
 
   const [recordingTime, setRecordingTime] = useState(0);
   const [recordingInterval, setRecordingInterval] = useState(null);
-  const RECORDING_LIMIT = 5 * 60; // 5 minutes in seconds
+  const RECORDING_LIMIT = 2 * 60; // 5 minutes in seconds
 
   const generateFileName = () => {
     const date = new Date();
@@ -81,11 +82,12 @@ const UploadVideoModel = () => {
 
   const startRecording = async () => {
     try {
+      // 720p configuration
       const constraints = {
         video: {
           facingMode: { exact: "environment" }, // This forces the back camera
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
         },
         audio: true,
       };
@@ -93,8 +95,8 @@ const UploadVideoModel = () => {
       // Fallback to any available camera if back camera fails
       const fallbackConstraints = {
         video: {
-          width: { ideal: 1920 },
-          height: { ideal: 1080 },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
         },
         audio: true,
       };
@@ -117,35 +119,29 @@ const UploadVideoModel = () => {
         videoRef.current.srcObject = mediaStream;
       }
 
-      // Create MediaRecorder after we have the stream
-      const recorder = new MediaRecorder(mediaStream);
-      const chunks = [];
-
-      recorder.ondataavailable = (e) => chunks.push(e.data);
-      recorder.onstop = () => {
-        // Only set selected file if we're not closing the modal
-        if (!isClosingRef.current) {
-          const blob = new Blob(chunks, { type: "video/mp4" });
-          const maxSize = 250 * 1024 * 1024; // 250MB in bytes
-
-          if (blob.size > maxSize) {
-            setUploadResponse(
-              "Recorded video is too large. Please record a shorter video (less than 250MB)."
-            );
-            setSelectedFile(null);
-          } else {
-            const autoFileName = generateFileName();
-            const file = new File([blob], autoFileName, { type: "video/mp4" });
-            setSelectedFile(file);
-          }
-        }
-        setTempVideoBlob(null);
-        clearInterval(recordingInterval);
-        setRecordingTime(0);
+      // Determine optimal recording settings for current browser
+      let recorderConfig = {
+        type: "video",
+        mimeType: "video/mp4",
+        videoBitsPerSecond: 1500000, // 1.5 Mbps (Balanced quality & size)
+        frameInterval: 60, // Lower frame interval for smoother recording
+        quality: 7, // Adjust between 1 (low) to 10 (high)
+        disableLogs: false,
       };
 
+      // Check browser compatibility for MP4 recording
+      if (!MediaRecorder.isTypeSupported("video/mp4")) {
+        console.log("MP4 recording not supported directly, using fallback...");
+        // Use WebM for recording (most universally supported) and convert later
+        recorderConfig.mimeType = "video/webm;codecs=vp8,opus";
+      }
+
+      const recorder = new RecordRTC(mediaStream, recorderConfig);
+
+      console.log("Recording format:", recorderConfig.mimeType);
+      recorder.startRecording();
+
       setMediaRecorder(recorder);
-      recorder.start();
       setIsRecording(true);
 
       // Start the timer
@@ -163,9 +159,9 @@ const UploadVideoModel = () => {
 
       setRecordingInterval(interval);
 
-      // Automatically stop when time limit is reached
+      // Auto stop at time limit
       setTimeout(() => {
-        if (mediaRecorder?.state === "recording") {
+        if (isRecording) {
           document.getElementById("stopRecordingButton").click();
         }
       }, RECORDING_LIMIT * 1000);
@@ -176,10 +172,51 @@ const UploadVideoModel = () => {
   };
 
   const stopRecording = () => {
-    if (mediaRecorder && mediaRecorder.state !== "inactive") {
-      mediaRecorder.stop();
-      stream.getTracks().forEach((track) => track.stop());
-      setIsRecording(false);
+    if (mediaRecorder && isRecording) {
+      mediaRecorder.stopRecording(async () => {
+        const blob = mediaRecorder.getBlob();
+        console.log("Recorded video format:", blob.type);
+        console.log("Recorded video size:", blob.size);
+
+        if (!isClosingRef.current) {
+          const maxSize = 200 * 1024 * 1024; // 200MB
+          if (blob.size > maxSize) {
+            setUploadResponse(
+              "Recorded video is too large. Please record a shorter video (less than 200MB)."
+            );
+            setSelectedFile(null);
+          } else {
+            const autoFileName = generateFileName();
+
+            // Handle format conversion if needed
+            let finalBlob = blob;
+            if (blob.type !== "video/mp4") {
+              try {
+                // Create an mp4 file even if recorded in another format
+                const file = new File([blob], autoFileName, {
+                  type: "video/mp4",
+                });
+                setSelectedFile(file);
+              } catch (err) {
+                console.error("Error converting video format:", err);
+                // Fallback to original format with MP4 extension
+                const file = new File([blob], autoFileName, {
+                  type: "video/mp4",
+                });
+                setSelectedFile(file);
+              }
+            } else {
+              const file = new File([blob], autoFileName, {
+                type: "video/mp4",
+              });
+              setSelectedFile(file);
+            }
+          }
+        }
+        stream.getTracks().forEach((track) => track.stop());
+        setIsRecording(false);
+        setTempVideoBlob(null);
+      });
       clearInterval(recordingInterval);
       setRecordingTime(0);
     }
@@ -414,11 +451,11 @@ const UploadVideoModel = () => {
   const handleDrop = (event) => {
     event.preventDefault();
     const file = event.dataTransfer.files[0];
-    const maxSize = 250 * 1024 * 1024;
+    const maxSize = 200 * 1024 * 1024;
     if (file) {
       if (file.size > maxSize) {
         setUploadResponse(
-          "Selected file is too large. Please choose a file less than 250MB."
+          "Selected file is too large. Please choose a file less than 200MB."
         );
         return;
       } else {
@@ -518,7 +555,7 @@ const UploadVideoModel = () => {
                   className={styles.record_button}
                   onClick={startRecording}
                 >
-                  Start Recording 5 mns
+                  Start Recording 2 mns
                 </button>
               ) : isRecording ? (
                 <div className={styles.recording_container}>
