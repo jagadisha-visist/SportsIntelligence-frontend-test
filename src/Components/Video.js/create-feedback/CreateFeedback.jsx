@@ -200,58 +200,86 @@ const CreateFeedback = () => {
 
     console.log("ai feedback state is" ,isGeneratingFeedback);
     const fetchData = async () => {
-      setLoading(true)
-      try {
+      
+      // try {
         
-        dispatch(isStarted_GetFetchVideoContent());
+      //   dispatch(isStarted_GetFetchVideoContent());
 
-        const response = await fetch(url, {
-          method: "GET",
-        });
+      //   const response = await fetch(url, {
+      //     method: "GET",
+      //   });
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch video");
-        }
+      //   if (!response.ok) {
+      //     throw new Error("Failed to fetch video");
+      //   }
 
-        const reader = response.body.getReader();
-        const stream = new ReadableStream({
-          start(controller) {
-            return pump();
-            function pump() {
-              return reader.read().then(({ done, value }) => {
-                if (done) {
-                  controller.close();
-                  return;
-                }
-                controller.enqueue(value);
-                return pump();
-              });
-            }
-          },
-        });
+      //   const reader = response.body.getReader();
+      //   const stream = new ReadableStream({
+      //     start(controller) {
+      //       return pump();
+      //       function pump() {
+      //         return reader.read().then(({ done, value }) => {
+      //           if (done) {
+      //             controller.close();
+      //             return;
+      //           }
+      //           controller.enqueue(value);
+      //           return pump();
+      //         });
+      //       }
+      //     },
+      //   });
 
-        const responseBlob = await new Response(stream).blob();
-        const file = new File([responseBlob], "video.mp4", {
-          type: "video/mp4",
-        });
-        const fr = new FileReader();
-        fr.readAsDataURL(file);
-        fr.addEventListener("load", () => {
-          const res = fr.result;
-          dispatch(success_GetFetchVideoContent(res));
-          setVideoLoaded(true);
-          setVideoKey(Date.now()); 
-        });
-      } catch (error) {
-        dispatch(
-          error_GetFetchVideoContent(
-            error.message || "Error while fetching video"
-          )
-        );
-        console.error("Error fetching video:", error);
-      } finally {
-        setLoading(false);
-      }
+      //   const responseBlob = await new Response(stream).blob();
+      //   const file = new File([responseBlob], "video.mp4", {
+      //     type: "video/mp4",
+      //   });
+      //   const fr = new FileReader();
+      //   fr.readAsDataURL(file);
+      //   fr.addEventListener("load", () => {
+      //     const res = fr.result;
+      //     dispatch(success_GetFetchVideoContent(res));
+      //     setVideoLoaded(true);
+      //     setVideoKey(Date.now()); 
+      //   });
+      // } catch (error) {
+      //   dispatch(
+      //     error_GetFetchVideoContent(
+      //       error.message || "Error while fetching video"
+      //     )
+      //   );
+      //   console.error("Error fetching video:", error);
+      // } finally {
+      //   setLoading(false);
+      // }
+
+
+      try {
+            const url = localStorage.getItem("videoLinkInObjectStore");
+            dispatch(isStarted_GetFetchVideoContent());
+        
+            const response = await fetch(url, { cache: "no-store" });
+            if (!response.ok) throw new Error('Failed to fetch video');
+        
+            // Directly get the Blob (avoiding unnecessary stream handling)
+            const responseBlob = await response.blob();
+        
+            // Convert Blob to URL instead of Base64 (faster)
+            const videoUrl = URL.createObjectURL(responseBlob);
+            console.log("video url x - ", videoUrl);
+            dispatch(success_GetFetchVideoContent(videoUrl));
+          
+            //dispatch(success_GetFetchVideoContent("https://s3.ap-south-1.amazonaws.com/visit.ai-stg/staging-beta-launch/67908d3c0b5d56a88f48f6a3/game-review/IMG_6451_backhand.mp4"));
+            setVideoLoaded(true);
+          } 
+          catch (error) {
+            dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
+            console.error('Error fetching video:', error);
+          }
+          finally 
+          {
+            setLoading(false);
+          }
     };
     fetchData();
   }, [videoId, dispatch, jwtToken]);

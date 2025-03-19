@@ -69,7 +69,7 @@ useEffect(() => {
   
         // Set video source URL based on the environment (standalone or other)
         const videoSourceUrl = env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl;
-        console.log("video url", videoSourceUrl);
+        console.log("video url - ", videoSourceUrl);
         // Initialize video player
         playerRef.current = videojs(videoRef.current, {
           controls: true,
@@ -79,6 +79,7 @@ useEffect(() => {
           sources: [
             {
               src: videoSourceUrl, // Use the video source URL conditionally
+              //src : 'https://s3.ap-south-1.amazonaws.com/visit.ai-stg/staging-beta-launch/67908d3c0b5d56a88f48f6a3/game-review/IMG_6451_backhand.mp4',
               type: 'video/mp4',
             },
           ],
@@ -171,6 +172,7 @@ useEffect(() => {
     //         }
     //       },
     //     });
+  
 
     //     const responseBlob = await new Response(stream).blob();
     //     const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
@@ -186,12 +188,14 @@ useEffect(() => {
     //     dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
     //     console.error('Error fetching video:', error);
     //   }
-
+    // };
+    // fetchData();
+      
     try {
       const url = localStorage.getItem("videoLinkInObjectStore");
       dispatch(isStarted_GetFetchVideoContent());
   
-      const response = await fetch(url);
+      const response = await fetch(url, { cache: "no-store" });
       if (!response.ok) throw new Error('Failed to fetch video');
   
       // Directly get the Blob (avoiding unnecessary stream handling)
@@ -199,10 +203,13 @@ useEffect(() => {
   
       // Convert Blob to URL instead of Base64 (faster)
       const videoUrl = URL.createObjectURL(responseBlob);
-  
+      console.log("video url x - ", videoUrl);
       dispatch(success_GetFetchVideoContent(videoUrl));
+    
+      //dispatch(success_GetFetchVideoContent("https://s3.ap-south-1.amazonaws.com/visit.ai-stg/staging-beta-launch/67908d3c0b5d56a88f48f6a3/game-review/IMG_6451_backhand.mp4"));
       setVideoLoaded(true);
-    } catch (error) {
+    } 
+    catch (error) {
       dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
       console.error('Error fetching video:', error);
     }
