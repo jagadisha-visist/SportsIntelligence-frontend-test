@@ -98,52 +98,53 @@ const FeedbackList = ({
                             }}
                             className={styles.cancel_edit}
                             title="Cancel"
-                          >
+                            >
                             <FontAwesomeIcon
                               icon={faXmark}
                               style={{ color: "#dc3545" }}
                             />
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        {commentText.startsWith("data:audio") ? (
-                          <audio
+                            </button>
+                          </div>
+                          </div>
+                        ) : (
+                          <>
+                          {commentText.startsWith("data:audio") ? (
+                            <audio
                             controls
                             onPlay={(e) => handleAudioPlay(e.target, annotation)}
-                          >
+                            >
                             <source src={commentText} type="audio/wav" />
                             Your browser does not support the audio element.
-                          </audio>
-                        ) : (
-                          <p
+                            </audio>
+                          ) : (
+                            <p
                             className={styles.comment_text}
                             style={{
-                              color: activeCommnet(annotation) ? "green" : "gray",
+                              color: activeCommnet(annotation) ? "green" : "black",
+                              fontWeight: activeCommnet(annotation) ? "normal" : "bold",
                             }}
-                          >
+                            >
                             {isExpanded
                               ? commentText
                               : `${commentText.slice(0, 50)}${commentText.length > 50 ? "..." : ""
                               }`}
-                          </p>
-                        )}
-                        {commentText.length > 50 &&
-                          !commentText.startsWith("data:audio") && (
+                            </p>
+                          )}
+                          {commentText.length > 50 &&
+                            !commentText.startsWith("data:audio") && (
                             <button
                               onClick={() => toggleComment(annotation._id)}
                               className={styles.seeMoreButton}
                             >
                               {isExpanded ? "See Less" : "See More"}
                             </button>
-                          )}
+                            )}
 
-                        {handleUpdateComment && activeCommnet(annotation) &&
-                          <div className={styles.comment_actions}>
+                          {handleUpdateComment && activeCommnet(annotation) &&
+                            <div className={styles.comment_actions}>
                             {!commentText.startsWith("data:audio") && (
                               <button
-                                onClick={() => {
+                              onClick={() => {
                                   setEditingCommentId(annotation._id);
                                   setEditedCommentText(
                                     annotation.comments[0].body
