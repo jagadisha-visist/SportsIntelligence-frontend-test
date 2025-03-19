@@ -316,7 +316,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         clearInterval(intervalId);
       };
     }
-  }, [annotations, frameRate, isPaused, env, videoId, dispatch]);
+  }, [annotations, frameRate, isPaused, env, videoId]);
 
   useEffect(() => {
     const fetchAnnotations = async () => {

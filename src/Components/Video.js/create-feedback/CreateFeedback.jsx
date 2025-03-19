@@ -258,7 +258,7 @@ const CreateFeedback = () => {
             const url = localStorage.getItem("videoLinkInObjectStore");
             dispatch(isStarted_GetFetchVideoContent());
         
-            const response = await fetch(url, { cache: "no-store" });
+            const response = await fetch(url);
             if (!response.ok) throw new Error('Failed to fetch video');
         
             // Directly get the Blob (avoiding unnecessary stream handling)
