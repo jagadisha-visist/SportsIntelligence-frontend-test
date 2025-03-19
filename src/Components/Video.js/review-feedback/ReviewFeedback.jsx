@@ -213,7 +213,7 @@ export default function ReviewFeedback() {
       {userRole !== "player" && (
         <h1>
           {firstname || ""} {lastname || ""}
-          <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
+          <span> @{dataFormatter(data?.updatedAt)}</span>
         </h1>
       )}
       <div className={styles.video_section}>

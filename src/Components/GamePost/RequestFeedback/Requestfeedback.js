@@ -43,6 +43,8 @@ export default function Requestfeedback() {
   useEffect(() => {
     window.scrollTo(0, 0);
 
+
+
     if (data !== null  && jwtToken && env !== "standalone") {
       console.log("################## loading 1");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
@@ -60,7 +62,14 @@ export default function Requestfeedback() {
 
 
 useEffect(() => {
+
+      console.log("video url - ", videoLoaded);
+
+
       if (videoRef.current && videoLoaded) {
+
+        console.log("inside videoRef.current && videoLoaded");
+
         // Dispose of the previous instance if it exists
         if (playerRef.current) {
           playerRef.current.dispose();
@@ -69,7 +78,7 @@ useEffect(() => {
   
         // Set video source URL based on the environment (standalone or other)
         const videoSourceUrl = env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl;
-        console.log("video url - ", videoSourceUrl);
+        
         // Initialize video player
         playerRef.current = videojs(videoRef.current, {
           controls: true,
@@ -142,84 +151,92 @@ useEffect(() => {
 
   useEffect(() => {
     const fetchData = async () => {
-    //   try {
-    //     // const url = `${GET_POST_CONTENT}?postId=${reviewPostId}&type=game`;
-    //     const url = localStorage.getItem("videoLinkInObjectStore");
-    //     dispatch(isStarted_GetFetchVideoContent());
+      try {
+        // const url = `${GET_POST_CONTENT}?postId=${reviewPostId}&type=game`;
+        const url = localStorage.getItem("videoLinkInObjectStore");
+        dispatch(isStarted_GetFetchVideoContent());
 
-    //     const response = await fetch(url, {
-    //       method: 'GET'
+        const response = await fetch(url, {
+          method: 'GET'
 
-    //     });
+        });
 
-    //     if (!response.ok) {
-    //       throw new Error('Failed to fetch video');
-    //     }
+        if (!response.ok) {
+          throw new Error('Failed to fetch video');
+        }
 
-    //     const reader = response.body.getReader();
-    //     const stream = new ReadableStream({
-    //       start(controller) {
-    //         return pump();
-    //         function pump() {
-    //           return reader.read().then(({ done, value }) => {
-    //             if (done) {
-    //               controller.close();
-    //               return;
-    //             }
-    //             controller.enqueue(value);
-    //             return pump();
-    //           });
-    //         }
-    //       },
-    //     });
+        const reader = response.body.getReader();
+        const stream = new ReadableStream({
+          start(controller) {
+            return pump();
+            function pump() {
+              return reader.read().then(({ done, value }) => {
+                if (done) {
+                  controller.close();
+                  return;
+                }
+                controller.enqueue(value);
+                return pump();
+              });
+            }
+          },
+        });
   
 
-    //     const responseBlob = await new Response(stream).blob();
-    //     const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
-    //     const fr = new FileReader();
-    //     fr.readAsDataURL(file);
-    //     fr.addEventListener('load', () => {
-    //       const res = fr.result;
-    //       dispatch(success_GetFetchVideoContent(res));
-    //       setVideoLoaded(true);
-    //       setVideoKey(Date.now()); // Update key to force re-render
-    //     });
-    //   } catch (error) {
-    //     dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
-    //     console.error('Error fetching video:', error);
-    //   }
-    // };
-    // fetchData();
+        const responseBlob = await new Response(stream).blob();
+        const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
+        const fr = new FileReader();
+        fr.readAsDataURL(file);
+        fr.addEventListener('load', () => {
+          const res = fr.result;
+          dispatch(success_GetFetchVideoContent(res));
+          setVideoLoaded(true);
+          setVideoKey(Date.now()); // Update key to force re-render
+        });
+
       
-    try {
-      const url = localStorage.getItem("videoLinkInObjectStore");
-      dispatch(isStarted_GetFetchVideoContent());
-  
-      const response = await fetch(url, { cache: "no-store" });
-      if (!response.ok) throw new Error('Failed to fetch video');
-  
-      // Directly get the Blob (avoiding unnecessary stream handling)
-      const responseBlob = await response.blob();
-  
-      // Convert Blob to URL instead of Base64 (faster)
-      const videoUrl = URL.createObjectURL(responseBlob);
-      console.log("video url x - ", videoUrl);
-      dispatch(success_GetFetchVideoContent(videoUrl));
-    
-      //dispatch(success_GetFetchVideoContent("https://s3.ap-south-1.amazonaws.com/visit.ai-stg/staging-beta-launch/67908d3c0b5d56a88f48f6a3/game-review/IMG_6451_backhand.mp4"));
-      setVideoLoaded(true);
-    } 
-    catch (error) {
-      dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
-      console.error('Error fetching video:', error);
-    }
-      };
+      } catch (error) {
+        dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
+        console.error('Error fetching video:', error);
+      }
+    };
     fetchData();
+
+      
+    // try {
+    //   const url = localStorage.getItem("videoLinkInObjectStore");
+
+    //   dispatch(isStarted_GetFetchVideoContent());
+    //   const response = await fetch(url);
+
+    //   if (!response.ok) throw new Error('Failed to fetch video');
+  
+    //   // Directly get the Blob (avoiding unnecessary stream handling)
+    //   const responseBlob = await response.blob();
+  
+    //   // Convert Blob to URL instead of Base64 (faster)
+    //   const videoUrl = URL.createObjectURL(responseBlob);
+     
+    //   dispatch(success_GetFetchVideoContent(videoUrl));
+
+    //   setVideoLoaded(true);
+    //   setVideoKey("p");
+    //   // Update key to force re-render
+    //   //console.log("video url x - ", videoUrl, videoLoaded);
+    // } 
+      //   catch (error) {
+      //     dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
+      //     console.error('Error fetching video:', error);
+
+      //   }
+      // };
+    //fetchData();
   }, [reviewPostId, dispatch, jwtToken]);
 
 
   return (
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
+       
       <div className={styles.playerContainer}>
         {/* Show loader */}
         {/* {!videoLoaded && (
@@ -235,8 +252,9 @@ useEffect(() => {
           poster={thumbnailUrl}
 
         /> */}
+       
         <VideoPlayer
-          videoLoaded={videoLoaded}
+          videoLoaded={true}
           videoContent={videoContent}
           setVideoLoaded={setVideoLoaded}
           setVideoKey={setVideoKey}
