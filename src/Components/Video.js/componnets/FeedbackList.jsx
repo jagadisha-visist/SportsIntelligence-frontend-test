@@ -121,12 +121,12 @@ const FeedbackList = ({
                             className={styles.comment_text}
                             style={{
                               color: activeCommnet(annotation) ? "green" : "gray",
+                              whiteSpace: "pre-line"
                             }}
                           >
                             {isExpanded
-                              ? commentText
-                              : `${commentText.slice(0, 50)}${commentText.length > 50 ? "..." : ""
-                              }`}
+                              ? commentText.replace(/\./g, '.\n')
+                              : `${commentText.slice(0, 50)}${commentText.length > 50 ? "..." : ""}`}
                           </p>
                         )}
                         {commentText.length > 50 &&
