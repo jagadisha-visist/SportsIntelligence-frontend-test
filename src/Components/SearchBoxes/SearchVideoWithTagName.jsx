@@ -9,6 +9,14 @@ const SearchVideoWithTagName = ({ setSearchText }) => {
  
         setSearchText(searchTerm.trim());
     };
+    const handleInputChange = (e) => {
+        const value = e.target.value;
+        setSearchTerm(value);
+        
+        if (value.trim() === "") {
+            setSearchText(""); // This will trigger displaying all videos
+        }
+    };
 
     return (
         <div className='search-container'>
@@ -16,8 +24,11 @@ const SearchVideoWithTagName = ({ setSearchText }) => {
                 type="text"
                 placeholder={searchBoxPlaceholder}
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => {
+                onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    handleInputChange(e);
+                  }}
+                  onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       handleSearch();
                     }

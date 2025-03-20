@@ -917,6 +917,7 @@ const CreateFeedback = () => {
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Feedback"
+                style={{ fontWeight: 'bold' }}
               />
               <button
                 className={`${styles.audio_button} ${isRecording ? styles.recording : ""
