@@ -123,9 +123,11 @@ const UploadVideoModel = () => {
       let recorderConfig = {
         type: "video",
         mimeType: "video/mp4",
-        videoBitsPerSecond: 1500000, // 1.5 Mbps (Balanced quality & size)
-        frameInterval: 60, // Lower frame interval for smoother recording
-        quality: 7, // Adjust between 1 (low) to 10 (high)
+        videoBitsPerSecond: 2000000, // 1.5 Mbps (Balanced quality & size)
+        audioBitsPerSecond: 64 * 1024, // 64 Kbps audio bitrate
+        frameInterval: 1, // Lower frame interval for smoother recording
+        frameRate: 30, // Smooth 30 FPS recording
+        keyFrameInterval: 30, // One keyframe every second
         disableLogs: false,
       };
 
