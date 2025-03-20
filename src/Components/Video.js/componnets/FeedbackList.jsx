@@ -17,6 +17,10 @@ const FeedbackList = ({
 }) => {
   const [expandedCommentId, setExpandedCommentId] = useState(null);
 
+  const preprocessText = (text) => {
+    return text.replace(/\./g, '.\n');
+  };
+
   const toggleComment = (id) => {
     console.log("Id here", id);
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
@@ -124,9 +128,12 @@ const FeedbackList = ({
                               whiteSpace: "pre-line"
                             }}
                             >
-                            {isExpanded
-                              ? commentText.replace(/\./g, '.\n')
-                              : `${commentText.slice(0, 50)}${commentText.length > 50 ? "..." : ""}`}
+                            {(() => {
+                              const formattedText = preprocessText(commentText);
+                              return isExpanded
+                                ? formattedText
+                                : `${formattedText.slice(0, 50)}${formattedText.length > 50 ? "..." : ""}`;
+                            })()}
                           </p>
                         )}
                         {commentText.length > 50 &&
