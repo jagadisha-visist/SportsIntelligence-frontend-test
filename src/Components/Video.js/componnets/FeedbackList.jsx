@@ -17,6 +17,10 @@ const FeedbackList = ({
 }) => {
   const [expandedCommentId, setExpandedCommentId] = useState(null);
 
+  const preprocessText = (text) => {
+    return text.replace(/\./g, '.\n');
+  };
+
   const toggleComment = (id) => {
     console.log("Id here", id);
     setExpandedCommentId((prev) => (prev === id ? null : id)); // Toggle between the clicked ID and null
@@ -120,18 +124,21 @@ const FeedbackList = ({
                             <p
                             className={styles.comment_text}
                             style={{
-                              color: activeCommnet(annotation) ? "green" : "black",
-                              fontWeight: activeCommnet(annotation) ? "normal" : "bold",
+                              color: "black",
+                              fontWeight: "bold",
+                              whiteSpace: "pre-line"
                             }}
                             >
-                            {isExpanded
-                              ? commentText
-                              : `${commentText.slice(0, 50)}${commentText.length > 50 ? "..." : ""
-                              }`}
-                            </p>
-                          )}
-                          {commentText.length > 50 &&
-                            !commentText.startsWith("data:audio") && (
+                            {(() => {
+                              const formattedText = preprocessText(commentText);
+                              return isExpanded
+                                ? formattedText
+                                : `${formattedText.slice(0, 50)}${formattedText.length > 50 ? "..." : ""}`;
+                            })()}
+                          </p>
+                        )}
+                        {commentText.length > 50 &&
+                          !commentText.startsWith("data:audio") && (
                             <button
                               onClick={() => toggleComment(annotation._id)}
                               className={styles.seeMoreButton}
