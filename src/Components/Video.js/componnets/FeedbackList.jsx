@@ -124,7 +124,8 @@ const FeedbackList = ({
                             <p
                             className={styles.comment_text}
                             style={{
-                              color: activeCommnet(annotation) ? "green" : "gray",
+                              color: "black",
+                              fontWeight: "bold",
                               whiteSpace: "pre-line"
                             }}
                             >
