@@ -38,11 +38,44 @@ export default function Requestfeedback() {
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
+console.log("hello");
 
+  const dataFormatter = (dateString) => {
+    if (!dateString || dateString === "Unknown Date") {
+        return "Unknown Date";
+    }
+
+    const inputDate = new Date(dateString);
+
+    if (isNaN(inputDate.getTime())) {
+        return "Invalid Date";
+    }
+
+    const monthNames = [
+        "January", "February", "March",
+        "April", "May", "June", "July",
+        "August", "September", "October",
+        "November", "December"
+    ];
+
+    const day = inputDate.getDate();
+    const monthIndex = inputDate.getMonth();
+    const year = inputDate.getFullYear();
+    const hours = inputDate.getHours().toString().padStart(2, '0');
+    const minutes = inputDate.getMinutes().toString().padStart(2, '0');
+
+    return `${day} ${monthNames[monthIndex]} ${year} ${hours}:${minutes}`;
+
+};
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
+      //This will fetch video title and date
+      const videoUrl = localStorage.getItem("videoLinkInObjectStore");
+      const updatedAt = reviewPost?.updatedAt; 
+      const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
+      
+      const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -192,9 +225,13 @@ useEffect(() => {
   }, [reviewPostId, dispatch, jwtToken]);
 
 
-  return (
+  return (  
+    <>
+   
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
-      <div className={styles.playerContainer}>
+    <h4>{formattedTitleDate} </h4>
+      <span></span>
+      <div className={styles.playerContainer}>  
         {/* Show loader */}
         {/* {!videoLoaded && (
           <div className={styles.loader}>
@@ -265,5 +302,6 @@ useEffect(() => {
               theme="dark"
             />
     </div>
+    </>
   );
 }

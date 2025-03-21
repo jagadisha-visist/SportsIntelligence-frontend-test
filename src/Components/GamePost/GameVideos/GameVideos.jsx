@@ -29,6 +29,17 @@ const dropdownOptions = [
     { value: 'reviewed', label: 'Completed' },
     { value: 'favourites', label: 'Favourites' },
 ];
+const extractTitle = (videoPath) => {
+    if (!videoPath) return "Unknown Title";  
+    const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, ""); 
+    return filename;
+};
+
+const truncateTitle = (title, maxWords = 6) => {
+    if (!title) return "";
+    const words = title.split(" ");
+    return words.length > maxWords ? words.slice(0, maxWords).join(" ") + " ..." : title;
+};
 
 
 const dataFormatter = (dateString) => {
@@ -230,7 +241,9 @@ const GameVideos = () => {
         localStorage.setItem("prevPath", JSON.stringify(pathname));
 
         if (video.state === "reviewed") {
-            navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
+           
+            console.log("Player Portal Video:", video);
+            navigate(`feedback/${postId}`, { state: { videoTags: video.tags, } })
         } else {
             // if (data.length < videocoutn)
             // {
@@ -543,6 +556,10 @@ const GameVideos = () => {
                                                     <div className={styles.date_cont}>
                                                         <span></span>
                                                         <p>{dataFormatter(ele.updatedAt)}</p>
+                                                        <p className={styles.videoTitle}>
+                                                            {truncateTitle(extractTitle(ele.game[0]?.path))}
+                                                         </p>
+                                                        
 
                                                     </div>
 
