@@ -350,14 +350,13 @@ const GameReports = () => {
         localStorage.setItem("reviewPost", JSON.stringify(video));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
         console.log("My reports", )
-        console.log(`Navigating to: feedback/${postId}`);
-        navigate(`feedback/${postId}`, { state: { videoTags: video.tags,videoTitle: video.title,videoDate: video.date, } })
+        navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
 
 
         if (env === "standalone") {
             if (video.state === "reviewed") {
                 // setIsModalOpen(true)
-                navigate(`feedback/${postId}`, { state: { videoTags: video.tags,} })
+                navigate(`feedback/${postId}`, { state: { videoTags: video.tags} })
             } else {
                 setOpen(isOpen);
             }

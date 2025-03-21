@@ -248,7 +248,7 @@ const GameVideos = () => {
             // if (data.length < videocoutn)
             // {
             console.log("tags", video.tags);
-            navigate(`request/${postId}`, { state: { videoTags: video.tags, } })
+            navigate(`request/${postId}`, { state: { videoTags: video.tags } })
             //}
             // else {
 
