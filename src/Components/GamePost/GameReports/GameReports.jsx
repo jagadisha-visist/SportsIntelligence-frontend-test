@@ -18,6 +18,18 @@ import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
 
+const extractTitle = (videoPath) => {
+    if (!videoPath) return "Unknown Title";  
+    const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, ""); 
+    return filename;
+};
+
+const truncateTitle = (title, maxWords = 6) => {
+    if (!title) return "";
+    const words = title.split(" ");
+    return words.length > maxWords ? words.slice(0, maxWords).join(" ") + " ..." : title;
+};
+
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -338,13 +350,14 @@ const GameReports = () => {
         localStorage.setItem("reviewPost", JSON.stringify(video));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
         console.log("My reports", )
-        navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
+        console.log(`Navigating to: feedback/${postId}`);
+        navigate(`feedback/${postId}`, { state: { videoTags: video.tags,videoTitle: video.title,videoDate: video.date, } })
 
 
         if (env === "standalone") {
             if (video.state === "reviewed") {
                 // setIsModalOpen(true)
-                navigate(`feedback/${postId}`, { state: { videoTags: video.tags } })
+                navigate(`feedback/${postId}`, { state: { videoTags: video.tags,} })
             } else {
                 setOpen(isOpen);
             }
@@ -438,9 +451,12 @@ const GameReports = () => {
                                                     key={ele._id}>
                                                     <div className={styles.data_icons_container}>
                                                         <div className={styles.date_cont}>
-                                                            <span></span>
                                                             <p>{dataFormatter(ele.updatedAt)}</p>
+                                                            <p className={styles.videoTitle}>
+                                                            {truncateTitle(extractTitle(ele.game[0]?.path))}
+                                                        </p>
                                                         </div>
+                                                        
 
                                                         <div className={styles.icons_cont}>
 

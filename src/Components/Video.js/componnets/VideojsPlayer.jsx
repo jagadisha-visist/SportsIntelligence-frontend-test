@@ -8,9 +8,11 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
+
 const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey }) => {
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
+  
 
   const playerMarkers = (annotations) => {
     console.log("playerMakers-----------------", annotations);
@@ -435,8 +437,10 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       }
     };
   }, []);
+;
 
   return (
+    <>
     <div className={styles.video_container}>
       {!videoLoaded && (
         <div className={styles.loader}>
@@ -462,6 +466,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         />
       </div>
     </div>
+    </>
   );
 };
 

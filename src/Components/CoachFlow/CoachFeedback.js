@@ -22,6 +22,8 @@ export default function CoachFeedback({ videoId }) {
   const videoContent = useSelector(state => state.video.videoContent);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const userId = localStorage.getItem("BQS__ID");
+  reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
+
 
   //standAloneFeedback
   const standAloneFeedbacks = useSelector(state => state.standAlone.feedbacks.feedbackData);
@@ -165,6 +167,7 @@ export default function CoachFeedback({ videoId }) {
       "August", "September", "October",
       "November", "December"
     ];
+console.log("------------------------------------------");
 
     const day = inputDate.getDate();
     const monthIndex = inputDate.getMonth();

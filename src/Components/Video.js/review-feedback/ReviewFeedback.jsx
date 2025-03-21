@@ -56,7 +56,6 @@ export default function ReviewFeedback() {
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
 
-  
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
     const monthNames = [
@@ -84,6 +83,12 @@ export default function ReviewFeedback() {
       .toString()
       .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
   };
+  
+  const videoUrl = localStorage.getItem("videoLinkInObjectStore");
+  const updatedAt = reviewPost?.updatedAt; 
+  const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
+  
+  const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   useEffect(() => {
     if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -186,12 +191,14 @@ export default function ReviewFeedback() {
 
   return (
     <section className={styles.feedback_video}>
-      {userRole !== "player" && (
-        <h1>
-          {firstname || ""} {lastname || ""}
-          <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
-        </h1>
-      )}
+      {userRole !== "player" ? (
+    <h1>
+      {firstname || ""} {lastname || ""}
+      <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
+    </h1>
+  ) : (
+    <h1>{formattedTitleDate}</h1>
+  )}
       <div className={styles.video_section}>
         <div className={styles.video_container}>
           <VideoPlayer
