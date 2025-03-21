@@ -247,10 +247,18 @@ const UploadVideoModel = () => {
     setUploadProgress(0);
 
     const file = event?.target?.files[0];
+
+    const maxSize = 200 * 1024 * 1024;
     if (file) {
-      const autoFileName = generateFileName();
-      const newFile = new File([file], file.name, { type: file.type });
-      setSelectedFile(newFile);
+      if (file.size > maxSize) {
+        setUploadResponse(
+          "Selected file is too large. Please choose a file less than 200MB."
+        );
+        return;
+      } else {
+        const newFile = new File([file], file.name, { type: file.type });
+        setSelectedFile(newFile);
+      }
     }
   };
 
@@ -717,7 +725,7 @@ const UploadVideoModel = () => {
             </button>
           </div>
         </div>
-        <LinearProgress
+        {/* <LinearProgress
           variant="determinate"
           value={uploadProgress}
           className={styles.progress_bar}
@@ -725,7 +733,7 @@ const UploadVideoModel = () => {
         <div className={styles.progress_info}>
           <p>{uploadProgress}%</p>
           <p>{timeRemaining}s remaining</p>
-        </div>
+        </div> */}
       </div>
     </Dialog>
   );
