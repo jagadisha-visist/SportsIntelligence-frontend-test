@@ -907,6 +907,7 @@ const CreateFeedback = () => {
             <button
               className={styles.generate_ai_feedback_button}
               onClick={handleGenerateAIFeedback}
+              disabled={true}
             >
               <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} />
               Generate AI Feedback
@@ -986,7 +987,7 @@ const CreateFeedback = () => {
           <button
             className={styles.download}
             onClick={downloadPDF}
-            disabled={annotations.length === 0}
+            disabled={true}
           >
             Download Report
           </button>
