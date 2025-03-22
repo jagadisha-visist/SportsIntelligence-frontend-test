@@ -1,14 +1,12 @@
-import { Tag } from "react-konva";
-
 class TagHelper
 {
 
     constructor (){}
 
-    extractTagNamesFromObjects(videoTagList)
+    static extractTagNamesFromObjects(videoTagList)
     {
-
-        return videoTagList?.map((tagDetails) => tagDetails.tagName);
+        if (!Array.isArray(videoTagList)) return [];
+        return videoTagList.map((tagDetails) => tagDetails?.tagName).filter(Boolean);
     }
 
 }

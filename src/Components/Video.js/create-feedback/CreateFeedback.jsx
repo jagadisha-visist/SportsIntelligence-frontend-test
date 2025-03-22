@@ -45,7 +45,6 @@ import { FlashOnRounded } from "@mui/icons-material";
 
 const CreateFeedback = () => {
 
-  const tagHelper = new TagHelper();
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
@@ -137,15 +136,17 @@ const CreateFeedback = () => {
   const [playingAudioId, setPlayingAudioId] = useState(null);
   const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
   const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
+  const aiFeedbackStateFromParent = useState(location.state?.aiFeedbackState);
+  
   const [isGeneratingFeedback, setIsGeneratingFeedback] = 
-        useState(location.state?.aiFeedbackState === 'review_requested' ?  true : false);
+        useState(aiFeedbackStateFromParent === 'review_requested' ?  true : false);
   
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 1000;
+  const POLLING_INTERVAL_IN_SECS = 3000;
   const STOP_POLLING_AFTER_SECS = 13000;
-  const [aiFeedbackState, setAiFeedbackState] = useState(location.state?.aiFeedbackState);
+  const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
   const extractTitle = (url) => {
     if (!url) return "Unknown Title";
@@ -155,22 +156,14 @@ const CreateFeedback = () => {
   localStorage.setItem("videoTitle", videoTitle);
 
 
-  const handleGenerateAIFeedback = () => {
-    // Logic to generate AI feedback
-    toast.info("AI Feedback generation is not implemented yet.");
-  };
-
+  useEffect(() => {
   
-      useEffect(() => {
-  
-          const entries = window.performance.getEntriesByType("navigation");
-          if (entries.length > 0 && entries[0].type === RELOADED_PAGE_STR) {
-            getAiFeedbackState();
-  
-          }
-  
-  
-      } , []);
+    const entries = window.performance.getEntriesByType("navigation");
+    if (entries.length > 0 && entries[0].type === RELOADED_PAGE_STR) 
+    {
+      getAiFeedbackState();
+    }
+  } , []);
 
 
 
@@ -260,16 +253,11 @@ const CreateFeedback = () => {
         
             const response = await fetch(url);
             if (!response.ok) throw new Error('Failed to fetch video');
+              const responseBlob = await response.blob();
         
-            // Directly get the Blob (avoiding unnecessary stream handling)
-            const responseBlob = await response.blob();
-        
-            // Convert Blob to URL instead of Base64 (faster)
             const videoUrl = URL.createObjectURL(responseBlob);
             console.log("video url x - ", videoUrl);
             dispatch(success_GetFetchVideoContent(videoUrl));
-          
-            //dispatch(success_GetFetchVideoContent("https://s3.ap-south-1.amazonaws.com/visit.ai-stg/staging-beta-launch/67908d3c0b5d56a88f48f6a3/game-review/IMG_6451_backhand.mp4"));
             setVideoLoaded(true);
           } 
           catch (error) {
@@ -286,22 +274,33 @@ const CreateFeedback = () => {
 
 const clearAllFeedbacks = async() => {
 
-  if (annotations !== null && annotations.length > 0)
-  {
-    setAiFeedbackState(AI_FEEDBACK_CREATED);
-    const response = await createUpdateFeedback(jwtToken, [], videoId);
-    setAnnotations([]);
-    setDrawing(false);
-    setIsPaused(false);
-    setVideoKey(`video-${new Date().getTime()}`);
-    console.log("clear", JSON.stringify(response));
-    setAiFeedbackState(response.data.aiFeedbackState);
+  if ( !annotations || annotations.length === 0 || 
+       jwtToken && videoId && videoId.length === 0
+     )
+      return;
+
+  try {
+      const response = await createUpdateFeedback(jwtToken, [], videoId);
+      if(response && response?.code === 200 && 
+         response?.data?.aiFeedbackState && 
+         response?.data?.feedbacks)
+      {   
+          setAiFeedbackState(response.data.aiFeedbackState);
+          setAnnotations(response.data.feedbacks);
+          setDrawing(false);
+          setIsPaused(false);
+          setVideoKey(`video-${new Date().getTime()}`);
+      }
+      
   }
-  
- };
+  catch (error)
+  {
+    toast?.error("Unable to clear feedbacks");
+  } 
+};
 
 
-  const handleSaveAnnotation = async () => {
+const handleSaveAnnotation = async () => {
     
     if (!comment.trim() && !audioComment) {
       toast.error("Please provide a comment or record an audio comment.");
@@ -924,79 +923,108 @@ const clearAllFeedbacks = async() => {
     }
   };
 
-
   const handleGenerateAiFeedbackClick = async () => 
   {
+    let extractedVideoTags = TagHelper.extractTagNamesFromObjects(videoTagList);
+    if(!(url?.length > 0 && extractedVideoTags.length > 0 
+       && videoId.length > 0))
+      return;
 
-    if(aiFeedbackState === AI_FEEDBACK_CREATED)
+    try 
     {
-      setIsGeneratingFeedback(true);
-      setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);
+      if(aiFeedbackState === AI_FEEDBACK_CREATED)
+      {
+          setIsGeneratingFeedback(true);
+          setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);
 
-      const aiFeedbackParams = {
+          const aiFeedbackParams = {
+            videoUrl : url,
+            videoTags: extractedVideoTags,
+          };
+    
+          const stringifiedAiFeedbackParams = JSON.stringify(aiFeedbackParams);
+          const apiUrl = GENERATE_AI_FEEDBACKS.replace('{postId}',videoId);
 
-        videoUrl : url,
-        videoTags: tagHelper.extractTagNamesFromObjects(videoTagList),
+          if (stringifiedAiFeedbackParams.length === 0)
+          {
+             console.log("strigification error"); 
+             throw new Error("strigification error");
+          }
+    
+          const res = await axios.post(apiUrl, stringifiedAiFeedbackParams, {
+                  headers: {
+                      // "Authorization": `Bearer ${jwtToken}`,
+                      'Content-Type': 'application/json'
+                  }
+              });
+    
+          if (res?.data?.code === 200) 
+          {
+                console.log("triggered job", res.data);     
+                try 
+                {
+                  startPollingAiFeedbackState();
+                } 
+                catch (pollingError) 
+                {
+                  console.error("Polling error:", pollingError);
+                }
+                setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);   
+          } 
+          else 
+          {
+            toast?.error("Unable to call AI for feedbacks");
+            setIsGeneratingFeedback(false);
+            setAiFeedbackState(aiFeedbackStateFromParent);
+            throw new Error(res.data.message);
+          }
+      }
 
-      };
-
-      const stringifiedAiFeedbackParams = JSON.stringify(aiFeedbackParams);
-
-      const apiUrl = GENERATE_AI_FEEDBACKS.replace('{postId}',videoId);
-
-      const res = await axios.post(apiUrl, stringifiedAiFeedbackParams, {
-              headers: {
-                  // "Authorization": `Bearer ${jwtToken}`,
-                  'Content-Type': 'application/json'
-              }
-          });
-
-      
-
-      if (res.data.code === 200) {
-            console.log("triggered job", res.data);     
-            startPollingAiFeedbackState(); 
-            setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);   
-      } 
-      //else{
-      //     throw new Error(res.data.message || "Something went wrong!");
-      // }
+      else 
+      {
+        toast?.error("AI feedback are generating or has been generated");
+      }
     }
-
-
+    catch (error)
+    {
+      setIsGeneratingFeedback(false);
+      setAiFeedbackState(aiFeedbackStateFromParent);
+      toast.error("Unable to call AI : " , error);
+    }
   };
 
   const getAiFeedbackState = async () => {
-    try {
-      const getAiFeedbackStateUrl = GET_AI_FEEDBACK_STATE.replace("{postId}", videoId);
 
-      return axios.get(getAiFeedbackStateUrl, {
-        headers: {
+    if(!(GET_AI_FEEDBACK_STATE?.length > 0 && videoId.length > 0))
+      throw new Error("wrong data passed to GET_AI_FEEDBACK_STATE");
+
+    const getAiFeedbackStateUrl = GET_AI_FEEDBACK_STATE.replace("{postId}", videoId);
+
+    return axios.get(getAiFeedbackStateUrl, {
+      headers: {
           "Content-Type": "application/json",
         },
       }).then((response) => {
-        setAiFeedbackState(response.data.data.aiFeedbackState);
-        return response.data.data.aiFeedbackState;
+        setAiFeedbackState(response?.data?.data?.aiFeedbackState);
+        return response?.data?.data?.aiFeedbackState;
       }
 
-      ).catch((error) => {
-        console.error(error);
-        return null;
-      });
-
-    } catch (error) {
-
-    }
+    ).catch((error) => {
+      console.error(error);
+      throw error;
+    });
   };
   
   const startPollingAiFeedbackState = async () => {
+
     const interval = setInterval(async () => {
      try {
         const latestAiFeedbackState = await getAiFeedbackState();
         console.log("state is ", latestAiFeedbackState);
         setAiFeedbackState(latestAiFeedbackState);
+
         if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
-          toast.success("AI feedback has been generated successfully!");
+          toast?.success("AI feedback has been generated successfully!");
           clearInterval(interval);
           setIsGeneratingFeedback(false);
           setIsPaused(false);
@@ -1006,15 +1034,17 @@ const clearAllFeedbacks = async() => {
      }
      catch(ex)
      {
-      clearInterval(interval);
+        clearInterval(interval);
+        setVideoKey(`video-${new Date().getTime()}`);
      }
-    }, POLLING_INTERVAL_IN_SECS); // Poll every 30 seconds
+    }, POLLING_INTERVAL_IN_SECS);
 
 
     setTimeout(() => {
-      console.log("⏳ Stopping polling after 30 seconds...");
+      console.log("⏳ Stopping polling after some secs");
       clearInterval(interval);
-    }, STOP_POLLING_AFTER_SECS); // 30 seconds timeout
+      setIsGeneratingFeedback(false);
+    }, STOP_POLLING_AFTER_SECS);
   };
 
   return (
@@ -1084,18 +1114,22 @@ const clearAllFeedbacks = async() => {
             
 
               <button
-                className={` ${ aiFeedbackState === 'created' ? 
-                  styles.generate_ai_feedback_button : styles.generate_ai_feedback_button_clicked}`}
+                className={`
+                            ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                                styles.generate_ai_feedback_button : 
+                                styles.generate_ai_feedback_button_clicked}
+                         `}
                 onClick={handleGenerateAiFeedbackClick}
               >
 
               <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
-                {  aiFeedbackState === 'created' ? 
-                    GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 
-                    (aiFeedbackState === 'review_requested' ?
-                
-                   GENERATE_AI_FEEDBACK_BUTTON_STATE[1]
-                    : GENERATE_AI_FEEDBACK_BUTTON_STATE[2])  }
+                   {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                          GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 
+                          (aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED ?
+                               GENERATE_AI_FEEDBACK_BUTTON_STATE[1] : 
+                               GENERATE_AI_FEEDBACK_BUTTON_STATE[2]
+                          )  
+                   }
               
               </button>
 
@@ -1235,6 +1269,6 @@ const clearAllFeedbacks = async() => {
       />
     </>
   );
-};
 
+}
 export default CreateFeedback;
