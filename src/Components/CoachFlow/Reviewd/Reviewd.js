@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import styles from "../Pending/Pending.module.scss"
+import styles from "../Reviewd/Reviewd.module.scss"
 import { faCirclePlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
@@ -36,6 +36,25 @@ const dataFormatter = (dateString) => {
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
 }
+const extractTitle = (videoPath) => {
+    if (!videoPath) return "Unknown Title";  
+    const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, ""); 
+    return filename 
+};
+const truncateTitle = (filename) => {
+    if (!filename) return "";
+    const words = filename.split(" ");
+    return words.length > 6 ? words.slice(0, 6).join(" ") + " .." : filename;
+};
+
+const extractPlayerName = (video) => {
+    if (!video || !video.poster || !video.poster.profileData || !video.poster.profileData.name) {
+        return "Unknown";  // Handle missing values safely
+    }
+
+    const { firstName = "",  lastName = "" } = video.poster.profileData.name;
+    return `${firstName}  ${lastName}`.trim(); 
+};
 
 // Helper function to calculate the start and end of time ranges
 const getTimeRange = (range) => {
@@ -257,8 +276,15 @@ const Reviewd = () => {
                                     <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)}>
                                         <div className={styles.data_icons_container}>
                                             <div className={styles.date_cont}>
+                                                 <div className={styles.leftContent}>
+                                                     <p className={styles.playerName}>{extractPlayerName(video)}</p>
+                                                    <p className={styles.videoTitle}>{truncateTitle(extractTitle(video.game[0]?.path))}</p>
+                                                                                                
+                                                 </div>
                                                 <span></span>
+                                                <div className={styles.videoDate}>
                                                 <p>{dataFormatter(video.updatedAt)}</p>
+                                                </div>
                                             </div>
                                         </div>
 
