@@ -31,9 +31,9 @@ function About() {
                         </ul>
                     </div>
                     <div className='image_section'>
-                        <img src='/assets/aboutus-1.jpg' alt='Sports Analytics' />
-                        <img src='/assets/aboutus-2.jpg' alt='AI Training' />
-                        <img src='/assets/aboutus-3.jpg' alt='Performance Tracking' />
+                        <img src='/assets/aboutus-1.png' alt='Sports Analytics' />
+                        <img src='/assets/aboutus-2.png' alt='AI Training' />
+                        <img src='/assets/aboutus-3.png' alt='Performance Tracking' />
                     </div>
                     <div className='bottom_section'>
                           <h1>VISIST AI TECHNOLOGIES PRIVATE LIMITED</h1>

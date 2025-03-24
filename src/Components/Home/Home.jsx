@@ -8,6 +8,7 @@ import { faL } from "@fortawesome/free-solid-svg-icons";
 import { getAllTestimonials } from "../../redux/network/genericApi";
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch } from "react-redux";
+import multisports from "../BlogDetails/multisports.jpg";
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
@@ -131,7 +132,7 @@ export default function Home() {
         { typeName: "IndianAthletes" },
 
       ],
-      img: "assets/dirtpathstoglobal.jpg",
+      img: multisports,
     },
     {
       head: "Perfect Smash in Badminton!",

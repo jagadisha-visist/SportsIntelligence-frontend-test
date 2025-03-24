@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import image3 from "./blog3Img.png"
 import "./Blogs.scss"
 import { useNavigate } from 'react-router-dom';
+import multisports from "../BlogDetails/multisports.jpg";
 
 export default function Blogs() {
   const navigate = useNavigate()
@@ -15,7 +16,7 @@ export default function Blogs() {
       ownerName: "Visist Team",
       date: "5 March 2025",
       type: [{ typeName: "Video analysis" }, { typeName: "Benefits" }],
-      img: "assets/dirtpathstoglobal.jpg",
+      img: multisports,
     },
     {
       head: "Perfect Smash!",

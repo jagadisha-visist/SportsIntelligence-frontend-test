@@ -10,6 +10,7 @@ import rotationSwing from './rotationSwing.png'
 import powerOfVideo from './powerOfVideoAna.png'
 import blog3 from './blog3Img.png';
 import dirtpathstoglobal from './dirtpathstoglobal.jpg';
+import multisports from './multisports.jpg'
 
 export const blogDetails = [
 
@@ -350,7 +351,7 @@ export const blogDetails = [
 ];
 
 export const recent_blogs = [
-    { id: 1, head: "From Dirt Paths to Global Stages", description: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how....", img: dirtpathstoglobal },
+    { id: 1, head: "From Dirt Paths to Global Stages", description: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how....", img: multisports },
     { id: 2, head: "Perfect Smash in Badminton!", description: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak....", img: gripTech },
     { id: 3, head: "THE POWER OF VIDEO ANALYSIS IN SPORTS", description: "Video analysis is a transformative tool for athletes and coaches aiming to enhance performance and strategy....", img: powerOfVideo },
     { id: 4, head: "Video Analysis in Performance Sports", description: "Video analysis has become an integral tool for sports coaches and athletes to enhance performance. Here are four....", img: blog3 },
