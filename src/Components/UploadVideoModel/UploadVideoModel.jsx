@@ -565,7 +565,7 @@ const UploadVideoModel = () => {
                   className={styles.record_button}
                   onClick={startRecording}
                 >
-                  Start Recording 2 mns
+                  Start Recording 2 mins
                 </button>
               ) : isRecording ? (
                 <div className={styles.recording_container}>

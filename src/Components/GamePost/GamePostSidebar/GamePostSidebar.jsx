@@ -9,7 +9,8 @@ import UploadGuidelineVideoModel from '../../UploadGuidelineVideoModel/UploadGui
 const guidelines = [
     { id: "1", guideline: "Before recording, position your camera 2.5mts from the baseline and 3mts high with a tripod for steady, clear visuals of the court." },
     { id: "2", guideline: "Ensure good lighting and reduce background noise for better video quality." },
-    { id: "3", guideline: "Record videos (MP4, MOV, or MKV format), keeping them under 200 MB or 10mins duration, and upload here!" },
+    { id: "3", guideline: "Record videos (MP4, MOV, or MKV format), keeping them under 200MB or 2mins duration and upload here! Ensure auto-rotate is set to off while recording." },
+    { id: "4", guideline: "for best results use the Android/chrome browser for recording." },
 ];
 
 const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
