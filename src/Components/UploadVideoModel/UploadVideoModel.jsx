@@ -82,12 +82,12 @@ const UploadVideoModel = () => {
 
   const startRecording = async () => {
     try {
-      // 720p configuration
+      // 1080 configuration
       const constraints = {
         video: {
           facingMode: { exact: "environment" }, // This forces the back camera
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
         },
         audio: true,
       };
@@ -95,8 +95,8 @@ const UploadVideoModel = () => {
       // Fallback to any available camera if back camera fails
       const fallbackConstraints = {
         video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
         },
         audio: true,
       };
