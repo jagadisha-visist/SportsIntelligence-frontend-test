@@ -30,7 +30,7 @@ export default function ReviewFeedback() {
   const [isPaused, setIsPaused] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [drawing, setDrawing] = useState(false);
-  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
+  
   const videoContent = useSelector((state) => state.video.videoContent);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const [videoDimensions, setVideoDimensions] = useState({});
@@ -44,7 +44,8 @@ export default function ReviewFeedback() {
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const reviewPostId = localStorage.getItem('reviewPostId');
-  const [data , setData ] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
+  const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
+  const [data , setData ] = useState(reviewPost);
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl =
     videoThumbnails[videoId] ||
@@ -90,7 +91,7 @@ export default function ReviewFeedback() {
   const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   useEffect(() => {
-    if (data !== null && jwtToken && env !== "standalone") {
+    if (data && jwtToken && env !== "standalone") {
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(
