@@ -1,47 +1,87 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import styles from '../../VideoPlayerModel/VideoPlayerModel.module.scss';
+import { useLocation } from 'react-router-dom';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { changeVideoPostStatus } from '../../../redux/network/coachAPI';
 import { updateStandAloneVideoStatusFunction } from '../../../redux/network/standAloneApi';
 import {
-  error_GetFetchVideoContent,
-  isStarted_GetFetchVideoContent,
+  error_GetFetchVideoContent, isStarted_GetFetchVideoContent,
   success_GetFetchVideoContent,
   toggleVideoSortDropdown,
 } from '../../../redux/reducers/videoSlice';
 import { useNavigate } from 'react-router-dom';
 import videojs from 'video.js';
 import 'video.js/dist/video-js.css';
-import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { getFetchGamePostFileThumbnail } from '../../../redux/network/videoApi';
+import VideoPlayer from '../../Video.js/componnets/VideojsPlayer';
+import { ToastContainer } from 'react-toastify';
+import  GameVideoDetails from '../GameVideoDetails/GameVideoDetails';
 
 export default function Requestfeedback() {
   const env = process.env.REACT_APP_ENV;
   const jwtToken = localStorage.getItem('BQS_TOKEN');
+  const [isMounted, setIsMounted] = useState(false);
   const reviewPostId = localStorage.getItem('reviewPostId');
-  const reviewPost = JSON.parse(localStorage.getItem('reviewPost'));
+  const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
   const state = reviewPost.state;
   const videoContent = useSelector((state) => state.video.videoContent);
   const navigate = useNavigate();
-  const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+  const [data , setData] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl = videoThumbnails[reviewPostId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
-  const userId = localStorage.getItem("BQS__ID");
+  const [userId, setUserId] = useState(localStorage.getItem("BQS__ID"));
   const [videoLoaded, setVideoLoaded] = useState(false); // Track if video is fully loaded
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const videoRef = useRef(null);
   const playerRef = useRef(null);
   const dispatch = useDispatch();
+  const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const videoTagList = location.state?.videoTags || [];
+console.log("hello");
 
+  const dataFormatter = (dateString) => {
+    if (!dateString || dateString === "Unknown Date") {
+        return "Unknown Date";
+    }
+
+    const inputDate = new Date(dateString);
+
+    if (isNaN(inputDate.getTime())) {
+        return "Invalid Date";
+    }
+
+    const monthNames = [
+        "January", "February", "March",
+        "April", "May", "June", "July",
+        "August", "September", "October",
+        "November", "December"
+    ];
+
+    const day = inputDate.getDate();
+    const monthIndex = inputDate.getMonth();
+    const year = inputDate.getFullYear();
+    const hours = inputDate.getHours().toString().padStart(2, '0');
+    const minutes = inputDate.getMinutes().toString().padStart(2, '0');
+
+    return `${day} ${monthNames[monthIndex]} ${year} ${hours}:${minutes}`;
+
+};
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
+      //This will fetch video title and date
+      const videoUrl = localStorage.getItem("videoLinkInObjectStore");
+      const updatedAt = reviewPost?.updatedAt; 
+      const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
+      
+      const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   useEffect(() => {
-    if (data?.length > 0 && jwtToken && env !== "standalone") {
+    if (data && jwtToken && env !== "standalone") {
 
+      console.log("################## loading 1");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -50,63 +90,62 @@ export default function Requestfeedback() {
           console.error('Error fetching thumbnail:', error);
         }
       };
-      data?.forEach((item) => {
-        fetchThumbnail(item._id, item.game[0]?.tnPath);
-      });
+        fetchThumbnail(data._id, data.game[0]?.tnPath);
+
     }
-  }, [data, jwtToken, userId]);
+  }, []); //data, jwtToken, userId
 
-  useEffect(() => {
-    if (videoRef.current && videoLoaded) {
-      // Dispose of the previous instance if it exists
-      if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
-      }
 
-      // Set video source URL based on the environment (standalone or other)
-      const videoSourceUrl = env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl;
-
-      // Initialize video player
-      playerRef.current = videojs(videoRef.current, {
-        controls: true,
-        preload: 'auto',
-        playbackRates: [0.5, 1, 1.5, 2],
-        poster: thumbnailUrl,
-        sources: [
-          {
-            src: videoSourceUrl, // Use the video source URL conditionally
-            type: 'video/mp4',
-          },
-        ],
-        controlBar: {
-          stayActive: true,
-          fullscreenToggle: false,
-          pictureInPictureToggle: false,
-        },
-        userActions: {
-          doubleClick: false,
-          hotkeys: false,
-        },
-        inactivityTimeout: 0,
-        playsinline: true,
-      });
-
-      // Add event listeners
-      playerRef.current.on('loadeddata', () => {
-        setVideoLoaded(true);
-      });
-
-      // Clean up when the component is unmounted or dependencies change
-      return () => {
+useEffect(() => {
+      if (videoRef.current && videoLoaded) {
+        // Dispose of the previous instance if it exists
         if (playerRef.current) {
           playerRef.current.dispose();
           playerRef.current = null;
         }
-      };
-    }
-  }, [videoLoaded, videoContent.videoContentUrl]);
-
+  
+        // Set video source URL based on the environment (standalone or other)
+        const videoSourceUrl = env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl;
+  
+        // Initialize video player
+        playerRef.current = videojs(videoRef.current, {
+          controls: true,
+          preload: 'auto',
+          playbackRates: [0.5, 1, 1.5, 2],
+          poster: thumbnailUrl,
+          sources: [
+            {
+              src: videoSourceUrl, // Use the video source URL conditionally
+              type: 'video/mp4',
+            },
+          ],
+          controlBar: {
+            stayActive: true,
+            fullscreenToggle: false,
+            pictureInPictureToggle: false,
+          },
+          userActions: {
+            doubleClick: false,
+            hotkeys: false,
+          },
+          inactivityTimeout: 0,
+          playsinline: true,
+        });
+  
+        // Add event listeners
+        playerRef.current.on('loadeddata', () => {
+          setVideoLoaded(true);
+        });
+  
+        // Clean up when the component is unmounted or dependencies change
+        return () => {
+          if (playerRef.current) {
+            playerRef.current.dispose();
+            playerRef.current = null;
+          }
+        };
+      }
+    }, [videoLoaded, videoContent.videoContentUrl]);
 
   const changeVideoStatus = async () => {
     if (env === 'standalone') {
@@ -146,10 +185,7 @@ export default function Requestfeedback() {
 
         const response = await fetch(url, {
           method: 'GET'
-          // ,
-          // headers: {
-          //   Authorization: `Bearer ${jwtToken}`,
-          // },
+
         });
 
         if (!response.ok) {
@@ -192,25 +228,60 @@ export default function Requestfeedback() {
   }, [reviewPostId, dispatch, jwtToken]);
 
 
-  return (
+  return (  
+    <>
+   
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
-      <div className={styles.playerContainer}>
+    <h4>{formattedTitleDate} </h4>
+      <span></span>
+      <div className={styles.playerContainer}>  
         {/* Show loader */}
-        {!videoLoaded && (
+        {/* {!videoLoaded && (
           <div className={styles.loader}>
             <div className={styles.spinner}></div>
           </div>
         )}
-        
+
         <video
           key={videoKey}
           ref={videoRef}
           className="video-js"
           poster={thumbnailUrl}
-          
-        />
 
+        /> */}
+        <VideoPlayer
+          videoLoaded={videoLoaded}
+          videoContent={videoContent}
+          setVideoLoaded={setVideoLoaded}
+          setVideoKey={setVideoKey}
+          thumbnailUrl={thumbnailUrl}
+          playerRef={playerRef}
+          videoRef={videoRef}
+          setLoading={setLoading} 
+          videoKey={videoKey}
+        />
       </div>
+
+      <div>
+
+
+
+        { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
+        {/* <VideoTagsContainer videoTagList={videoTagList}/> */}
+
+        {/* {videoTags.map((tagDetails, index) => 
+
+
+                  (<VideoTag tagDetails={tagDetails} index={index}/>
+                        // <span key={index} >
+                        //     {tagDetails.tagName}&nbsp;&nbsp;&nbsp;&nbsp;
+                        // </span>
+                        //     ))
+                  ))
+        } */}
+        
+      </div>
+
       {state === 'created' && (
         <div className={styles.buttonContainer}>
           <button className={styles.buttonOutline} onClick={cancel}>
@@ -221,6 +292,19 @@ export default function Requestfeedback() {
           </button>
         </div>
       )}
+       <ToastContainer
+              position="top-right"
+              autoClose={5000}
+              hideProgressBar={false}
+              newestOnTop={false}
+              closeOnClick
+              rtl={false}
+              pauseOnFocusLoss
+              draggable
+              pauseOnHover
+              theme="dark"
+            />
     </div>
+    </>
   );
 }

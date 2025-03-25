@@ -14,6 +14,7 @@ import { clearDatabase, db } from '../../db/db';
 import { Link, useNavigate } from 'react-router-dom';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { getCoaches } from "../../redux/network/coachAPI";
+import VideoTagsSelectContainer from '../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer'
 
 
 const guidelines = [
@@ -26,6 +27,7 @@ export default function Upload() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
   const jwtToken = localStorage.getItem("BQS_TOKEN")
+  const TAGS_QUERY_KEY = '&tags=';
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -68,6 +70,7 @@ export default function Upload() {
   const remainingTimeRef = useRef(10); // Ref to hold remaining time (in seconds)
 
   const cancelTokenSource = useRef(null); // Ref to hold cancel token
+  const [selectedTagListInParent, setSelectedTagListInParent] = useState([]);
 
 
   // // Effect to remove success message after 2 seconds
@@ -145,7 +148,7 @@ export default function Upload() {
     // myHeaders.append("Content-Type", "video/mp4");
     // myHeaders.append("Authorization", `Bearer ${jwtToken}`);
 
-    const url = `${PUT_CREATE_GAME}`
+    const url = `${PUT_CREATE_GAME}${createQueryParamsForTags()}`
 
     // console.log("video_post_url", url)
 
@@ -267,6 +270,13 @@ export default function Upload() {
     navigate("/game-posts/game-videos")
   }
 
+  const createQueryParamsForTags = () => {
+
+    return(selectedTagListInParent.length > 0 ?  TAGS_QUERY_KEY + selectedTagListInParent.map(tag => tag._id).join(','): '');
+    
+
+};
+
   return (
 
     <div className={styles.container_upload_section}>
@@ -329,6 +339,7 @@ export default function Upload() {
               </>
             )}
 
+           <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent}/>
             <div className={styles.button_container}>
 
               {

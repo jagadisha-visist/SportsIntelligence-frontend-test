@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import image3 from "./blog3Img.png"
 import "./Blogs.scss"
 import { useNavigate } from 'react-router-dom';
+import multisports from "../BlogDetails/multisports.jpg";
 
 export default function Blogs() {
   const navigate = useNavigate()
@@ -9,6 +10,14 @@ export default function Blogs() {
     window.scrollTo(0, 0);
   }, []);
   const blog = [
+        {
+      head: "From Dirt Paths to Global Stages",
+      pera: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how....",
+      ownerName: "Visist Team",
+      date: "5 March 2025",
+      type: [{ typeName: "Video analysis" }, { typeName: "Benefits" }],
+      img: multisports,
+    },
     {
       head: "Perfect Smash!",
       pera: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak response from opponents. The world record for a smash is staggering 565 km/hour!...",

@@ -1,4 +1,4 @@
-@import "../../SCSS/variables";
+@import "../../../SCSS/variables";
 
 
 
@@ -80,7 +80,7 @@
       top: 0;
       left: 0;
       pointer-events: auto;
-      z-index: 10;
+      z-index: 1;
     }
 
     .custom_loader {
@@ -135,6 +135,26 @@
       color: gray;
       font-size: 12px;
       margin-top: 3rem;
+    }
+
+    .generate_ai_feedback_button {
+      width: 100%;
+      background: #026b33;
+      color: #fff;
+      border: none;
+      padding: 0.5rem;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+      margin-bottom: 1rem;
+      &:hover {
+        background: #015426;
+      }
+      &:disabled {
+        background-color: #d3d3d3;
+        color: #a9a9a9;
+        cursor: not-allowed;
+      }
     }
 
     h4 {
@@ -368,6 +388,23 @@
           color: #a9a9a9;
           cursor: not-allowed;
           border: none;
+        }
+      }
+
+      &.download {
+        background: #026b33;
+        color: #fff;
+        border: 2px solid #026b33;
+        
+        &:disabled {
+          background-color: #d3d3d3;
+          color: #a9a9a9;
+          cursor: not-allowed;
+          border: none;
+        }
+        
+        &:not(:disabled):hover {
+          background: #015426;
         }
       }
     }
@@ -692,6 +729,23 @@
             color: #a9a9a9;
             cursor: not-allowed;
             border: none;
+          }
+        }
+
+        &.download {
+          background: #026b33;
+          color: #fff;
+          border: 2px solid #026b33;
+          
+          &:disabled {
+            background-color: #d3d3d3;
+            color: #a9a9a9;
+            cursor: not-allowed;
+            border: none;
+          }
+          
+          &:not(:disabled):hover {
+            background: #015426;
           }
         }
       }

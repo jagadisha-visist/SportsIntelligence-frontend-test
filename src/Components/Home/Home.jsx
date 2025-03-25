@@ -8,6 +8,7 @@ import { faL } from "@fortawesome/free-solid-svg-icons";
 import { getAllTestimonials } from "../../redux/network/genericApi";
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch } from "react-redux";
+import multisports from "../BlogDetails/multisports.jpg";
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
@@ -121,9 +122,21 @@ export default function Home() {
     },
   ];
   const blog = [
+          {
+      head: "From Dirt Paths to Global Stages",
+      pera: "In the heart of India's villages, a revolution is brewing. It's not just about talent anymore—it's about how technology, passion, and relentless.....",
+      ownerName: "Visist Team",
+      date: "5 March 2025",
+      type: [
+        { typeName: "DreamBig" },
+        { typeName: "IndianAthletes" },
+
+      ],
+      img: multisports,
+    },
     {
-      head: "Perfect Smash!",
-      pera: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak response from opponents. The world record for a smash is staggering 565 km/hour!...",
+      head: "Perfect Smash in Badminton!",
+      pera: "The badminton smash is a powerful downward attacking shot designed to end a rally or elicit a weak response from opponents. The world record ...",
       ownerName: "Visist Team",
       date: "30 May 2024",
       type: [
@@ -465,6 +478,7 @@ export default function Home() {
   //Button functionality
   const [isCTAClicked, setIsCTAClicked] = useState(false)
   const navigate = useNavigate();
+
   const upload = () => {
     setIsCTAClicked((prevState) => !prevState)
     setTimeout(() => {
@@ -526,9 +540,11 @@ export default function Home() {
 
   return (
     <div className="homePage">
+
       <div className="banner">
         <marquee >We are in beta trial, If you want to participate please reach out to info@visist.ai</marquee>
       </div>
+
       <div className="background-video">
         <video autoPlay loop muted playsInline>
           <source src="/assets/NewHeroVideo.mp4" type="video/mp4" />
@@ -631,6 +647,7 @@ export default function Home() {
               </div>
             ))}
           </Slider>
+
           <div style={{ textAlign: 'center', marginTop: '10px', color: "white" }}>
             <button
               style={{ marginRight: '0px', border: "none", backgroundColor: "transparent", color: "white" }}
@@ -648,6 +665,7 @@ export default function Home() {
               <i className="fa-solid fa-caret-right" style={{ fontSize: "20px" }}></i>
             </button>
           </div>
+          
         </div>
       </section>
 

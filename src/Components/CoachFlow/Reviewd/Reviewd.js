@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import styles from "../Pending/Pending.module.scss"
+import styles from "../Reviewd/Reviewd.module.scss"
 import { faCirclePlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
-import { Dialog, IconButton, DialogContent, DialogTitle, Button, Pagination, Stack } from '@mui/material'
+import { Dialog, IconButton, DialogContent, DialogTitle, Button, Pagination, Stack, Box, CircularProgress } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close';
 
 import { toast, ToastContainer } from 'react-toastify';
@@ -16,6 +16,7 @@ import thumbnail from './thumbnail.jpg';
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from '../../../redux/reducers/videoSlice';
 import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { useNavigate } from 'react-router-dom';
+import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -35,6 +36,25 @@ const dataFormatter = (dateString) => {
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
 }
+const extractTitle = (videoPath) => {
+    if (!videoPath) return "Unknown Title";  
+    const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, ""); 
+    return filename 
+};
+const truncateTitle = (filename) => {
+    if (!filename) return "";
+    const words = filename.split(" ");
+    return words.length > 6 ? words.slice(0, 6).join(" ") + " .." : filename;
+};
+
+const extractPlayerName = (video) => {
+    if (!video || !video.poster || !video.poster.profileData || !video.poster.profileData.name) {
+        return "Unknown";  // Handle missing values safely
+    }
+
+    const { firstName = "",  lastName = "" } = video.poster.profileData.name;
+    return `${firstName}  ${lastName}`.trim(); 
+};
 
 // Helper function to calculate the start and end of time ranges
 const getTimeRange = (range) => {
@@ -83,6 +103,7 @@ const Reviewd = () => {
     const videocoutn = postCountData?.data?.count
 
     const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    const [searchTerm, setSearchTerm] = useState("");
 
     let filteredVideos = [];
     if (env === "standalone") {
@@ -189,9 +210,9 @@ const Reviewd = () => {
 
         setSelectedVideo(video);
         localStorage.setItem("reviewPostId", postId);
-        localStorage.setItem("reviewPost", JSON.stringify(video));
+        localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
         localStorage.setItem("videoLinkInObjectStore" , videoLinkInObjectStore);
-        navigate(`/coach_flow/reviewd-video/feedback/${postId}`);
+        navigate(`/coach_flow/reviewd-video/feedback/${postId}`, { state: { videoTags: video.tags } });
 
         if (env === "standalone") {
             return null;
@@ -204,6 +225,14 @@ const Reviewd = () => {
         }
 
     }
+
+    
+    const setSearchText = (searchText) => {
+        console.log("setting searchterm" ,searchText);
+        setSearchTerm(searchText);
+        console.log("setting searchterm 1" , searchTerm);
+    };
+
     return (
         <div>
             {/* Thumbnail Grid */}
@@ -222,23 +251,40 @@ const Reviewd = () => {
                     Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                 </div> */}
             </div>
+
+            <SearchVideoWithTagName setSearchText={setSearchText}/>
+            
             <div className={styles.video_section}>
                 {/* <h1>My Reviews</h1> */}
+                {isStarted ? 
+               <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
+               <CircularProgress /> <p>Loading....</p>
+           </Box>
+                : 
                 <div className={styles.wrp_video}>
 
                     {
 
                         (env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
-                            (env === "standalone" ? filteredVideos : data)?.map((video) => {
+                            (env === "standalone" ? filteredVideos : data)?.filter(video => 
+                                ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                            ).map((video) => {
                                 console.log("video", video);
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
 
                                 return (
-                                    <div className={styles.video_wrapper} key={video._id}>
+                                    <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)}>
                                         <div className={styles.data_icons_container}>
                                             <div className={styles.date_cont}>
+                                                 <div className={styles.leftContent}>
+                                                     <p className={styles.playerName}>{extractPlayerName(video)}</p>
+                                                    <p className={styles.videoTitle}>{truncateTitle(extractTitle(video.game[0]?.path))}</p>
+                                                                                                
+                                                 </div>
                                                 <span></span>
+                                                <div className={styles.videoDate}>
                                                 <p>{dataFormatter(video.updatedAt)}</p>
+                                                </div>
                                             </div>
                                         </div>
 
@@ -268,7 +314,14 @@ const Reviewd = () => {
 
                     }
 
+                </div>}
+
+                <div>
+                    {data && data.length > 0 && data.filter(video => 
+                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                            ).length === 0 && <p className={styles.noVideosFoundForTag}>No matching videos found for this tag name</p>}
                 </div>
+
                 {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     {COUNT > 0 && (
                         <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>

@@ -43,6 +43,34 @@
                     padding-inline: 5px;
                 }
             }
+
+            ul {
+                list-style-type: none;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 2rem;
+                
+                li {
+                    font-size: 20px;
+                    color: $black;
+                    font-weight: 400;
+                    text-align: left;
+                    position: relative;
+                    padding-left: 2rem;  // Increased padding for bigger bullet
+                    
+                    &:before {
+                        content: "•";
+                        position: absolute;
+                        left: 0;
+                        color: $primary_color;
+                        font-size: 30px;  // Bigger bullet
+                        font-weight: 900;  // Bolder bullet
+                        line-height: 1;
+                        top: -2px;  // Adjust vertical alignment
+                    }
+                }
+            }
         }
 
         .bottom_section {
@@ -102,6 +130,25 @@
                 border-radius: 10px;
             }
         }
+
+        .image_section {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 4rem;
+            
+            img {
+                width: 100%;
+                height: 300px;
+                object-fit: cover;
+                border-radius: 10px;
+                transition: transform 0.3s ease;
+                
+                &:hover {
+                    transform: scale(1.05);
+                }
+            }
+        }
     }
 }
 
@@ -144,6 +191,34 @@
                         color: $cta_color;
                         font-size: inherit;
                         padding-inline: 5px;
+                    }
+                }
+
+                ul {
+                    list-style-type: none;
+                    padding: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2rem;
+                    
+                    li {
+                        font-size: 20px;
+                        color: $black;
+                        font-weight: 400;
+                        text-align: left;
+                        position: relative;
+                        padding-left: 2rem;  // Increased padding for bigger bullet
+                        
+                        &:before {
+                            content: "•";
+                            position: absolute;
+                            left: 0;
+                            color: $primary_color;
+                            font-size: 30px;  // Bigger bullet
+                            font-weight: 900;  // Bolder bullet
+                            line-height: 1;
+                            top: -2px;  // Adjust vertical alignment
+                        }
                     }
                 }
             }
@@ -244,6 +319,34 @@
                         padding-inline: 5px;
                     }
                 }
+
+                ul {
+                    list-style-type: none;
+                    padding: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2rem;
+                    
+                    li {
+                        font-size: 20px;
+                        color: $black;
+                        font-weight: 400;
+                        text-align: left;
+                        position: relative;
+                        padding-left: 2rem;  // Increased padding for bigger bullet
+                        
+                        &:before {
+                            content: "•";
+                            position: absolute;
+                            left: 0;
+                            color: $primary_color;
+                            font-size: 30px;  // Bigger bullet
+                            font-weight: 900;  // Bolder bullet
+                            line-height: 1;
+                            top: -2px;  // Adjust vertical alignment
+                        }
+                    }
+                }
             }
 
             .bottom_section {
@@ -342,6 +445,34 @@
                         padding-inline: 5px;
                     }
                 }
+
+                ul {
+                    list-style-type: none;
+                    padding: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2rem;
+                    
+                    li {
+                        font-size: 20px;
+                        color: $black;
+                        font-weight: 400;
+                        text-align: left;
+                        position: relative;
+                        padding-left: 2rem;  // Increased padding for bigger bullet
+                        
+                        &:before {
+                            content: "•";
+                            position: absolute;
+                            left: 0;
+                            color: $primary_color;
+                            font-size: 30px;  // Bigger bullet
+                            font-weight: 900;  // Bolder bullet
+                            line-height: 1;
+                            top: -2px;  // Adjust vertical alignment
+                        }
+                    }
+                }
             }
 
             .bottom_section {
@@ -438,6 +569,34 @@
                         color: $cta_color;
                         font-size: inherit;
                         padding-inline: 5px;
+                    }
+                }
+
+                ul {
+                    list-style-type: none;
+                    padding: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2rem;
+                    
+                    li {
+                        font-size: 20px;
+                        color: $black;
+                        font-weight: 400;
+                        text-align: left;
+                        position: relative;
+                        padding-left: 2rem;  // Increased padding for bigger bullet
+                        
+                        &:before {
+                            content: "•";
+                            position: absolute;
+                            left: 0;
+                            color: $primary_color;
+                            font-size: 30px;  // Bigger bullet
+                            font-weight: 900;  // Bolder bullet
+                            line-height: 1;
+                            top: -2px;  // Adjust vertical alignment
+                        }
                     }
                 }
             }
@@ -539,6 +698,34 @@
                         padding-inline: 5px;
                     }
                 }
+
+                ul {
+                    list-style-type: none;
+                    padding: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2rem;
+                    
+                    li {
+                        font-size: 20px;
+                        color: $black;
+                        font-weight: 400;
+                        text-align: left;
+                        position: relative;
+                        padding-left: 2rem;  // Increased padding for bigger bullet
+                        
+                        &:before {
+                            content: "•";
+                            position: absolute;
+                            left: 0;
+                            color: $primary_color;
+                            font-size: 30px;  // Bigger bullet
+                            font-weight: 900;  // Bolder bullet
+                            line-height: 1;
+                            top: -2px;  // Adjust vertical alignment
+                        }
+                    }
+                }
             }
 
             .bottom_section {
@@ -593,6 +780,16 @@
                     border-radius: 10px;
                 }
             }
+
+            .image_section {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+                margin-bottom: 2rem;
+                
+                img {
+                    height: 250px;
+                }
+            }
         }
     }
 }
@@ -626,6 +823,34 @@
 
                     a {
                         padding-inline: 4px;
+                    }
+                }
+
+                ul {
+                    list-style-type: none;
+                    padding: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2rem;
+                    
+                    li {
+                        font-size: 20px;
+                        color: $black;
+                        font-weight: 400;
+                        text-align: left;
+                        position: relative;
+                        padding-left: 2rem;  // Increased padding for bigger bullet
+                        
+                        &:before {
+                            content: "•";
+                            position: absolute;
+                            left: 0;
+                            color: $primary_color;
+                            font-size: 30px;  // Bigger bullet
+                            font-weight: 900;  // Bolder bullet
+                            line-height: 1;
+                            top: -2px;  // Adjust vertical alignment
+                        }
                     }
                 }
             }
