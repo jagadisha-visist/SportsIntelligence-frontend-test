@@ -79,7 +79,7 @@ console.log("hello");
       const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   useEffect(() => {
-    if (data?.length > 0 && jwtToken && env !== "standalone") {
+    if (data && jwtToken && env !== "standalone") {
 
       console.log("################## loading 1");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
@@ -93,7 +93,7 @@ console.log("hello");
         fetchThumbnail(data._id, data.game[0]?.tnPath);
 
     }
-  }, []);
+  }, []); //data, jwtToken, userId
 
 
 useEffect(() => {

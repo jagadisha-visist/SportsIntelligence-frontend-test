@@ -151,7 +151,9 @@ const CreateFeedback = () => {
   };
 
   useEffect(() => {
-    if (data !== null && jwtToken && env !== "standalone") {
+    console.log("loading..............", data);
+    if (data && jwtToken && env !== "standalone") {
+      console.log("loading 2..............");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(
@@ -168,9 +170,9 @@ const CreateFeedback = () => {
         }
       };
     
-      fetchThumbnail(data._id, data.game[0]?.tnPath);
+      fetchThumbnail(data._id , data.game[0]?.tnPath);
     }
-  }, []); //data, jwtToken, userId, env
+  }, [data, jwtToken, userId, env]); 
 
   useEffect(() => {
     const fetchData = async () => {
