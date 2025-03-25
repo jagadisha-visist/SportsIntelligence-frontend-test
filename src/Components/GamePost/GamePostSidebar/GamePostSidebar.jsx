@@ -9,7 +9,7 @@ import UploadGuidelineVideoModel from '../../UploadGuidelineVideoModel/UploadGui
 const guidelines = [
     { id: "1", guideline: "Before recording, position your camera 2.5mts from the baseline and 3mts high with a tripod for steady, clear visuals of the court." },
     { id: "2", guideline: "Ensure good lighting and reduce background noise for better video quality." },
-    { id: "3", guideline: "Record videos (MP4, MOV, or MKV format), keeping them under 200MB or 2mins duration and upload here! Ensure auto-rotate is set to off while recording." },
+    { id: "3", guideline: "Record videos (MP4, MOV, or MKV format), keeping them under 200MB or 2mins duration and upload here! Ensure auto-rotate is set to on for landscape recording." },
     { id: "4", guideline: "For the best results use chrome browser for Android and safari browser for iphone" },
 ];
 
