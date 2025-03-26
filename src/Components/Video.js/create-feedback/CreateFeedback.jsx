@@ -1003,6 +1003,7 @@ const handleSaveAnnotation = async () => {
     return axios.get(getAiFeedbackStateUrl, {
       headers: {
           "Content-Type": "application/json",
+          "Authorization": `Bearer ${jwtToken}`,
         },
       }).then((response) => {
         setAiFeedbackState(response?.data?.data?.aiFeedbackState);
