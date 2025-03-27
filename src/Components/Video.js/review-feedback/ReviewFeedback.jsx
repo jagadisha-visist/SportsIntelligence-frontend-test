@@ -31,7 +31,7 @@ export default function ReviewFeedback() {
   const [isPaused, setIsPaused] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [drawing, setDrawing] = useState(false);
-  
+  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
   const videoContent = useSelector((state) => state.video.videoContent);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const [videoDimensions, setVideoDimensions] = useState({});
