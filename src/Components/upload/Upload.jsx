@@ -18,9 +18,25 @@ import VideoTagsSelectContainer from '../Tags/VideoTagsSelectContainer/VideoTags
 
 
 const guidelines = [
-  { id: "1.", guideline: "Before recording, position your camera 2.5mts from the baseline and 3mts high with a tripod for steady, clear visuals of the court." },
-  { id: "2.", guideline: "Ensure good lighting and reduce background noise for better video quality." },
-  { id: "3.", guideline: "Record videos (MP4, MOV, or MKV format), keeping them under 200 MB or 10mins duration, and upload here!" },
+  {
+    id: "1",
+    guideline:
+      "Position camera 2.5m behind baseline (or as far back as possible). \nUse tripod at 1.5-2m height for stability. Select phone with wide angle zoom of 0.6x or less. Record in landscape mode",
+  },
+  {
+    id: "2",
+    guideline: "Use bright, even lighting. Keep court clear of obstructions.",
+  },
+  {
+    id: "3",
+    guideline:
+      "Format: MP4 (Android) or MOV (iOS). Resolution: 1080p at 30fps. Maximum size: 300MB.\n Ensure auto-rotate is set to ON while recording",
+  },
+  {
+    id: "4",
+    guideline:
+      "For the best results use chrome browser for Android and safari browser for iphone. Submit directly through Visist.ai app",
+  },
 ];
 
 export default function Upload() {
