@@ -8,8 +8,14 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
+const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key }) => {
+  
+  useEffect(() => {
 
-const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey }) => {
+             console.log("vidssssssssssssssssssss", videoLoaded, videoContent,playerRef , videoRef,videoKey);
+
+  }, []);
+  
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   
@@ -114,6 +120,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
   const loadVideo = useCallback(() => {
     // Check if the video reference and `videoLoaded` are ready
+
+    console.log("loadVideo" , videoLoaded);
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
         const videoUrl =
@@ -318,7 +326,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         clearInterval(intervalId);
       };
     }
-  }, [annotations, frameRate, isPaused, env, videoId, dispatch]);
+  }, [annotations, frameRate, isPaused, env, videoId]);
 
   useEffect(() => {
     const fetchAnnotations = async () => {

@@ -326,7 +326,7 @@ const GameReports = () => {
                     dispatch(deleteVideoPost(selectedPost._id));
                     setDeletedPostId(null);
     
-                    if (data.length === 1 && page > 1) {
+                    if (data?.length === 1 && page > 1) {
                         setAvoidUpdateTrigger(false);
                         setPage(prevPage => prevPage - 1);
                         setSkip(prevSkip => prevSkip - limit);
@@ -435,7 +435,7 @@ const GameReports = () => {
                             <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
                                 <p className={styles.error}>{error}</p>
                             </Box>
-                        ) : (env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
+                        ) : (env === "standalone" ? filteredVideos.length > 0 : data?.length > 0) ? (
                             <div >
                                 <div className={styles.wrp}>
                                     {
@@ -514,7 +514,7 @@ const GameReports = () => {
 
                                 <div>{data?.filter(video => 
                                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    ).length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                    )?.length === 0 &&  <div><p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p></div>}
                                 </div>
 
                                 {/* <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>

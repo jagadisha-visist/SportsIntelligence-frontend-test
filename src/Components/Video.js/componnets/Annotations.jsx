@@ -1,8 +1,15 @@
-import React, { useState } from "react";
+import React, { useState,useEffect } from "react";
 import { Stage, Layer, Rect } from "react-konva";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
-const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation, setNewAnnotation, drawing, setDrawing, isPaused }) => {
+const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation, setNewAnnotation, drawing, setDrawing, isPaused , key}) => {
+  
+  useEffect(()=> { 
+
+    console.log("drawing is " , drawing ,playerRef, isPaused);
+  
+  }, []);
+  
   const handleStartDrawing = (e) => {
     const { x, y } = e.target.getStage().getPointerPosition();
     setNewAnnotation({

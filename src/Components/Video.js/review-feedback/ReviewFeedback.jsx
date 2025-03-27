@@ -12,6 +12,7 @@ import { toast, ToastContainer } from "react-toastify";
 import { useLocation } from 'react-router-dom';
 import {
   isStarted_GetFetchVideoContent,
+  error_GetFetchVideoContent,
   success_GetFetchVideoContent,
 } from "../../../redux/reducers/videoSlice";
 import { getFetchGamePostFileThumbnail } from "../../../redux/network/videoApi";
@@ -44,8 +45,7 @@ export default function ReviewFeedback() {
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const reviewPostId = localStorage.getItem('reviewPostId');
-  const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
-  const [data , setData ] = useState(reviewPost);
+  const [data , setData ] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl =
     videoThumbnails[videoId] ||
@@ -91,7 +91,7 @@ export default function ReviewFeedback() {
   const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   useEffect(() => {
-    if (data && jwtToken && env !== "standalone") {
+    if (data !== null && jwtToken && env !== "standalone") {
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(
@@ -115,53 +115,77 @@ export default function ReviewFeedback() {
 
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        const url = localStorage.getItem("videoLinkInObjectStore");
+      // try {
+      //   const url = localStorage.getItem("videoLinkInObjectStore");
 
-        dispatch(isStarted_GetFetchVideoContent());
+      //   dispatch(isStarted_GetFetchVideoContent());
 
-        const response = await fetch(url, {
-          method: "GET",
-        });
+      //   const response = await fetch(url, {
+      //     method: "GET",
+      //   });
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch video");
-        }
+      //   if (!response.ok) {
+      //     throw new Error("Failed to fetch video");
+      //   }
 
-        const reader = response.body.getReader();
-        const stream = new ReadableStream({
-          start(controller) {
-            return pump();
-            function pump() {
-              return reader.read().then(({ done, value }) => {
-                if (done) {
-                  controller.close();
-                  return;
+      //   const reader = response.body.getReader();
+      //   const stream = new ReadableStream({
+      //     start(controller) {
+      //       return pump();
+      //       function pump() {
+      //         return reader.read().then(({ done, value }) => {
+      //           if (done) {
+      //             controller.close();
+      //             return;
+      //           }
+      //           controller.enqueue(value);
+      //           return pump();
+      //         });
+      //       }
+      //     },
+      //   });
+
+      //   const responseBlob = await new Response(stream).blob();
+      //   const file = new File([responseBlob], "video.mp4", {
+      //     type: "video/mp4",
+      //   });
+      //   const fr = new FileReader();
+      //   fr.readAsDataURL(file);
+      //   fr.addEventListener("load", () => {
+      //     const res = fr.result;
+      //     dispatch(success_GetFetchVideoContent(res));
+      //     setVideoLoaded(true);
+      //     setVideoKey(Date.now()); // Mark the video as loaded
+      //     // Play the video only when the data is loaded
+      //   });
+      // } catch (error) {
+      //   // dispatch(error_GetFetchVideoContert(error.message || "Error while fetching video"));
+      //   console.error("Error fetching video:", error);
+      // }
+
+       try {
+                  const url = localStorage.getItem("videoLinkInObjectStore");
+                  dispatch(isStarted_GetFetchVideoContent());
+              
+                  const response = await fetch(url);
+                  if (!response.ok) throw new Error('Failed to fetch video');
+              
+                  // Directly get the Blob (avoiding unnecessary stream handling)
+                  const responseBlob = await response.blob();
+              
+                  // Convert Blob to URL instead of Base64 (faster)
+                  const videoUrl = URL.createObjectURL(responseBlob);
+                  console.log("video url x - ", videoUrl);
+                  dispatch(success_GetFetchVideoContent(videoUrl));
+                  setVideoKey(Date.now());
+                  //dispatch(success_GetFetchVideoContent("https://s3.ap-south-1.amazonaws.com/visit.ai-stg/staging-beta-launch/67908d3c0b5d56a88f48f6a3/game-review/IMG_6451_backhand.mp4"));
+                  setVideoLoaded(true);
+                } 
+                catch (error) {
+                  dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
+                  console.error('Error fetching video:', error);
+                  setVideoLoaded(false);
                 }
-                controller.enqueue(value);
-                return pump();
-              });
-            }
-          },
-        });
-
-        const responseBlob = await new Response(stream).blob();
-        const file = new File([responseBlob], "video.mp4", {
-          type: "video/mp4",
-        });
-        const fr = new FileReader();
-        fr.readAsDataURL(file);
-        fr.addEventListener("load", () => {
-          const res = fr.result;
-          dispatch(success_GetFetchVideoContent(res));
-          setVideoLoaded(true);
-          setVideoKey(Date.now()); // Mark the video as loaded
-          // Play the video only when the data is loaded
-        });
-      } catch (error) {
-        // dispatch(error_GetFetchVideoContert(error.message || "Error while fetching video"));
-        console.error("Error fetching video:", error);
-      }
     };
     fetchData();
   }, [videoId, dispatch, jwtToken]);
@@ -191,14 +215,12 @@ export default function ReviewFeedback() {
 
   return (
     <section className={styles.feedback_video}>
-      {userRole !== "player" ? (
-    <h1>
-      {firstname || ""} {lastname || ""}
-      <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
-    </h1>
-  ) : (
-    <h1>{formattedTitleDate}</h1>
-  )}
+      {userRole !== "player" && (
+        <h1>
+          {firstname || ""} {lastname || ""}
+          <span> @{dataFormatter(data?.updatedAt)}</span>
+        </h1>
+      )}
       <div className={styles.video_section}>
         <div className={styles.video_container}>
           <VideoPlayer
@@ -238,6 +260,7 @@ export default function ReviewFeedback() {
             videoContent={videoContent}
             handleAudioPlay={handleAudioPlay}
             currentTime={currentTime}
+            showClearButton={false}
           />
         </div>
       </div>

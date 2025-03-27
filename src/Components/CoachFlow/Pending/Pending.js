@@ -75,6 +75,8 @@ const Pending = () => {
     const [searchTerm, setSearchTerm] = useState("");
 
 
+
+
     //All Posts Count
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
@@ -174,12 +176,19 @@ const Pending = () => {
     async function handlePlayClick(video) {
         const postId = video._id;
         const videoLinkInObjectStore = video.game[0].path;
+        const aiFeedbackState = video?.aiFeedbackState ? video.aiFeedbackState : "created" ;
+        console.log("aistate", aiFeedbackState)
         setSelectedVideo(video); // Set the selected video state
-        navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags } });
         console.log("postId==", postId);
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
         localStorage.setItem("videoLinkInObjectStore", videoLinkInObjectStore);
+
+        navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags , 
+                                                                             aiFeedbackState : aiFeedbackState
+
+        } });
+       
 
         if (env !== "standalone") {
             const { firstName, lastName } = video?.poster?.profileData?.name || {};
@@ -197,6 +206,8 @@ const Pending = () => {
         setSearchTerm(searchText);
         console.log("setting searchterm 1" , searchTerm);
     };
+
+
 
     return (
         <div>
@@ -262,9 +273,9 @@ const Pending = () => {
                         )}
                     </div>}
                         
-                    <div>{data?.filter(video => 
+                    <div>{data.length >= 0 && data?.filter(video => 
                                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    ).length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                    )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 </div>
 
                 {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
@@ -325,9 +336,3 @@ const Pending = () => {
 };
 
 export default Pending;
-
-
-
-
-
-
