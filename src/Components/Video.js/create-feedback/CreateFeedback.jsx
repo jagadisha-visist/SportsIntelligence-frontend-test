@@ -145,7 +145,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
   const POLLING_INTERVAL_IN_SECS = 3000;
-  const STOP_POLLING_AFTER_SECS = 13000;
+  const STOP_POLLING_AFTER_SECS = 18000;
   const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
   const extractTitle = (url) => {
@@ -953,7 +953,7 @@ const handleSaveAnnotation = async () => {
     
           const res = await axios.post(apiUrl, stringifiedAiFeedbackParams, {
                   headers: {
-                      // "Authorization": `Bearer ${jwtToken}`,
+                       "Authorization": `Bearer ${jwtToken}`,
                       'Content-Type': 'application/json'
                   }
               });
