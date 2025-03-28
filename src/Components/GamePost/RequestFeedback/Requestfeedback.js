@@ -42,11 +42,7 @@ export default function Requestfeedback() {
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const updatedAt = reviewPost?.updatedAt; 
   const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
-  
-  const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
-console.log("hello");
-
-  const dataFormatter = (dateString) => {
+    const dataFormatter = (dateString) => {
     if (!dateString || dateString === "Unknown Date") {
         return "Unknown Date";
     }
@@ -73,6 +69,11 @@ console.log("hello");
     return `${day} ${monthNames[monthIndex]} ${year} ${hours}:${minutes}`;
 
 };
+
+  const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
+  console.log("hello");
+
+
   useEffect(() => {
     window.scrollTo(0, 0);
      //This will fetch video title and date
