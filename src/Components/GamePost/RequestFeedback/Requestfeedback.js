@@ -42,7 +42,15 @@ export default function Requestfeedback() {
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const updatedAt = reviewPost?.updatedAt; 
   const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
+<<<<<<< HEAD
     const dataFormatter = (dateString) => {
+=======
+  
+  
+console.log("hello");
+
+  const dataFormatter = (dateString) => {
+>>>>>>> 2aa29d0 (ai feedback ;; bug fix)
     if (!dateString || dateString === "Unknown Date") {
         return "Unknown Date";
     }
@@ -70,15 +78,14 @@ export default function Requestfeedback() {
 
 };
 
-  const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
-  console.log("hello");
-
+const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   useEffect(() => {
     window.scrollTo(0, 0);
      //This will fetch video title and date
-
+    console.log(reviewPost);
     console.log(formattedTitleDate);
+
     if (data !== null  && jwtToken && env !== "standalone") {
       console.log("################## loading 1");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
@@ -273,9 +280,11 @@ useEffect(() => {
    
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
       
-      <span></span>   
-      <div className={styles.playerContainer}>
       <h4>{formattedTitleDate} </h4>
+      <span></span>
+      
+      <div className={styles.playerContainer}>
+      
         {/* Show loader */}
         {/* {!videoLoaded && (
           <div className={styles.loader}>
