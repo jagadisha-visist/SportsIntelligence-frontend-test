@@ -83,8 +83,7 @@ const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
   useEffect(() => {
     window.scrollTo(0, 0);
      //This will fetch video title and date
-    console.log(reviewPost);
-    console.log(formattedTitleDate);
+
 
     if (data !== null  && jwtToken && env !== "standalone") {
       console.log("################## loading 1");
