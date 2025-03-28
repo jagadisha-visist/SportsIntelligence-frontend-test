@@ -42,15 +42,7 @@ export default function Requestfeedback() {
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const updatedAt = reviewPost?.updatedAt; 
   const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
-<<<<<<< HEAD
     const dataFormatter = (dateString) => {
-=======
-  
-  
-console.log("hello");
-
-  const dataFormatter = (dateString) => {
->>>>>>> 2aa29d0 (ai feedback ;; bug fix)
     if (!dateString || dateString === "Unknown Date") {
         return "Unknown Date";
     }
