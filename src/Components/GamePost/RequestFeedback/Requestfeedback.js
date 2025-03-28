@@ -39,6 +39,11 @@ export default function Requestfeedback() {
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
+  const videoUrl = localStorage.getItem("videoLinkInObjectStore");
+  const updatedAt = reviewPost?.updatedAt; 
+  const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
+  
+  const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 console.log("hello");
 
   const dataFormatter = (dateString) => {
@@ -70,9 +75,9 @@ console.log("hello");
 };
   useEffect(() => {
     window.scrollTo(0, 0);
+     //This will fetch video title and date
 
-
-
+    console.log(formattedTitleDate);
     if (data !== null  && jwtToken && env !== "standalone") {
       console.log("################## loading 1");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
@@ -266,8 +271,10 @@ useEffect(() => {
     <>
    
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
-       
+      
+      <span></span>   
       <div className={styles.playerContainer}>
+      <h4>{formattedTitleDate} </h4>
         {/* Show loader */}
         {/* {!videoLoaded && (
           <div className={styles.loader}>

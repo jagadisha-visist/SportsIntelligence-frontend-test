@@ -512,7 +512,7 @@ const GameReports = () => {
                                         })}
                                 </div>
 
-                                <div>{data?.filter(video => 
+                                <div>{data.length > 0 && data?.filter(video => 
                                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
                                     )?.length === 0 &&  <div><p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p></div>}
                                 </div>
