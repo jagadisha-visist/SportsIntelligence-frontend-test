@@ -31,7 +31,6 @@ export default function ReviewFeedback() {
   const [isPaused, setIsPaused] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [drawing, setDrawing] = useState(false);
-  const reviewPost = JSON.parse(localStorage.getItem("reviewPost"));
   const videoContent = useSelector((state) => state.video.videoContent);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const [videoDimensions, setVideoDimensions] = useState({});
@@ -46,6 +45,7 @@ export default function ReviewFeedback() {
   const [loading, setLoading] = useState(true);
   const reviewPostId = localStorage.getItem('reviewPostId');
   const [data , setData ] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
+  const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl =
     videoThumbnails[videoId] ||
@@ -215,7 +215,7 @@ export default function ReviewFeedback() {
 
   return (
     <section className={styles.feedback_video}>
-            {userRole !== "player" ? (
+    {userRole !== "player" ? (
     <h1>
       {firstname || ""} {lastname || ""}
       <span> @{dataFormatter(reviewPost?.updatedAt)}</span>

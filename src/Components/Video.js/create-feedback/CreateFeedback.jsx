@@ -168,7 +168,7 @@ const CreateFeedback = () => {
 
 
   useEffect(() => {
-    if (data !== null && jwtToken && env !== "standalone") {
+    if (data && jwtToken && env !== "standalone") {
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(
@@ -180,6 +180,8 @@ const CreateFeedback = () => {
             ...prev,
             [reviewPostId]: thumbnailUrl,
           }));
+          console.log(thumbnailUrl);
+          setVideoKey(`video-${new Date().getTime()}`);
         } catch (error) {
           console.log("Error fetching thumbnail:", error);
         }
