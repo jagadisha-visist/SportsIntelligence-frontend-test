@@ -181,10 +181,10 @@ const UploadVideoModel = () => {
         console.log("Recorded video size:", blob.size);
 
         if (!isClosingRef.current) {
-          const maxSize = 200 * 1024 * 1024; // 200MB
+          const maxSize = 300 * 1024 * 1024; // 300MB
           if (blob.size > maxSize) {
             setUploadResponse(
-              "Recorded video is too large. Please record a shorter video (less than 200MB)."
+              "Recorded video is too large. Please record a shorter video (less than 300MB)."
             );
             setSelectedFile(null);
           } else {
@@ -248,11 +248,11 @@ const UploadVideoModel = () => {
 
     const file = event?.target?.files[0];
 
-    const maxSize = 200 * 1024 * 1024;
+    const maxSize = 300 * 1024 * 1024;
     if (file) {
       if (file.size > maxSize) {
         setUploadResponse(
-          "Selected file is too large. Please choose a file less than 200MB."
+          "Selected file is too large. Please choose a file less than 300MB."
         );
         return;
       } else {
@@ -465,7 +465,7 @@ const UploadVideoModel = () => {
     if (file) {
       if (file.size > maxSize) {
         setUploadResponse(
-          "Selected file is too large. Please choose a file less than 200MB."
+          "Selected file is too large. Please choose a file less than 300MB."
         );
         return;
       } else {
@@ -592,7 +592,7 @@ const UploadVideoModel = () => {
                   <p className={styles.fileSupportedType}>
                     Files supported: MP4, MOV, MKV
                   </p>
-                  <p className={styles.fileSupportedType}>Size Limit:200MB</p>
+                  <p className={styles.fileSupportedType}>Size Limit:300MB</p>
                   {!isRecording && (
                     <p
                       className={styles.browseFile}
@@ -640,7 +640,7 @@ const UploadVideoModel = () => {
               <p className={styles.fileSupportedType}>
                 Files supported: MP4, MOV, MKV
               </p>
-              <p className={styles.fileSupportedType}>Size Limit:200MB</p>
+              <p className={styles.fileSupportedType}>Size Limit:300MB</p>
               <p className={styles.browseFile}>
                 or{" "}
                 <label
