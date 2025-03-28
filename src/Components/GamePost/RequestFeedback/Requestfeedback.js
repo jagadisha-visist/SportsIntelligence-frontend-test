@@ -292,7 +292,7 @@ useEffect(() => {
         /> */}
        
         <VideoPlayer
-          videoLoaded={true}
+          videoLoaded={videoLoaded}
           videoContent={videoContent}
           setVideoLoaded={setVideoLoaded}
           setVideoKey={setVideoKey}
