@@ -47,9 +47,7 @@ export default function ReviewFeedback() {
   const [data , setData ] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
   const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
   const [videoThumbnails, setVideoThumbnails] = useState({});
-  const thumbnailUrl =
-    videoThumbnails[videoId] ||
-    "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const thumbnailUrl = videoThumbnails[videoId];
   const dispatch = useDispatch();
   const [frameRate, setFrameRate] = useState(30);
   const [playingAudioId, setPlayingAudioId] = useState(null);
