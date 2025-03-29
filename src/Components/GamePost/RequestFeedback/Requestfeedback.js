@@ -269,7 +269,7 @@ useEffect(() => {
 
   return (  
     <>
-    <h4>{formattedTitleDate} </h4>
+    <h1>{formattedTitleDate} </h1>
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
       
       <span></span>
