@@ -89,6 +89,7 @@ const CreateFeedback = () => {
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl = videoThumbnails[videoId] ;
+  // const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
   const konvaRef = useRef(null);

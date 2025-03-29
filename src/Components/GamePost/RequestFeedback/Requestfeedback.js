@@ -30,6 +30,7 @@ export default function Requestfeedback() {
   const [data , setData] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const thumbnailUrl = videoThumbnails[reviewPostId];
+  // const thumbnailUrl = videoThumbnails[reviewPostId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [userId, setUserId] = useState(localStorage.getItem("BQS__ID"));
   const [videoLoaded, setVideoLoaded] = useState(false); // Track if video is fully loaded
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
