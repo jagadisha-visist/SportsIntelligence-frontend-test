@@ -1,7 +1,14 @@
 import React, { useEffect } from 'react'
 import './About.scss'
+import {
+  useNavigate,
+} from "react-router-dom";
 
 const About = () => {
+    const navigate = useNavigate();
+    const handleOnClickTrial = () => {
+      navigate("/");
+    };
   return (
     <section className="bg-gray-100 py-16 px-6">
       {/* Heading Section */}
@@ -115,7 +122,7 @@ const About = () => {
             in-depth feedback that elevates your performance to the Next Level!
           </p>
         </div>
-        <button className="bg-white text-green-700 font-semibold px-6 py-3 rounded-md shadow-md hover:bg-gray-200 w-full md:w-1/3 lg:w-1/4 text-center transition-colors duration-300">
+        <button onClick={handleOnClickTrial} className="bg-white text-green-700 font-semibold px-6 py-3 rounded-md shadow-md hover:bg-gray-200 w-full md:w-1/3 lg:w-1/4 text-center transition-colors duration-300">
           Start your FREE Trial
         </button>
       </div>
