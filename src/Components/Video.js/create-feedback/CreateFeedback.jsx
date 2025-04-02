@@ -290,7 +290,8 @@ const clearAllFeedbacks = async() => {
           setAnnotations(response.data.feedbacks);
           setDrawing(false);
           setIsPaused(false);
-          setVideoKey(`video-${new Date().getTime()}`);
+          // setVideoKey(`video-${new Date().getTime()}`);
+          window.location.reload();
       }
       
   }
@@ -1031,13 +1032,14 @@ const handleSaveAnnotation = async () => {
           setIsGeneratingFeedback(false);
           setIsPaused(false);
           setDrawing(false);
-          setVideoKey(`video-${new Date().getTime()}`);
+          // setVideoKey(`video-${new Date().getTime()}`);
+          window.location.reload();
         }
      }
      catch(ex)
      {
         clearInterval(interval);
-        setVideoKey(`video-${new Date().getTime()}`);
+        // setVideoKey(`video-${new Date().getTime()}`);
      }
     }, POLLING_INTERVAL_IN_SECS);
 
