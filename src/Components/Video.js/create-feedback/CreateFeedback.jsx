@@ -136,7 +136,7 @@ const CreateFeedback = () => {
   const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
   const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
   const aiFeedbackStateFromParent = useState(location.state?.aiFeedbackState);
-  
+  console.log("from parent" ,aiFeedbackStateFromParent);
   const [isGeneratingFeedback, setIsGeneratingFeedback] = 
         useState(aiFeedbackStateFromParent === 'review_requested' ?  true : false);
   
@@ -163,6 +163,12 @@ const CreateFeedback = () => {
       getAiFeedbackState();
     }
   } , []);
+
+  
+  useEffect(() => {
+   console.log("resetting AiFeedbackState", aiFeedbackState)
+  } , [aiFeedbackState]);
+
 
 
 
@@ -275,7 +281,7 @@ const CreateFeedback = () => {
 
 const clearAllFeedbacks = async() => {
 
-  if ( !annotations || annotations.length === 0 || 
+  if (
        jwtToken && videoId && videoId.length === 0
      )
       return;
@@ -990,7 +996,7 @@ const handleSaveAnnotation = async () => {
     catch (error)
     {
       setIsGeneratingFeedback(false);
-      setAiFeedbackState(aiFeedbackStateFromParent);
+      setAiFeedbackState(AI_FEEDBACK_CREATED);
       toast.error("Unable to call AI : " , error);
     }
   };
@@ -1046,6 +1052,7 @@ const handleSaveAnnotation = async () => {
 
     setTimeout(() => {
       console.log("⏳ Stopping polling after some secs");
+      toast.info("AI Feedback is generating, refresh this page after sometime");
       clearInterval(interval);
       setIsGeneratingFeedback(false);
     }, STOP_POLLING_AFTER_SECS);
@@ -1117,6 +1124,7 @@ const handleSaveAnnotation = async () => {
             
 
               <button
+                key={aiFeedbackState} 
                 className={`
                             ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
                                 styles.generate_ai_feedback_button : 
