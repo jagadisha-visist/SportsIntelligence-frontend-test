@@ -143,7 +143,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 3000;
+  const POLLING_INTERVAL_IN_SECS = 500;
   const STOP_POLLING_AFTER_SECS = 18000;
   const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
@@ -933,6 +933,7 @@ const handleSaveAnnotation = async () => {
 
   const handleGenerateAiFeedbackClick = async () => 
   {
+
     let extractedVideoTags = TagHelper.extractTagNamesFromObjects(videoTagList);
     if(!(url?.length > 0 && extractedVideoTags.length > 0 
        && videoId.length > 0))
