@@ -322,8 +322,7 @@ const Reviewd = () => {
                                 
                                 
                                 </div>
-                                <div><p>{data.length}</p></div>
-
+                                
                 {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     {COUNT > 0 && (
                         <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>
