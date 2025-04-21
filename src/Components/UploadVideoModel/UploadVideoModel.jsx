@@ -284,11 +284,16 @@ const UploadVideoModel = () => {
     }
 
     // Allowed file types
-    const allowedExtensions = [".mov", ".mkv", ".mp4"];
+    const allowedExtensions = [".mov", ".mkv", ".mp4", ".hevc"];
     const allowedMimeTypes = [
-      "video/mp4",
-      "video/quicktime",
-      "video/x-matroska",
+      "video/mp4",              // Can include HEVC inside .mp4
+      "video/quicktime",        // For .mov (can include HEVC)
+      "video/x-matroska",       // For .mkv
+      "video/H265",             // Sometimes used
+      "video/hevc",             // Common custom MIME type
+      "video/hvc1",             // Less common
+      "video/x-hevc"            
+      
     ];
 
     // Extract the file extension and MIME type

@@ -211,6 +211,53 @@ export default function ReviewFeedback() {
       setPlayingAudioId(null);
     });
   };
+  // const downloadPDF = async () => {
+  //     setIsLoading(true);
+  //     try {
+  //         const response = await fetch(
+  //             `http://localhost:9002/assetmgmt/post/${postId}/reports`,
+  //             {
+  //                 method: "POST",
+  //                 headers: {
+  //                     "Content-Type": "application/json",
+  //                     Authorization: `Bearer ${jwtToken}`,
+  //                 },
+  //             }
+  //         );
+  
+  //         if (!response.ok) {
+  //             throw new Error(`HTTP error! Status: ${response.status}`);
+  //         }
+  
+  //         const responseData = await response.json();
+  //         console.log("Success:", responseData);
+  
+  //         const url =
+  //             responseData?.data?.data?.url ||
+  //             responseData?.data?.url ||
+  //             responseData?.url;
+  
+  //         if (url) {
+  //             // Create a temporary <a> element
+  //             const link = document.createElement('a');
+  //             link.href = url;
+  //             link.download = 'report.pdf'; // Set the desired filename for the download
+  //             document.body.appendChild(link); // Append to the document
+  //             link.click(); // Programmatically click the link
+  //             document.body.removeChild(link); // Clean up
+  
+  //             toast.success("Report download started!");
+  //         } else {
+  //             toast.error("Report URL not found.");
+  //         }
+  
+  //     } catch (error) {
+  //         console.error("Error fetching report:", error);
+  //         toast.error("Failed to fetch report. Please try again.");
+  //     } finally {
+  //         setIsLoading(false);
+  //     }
+  // };
 
   return (
     <section className={styles.feedback_video}>
@@ -280,6 +327,7 @@ export default function ReviewFeedback() {
         pauseOnHover
         theme="dark"
       />
+      
     </section>
   );
 }
