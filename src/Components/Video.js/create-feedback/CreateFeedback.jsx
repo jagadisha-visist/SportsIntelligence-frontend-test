@@ -42,6 +42,7 @@ import { GENERATE_AI_FEEDBACKS ,
          GET_AI_FEEDBACK_STATE } from '../../../config/endpoints';
 import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 import { FlashOnRounded } from "@mui/icons-material";
+import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints'
 
 const CreateFeedback = () => {
 
@@ -938,7 +939,7 @@ const handleSaveAnnotation = async () => {
 
     try {
         const response = await fetch(
-            `https://3.108.19.186/assetmgmt/post/${postId}/reports`,
+            `${GET_INDIVIDUAL_REPORT}/${postId}/reports`,
             {
                 method: "POST",
                 headers: {
