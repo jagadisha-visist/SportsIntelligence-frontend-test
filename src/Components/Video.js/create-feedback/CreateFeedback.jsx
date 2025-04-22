@@ -938,7 +938,7 @@ const handleSaveAnnotation = async () => {
 
     try {
         const response = await fetch(
-            `http://localhost:9002/assetmgmt/post/${postId}/reports`,
+            `https://3.108.19.186/assetmgmt/post/${postId}/reports`,
             {
                 method: "POST",
                 headers: {
