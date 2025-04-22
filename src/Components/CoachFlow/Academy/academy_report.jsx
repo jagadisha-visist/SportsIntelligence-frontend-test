@@ -2,7 +2,15 @@ import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 
-const PlayerSelector = ({ players, page, setPage, limit, handlePlayerSelect, selectedPlayer, error }) => {
+const PlayerSelector = ({
+  players,
+  page,
+  setPage,
+  limit,
+  handlePlayerSelect,
+  selectedPlayer,
+  error,
+}) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -24,7 +32,9 @@ const PlayerSelector = ({ players, page, setPage, limit, handlePlayerSelect, sel
 
   return (
     <div className="text-center">
-      <h1 className="text-xl font-semibold  text-lime-600 mb-4">Select a Player</h1>
+      <h1 className="text-xl font-semibold  text-lime-600 mb-4">
+        Select a Player
+      </h1>
       <div className="flex justify-center items-center flex-wrap mb-3 relative">
         <div className="relative w-56" ref={dropdownRef}>
           <button
@@ -52,7 +62,9 @@ const PlayerSelector = ({ players, page, setPage, limit, handlePlayerSelect, sel
                     setDropdownOpen(false);
                   }}
                   className={`py-2 px-3 cursor-pointer border border-gray-200 text-black ${
-                    selectedPlayer?._id === player._id ? "bg-gray-300" : "bg-white"
+                    selectedPlayer?._id === player._id
+                      ? "bg-gray-300"
+                      : "bg-white"
                   }`}
                 >
                   {player.name}
@@ -89,6 +101,7 @@ export default function UsersPostsTable() {
   const [totalPosts, setTotalPosts] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [selectedPosts, setSelectedPosts] = useState(new Set());
 
   useEffect(() => {
     if (jwtToken && jwtToken.length >= 8) {
@@ -99,9 +112,12 @@ export default function UsersPostsTable() {
   const fetchPlayers = async (page) => {
     try {
       setError(null);
-      const response = await axios.get(`http://localhost:9002/assetmgmt/allplayers?page=${page}&limit=${limit}`, {
-        headers: { Authorization: `Bearer ${jwtToken}` },
-      });
+      const response = await axios.get(
+        `http://localhost:9002/assetmgmt/allplayers?page=${page}&limit=${limit}`,
+        {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+        }
+      );
       if (response.status === 200) {
         setPlayers(response.data.players || []);
         setTotalPlayers(response.data.totalPlayers);
@@ -117,9 +133,12 @@ export default function UsersPostsTable() {
     try {
       setError(null);
       setLoading(true);
-      const response = await axios.get(`http://localhost:9002/assetmgmt//allposts?page=${postPage}&limit=5&playerId=${playerId}`, {
-        headers: { Authorization: `Bearer ${jwtToken}` },
-      });
+      const response = await axios.get(
+        `http://localhost:9002/assetmgmt//allposts?page=${postPage}&limit=5&playerId=${playerId}`,
+        {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+        }
+      );
       if (response.status === 200) {
         setPlayerPosts((prevPosts) => [...prevPosts, ...response.data.posts]);
         setTotalPosts(response.data.totalPosts);
@@ -136,43 +155,63 @@ export default function UsersPostsTable() {
     setSelectedPlayer(player);
     setPlayerPosts([]);
     setPostPage(1);
+    setSelectedPosts(new Set());
     fetchPlayerPosts(player._id, 1);
   };
 
+  const togglePostSelection = (postId) => {
+    setSelectedPosts((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(postId)) {
+        newSet.delete(postId);
+      } else {
+        newSet.add(postId);
+      }
+      return newSet;
+    });
+  };
+
   const handleDownloadSummary = async () => {
-    if (!selectedPlayer || playerPosts.length === 0) {
-      setError("No player selected or no posts available");
+    if (!selectedPlayer || selectedPosts.size === 0) {
+      setError("Please select at least one video");
       return;
     }
-  
-    const postIds = playerPosts.map(post => post.postId);
-    console.log(postIds);
-    
-  
+
+    if (selectedPosts.size < 5) {
+      setError("Please select at least 5 videos for generating the report");
+      return;
+    }
+
+    const tagsAndPostIdsJson = Array.from(selectedPosts);
+
     try {
       const response = await axios.post(
-        "http://localhost:9002/assetmgmt/download-summary", 
-        { postIds }, // payload
+        "http://localhost:8000/posts/summary-report",
+        { tagsAndPostIdsJson },
         {
           headers: {
             Authorization: `Bearer ${jwtToken}`,
             "Content-Type": "application/json",
           },
+          responseType: "blob", // Important for handling PDF response
         }
       );
-  
-      // Assuming the API returns a file URL or message
-      if (response.status === 200) {
-        console.log("Download initiated", response.data);
-        // If API sends a downloadable file URL
-        // window.open(response.data.fileUrl, "_blank");
-      }
+
+      // Handle PDF download
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${selectedPlayer.name}_summary_report.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error("Download failed", err);
-      setError("Download summary failed. Please try again.");
+      setError("Failed to generate summary report. Please try again.");
     }
   };
-  
 
   return (
     <div className="container mx-auto text-center p-6 text-black">
@@ -199,6 +238,7 @@ export default function UsersPostsTable() {
             <table className="min-w-full text-left text-black border border-gray-300">
               <thead className="bg-gray-200">
                 <tr>
+                  <th className="py-2 px-4 border">Select</th>
                   <th className="py-2 px-4 border">#</th>
                   <th className="py-2 px-4 border">Video Title</th>
                   <th className="py-2 px-4 border">Created At</th>
@@ -208,9 +248,21 @@ export default function UsersPostsTable() {
               <tbody>
                 {playerPosts.map((post, index) => (
                   <tr key={index} className="hover:bg-gray-100">
+                    <td className="py-2 px-4 border">
+                      <input
+                        type="checkbox"
+                        checked={selectedPosts.has(post.postId)}
+                        onChange={() => togglePostSelection(post.postId)}
+                        className="w-4 h-4"
+                      />
+                    </td>
                     <td className="py-2 px-4 border">{index + 1}</td>
-                    <td className="py-2 px-4 border break-words">{post.videoTitle}</td>
-                    <td className="py-2 px-4 border whitespace-nowrap">{post.createdAt}</td>
+                    <td className="py-2 px-4 border break-words">
+                      {post.videoTitle}
+                    </td>
+                    <td className="py-2 px-4 border whitespace-nowrap">
+                      {post.createdAt}
+                    </td>
                     <td className="py-2 px-4 border">{post.state}</td>
                   </tr>
                 ))}
