@@ -1,0 +1,300 @@
+import { useEffect, useState, useRef } from "react";
+import axios from "axios";
+import { useNavigate } from "react-router-dom";
+import {GET_ALL_PLAYERS,GET_ALL_POSTS} from "../../../config/endpoints"
+const PlayerSelector = ({
+  players,
+  page,
+  setPage,
+  limit,
+  handlePlayerSelect,
+  selectedPlayer,
+  error,
+}) => {
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setDropdownOpen(false);
+      }
+    };
+
+    if (dropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [dropdownOpen]);
+
+  return (
+    <div className="text-center">
+      <h1 className="text-xl font-semibold  text-lime-600 mb-4">
+        Select a Player
+      </h1>
+      <div className="flex justify-center items-center flex-wrap mb-3 relative">
+        <div className="relative w-56" ref={dropdownRef}>
+          <button
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+            className="w-full px-3 py-2 bg-white text-black border border-black cursor-pointer text-left"
+          >
+            {selectedPlayer ? selectedPlayer.name : "Select Player"}
+          </button>
+
+          {dropdownOpen && (
+            <div className="absolute top-full left-0 w-full bg-white border border-black z-10">
+              <button
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+                className="w-full py-2 px-3 bg-gray-200 text-black cursor-pointer"
+              >
+                Previous
+              </button>
+
+              {players.map((player) => (
+                <div
+                  key={player._id}
+                  onClick={() => {
+                    handlePlayerSelect(player);
+                    setDropdownOpen(false);
+                  }}
+                  className={`py-2 px-3 cursor-pointer border border-gray-200 text-black ${
+                    selectedPlayer?._id === player._id
+                      ? "bg-gray-300"
+                      : "bg-white"
+                  }`}
+                >
+                  {player.name}
+                </div>
+              ))}
+
+              <button
+                disabled={players.length < limit}
+                onClick={() => setPage(page + 1)}
+                className="w-full py-2 px-3 bg-gray-200 text-black cursor-pointer"
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      {error && <p className="text-red-600">{error}</p>}
+    </div>
+  );
+};
+
+export default function UsersPostsTable() {
+  const navigate = useNavigate();
+  const jwtToken = localStorage.getItem("BQS_TOKEN");
+
+  const [players, setPlayers] = useState([]);
+  const [totalPlayers, setTotalPlayers] = useState(0);
+  const [page, setPage] = useState(1);
+  const limit = 10;
+  const [selectedPlayer, setSelectedPlayer] = useState(null);
+  const [playerPosts, setPlayerPosts] = useState([]);
+  const [postPage, setPostPage] = useState(1);
+  const [totalPosts, setTotalPosts] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [selectedPosts, setSelectedPosts] = useState(new Set());
+
+  useEffect(() => {
+    if (jwtToken && jwtToken.length >= 8) {
+      fetchPlayers(page);
+    }
+  }, [jwtToken, page]);
+
+  const fetchPlayers = async (page) => {
+    try {
+      setError(null);
+      const response = await axios.get(
+        `${GET_ALL_PLAYERS}?page=${page}&limit=${limit}`,
+        {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+        }
+      );
+      if (response.status === 200) {
+        setPlayers(response.data.players || []);
+        setTotalPlayers(response.data.totalPlayers);
+      }
+    } catch (error) {
+      console.error("Error fetching players:", error);
+      setError("Failed to fetch players. Please try again.");
+    }
+  };
+
+  const fetchPlayerPosts = async (playerId, postPage) => {
+    if (!playerId) return;
+    try {
+      setError(null);
+      setLoading(true);
+      const response = await axios.get(
+        `${GET_ALL_POSTS}?page=${postPage}&limit=5&playerId=${playerId}`,
+        {
+          headers: { Authorization: `Bearer ${jwtToken}` },
+        }
+      );
+      if (response.status === 200) {
+        setPlayerPosts((prevPosts) => [...prevPosts, ...response.data.posts]);
+        setTotalPosts(response.data.totalPosts);
+      }
+    } catch (error) {
+      console.error("Error fetching posts:", error);
+      setError("Failed to fetch posts. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePlayerSelect = (player) => {
+    setSelectedPlayer(player);
+    setPlayerPosts([]);
+    setPostPage(1);
+    setSelectedPosts(new Set());
+    fetchPlayerPosts(player._id, 1);
+  };
+
+  const togglePostSelection = (postId) => {
+    setSelectedPosts((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(postId)) {
+        newSet.delete(postId);
+      } else {
+        newSet.add(postId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleDownloadSummary = async () => {
+    if (!selectedPlayer || selectedPosts.size === 0) {
+      setError("Please select at least one video");
+      return;
+    }
+
+    if (selectedPosts.size < 5) {
+      setError("Please select at least 5 videos for generating the report");
+      return;
+    }
+
+    const tagsAndPostIdsJson = Array.from(selectedPosts);
+
+    try {
+      const response = await axios.post(
+        "http://127.0.0.1:8000/posts/summary-report",
+        { tagsAndPostIdsJson },
+        {
+          headers: {
+            Authorization: `Bearer ${jwtToken}`,
+            "Content-Type": "application/json",
+          },
+          responseType: "blob", // Important for handling PDF response
+        }
+      );
+
+      // Handle PDF download
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${selectedPlayer.name}_summary_report.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Download failed", err);
+      setError("Failed to generate summary report. Please try again.");
+    }
+  };
+
+  return (
+    <div className="container mx-auto text-center p-6 text-black">
+      <PlayerSelector
+        players={players}
+        page={page}
+        setPage={setPage}
+        limit={limit}
+        handlePlayerSelect={handlePlayerSelect}
+        selectedPlayer={selectedPlayer}
+        error={error}
+      />
+
+      {selectedPlayer && (
+        <div className="mt-6 max-w-4xl mx-auto">
+          <h3 className="text-lg font-medium mb-2">
+            Coach: {selectedPlayer.coaches.join(", ") || "No Coach Assigned"}
+          </h3>
+          <h2 className="text-xl font-bold mb-4">Posts</h2>
+
+          {playerPosts.length === 0 && !loading && <p>No posts available</p>}
+
+          <div className="overflow-x-auto max-h-[400px] overflow-y-auto border rounded-md">
+            <table className="min-w-full text-left text-black border border-gray-300">
+              <thead className="bg-gray-200">
+                <tr>
+                  <th className="py-2 px-4 border">Select</th>
+                  <th className="py-2 px-4 border">#</th>
+                  <th className="py-2 px-4 border">Video Title</th>
+                  <th className="py-2 px-4 border">Created At</th>
+                  <th className="py-2 px-4 border">State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {playerPosts.map((post, index) => (
+                  <tr key={index} className="hover:bg-gray-100">
+                    <td className="py-2 px-4 border">
+                      <input
+                        type="checkbox"
+                        checked={selectedPosts.has(post.postId)}
+                        onChange={() => togglePostSelection(post.postId)}
+                        className="w-4 h-4"
+                      />
+                    </td>
+                    <td className="py-2 px-4 border">{index + 1}</td>
+                    <td className="py-2 px-4 border break-words">
+                      {post.videoTitle}
+                    </td>
+                    <td className="py-2 px-4 border whitespace-nowrap">
+                      {post.createdAt}
+                    </td>
+                    <td className="py-2 px-4 border">{post.state}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {loading ? (
+            <p className="mt-4 text-blue-500">Loading...</p>
+          ) : (
+            playerPosts.length < totalPosts && (
+              <button
+                onClick={() => {
+                  const nextPage = postPage + 1;
+                  setPostPage(nextPage);
+                  fetchPlayerPosts(selectedPlayer._id, nextPage);
+                }}
+                className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+              >
+                Load More
+              </button>
+            )
+          )}
+        </div>
+      )}
+
+      <button
+        onClick={handleDownloadSummary}
+        className="mt-6 px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700"
+      >
+        Download Summary
+      </button>
+    </div>
+  );
+}

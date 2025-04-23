@@ -7,7 +7,7 @@ export const LOGIN_REDIRECT = `/`;
 // export const BORQS_URL = "https://api-live.visist.ai";
 export const BORQS_URL = "https://3.108.19.186";
 //export const BORQS_URL = "https://13.201.15.31";
-//export const BORQS_URL = "http://localhost:9002";
+// export const BORQS_URL = "http://localhost:9002";
 
 export const POST_REGISTRATION_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
 export const POST_REGISTER = `${BORQS_URL}/assetmgmt/user/register`;
@@ -46,7 +46,10 @@ export const POST_FEEDBACK_URL = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /
 export const CHANGE_POST_STATUS = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/state;
 export const GET_ALL_TAGS = `${BORQS_URL}/assetmgmt/tags`;
 export const GENERATE_AI_FEEDBACKS = `${BORQS_URL}/assetmgmt/post/{postId}/ai-feedbacks?action=trigger%20ai%20feedback%20generation`; 
-export const GET_AI_FEEDBACK_STATE = `${BORQS_URL}/assetmgmt/post/{postId}/ai-feedback-state`; 
+export const GET_AI_FEEDBACK_STATE = `${BORQS_URL}/assetmgmt/post/{postId}/ai-feedback-state`;
+export const GET_INDIVIDUAL_REPORT =`${BORQS_URL}/assetmgmt/post`; 
+export const GET_ALL_PLAYERS =`${BORQS_URL}/assetmgmt/allplayers`;
+export const GET_ALL_POSTS =`${BORQS_URL}/assetmgmt/allposts`
 
 
 // standalone url

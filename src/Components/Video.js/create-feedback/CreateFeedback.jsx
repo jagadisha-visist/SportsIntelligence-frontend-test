@@ -42,6 +42,7 @@ import { GENERATE_AI_FEEDBACKS ,
          GET_AI_FEEDBACK_STATE } from '../../../config/endpoints';
 import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 import { FlashOnRounded } from "@mui/icons-material";
+import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints'
 
 const CreateFeedback = () => {
 
@@ -85,6 +86,7 @@ const CreateFeedback = () => {
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
+  
     const [data , setData] = useState(reviewPost);
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
@@ -92,11 +94,13 @@ const CreateFeedback = () => {
   // const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
+  const [isDownloading, setIsDownloading] = useState(false);
   const konvaRef = useRef(null);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
   const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
+  const { postId } = useParams();
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -761,175 +765,218 @@ const handleSaveAnnotation = async () => {
     });
   };
 
-  const downloadPDF = async () => {
-    if (newAnnotation || isRecording) {
-      setComment("");
-      setAudioComment(null);
-      setNewAnnotation(null);
-      setIsLoading(false);
-    }
+  // const downloadPDF = async () => {
+  //   if (newAnnotation || isRecording) {
+  //     setComment("");
+  //     setAudioComment(null);
+  //     setNewAnnotation(null);
+  //     setIsLoading(false);
+  //   }
 
-    try {
-      setIsLoading(true);
-      const doc = new jsPDF("p", "pt", "a4");
-      const margins = {
-        top: 40,
-        bottom: 40,
-        left: 40,
-        right: 40,
-      };
-      const pageWidth =
-        doc.internal.pageSize.getWidth() - margins.left - margins.right;
-      const pageHeight = doc.internal.pageSize.getHeight();
+  //   try {
+  //     setIsLoading(true);
+  //     const doc = new jsPDF("p", "pt", "a4");
+  //     const margins = {
+  //       top: 40,
+  //       bottom: 40,
+  //       left: 40,
+  //       right: 40,
+  //     };
+  //     const pageWidth =
+  //       doc.internal.pageSize.getWidth() - margins.left - margins.right;
+  //     const pageHeight = doc.internal.pageSize.getHeight();
 
-      // Add title and metadata
-      let yPosition = margins.top;
-      doc.setFontSize(20);
-      doc.text("Video Feedback Report", margins.left, yPosition);
-      yPosition += 40;
+  //     // Add title and metadata
+  //     let yPosition = margins.top;
+  //     doc.setFontSize(20);
+  //     doc.text("Video Feedback Report", margins.left, yPosition);
+  //     yPosition += 40;
 
     
-      doc.setFontSize(12);
-      doc.text(`Player: ${firstname} ${lastname}`, margins.left, yPosition);
-      yPosition += 20;
-      doc.text(
-        `Date: ${dataFormatter(reviewPost?.updatedAt)}`,
-        margins.left,
-        yPosition
-      );
-      yPosition += 40;
+  //     doc.setFontSize(12);
+  //     doc.text(`Player: ${firstname} ${lastname}`, margins.left, yPosition);
+  //     yPosition += 20;
+  //     doc.text(
+  //       `Date: ${dataFormatter(reviewPost?.updatedAt)}`,
+  //       margins.left,
+  //       yPosition
+  //     );
+  //     yPosition += 40;
 
-      // Group annotations by timestamp
-      const groupedAnnotations = annotations.reduce((groups, annotation) => {
-        const time = annotation.timeRange.startTime;
-        if (!groups[time]) {
-          groups[time] = [];
-        }
-        groups[time].push(annotation);
-        return groups;
-      }, {});
+  //     // Group annotations by timestamp
+  //     const groupedAnnotations = annotations.reduce((groups, annotation) => {
+  //       const time = annotation.timeRange.startTime;
+  //       if (!groups[time]) {
+  //         groups[time] = [];
+  //       }
+  //       groups[time].push(annotation);
+  //       return groups;
+  //     }, {});
 
-      // Sort timestamps
-      const sortedTimestamps = Object.keys(groupedAnnotations).sort(
-        (a, b) => parseFloat(a) - parseFloat(b)
-      );
+  //     // Sort timestamps
+  //     const sortedTimestamps = Object.keys(groupedAnnotations).sort(
+  //       (a, b) => parseFloat(a) - parseFloat(b)
+  //     );
 
-      for (const timestamp of sortedTimestamps) {
-        const annotationsAtTime = groupedAnnotations[timestamp];
-        const imgHeight = (pageWidth * 9) / 16;
-        const textHeight = 100;
-        const totalHeight = imgHeight + textHeight + 60;
+  //     for (const timestamp of sortedTimestamps) {
+  //       const annotationsAtTime = groupedAnnotations[timestamp];
+  //       const imgHeight = (pageWidth * 9) / 16;
+  //       const textHeight = 100;
+  //       const totalHeight = imgHeight + textHeight + 60;
 
-        if (yPosition + totalHeight > pageHeight - margins.bottom) {
-          doc.addPage();
-          yPosition = margins.top;
-        }
+  //       if (yPosition + totalHeight > pageHeight - margins.bottom) {
+  //         doc.addPage();
+  //         yPosition = margins.top;
+  //       }
 
-        // Add timestamp
-        doc.setFontSize(14);
-        doc.setTextColor(0, 102, 51);
-        doc.text(
-          `Timestamp: ${parseFloat(timestamp).toFixed(2)}s`,
-          margins.left,
-          yPosition
+  //       // Add timestamp
+  //       doc.setFontSize(14);
+  //       doc.setTextColor(0, 102, 51);
+  //       doc.text(
+  //         `Timestamp: ${parseFloat(timestamp).toFixed(2)}s`,
+  //         margins.left,
+  //         yPosition
+  //       );
+  //       yPosition += 25;
+
+  //       // Set video time and wait for frame to load
+  //       if (playerRef.current) {
+  //         playerRef.current.pause();
+  //         playerRef.current.currentTime(parseFloat(timestamp));
+
+  //         // Wait for frame to be ready
+  //         await new Promise((resolve) => {
+  //           playerRef.current.one("seeked", async () => {
+  //             await new Promise((r) => setTimeout(r, 100));
+
+  //             // Create canvas with all annotations for this timestamp
+  //             const canvas = document.createElement("canvas");
+  //             const videoElement = playerRef.current.tech().el();
+  //             const videoWidth = videoElement.videoWidth;
+  //             const videoHeight = videoElement.videoHeight;
+  //             canvas.width = videoWidth;
+  //             canvas.height = videoHeight;
+  //             const ctx = canvas.getContext("2d");
+
+  //             // Draw video frame
+  //             ctx.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
+
+  //             // Draw all annotations for this timestamp
+  //             annotationsAtTime.forEach((annotation) => {
+  //               if (annotation.markerDetails.coordinates) {
+  //                 const coords = annotation.markerDetails.coordinates;
+  //                 ctx.strokeStyle = "yellow";
+  //                 ctx.lineWidth = 6;
+
+  //                 const x = coords.x1 * videoWidth;
+  //                 const y = coords.y1 * videoHeight;
+  //                 const width = (coords.x2 - coords.x1) * videoWidth;
+  //                 const height = (coords.y2 - coords.y1) * videoHeight;
+
+  //                 ctx.fillStyle = "rgba(255, 255, 0, 0)";
+  //                 ctx.fillRect(x, y, width, height);
+  //                 ctx.strokeRect(x, y, width, height);
+  //               }
+  //             });
+
+  //             const frameImage = canvas.toDataURL("image/jpeg", 1.0);
+  //             try {
+  //               doc.addImage(
+  //                 frameImage,
+  //                 "JPEG",
+  //                 margins.left,
+  //                 yPosition,
+  //                 pageWidth,
+  //                 imgHeight,
+  //                 "",
+  //                 "FAST"
+  //               );
+  //               yPosition += imgHeight + 20;
+  //             } catch (imgError) {
+  //               console.error("Error adding image to PDF:", imgError);
+  //             }
+  //             resolve();
+  //           });
+  //         });
+  //       }
+
+  //       // Add feedback text for all annotations at this timestamp
+  //       doc.setFontSize(12);
+  //       doc.setTextColor(0, 0, 0);
+
+  //       for (const annotation of annotationsAtTime) {
+  //         const feedback = annotation.comments[0].body;
+  //         if (feedback.startsWith("data:audio")) {
+  //           doc.text(
+  //             "[Please visit the Visist Portal to listen to the audio feedbacks]",
+  //             margins.left,
+  //             yPosition
+  //           );
+  //           yPosition += 20;
+  //         } else {
+  //           const lines = doc.splitTextToSize(
+  //             "Feedback: " + feedback,
+  //             pageWidth
+  //           );
+  //           doc.text(lines, margins.left, yPosition);
+  //           yPosition += lines.length * 15 + 30;
+  //         }
+  //       }
+
+  //       yPosition += 20;
+  //     }
+
+  //     doc.save("video-feedback.pdf");
+  //   } catch (error) {
+  //     console.error("Error generating PDF:", error);
+  //     toast.error("Error generating PDF. Please try again.");
+  //   } finally {
+  //     setIsLoading(false);
+  //   }
+  // };
+  const downloadPDF = async () => {
+    setIsDownloading(true);
+
+    try {
+        const response = await fetch(
+            `${GET_INDIVIDUAL_REPORT}/${postId}/reports`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${jwtToken}`,
+                },
+            }
         );
-        yPosition += 25;
 
-        // Set video time and wait for frame to load
-        if (playerRef.current) {
-          playerRef.current.pause();
-          playerRef.current.currentTime(parseFloat(timestamp));
-
-          // Wait for frame to be ready
-          await new Promise((resolve) => {
-            playerRef.current.one("seeked", async () => {
-              await new Promise((r) => setTimeout(r, 100));
-
-              // Create canvas with all annotations for this timestamp
-              const canvas = document.createElement("canvas");
-              const videoElement = playerRef.current.tech().el();
-              const videoWidth = videoElement.videoWidth;
-              const videoHeight = videoElement.videoHeight;
-              canvas.width = videoWidth;
-              canvas.height = videoHeight;
-              const ctx = canvas.getContext("2d");
-
-              // Draw video frame
-              ctx.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
-
-              // Draw all annotations for this timestamp
-              annotationsAtTime.forEach((annotation) => {
-                if (annotation.markerDetails.coordinates) {
-                  const coords = annotation.markerDetails.coordinates;
-                  ctx.strokeStyle = "yellow";
-                  ctx.lineWidth = 6;
-
-                  const x = coords.x1 * videoWidth;
-                  const y = coords.y1 * videoHeight;
-                  const width = (coords.x2 - coords.x1) * videoWidth;
-                  const height = (coords.y2 - coords.y1) * videoHeight;
-
-                  ctx.fillStyle = "rgba(255, 255, 0, 0)";
-                  ctx.fillRect(x, y, width, height);
-                  ctx.strokeRect(x, y, width, height);
-                }
-              });
-
-              const frameImage = canvas.toDataURL("image/jpeg", 1.0);
-              try {
-                doc.addImage(
-                  frameImage,
-                  "JPEG",
-                  margins.left,
-                  yPosition,
-                  pageWidth,
-                  imgHeight,
-                  "",
-                  "FAST"
-                );
-                yPosition += imgHeight + 20;
-              } catch (imgError) {
-                console.error("Error adding image to PDF:", imgError);
-              }
-              resolve();
-            });
-          });
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
         }
 
-        // Add feedback text for all annotations at this timestamp
-        doc.setFontSize(12);
-        doc.setTextColor(0, 0, 0);
+        const responseData = await response.json();
+        console.log("Success:", responseData);
 
-        for (const annotation of annotationsAtTime) {
-          const feedback = annotation.comments[0].body;
-          if (feedback.startsWith("data:audio")) {
-            doc.text(
-              "[Please visit the Visist Portal to listen to the audio feedbacks]",
-              margins.left,
-              yPosition
-            );
-            yPosition += 20;
-          } else {
-            const lines = doc.splitTextToSize(
-              "Feedback: " + feedback,
-              pageWidth
-            );
-            doc.text(lines, margins.left, yPosition);
-            yPosition += lines.length * 15 + 30;
-          }
+        const url =
+            responseData?.data?.data?.url ||
+            responseData?.data?.url ||
+            responseData?.url;
+
+        if (url) {
+            // This will open the URL in a new tab without getting blocked
+            window.open(url, "_blank");
+            toast.success("Report opened in a new tab!");
+        } else {
+            toast.error("Report URL not found.");
         }
 
-        yPosition += 20;
-      }
-
-      doc.save("video-feedback.pdf");
     } catch (error) {
-      console.error("Error generating PDF:", error);
-      toast.error("Error generating PDF. Please try again.");
+        console.error("Download error:", error);
+        toast.error("Failed to download report.");
     } finally {
-      setIsLoading(false);
+        setIsDownloading(false);
     }
-  };
+};
+
 
   const handleGenerateAiFeedbackClick = async () => 
   {
@@ -1220,13 +1267,16 @@ const handleSaveAnnotation = async () => {
           <button className={styles.cancel} onClick={backNavigation}>
             Cancel
           </button>
-          <button
-            className={styles.download}
-            onClick={downloadPDF}
-            disabled={true}
-          >
-            Download Report
-          </button>
+          <button 
+    disabled={
+        annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading
+    }
+    className={styles.download}
+    onClick={downloadPDF}
+>
+    {isDownloading ? 'Downloading...' : 'Download Report'}
+</button>
+
           <button
             disabled={
               annotations.length === 0 || videoContent.isStartedvideoContent

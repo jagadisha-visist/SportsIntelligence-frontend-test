@@ -36,7 +36,7 @@ import Reviewd from '../Components/CoachFlow/Reviewd/Reviewd';
 import Requestfeedback from '../Components/GamePost/RequestFeedback/Requestfeedback';
 import CreateFeedback from '../Components/Video.js/create-feedback/CreateFeedback';
 import ReviewFeedback from '../Components/Video.js/review-feedback/ReviewFeedback';
-
+import UsersPostsTable from '../Components/CoachFlow/Academy/academy_report';
 
 
 export default function Routers() {
@@ -107,6 +107,7 @@ export default function Routers() {
               <Route path="pending-video/feedback/:postId" element={<CreateFeedback />} />
               <Route path="reviewd-video" element={<Reviewd />} />
               <Route path="reviewd-video/feedback/:postId" element={<ReviewFeedback />} />
+              <Route path="academy-reports" element={<UsersPostsTable />} />
             </Route>
           </>
         ) : env === "standalone" ? (

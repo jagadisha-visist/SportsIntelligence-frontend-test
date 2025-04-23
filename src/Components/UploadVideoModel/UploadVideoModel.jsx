@@ -286,9 +286,9 @@ const UploadVideoModel = () => {
     // Allowed file types
     const allowedExtensions = [".mov", ".mkv", ".mp4"];
     const allowedMimeTypes = [
-      "video/mp4",
-      "video/quicktime",
-      "video/x-matroska",
+      "video/mp4",              
+      "video/quicktime",        
+      "video/x-matroska",       
     ];
 
     // Extract the file extension and MIME type
