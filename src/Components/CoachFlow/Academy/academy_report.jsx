@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-
+import {GET_ALL_PLAYERS,GET_ALL_POSTS} from "../../../config/endpoints"
 const PlayerSelector = ({
   players,
   page,
@@ -113,7 +113,7 @@ export default function UsersPostsTable() {
     try {
       setError(null);
       const response = await axios.get(
-        `http://localhost:9002/assetmgmt/allplayers?page=${page}&limit=${limit}`,
+        `${GET_ALL_PLAYERS}?page=${page}&limit=${limit}`,
         {
           headers: { Authorization: `Bearer ${jwtToken}` },
         }
@@ -134,7 +134,7 @@ export default function UsersPostsTable() {
       setError(null);
       setLoading(true);
       const response = await axios.get(
-        `http://localhost:9002/assetmgmt//allposts?page=${postPage}&limit=5&playerId=${playerId}`,
+        `${GET_ALL_POSTS}?page=${postPage}&limit=5&playerId=${playerId}`,
         {
           headers: { Authorization: `Bearer ${jwtToken}` },
         }
@@ -186,7 +186,7 @@ export default function UsersPostsTable() {
 
     try {
       const response = await axios.post(
-        "http://localhost:8000/posts/summary-report",
+        "http://127.0.0.1:8000/posts/summary-report",
         { tagsAndPostIdsJson },
         {
           headers: {
