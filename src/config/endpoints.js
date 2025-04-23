@@ -6,6 +6,7 @@ export const LOGIN_REDIRECT = `/`;
 //export const BORQS_URL = "https://api-prod.visist.ai";
 // export const BORQS_URL = "https://api-live.visist.ai";
 export const BORQS_URL = "https://3.108.19.186";
+export const FAST_API_URL = "http://10.10.143.134:8000";
 //export const BORQS_URL = "https://13.201.15.31";
 // export const BORQS_URL = "http://localhost:9002";
 

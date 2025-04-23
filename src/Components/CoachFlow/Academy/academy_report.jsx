@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import {GET_ALL_PLAYERS,GET_ALL_POSTS} from "../../../config/endpoints"
+import {GET_ALL_PLAYERS,GET_ALL_POSTS,FAST_API_URL} from "../../../config/endpoints"
 const PlayerSelector = ({
   players,
   page,
@@ -182,12 +182,12 @@ export default function UsersPostsTable() {
       return;
     }
 
-    const tagsAndPostIdsJson = Array.from(selectedPosts);
+    const postIds = Array.from(selectedPosts);
 
     try {
       const response = await axios.post(
-        "http://127.0.0.1:8000/posts/summary-report",
-        { tagsAndPostIdsJson },
+        `${FAST_API_URL}/posts/summary-report`,
+        { postIds },
         {
           headers: {
             Authorization: `Bearer ${jwtToken}`,
@@ -196,17 +196,16 @@ export default function UsersPostsTable() {
           responseType: "blob", // Important for handling PDF response
         }
       );
+      // Handle PDF view in new tab
+      // Open a new window synchronously
+      const pdfWindow = window.open("", "_blank");
 
-      // Handle PDF download
+      // Then fetch the PDF and display it
       const blob = new Blob([response.data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${selectedPlayer.name}_summary_report.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
+
+      // Now update the new window to show the PDF
+      pdfWindow.location.href = url;
     } catch (err) {
       console.error("Download failed", err);
       setError("Failed to generate summary report. Please try again.");
