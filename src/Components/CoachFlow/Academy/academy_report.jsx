@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import {GET_ALL_PLAYERS,GET_ALL_POSTS,FAST_API_URL} from "../../../config/endpoints"
+import {GET_ALL_PLAYERS,GET_ALL_POSTS,LLM_GATEWAY_SUMMARY_REPORT_API} from "../../../config/endpoints"
 const PlayerSelector = ({
   players,
   page,
@@ -186,7 +186,7 @@ export default function UsersPostsTable() {
 
     try {
       const response = await axios.post(
-        `${FAST_API_URL}/posts/summary-report`,
+        `${LLM_GATEWAY_SUMMARY_REPORT_API}`,
         { postIds },
         {
           headers: {
