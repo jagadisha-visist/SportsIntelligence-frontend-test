@@ -9,8 +9,8 @@ export const BORQS_URL = "https://3.108.19.186";
 //export const BORQS_URL = "https://13.201.15.31";
 //export const BORQS_URL = "http://localhost:9002";
 
-//export const LLM_GATEWAY_URL = "http://localhost:8000";
-export const LLM_GATEWAY_URL = "https://3.108.19.186";
+export const LLM_GATEWAY_URL = "http://localhost:8000";
+// export const LLM_GATEWAY_URL = "https://3.108.19.186";
 // export const LLM_GATEWAY_URL = "https://13.201.15.31";
 // export const LLM_GATEWAY_URL = "https://api-prod.visist.ai";
 
