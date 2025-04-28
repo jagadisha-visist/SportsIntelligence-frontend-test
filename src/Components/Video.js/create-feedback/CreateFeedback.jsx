@@ -37,6 +37,7 @@ import VideoPlayer from "../componnets/VideojsPlayer";
 import jsPDF from "jspdf";
 import { useLocation } from 'react-router-dom';
 import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
+import CoachClosingFeedback from '../componnets/CoachClosingFeedback';
 import axios from 'axios';
 import { GENERATE_AI_FEEDBACKS , 
          GET_AI_FEEDBACK_STATE } from '../../../config/endpoints';
@@ -765,175 +766,6 @@ const handleSaveAnnotation = async () => {
     });
   };
 
-  // const downloadPDF = async () => {
-  //   if (newAnnotation || isRecording) {
-  //     setComment("");
-  //     setAudioComment(null);
-  //     setNewAnnotation(null);
-  //     setIsLoading(false);
-  //   }
-
-  //   try {
-  //     setIsLoading(true);
-  //     const doc = new jsPDF("p", "pt", "a4");
-  //     const margins = {
-  //       top: 40,
-  //       bottom: 40,
-  //       left: 40,
-  //       right: 40,
-  //     };
-  //     const pageWidth =
-  //       doc.internal.pageSize.getWidth() - margins.left - margins.right;
-  //     const pageHeight = doc.internal.pageSize.getHeight();
-
-  //     // Add title and metadata
-  //     let yPosition = margins.top;
-  //     doc.setFontSize(20);
-  //     doc.text("Video Feedback Report", margins.left, yPosition);
-  //     yPosition += 40;
-
-    
-  //     doc.setFontSize(12);
-  //     doc.text(`Player: ${firstname} ${lastname}`, margins.left, yPosition);
-  //     yPosition += 20;
-  //     doc.text(
-  //       `Date: ${dataFormatter(reviewPost?.updatedAt)}`,
-  //       margins.left,
-  //       yPosition
-  //     );
-  //     yPosition += 40;
-
-  //     // Group annotations by timestamp
-  //     const groupedAnnotations = annotations.reduce((groups, annotation) => {
-  //       const time = annotation.timeRange.startTime;
-  //       if (!groups[time]) {
-  //         groups[time] = [];
-  //       }
-  //       groups[time].push(annotation);
-  //       return groups;
-  //     }, {});
-
-  //     // Sort timestamps
-  //     const sortedTimestamps = Object.keys(groupedAnnotations).sort(
-  //       (a, b) => parseFloat(a) - parseFloat(b)
-  //     );
-
-  //     for (const timestamp of sortedTimestamps) {
-  //       const annotationsAtTime = groupedAnnotations[timestamp];
-  //       const imgHeight = (pageWidth * 9) / 16;
-  //       const textHeight = 100;
-  //       const totalHeight = imgHeight + textHeight + 60;
-
-  //       if (yPosition + totalHeight > pageHeight - margins.bottom) {
-  //         doc.addPage();
-  //         yPosition = margins.top;
-  //       }
-
-  //       // Add timestamp
-  //       doc.setFontSize(14);
-  //       doc.setTextColor(0, 102, 51);
-  //       doc.text(
-  //         `Timestamp: ${parseFloat(timestamp).toFixed(2)}s`,
-  //         margins.left,
-  //         yPosition
-  //       );
-  //       yPosition += 25;
-
-  //       // Set video time and wait for frame to load
-  //       if (playerRef.current) {
-  //         playerRef.current.pause();
-  //         playerRef.current.currentTime(parseFloat(timestamp));
-
-  //         // Wait for frame to be ready
-  //         await new Promise((resolve) => {
-  //           playerRef.current.one("seeked", async () => {
-  //             await new Promise((r) => setTimeout(r, 100));
-
-  //             // Create canvas with all annotations for this timestamp
-  //             const canvas = document.createElement("canvas");
-  //             const videoElement = playerRef.current.tech().el();
-  //             const videoWidth = videoElement.videoWidth;
-  //             const videoHeight = videoElement.videoHeight;
-  //             canvas.width = videoWidth;
-  //             canvas.height = videoHeight;
-  //             const ctx = canvas.getContext("2d");
-
-  //             // Draw video frame
-  //             ctx.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
-
-  //             // Draw all annotations for this timestamp
-  //             annotationsAtTime.forEach((annotation) => {
-  //               if (annotation.markerDetails.coordinates) {
-  //                 const coords = annotation.markerDetails.coordinates;
-  //                 ctx.strokeStyle = "yellow";
-  //                 ctx.lineWidth = 6;
-
-  //                 const x = coords.x1 * videoWidth;
-  //                 const y = coords.y1 * videoHeight;
-  //                 const width = (coords.x2 - coords.x1) * videoWidth;
-  //                 const height = (coords.y2 - coords.y1) * videoHeight;
-
-  //                 ctx.fillStyle = "rgba(255, 255, 0, 0)";
-  //                 ctx.fillRect(x, y, width, height);
-  //                 ctx.strokeRect(x, y, width, height);
-  //               }
-  //             });
-
-  //             const frameImage = canvas.toDataURL("image/jpeg", 1.0);
-  //             try {
-  //               doc.addImage(
-  //                 frameImage,
-  //                 "JPEG",
-  //                 margins.left,
-  //                 yPosition,
-  //                 pageWidth,
-  //                 imgHeight,
-  //                 "",
-  //                 "FAST"
-  //               );
-  //               yPosition += imgHeight + 20;
-  //             } catch (imgError) {
-  //               console.error("Error adding image to PDF:", imgError);
-  //             }
-  //             resolve();
-  //           });
-  //         });
-  //       }
-
-  //       // Add feedback text for all annotations at this timestamp
-  //       doc.setFontSize(12);
-  //       doc.setTextColor(0, 0, 0);
-
-  //       for (const annotation of annotationsAtTime) {
-  //         const feedback = annotation.comments[0].body;
-  //         if (feedback.startsWith("data:audio")) {
-  //           doc.text(
-  //             "[Please visit the Visist Portal to listen to the audio feedbacks]",
-  //             margins.left,
-  //             yPosition
-  //           );
-  //           yPosition += 20;
-  //         } else {
-  //           const lines = doc.splitTextToSize(
-  //             "Feedback: " + feedback,
-  //             pageWidth
-  //           );
-  //           doc.text(lines, margins.left, yPosition);
-  //           yPosition += lines.length * 15 + 30;
-  //         }
-  //       }
-
-  //       yPosition += 20;
-  //     }
-
-  //     doc.save("video-feedback.pdf");
-  //   } catch (error) {
-  //     console.error("Error generating PDF:", error);
-  //     toast.error("Error generating PDF. Please try again.");
-  //   } finally {
-  //     setIsLoading(false);
-  //   }
-  // };
   const downloadPDF = async () => {
     setIsDownloading(true);
 
@@ -1262,6 +1094,8 @@ const handleSaveAnnotation = async () => {
         </div>
               
         { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
+        
+        <CoachClosingFeedback />
 
         <div className={styles.actions}>
           <button className={styles.cancel} onClick={backNavigation}>
