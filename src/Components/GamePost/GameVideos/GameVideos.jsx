@@ -21,6 +21,8 @@ import CloseIcon from '@mui/icons-material/Close';
 import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi';
 import {  } from "@mui/material";
 import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
+import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
+
 
 const dropdownOptions = [
     { value: 'default', label: 'Default' },
@@ -206,7 +208,7 @@ const GameVideos = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                "limit": limit,
+                "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);

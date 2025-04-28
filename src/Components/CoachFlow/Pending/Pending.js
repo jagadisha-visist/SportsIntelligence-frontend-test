@@ -10,7 +10,7 @@ import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../.
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
 import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
-
+import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -102,10 +102,10 @@ const Pending = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                "limit": limit,
+                "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, skip, limit]);
+    }, [jwtToken, userId, page, sortOption, skip]);
 
     const handleChange = (event, value) => {
         setPage(value);
@@ -228,8 +228,59 @@ const Pending = () => {
                     :
                     <div className={styles.wrp_video}>
                         {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
-                            (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                             (env === "standalone" ? filteredVideos : data)?.filter(video => 
+                                
+                                //{
+                                
+                               
+
+                            //     const isSearchTermEmpty = (searchTerm.length === 0)
+
+                            //     const doesNameMatch = ((searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
+                            //     video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase()))
+
+                                
+                            //     ||
+
+                            //     (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
+                            //     video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase()))
+
+                            //     ||
+                                
+                            //     (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
+                            //     video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())))
+
+
+                            //     const doTagsMatch = video?.tags.some(tag => searchTerm.toLowerCase().includes(tag.tagName.toLowerCase()))
+
+                            //     console.log("Current searchTerm eval :",  isSearchTermEmpty,doesNameMatch, doTagsMatch);
+
+                            //     let displayTagBool = false;
+
+                            //     if (isSearchTermEmpty)
+                            //     {
+                            //         displayTagBool = true;
+                            //     }
+                                    
+                            //     else if (doesNameMatch)
+                            //         {
+                            //             displayTagBool = true;
+                            //         }
+                    
+                            //     else if(doTagsMatch)
+                            //         {
+                            //             displayTagBool = true;
+
+                            //         }
+                                    
+
+                            //     return displayTagBool;
+
+                            //     }
+
+                            ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+
+
                             ).map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 return (

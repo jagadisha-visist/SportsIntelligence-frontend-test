@@ -17,6 +17,7 @@ import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_Get
 import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { useNavigate } from 'react-router-dom';
 import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
+import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -125,10 +126,10 @@ const Reviewd = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                 "limit": limit,
+                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, skip, limit]);
+    }, [jwtToken, userId, page, sortOption, skip]);
 
     //All Posts Count
     useEffect(() => {
