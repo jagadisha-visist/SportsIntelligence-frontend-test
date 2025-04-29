@@ -325,16 +325,17 @@ export default function ReviewFeedback() {
         pauseOnHover
         theme="dark"
       />
-     <div className={styles.downloadWrapper}>
-        <button 
-              disabled={annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
-              className={styles.download}
-              onClick={downloadPDF}
-         >
-            {isDownloading ? 'Downloading...' : 'Download Report'}
-        </button>
-      </div>
-      
+    {userRole !== "player" && (
+  <div className={styles.downloadWrapper}>
+    <button 
+      disabled={annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
+      className={styles.download}
+      onClick={downloadPDF}
+    >
+      {isDownloading ? 'Downloading...' : 'Download Report'}
+    </button>
+  </div>
+)}
 
     </section>
 
