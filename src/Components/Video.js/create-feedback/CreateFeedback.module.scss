@@ -487,74 +487,6 @@
 
 }
 
-.coachClosingFeedback {
-  margin-top: 2rem;
-  padding: 1.5rem;
-  background-color: #d9f0de;
-  border-radius: 10px;
-  display: flex;
-  flex-direction: column;
-  
-  h3 {
-    font-size: 1.25rem;
-    font-weight: 600;
-    color: #026b33;
-    margin-bottom: 1rem;
-  }
-  
-  .closingFeedbackInput {
-    width: 100%;
-    padding: 0.75rem;
-    resize: vertical;
-    min-height: 120px;
-    border: 1px solid #ccc;
-    border-radius: 5px;
-    font-size: 14px;
-    
-    &:focus {
-      outline: none;
-      border-color: #026b33;
-      box-shadow: 0 0 0 2px rgba(2, 107, 51, 0.2);
-    }
-
-    &:disabled {
-      background-color: #f7f7f7;
-      border-color: #ddd;
-      color: #555;
-    }
-  }
-
-  .closingFeedbackActions {
-    display: flex;
-    gap: 1rem;
-    align-self: flex-end;
-    
-  }
-
-  .save_button {
-    margin-top: 10px;
-    border: none;
-    // width: 100%;
-    background: #026b33;
-    padding: 0.7rem;
-    color: #fff;
-    border-radius: 5px;
-    font-size: 14px;
-    .loader {
-      text-align: center;
-      padding: 20px;
-      font-size: 18px;
-      color: #555;
-    }
-    &:disabled {
-      background-color: #d3d3d3; // Grey color for disabled state
-      color: #a9a9a9;
-      cursor: not-allowed;
-      border: none;
-    }
-  }
-}
-
 @media screen and (max-width: 768px) {
   .feedback_video {
     margin-bottom: 2rem;
@@ -838,14 +770,6 @@
       }
     }
 
-  }
-
-  .coachClosingFeedback {
-    padding: 1rem;
-    
-    h3 {
-      font-size: 1.1rem;
-    }
   }
 }
 
