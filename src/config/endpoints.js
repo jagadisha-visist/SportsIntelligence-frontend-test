@@ -54,6 +54,7 @@ export const GET_AI_FEEDBACK_STATE = `${BORQS_URL}/assetmgmt/post/{postId}/ai-fe
 export const GET_INDIVIDUAL_REPORT =`${BORQS_URL}/assetmgmt/post`; 
 export const GET_ALL_PLAYERS =`${BORQS_URL}/assetmgmt/allplayers`;
 export const GET_ALL_POSTS =`${BORQS_URL}/assetmgmt/allposts`;
+export const COACH_MANUAL_FEEDBACK = `${BORQS_URL}/assetmgmt/post/{postId}/coachmanualfeedbacks`;
 export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined-report`;
 
 
