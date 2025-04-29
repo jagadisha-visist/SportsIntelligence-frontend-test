@@ -2,16 +2,12 @@ import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import axios from "axios";
 import { useParams } from "react-router-dom";
-import styles from "../create-feedback/CreateFeedback.module.scss";
+import styles from "./CoachClosingFeedback.module.scss";
 import { COACH_MANUAL_FEEDBACK } from "../../../config/endpoints";
 
-const CoachClosingFeedback = () => {
+const CoachClosingFeedback = ({ readOnly = false }) => {
   const [closingFeedback, setClosingFeedback] = useState("");
-  const [isSubmittingClosingFeedback, setIsSubmittingClosingFeedback] =
-    useState(false);
-  const [isClosingFeedbackSubmitted, setIsClosingFeedbackSubmitted] =
-    useState(false);
-  const [feedbackId, setFeedbackId] = useState(null);
+  const [feedbackStatus, setFeedbackStatus] = useState("idle"); // 'idle' | 'submitting' | 'submitted'
   const { postId } = useParams();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
 
@@ -32,15 +28,13 @@ const CoachClosingFeedback = () => {
         },
       });
 
-      // Updated to match the actual response format
       if (response.status === 200 && response.data?.data) {
-        const feedbackContent = response.data.data; // The feedback is directly in data field as a string
+        const feedbackContent = response.data.data;
         setClosingFeedback(feedbackContent);
-        setIsClosingFeedbackSubmitted(true);
+        setFeedbackStatus("submitted");
       }
     } catch (error) {
       console.error("Error fetching coach's closing feedback:", error);
-      // Don't show error toast as it might be that there's no feedback yet
     }
   };
 
@@ -50,12 +44,11 @@ const CoachClosingFeedback = () => {
       return;
     }
 
-    setIsSubmittingClosingFeedback(true);
+    setFeedbackStatus("submitting");
 
     try {
       const apiUrl = COACH_MANUAL_FEEDBACK.replace("{postId}", postId);
 
-      // Send the feedback directly as a string in the request body
       const response = await axios.put(
         apiUrl,
         { coachManualFeedback: closingFeedback },
@@ -69,18 +62,38 @@ const CoachClosingFeedback = () => {
 
       if (response.status === 200 || response.status === 201) {
         toast.success("Closing feedback submitted successfully!");
-        setIsClosingFeedbackSubmitted(true);
+        setFeedbackStatus("submitted");
       } else {
         throw new Error("Failed to submit feedback");
       }
     } catch (error) {
       console.error("Error submitting closing feedback:", error);
       toast.error("Failed to submit closing feedback. Please try again.");
-    } finally {
-      setIsSubmittingClosingFeedback(false);
+      setFeedbackStatus("idle");
     }
   };
 
+  // If readOnly is true or feedback is empty, just render the text or a message
+  if (readOnly) {
+    return (
+      <div className={styles.coachClosingFeedback}>
+        <h3>Coach's Closing Feedback</h3>
+        <div className={styles.feedback_input_container}>
+          {closingFeedback ? (
+            <div className={styles.readOnlyFeedback}>
+              {closingFeedback}
+            </div>
+          ) : (
+            <div className={styles.noFeedback}>
+              No closing feedback provided by the coach.
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Regular editable version
   return (
     <div className={styles.coachClosingFeedback}>
       <h3>Coach's Closing Feedback</h3>
@@ -91,14 +104,14 @@ const CoachClosingFeedback = () => {
           style={{ fontWeight: "bold", minHeight: "120px" }}
           value={closingFeedback}
           onChange={(e) => setClosingFeedback(e.target.value)}
-          disabled={isClosingFeedbackSubmitted}
+          disabled={feedbackStatus === "submitted"}
         />
       </div>
-      {isClosingFeedbackSubmitted ? (
+      {feedbackStatus === "submitted" ? (
         <div className={styles.closingFeedbackActions}>
           <button
             className={`${styles.save_button} ${styles.edit_button}`}
-            onClick={() => setIsClosingFeedbackSubmitted(false)}
+            onClick={() => setFeedbackStatus("idle")}
           >
             Edit Feedback
           </button>
@@ -108,9 +121,9 @@ const CoachClosingFeedback = () => {
           className={styles.save_button}
           style={{ marginTop: "10px", alignSelf: "flex-end" }}
           onClick={handleClosingFeedbackSubmit}
-          disabled={isSubmittingClosingFeedback || !closingFeedback.trim()}
+          disabled={feedbackStatus === "submitting" || !closingFeedback.trim()}
         >
-          {isSubmittingClosingFeedback
+          {feedbackStatus === "submitting"
             ? "Submitting..."
             : "Submit Closing Feedback"}
         </button>

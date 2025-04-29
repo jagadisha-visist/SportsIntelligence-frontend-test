@@ -22,6 +22,7 @@ import AnnotationStage from "../componnets/Annotations";
 import VideoPlayer from "../componnets/VideojsPlayer";
 import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
 import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints'
+import CoachClosingFeedback from "../componnets/CoachClosingFeedback";
 
 export default function ReviewFeedback() {
   const { postId: videoId } = useParams();
@@ -313,6 +314,7 @@ export default function ReviewFeedback() {
       <div>
       { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
       </div>
+      <CoachClosingFeedback readOnly={true} />
       <ToastContainer
         position="top-right"
         autoClose={5000}
