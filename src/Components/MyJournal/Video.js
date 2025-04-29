@@ -14,6 +14,7 @@ import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice';
 import CustomDropdown from '../CustomeDropdown/CustomDropdown';
 import { buyReviewCredits, getUserProfile } from '../../redux/network/userApi';
+import { VIDEO_SEARCH_API_LIMIT } from "../../constant"
 
 const dataFormatter = (dateString) => {
   const inputDate = new Date(dateString);
@@ -192,7 +193,7 @@ export default function Video() {
           "createdAt": 1
         },
         "skip": skip,
-        "limit": limit,
+        "limit": VIDEO_SEARCH_API_LIMIT,
       }));
     }
   }, [jwtToken, userId, page, sortOption, updateTrigger]);

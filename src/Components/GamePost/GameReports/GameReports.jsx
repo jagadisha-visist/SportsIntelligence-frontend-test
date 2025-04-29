@@ -17,6 +17,7 @@ import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
+import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
 
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  
@@ -215,7 +216,7 @@ const GameReports = () => {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                 "limit": limit,
+                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit]);
