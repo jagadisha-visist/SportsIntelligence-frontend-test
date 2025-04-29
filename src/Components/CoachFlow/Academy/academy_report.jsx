@@ -196,16 +196,26 @@ export default function UsersPostsTable() {
           responseType: "blob", // Important for handling PDF response
         }
       );
-      // Handle PDF view in new tab
-      // Open a new window synchronously
-      const pdfWindow = window.open("", "_blank");
-
-      // Then fetch the PDF and display it
+      
+      // Create a filename based on selected player name
+      const playerName = selectedPlayer.name.replace(/\s+/g, '_').toLowerCase();
+      const filename = `${playerName}_VISIST_Report.pdf`;
+      
+      // Create blob with the response data
       const blob = new Blob([response.data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
-
-      // Now update the new window to show the PDF
-      pdfWindow.location.href = url;
+      
+      // Create a temporary link element to download the file
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      
+      // Clean up by removing the link and revoking the object URL
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
     } catch (err) {
       console.error("Download failed", err);
       setError("Failed to generate summary report. Please try again.");
