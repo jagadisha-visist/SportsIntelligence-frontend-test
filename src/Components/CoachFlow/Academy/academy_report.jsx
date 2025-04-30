@@ -3,15 +3,14 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {GET_ALL_PLAYERS,GET_ALL_POSTS,LLM_GATEWAY_SUMMARY_REPORT_API} from "../../../config/endpoints"
 const PlayerSelector = ({
-  players,
-  page,
-  setPage,
-  limit,
+  allPlayers,
   handlePlayerSelect,
   selectedPlayer,
   error,
+  loading,
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -30,9 +29,14 @@ const PlayerSelector = ({
     };
   }, [dropdownOpen]);
 
+  // Filter players based on search term
+  const filteredPlayers = allPlayers.filter(player =>
+    player.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
     <div className="text-center">
-      <h1 className="text-xl font-semibold  text-lime-600 mb-4">
+      <h1 className="text-xl font-semibold text-lime-600 mb-4">
         Select a Player
       </h1>
       <div className="flex justify-center items-center flex-wrap mb-3 relative">
@@ -45,39 +49,40 @@ const PlayerSelector = ({
           </button>
 
           {dropdownOpen && (
-            <div className="absolute top-full left-0 w-full bg-white border border-black z-10">
-              <button
-                disabled={page === 1}
-                onClick={() => setPage(page - 1)}
-                className="w-full py-2 px-3 bg-gray-200 text-black cursor-pointer"
-              >
-                Previous
-              </button>
+            <div className="absolute top-full left-0 w-full bg-white border border-black z-10 max-h-80 overflow-y-auto">
+              <div className="p-2 border-b border-gray-200 sticky top-0 bg-white z-10">
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search players..."
+                  className="w-full px-2 py-1 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
 
-              {players.map((player) => (
-                <div
-                  key={player._id}
-                  onClick={() => {
-                    handlePlayerSelect(player);
-                    setDropdownOpen(false);
-                  }}
-                  className={`py-2 px-3 cursor-pointer border border-gray-200 text-black ${
-                    selectedPlayer?._id === player._id
-                      ? "bg-gray-300"
-                      : "bg-white"
-                  }`}
-                >
-                  {player.name}
-                </div>
-              ))}
-
-              <button
-                disabled={players.length < limit}
-                onClick={() => setPage(page + 1)}
-                className="w-full py-2 px-3 bg-gray-200 text-black cursor-pointer"
-              >
-                Next
-              </button>
+              {loading ? (
+                <div className="py-4 px-3 text-center text-blue-500">Loading players...</div>
+              ) : filteredPlayers.length > 0 ? (
+                filteredPlayers.map((player) => (
+                  <div
+                    key={player._id}
+                    onClick={() => {
+                      handlePlayerSelect(player);
+                      setDropdownOpen(false);
+                      setSearchTerm('');
+                    }}
+                    className={`py-2 px-3 cursor-pointer border border-gray-200 text-black ${
+                      selectedPlayer?._id === player._id
+                        ? "bg-gray-300"
+                        : "bg-white"
+                    }`}
+                  >
+                    {player.name}
+                  </div>
+                ))
+              ) : (
+                <div className="py-2 px-3 text-gray-500">No matching players</div>
+              )}
             </div>
           )}
         </div>
@@ -91,40 +96,83 @@ export default function UsersPostsTable() {
   const navigate = useNavigate();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
 
-  const [players, setPlayers] = useState([]);
+  const [allPlayers, setAllPlayers] = useState([]);
   const [totalPlayers, setTotalPlayers] = useState(0);
-  const [page, setPage] = useState(1);
-  const limit = 10;
   const [selectedPlayer, setSelectedPlayer] = useState(null);
   const [playerPosts, setPlayerPosts] = useState([]);
   const [postPage, setPostPage] = useState(1);
   const [totalPosts, setTotalPosts] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedPosts, setSelectedPosts] = useState(new Set());
+  const limit = 10;
 
+  // Load all players when component mounts
   useEffect(() => {
     if (jwtToken && jwtToken.length >= 8) {
-      fetchPlayers(page);
+      loadAllPlayers();
     }
-  }, [jwtToken, page]);
+  }, [jwtToken]);
 
-  const fetchPlayers = async (page) => {
+  const loadAllPlayers = async () => {
     try {
       setError(null);
-      const response = await axios.get(
-        `${GET_ALL_PLAYERS}?page=${page}&limit=${limit}`,
+      setLoading(true);
+      
+      // First get total count to calculate pages
+      const initialResponse = await axios.get(
+        `${GET_ALL_PLAYERS}?page=1&limit=${limit}`,
         {
           headers: { Authorization: `Bearer ${jwtToken}` },
         }
       );
-      if (response.status === 200) {
-        setPlayers(response.data.players || []);
-        setTotalPlayers(response.data.totalPlayers);
+      
+      if (initialResponse.status === 200) {
+        const total = initialResponse.data.totalPlayers;
+        setTotalPlayers(total);
+        
+        // Add first page of players
+        let allPlayersArray = [...initialResponse.data.players];
+        
+        // Calculate how many additional pages we need to fetch
+        const totalPages = Math.ceil(total / limit);
+        
+        // Fetch all remaining pages in parallel
+        if (totalPages > 1) {
+          const pagePromises = [];
+          
+          for (let page = 2; page <= totalPages; page++) {
+            pagePromises.push(
+              axios.get(
+                `${GET_ALL_PLAYERS}?page=${page}&limit=${limit}`,
+                {
+                  headers: { Authorization: `Bearer ${jwtToken}` },
+                }
+              )
+            );
+          }
+          
+          const pageResponses = await Promise.all(pagePromises);
+          
+          // Add all players from additional pages
+          pageResponses.forEach(response => {
+            if (response.status === 200 && response.data.players) {
+              allPlayersArray = [...allPlayersArray, ...response.data.players];
+            }
+          });
+        }
+        
+        // Sort players by name
+        allPlayersArray.sort((a, b) => a.name.localeCompare(b.name));
+        
+        // Update state with all players
+        setAllPlayers(allPlayersArray);
       }
     } catch (error) {
-      console.error("Error fetching players:", error);
+      console.error("Error fetching all players:", error);
       setError("Failed to fetch players. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -225,13 +273,11 @@ export default function UsersPostsTable() {
   return (
     <div className="container mx-auto text-center p-6 text-black">
       <PlayerSelector
-        players={players}
-        page={page}
-        setPage={setPage}
-        limit={limit}
+        allPlayers={allPlayers}
         handlePlayerSelect={handlePlayerSelect}
         selectedPlayer={selectedPlayer}
         error={error}
+        loading={loading}
       />
 
       {selectedPlayer && (
