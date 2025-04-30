@@ -116,6 +116,7 @@ const GameVideos = () => {
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedPost, setSelectedPost] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
+    const searchTermKey = "searchText_GameVideos";
 
 
     useEffect(() => {
@@ -201,6 +202,11 @@ const GameVideos = () => {
     //All Posts Details
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
+
+            if (localStorage.getItem(searchTermKey))
+                {
+                    setSearchText(localStorage.getItem(searchTermKey));
+                }
             const conditions = constructConditions();
             dispatch(getVideos(jwtToken, {
                 "condition": conditions,
@@ -502,9 +508,13 @@ const GameVideos = () => {
 
 
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
-        setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+         
+        if(searchText !== searchTerm)
+            {
+                console.log("setting searchterm" ,searchText);
+                setSearchTerm(searchText);
+                localStorage.setItem(searchTermKey, searchText);
+            }
     };
     
 
@@ -526,7 +536,7 @@ const GameVideos = () => {
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
-                <div><SearchVideoWithTagName setSearchText={setSearchText} /> </div>
+                <div><SearchVideoWithTagName setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}/> </div>
                 
                 {jwtToken && (
                     <>

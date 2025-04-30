@@ -1,9 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import './SearchVideoWithTagName.scss'
 
-const SearchVideoWithTagName = ({ setSearchText }) => {
+const SearchVideoWithTagName = ({ setSearchText, existingSearchText }) => {
     const [searchTerm, setSearchTerm] = useState("");
     const searchBoxPlaceholder = "Search with tag name...";
+
+
+    useEffect(() => 
+    {
+        if(existingSearchText?.trim().length > 0)
+            setSearchTerm(existingSearchText);
+    },[]);
+
 
     const handleSearch = () => {
  

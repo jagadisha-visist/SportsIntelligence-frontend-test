@@ -73,6 +73,7 @@ const Pending = () => {
 
     const videocoutn = postCountData?.data?.count
     const [searchTerm, setSearchTerm] = useState("");
+    const searchTermKey = "searchText_Pending";
 
 
 
@@ -156,6 +157,10 @@ const Pending = () => {
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+            if (localStorage.getItem(searchTermKey))
+            {
+                setSearchText(localStorage.getItem(searchTermKey));
+            }
             const fetchThumbnail = async (reviewPostId, tnPath) => {
                 try {
                     const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -202,9 +207,13 @@ const Pending = () => {
     }
 
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
-        setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+        
+        if(searchText !== searchTerm)
+        {
+            console.log("setting searchterm" ,searchText);
+            setSearchTerm(searchText);
+            localStorage.setItem(searchTermKey, searchText);
+        }
     };
 
 
@@ -216,7 +225,7 @@ const Pending = () => {
                 <h1>Video Queue</h1>
             </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText}/>
+            <SearchVideoWithTagName setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}/>
 
             <div className={styles.video_section}>
                 {/* <h1>Video Queue</h1> */}

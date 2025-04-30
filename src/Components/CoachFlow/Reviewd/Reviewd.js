@@ -105,6 +105,8 @@ const Reviewd = () => {
 
     const { isStarted, isError, error, data } = useSelector(state => state.video.video);
     const [searchTerm, setSearchTerm] = useState("");
+    const searchTermKey = "searchText_Reviewed";
+
 
     let filteredVideos = [];
     if (env === "standalone") {
@@ -146,6 +148,12 @@ const Reviewd = () => {
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+
+            if (localStorage.getItem(searchTermKey))
+                {
+                    setSearchText(localStorage.getItem(searchTermKey));
+                }
+            
             const fetchThumbnail = async (reviewPostId, tnPath) => {
                 try {
                     const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -228,10 +236,15 @@ const Reviewd = () => {
     }
 
     
+    
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
-        setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+        
+        if(searchText !== searchTerm)
+        {
+            console.log("setting searchterm" ,searchText);
+            setSearchTerm(searchText);
+            localStorage.setItem(searchTermKey, searchText);
+        }
     };
 
     return (
@@ -253,7 +266,7 @@ const Reviewd = () => {
                 </div> */}
             </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText}/>
+            <SearchVideoWithTagName setSearchText={setSearchText}  existingSearchText={localStorage.getItem(searchTermKey)}/>
             
             <div className={styles.video_section}>
                 {/* <h1>My Reviews</h1> */}

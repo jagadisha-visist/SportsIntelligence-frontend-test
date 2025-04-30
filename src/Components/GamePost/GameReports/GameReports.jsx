@@ -119,6 +119,7 @@ const GameReports = () => {
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+    const searchTermKey = "searchText_GameReports";
 
 
     useEffect(() => {
@@ -224,6 +225,11 @@ const GameReports = () => {
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+
+            if (localStorage.getItem(searchTermKey))
+                {
+                    setSearchText(localStorage.getItem(searchTermKey));
+                }
             const fetchThumbnail = async (reviewPostId, tnPath) => {
                 try {
                     const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -387,9 +393,12 @@ const GameReports = () => {
     };
 
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
-        setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+        if(searchText !== searchTerm)
+            {
+                console.log("setting searchterm" ,searchText);
+                setSearchTerm(searchText);
+                localStorage.setItem(searchTermKey, searchText);
+            }
     };
 
 
@@ -406,7 +415,7 @@ const GameReports = () => {
                     </div> */}
                 </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText}/>
+            <SearchVideoWithTagName setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}/>
             <div className={styles.videos_section}>
                 {jwtToken && (
                     <>
