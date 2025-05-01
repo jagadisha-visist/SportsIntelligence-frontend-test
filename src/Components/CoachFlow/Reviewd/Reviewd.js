@@ -303,7 +303,7 @@ const Reviewd = () => {
                                     video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())))
     
     
-                                    const doTagsMatch = video?.tags.some(tag => searchTerm.toLowerCase().includes(tag.tagName.toLowerCase()))
+                                    const doTagsMatch = video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
     
                                 //     console.log("Current searchTerm eval :",  isSearchTermEmpty,doesNameMatch, doTagsMatch);
     
