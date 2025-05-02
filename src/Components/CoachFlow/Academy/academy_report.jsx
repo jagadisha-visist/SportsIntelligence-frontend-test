@@ -105,6 +105,7 @@ export default function UsersPostsTable() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selectedPosts, setSelectedPosts] = useState(new Set());
+  const [isDownloading, setIsDownloading] = useState(false);
   const limit = 10;
 
   // Load all players when component mounts
@@ -231,6 +232,7 @@ export default function UsersPostsTable() {
     }
 
     const postIds = Array.from(selectedPosts);
+      setIsDownloading(true); // Start downloading state
 
     try {
       const response = await axios.post(
@@ -267,6 +269,8 @@ export default function UsersPostsTable() {
     } catch (err) {
       console.error("Download failed", err);
       setError("Failed to generate summary report. Please try again.");
+    } finally {
+      setIsDownloading(false); // End downloading state
     }
   };
 
@@ -346,9 +350,14 @@ export default function UsersPostsTable() {
 
       <button
         onClick={handleDownloadSummary}
-        className="mt-6 px-6 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700"
+        disabled={isDownloading}
+        className={`mt-4 px-4 py-2 rounded text-white transition-colors duration-200 ${
+          isDownloading
+            ? "bg-gray-400 cursor-not-allowed"
+            : "bg-green-600 hover:bg-green-700"
+        }`}
       >
-        Download Summary
+        {isDownloading ? "Downloading..." : "Download Summary"}
       </button>
     </div>
   );
