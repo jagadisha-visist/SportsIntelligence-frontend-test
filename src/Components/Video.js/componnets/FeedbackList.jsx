@@ -37,9 +37,8 @@ const FeedbackList = ({
   return (
     <div className={styles.annotations_list}>
 
-      <div style={{ display: "inline-block", marginRight: "8px" }}>
-      <h4 >
-        Feedback List {showClearButton && <ClearButton clearAllFeedbacks={clearAllFeedbacks}/>} </h4>
+      <div style={{ display: "flex", alignItems: "center", marginRight: "15px" }}>
+      <h4 style={{ margin: "2px" }}>Feedback List &nbsp;</h4> <div>{showClearButton && <ClearButton clearAllFeedbacks={clearAllFeedbacks}/>}</div>
       </div>
 
      
