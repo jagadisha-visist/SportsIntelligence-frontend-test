@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import './SearchVideoWithTagName.scss'
+import './SearchVideos.scss'
 
-const SearchVideoWithTagName = ({ setSearchText, existingSearchText }) => {
+const SearchVideos = ({ setSearchText, existingSearchText , placeholderText }) => {
     const [searchTerm, setSearchTerm] = useState("");
-    const searchBoxPlaceholder = "Search with tag name...";
+    const searchBoxPlaceholder = placeholderText ;
 
 
     useEffect(() => 
@@ -51,4 +51,4 @@ const SearchVideoWithTagName = ({ setSearchText, existingSearchText }) => {
     );
 };
 
-export default SearchVideoWithTagName;
+export default SearchVideos;

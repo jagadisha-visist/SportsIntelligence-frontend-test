@@ -16,8 +16,8 @@ import { GET_POST_CONTENT } from '../../../config/endpoints';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
-import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
 
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  
@@ -415,7 +415,8 @@ const GameReports = () => {
                     </div> */}
                 </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}/>
+            <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}/>
             <div className={styles.videos_section}>
                 {jwtToken && (
                     <>

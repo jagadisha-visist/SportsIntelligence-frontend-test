@@ -16,8 +16,8 @@ import thumbnail from './thumbnail.jpg';
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from '../../../redux/reducers/videoSlice';
 import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { useNavigate } from 'react-router-dom';
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
-import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -106,6 +106,7 @@ const Reviewd = () => {
     const { isStarted, isError, error, data } = useSelector(state => state.video.video);
     const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_Reviewed";
+    
 
 
     let filteredVideos = [];
@@ -266,7 +267,8 @@ const Reviewd = () => {
                 </div> */}
             </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText}  existingSearchText={localStorage.getItem(searchTermKey)}/>
+            <SearchVideos setSearchText={setSearchText}  existingSearchText={localStorage.getItem(searchTermKey)}
+                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT} />
             
             <div className={styles.video_section}>
                 {/* <h1>My Reviews</h1> */}

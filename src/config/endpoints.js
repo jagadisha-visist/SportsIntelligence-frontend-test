@@ -5,8 +5,8 @@ export const LOGIN_REDIRECT = `/`;
 // export const BORQS_URL = "http://api.visist.ai";
 //export const BORQS_URL = "https://api-prod.visist.ai";
 // export const BORQS_URL = "https://api-live.visist.ai";
-export const BORQS_URL = "https://3.108.19.186";
-//export const BORQS_URL = "https://13.126.211.58";
+//export const BORQS_URL = "https://3.108.19.186";
+export const BORQS_URL = "https://13.126.211.58";
 //export const BORQS_URL = "http://localhost:9002";
 
 //export const LLM_GATEWAY_URL = "http://localhost:8000";

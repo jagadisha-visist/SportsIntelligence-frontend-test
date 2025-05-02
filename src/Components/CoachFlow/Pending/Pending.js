@@ -9,8 +9,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
-import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -225,7 +225,8 @@ const Pending = () => {
                 <h1>Video Queue</h1>
             </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}/>
+            <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT}/>
 
             <div className={styles.video_section}>
                 {/* <h1>Video Queue</h1> */}

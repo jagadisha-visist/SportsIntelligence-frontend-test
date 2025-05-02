@@ -20,8 +20,8 @@ import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi';
 import {  } from "@mui/material";
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
-import { VIDEO_SEARCH_API_LIMIT } from "../../../constant"
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
 
 
 const dropdownOptions = [
@@ -536,7 +536,8 @@ const GameVideos = () => {
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
-                <div><SearchVideoWithTagName setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}/> </div>
+                <div><SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                                   placeholderText = {SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT} /> </div>
                 
                 {jwtToken && (
                     <>
