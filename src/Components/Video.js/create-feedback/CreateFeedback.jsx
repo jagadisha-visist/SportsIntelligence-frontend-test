@@ -148,7 +148,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 500;
+  const POLLING_INTERVAL_IN_SECS = 15000;
   const STOP_POLLING_AFTER_SECS = 18000;
   const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
@@ -172,6 +172,18 @@ const CreateFeedback = () => {
   
   useEffect(() => {
    console.log("resetting AiFeedbackState", aiFeedbackState)
+   if(aiFeedbackState ===  AI_FEEDBACK_REVIEW_REQUESTED)
+   {
+      try 
+      {
+        startPollingAiFeedbackState();
+      } 
+      catch (pollingError) 
+      {
+        console.error("Polling error:", pollingError);
+      }
+   }
+
   } , [aiFeedbackState]);
 
 
@@ -849,14 +861,6 @@ const handleSaveAnnotation = async () => {
           if (res?.data?.code === 200) 
           {
                 console.log("triggered job", res.data);     
-                try 
-                {
-                  startPollingAiFeedbackState();
-                } 
-                catch (pollingError) 
-                {
-                  console.error("Polling error:", pollingError);
-                }
                 setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);   
           } 
           else 
@@ -930,12 +934,12 @@ const handleSaveAnnotation = async () => {
     }, POLLING_INTERVAL_IN_SECS);
 
 
-    setTimeout(() => {
-      console.log("⏳ Stopping polling after some secs");
-      toast.info("AI Feedback is generating, refresh this page after sometime");
-      clearInterval(interval);
-      setIsGeneratingFeedback(false);
-    }, STOP_POLLING_AFTER_SECS);
+    // setTimeout(() => {
+    //   console.log("⏳ Stopping polling after some secs");
+    //   toast.info("AI Feedback is generating, refresh this page after sometime");
+    //   clearInterval(interval);
+    //   setIsGeneratingFeedback(false);
+    // }, STOP_POLLING_AFTER_SECS);
   };
 
   return (
