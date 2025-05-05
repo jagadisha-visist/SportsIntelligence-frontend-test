@@ -27,12 +27,36 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       return;
     }
 
+    // Create marker objects with proper styling
     const markersToAdd = annotations.map((annotation) => {
+      const commentText = annotation?.comments?.[0]?.body.startsWith("data:audio") 
+        ? "Audio" 
+        : annotation?.comments?.[0]?.body || "Annotation";
+      
+      // Check if this is a "correct" annotation
+      const isCorrect =
+        commentText.startsWith("Overall Result - Correct") ||
+        commentText.startsWith("Result - Correct");
+      
       return {
         time: annotation.timeRange.startTime, // Directly use start time from annotation
-        text: annotation?.comments?.[0]?.body.startsWith("data:audio") ? "Audio" : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
+        text: commentText, // Default text if no comment exists
+        class: isCorrect ? "vjs-marker-correct" : "vjs-marker-incorrect" // Apply CSS class based on content
       };
     });
+    
+    // Add custom CSS for the marker classes
+    const style = document.createElement("style");
+    style.textContent = `
+      .vjs-marker-correct {
+        background-color: green !important;
+      }
+      .vjs-marker-incorrect {
+        background-color: red !important;
+      }
+    `;
+    document.head.appendChild(style);
+    
     playerRef.current.markers({
       markers: markersToAdd,
       markerTip: {
@@ -42,7 +66,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       markerStyle: {
         width: "5px",
         height: "20px",
-        backgroundColor: "red",
         cursor: "pointer",
         borderRadius: "1px",
         bottom: "-8px",
