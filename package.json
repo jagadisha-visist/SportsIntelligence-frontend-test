@@ -69,9 +69,23 @@
   },
   "scripts": {
     "start:standalone": "env-cmd -f .env.standalone react-scripts start",
-    "start:users": "env-cmd -f .env.users react-scripts start",
     "build:standalone": "env-cmd -f .env.standalone react-scripts build",
-    "build:users": "env-cmd -f .env.users react-scripts build"
+    
+    "start:local": "env-cmd -f .env.local react-scripts start",
+    "build:local": "env-cmd -f .env.local react-scripts build",
+
+    
+    "start:poc": "env-cmd -f .env.poc react-scripts start",
+    "build:poc": "env-cmd -f .env.poc react-scripts build",
+
+    
+    "start:staging": "env-cmd -f .env.staging react-scripts start",
+    "build:staging": "env-cmd -f .env.staging react-scripts build",
+
+    
+    "start:production": "env-cmd -f .env.production react-scripts start",
+    "build:production": "env-cmd -f .env.production react-scripts build"
+
   },
   "eslintConfig": {
     "extends": [

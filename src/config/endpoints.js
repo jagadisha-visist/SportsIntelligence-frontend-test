@@ -1,17 +1,8 @@
 export const SNACKBAR_TIMEOUT = 5;  //seconds
 export const LOGIN_REDIRECT = `/`;
 
-// export const BORQS_URL = "http://stg.borqs.io";
-// export const BORQS_URL = "http://api.visist.ai";
-//export const BORQS_URL = "https://api-prod.visist.ai";
-// export const BORQS_URL = "https://api-live.visist.ai";
-export const BORQS_URL = "https://3.108.19.186";
-//export const BORQS_URL = "https://13.126.211.58";
-//export const BORQS_URL = "http://localhost:9002";
-
-//export const LLM_GATEWAY_URL = "http://localhost:8000";
-export const LLM_GATEWAY_URL = BORQS_URL;
-
+export const BORQS_URL = process.env.REACT_APP_BORQS_URL;
+export const LLM_GATEWAY_URL = process.env.REACT_APP_LLM_GATEWAY_URL;
 
 export const POST_REGISTRATION_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
 export const POST_REGISTER = `${BORQS_URL}/assetmgmt/user/register`;
