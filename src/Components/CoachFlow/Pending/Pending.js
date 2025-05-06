@@ -11,6 +11,7 @@ import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -102,7 +103,7 @@ const Pending = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": skip,
+                "skip": 0,
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
@@ -355,7 +356,7 @@ const Pending = () => {
           )
                                     )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
                                 </div>
-
+                <SearchUploadedVideoPagination totalNumberofPages={10} />
                 {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     {COUNT > 0 && (
                         <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>
