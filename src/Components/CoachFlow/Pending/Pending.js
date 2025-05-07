@@ -44,6 +44,8 @@ const truncateTitle = (filename) => {
 };
 
 const extractPlayerName = (video) => {
+
+    console.log("vidzzzzzzzzzzzz",video.poster.profileData.name)
     if (!video || !video.poster || !video.poster.profileData || !video.poster.profileData.name) {
         return "Unknown";  // Handle missing values safely
     }
@@ -77,8 +79,6 @@ const Pending = () => {
     const searchTermKey = "searchText_Pending";
 
 
-
-
     //All Posts Count
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
@@ -103,7 +103,7 @@ const Pending = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": 0,
+                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
@@ -144,8 +144,11 @@ const Pending = () => {
         }
     };
 
-    let { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
 
+
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT)
+    console.log("data-----------", data, totalNumberOfPages )
     const firstname = data.filter(n => n.poster?.profileData?.name?.firstName)
     console.log("firstname-----------", firstname)
 
@@ -228,9 +231,10 @@ const Pending = () => {
 
             <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
                           placeholderText = {SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT}/>
-
+            
+           
+            
             <div className={styles.video_section}>
-                {/* <h1>Video Queue</h1> */}
                 {isStarted ?
                     <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
                         <CircularProgress /> <p>Loading....</p>
@@ -296,8 +300,7 @@ const Pending = () => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 return (
                                                     
-                                                    <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
-                                        {/* Video Date Section */}
+                                        <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
                                         <div className={styles.data_icons_container}>
                                         <div className={styles.date_cont}>
                                             <div className={styles.leftContent}>
@@ -310,7 +313,6 @@ const Pending = () => {
 
                                         </div>
 
-                                        {/* Video Box Section */}
                                         <div className={styles.video_box}>
                                             <div
                                                 className={styles.video_cont}
@@ -353,50 +355,12 @@ const Pending = () => {
                                           (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
                                           video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())))
           
-          )
+                                       )
                                     )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
-                                </div>
-                <SearchUploadedVideoPagination totalNumberofPages={10} />
-                {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                    {COUNT > 0 && (
-                        <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>
-                            <Pagination
-                                count={COUNT}
-                                page={page}
-                                onChange={handleChange}
-                                size="large"
-                                color="primary"
-                            />
-                        </Stack>
-                    )}
-                </div> */}
+                    </div> 
+                <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+                
             </div>
-
-            {/* {selectedVideo && (
-                <FeedbackWrite
-                    videoId={selectedVideo._id}
-                    closeModal={closeModal}
-                />
-            )} */}
-
-            {/* <Dialog
-                open={isModalOpen}
-                onClose={closeModal}
-                maxWidth={false} // Disable default maxWidth
-                fullScreen // Makes the dialog cover the full window
-                sx={{
-                    '& .MuiDialog-paper': {
-                        margin: 0, // Remove default margin
-                        width: '100%', // Full width
-                        height: '100%', // Full height
-                        maxWidth: '100%', // Prevent max-width limitation
-                    },
-                }}
-            >
-                <DialogContent>
-
-                </DialogContent>
-            </Dialog> */}
 
             <ToastContainer
                 position="top-right"

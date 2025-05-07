@@ -22,6 +22,7 @@ import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi
 import {  } from "@mui/material";
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 
 
 const dropdownOptions = [
@@ -94,7 +95,9 @@ const GameVideos = () => {
     const navigate = useNavigate();
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
-    const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT);
+
     console.log("standalone video---->", data)
 
     const { resetToDefault } = useSelector(state => state.video.videoSortDropdown);
@@ -213,7 +216,7 @@ const GameVideos = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": skip,
+                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
@@ -637,7 +640,9 @@ const GameVideos = () => {
                     </>
                 )}
                 {!jwtToken && <RenderNoVideosView />}
-
+                
+                <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+                
                 <div className={styles.add_video_icon} onClick={handleClickUploadVideo}>
                     <i className="fa-solid fa-plus"></i>
                 </div>

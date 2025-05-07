@@ -18,6 +18,8 @@ import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { useNavigate } from 'react-router-dom';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -100,10 +102,13 @@ const Reviewd = () => {
 
 
     const postCountData = useSelector(state => state.video.videosCount);
+    
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
     const videocoutn = postCountData?.data?.count
 
-    const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT)
+    
     const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_Reviewed";
     
@@ -128,7 +133,7 @@ const Reviewd = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": skip,
+                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
                  "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
@@ -419,6 +424,9 @@ const Reviewd = () => {
                         </Stack>
                     )}
                 </div> */}
+
+               <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+
             </div>
 
 

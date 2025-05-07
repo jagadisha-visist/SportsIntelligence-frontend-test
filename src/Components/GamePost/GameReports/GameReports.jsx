@@ -18,6 +18,8 @@ import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+
 
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  
@@ -89,7 +91,9 @@ const GameReports = () => {
     const navigate = useNavigate();
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
-    const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT);
+    
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedPost, setSelectedPost] = useState(null);
 
@@ -216,7 +220,7 @@ const GameReports = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": skip,
+                 "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
                  "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
@@ -523,6 +527,8 @@ const GameReports = () => {
                                         })}
                                 </div>
 
+                                <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+
                                 <div>{data.length > 0 && data?.filter(video => 
                                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
                                     )?.length === 0 &&  <div><p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p></div>}
@@ -540,6 +546,7 @@ const GameReports = () => {
                     </>
                 )}
                 {!jwtToken && <RenderNoVideosView />}
+                
 
 
                 {selectedVideo && (

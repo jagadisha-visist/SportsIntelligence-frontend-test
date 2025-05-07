@@ -45,7 +45,8 @@ const SearchVideos = ({ setSearchText, existingSearchText , placeholderText }) =
                 
             />
             <button onClick={handleSearch} className="searchButton">
-                Search &#x1F50D;
+                Search 
+                {/* &#x1F50D; */}
             </button>
         </div>
     );
