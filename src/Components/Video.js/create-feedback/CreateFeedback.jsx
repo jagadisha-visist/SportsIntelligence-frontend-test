@@ -148,10 +148,11 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 15000;
+  const POLLING_INTERVAL_IN_SECS = 30000;
   const STOP_POLLING_AFTER_SECS = 18000;
   const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
+  const [timerInterval , setTimerInterval] = useState();
   const extractTitle = (url) => {
     if (!url) return "Unknown Title";
     return url.split("/").pop().split(".")[0]; // Extract filename without extension
@@ -167,6 +168,11 @@ const CreateFeedback = () => {
     {
       getAiFeedbackState();
     }
+
+    return(() => {
+      clearInterval(timerInterval);
+    });
+    
   } , []);
 
   
@@ -923,7 +929,7 @@ const handleSaveAnnotation = async () => {
           setIsPaused(false);
           setDrawing(false);
           // setVideoKey(`video-${new Date().getTime()}`);
-          window.location.reload();
+          //window.location.reload();
         }
      }
      catch(ex)
@@ -932,6 +938,8 @@ const handleSaveAnnotation = async () => {
         // setVideoKey(`video-${new Date().getTime()}`);
      }
     }, POLLING_INTERVAL_IN_SECS);
+
+    setTimerInterval(interval);
 
 
     // setTimeout(() => {

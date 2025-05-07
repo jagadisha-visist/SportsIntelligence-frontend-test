@@ -1,0 +1,33 @@
+.searchUploadedVideoPagination
+{
+    display: flex;
+    justify-content: center; 
+    margin : 3%;
+    .arrowButton{
+
+        background : #247E45;
+        margin : 1%;
+        color : #FFFFFF;
+        border: none;
+        padding: 4px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: bold;
+        transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+
+        &:hover {
+            color: #247E45;
+            background-color: #D9F0DE;
+
+        }
+
+        &:active {
+            color: #247E45;
+            background-color: #D9F0DE;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+    
+
+
+    }
+}
