@@ -425,7 +425,8 @@ const Reviewd = () => {
                     )}
                 </div> */}
 
-               <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+
 
             </div>
 

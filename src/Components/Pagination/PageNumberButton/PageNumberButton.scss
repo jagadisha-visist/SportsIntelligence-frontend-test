@@ -22,3 +22,16 @@
         }
 
 }
+
+.pageNumberButtonSelected {
+    
+    background : #D9F0DE;
+    margin : 0.5%;
+    color : #247E45;
+    border: 2px solid #247E45; 
+    padding: 3px 8px;
+    border-radius: 10px;
+    cursor: default;          // changes pointer to default arrow
+    pointer-events: none;     // disables clicking
+    opacity: 0.8;        
+}

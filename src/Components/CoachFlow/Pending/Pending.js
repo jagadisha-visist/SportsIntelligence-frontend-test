@@ -358,7 +358,7 @@ const Pending = () => {
                                        )
                                     )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
                     </div> 
-                <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
                 
             </div>
 

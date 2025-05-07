@@ -527,7 +527,8 @@ const GameReports = () => {
                                         })}
                                 </div>
 
-                                <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+                                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+
 
                                 <div>{data.length > 0 && data?.filter(video => 
                                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))

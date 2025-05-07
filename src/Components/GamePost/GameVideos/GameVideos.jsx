@@ -641,7 +641,8 @@ const GameVideos = () => {
                 )}
                 {!jwtToken && <RenderNoVideosView />}
                 
-                <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} setSkip={setSkip} />
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+
                 
                 <div className={styles.add_video_icon} onClick={handleClickUploadVideo}>
                     <i className="fa-solid fa-plus"></i>
