@@ -1,26 +1,42 @@
 import React, { useState, useEffect } from 'react';
 import PageNumberButton from '../PageNumberButton/PageNumberButton';
 import './SearchUploadedVideoPagination.scss';
+import { VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY } from "../../../constant"
+
 
 const SearchUploadedVideoPagination = ({totalNumberofPages, skip ,setSkip}) => {
 
 
     const [currentPagenumber , setCurrentPageNumber]= useState();
+    const [startPageNo, setStartPageNo] = useState(0);
 
     return(<div id = "searchUploadedVideoPagination" className="searchUploadedVideoPagination">
 
-
-        <button id = "leftArrowButton" className ="arrowButton"  onClick={() => setSkip(prev => (skip - 1 < 0 ? 0 : prev - 1 ))}>&#x276E;</button>
-         
-        { 
-        Array.from( { length : totalNumberofPages}, (_, index) => 
-           (       
-           <PageNumberButton key = {index +1} pageNumber = {index + 1} skip={skip} setSkip={setSkip}/>
-        
-          )) 
+        <button id = "leftArrowButton" className ="arrowButton" onClick={() => {
+         setSkip(prev => {
+          const newSkip = (prev - 1 < 0 ? prev : prev - 1 );
+          setStartPageNo(prev => prev - 1 < 0 ? prev : (prev <= newSkip ? prev : prev -1  ));
+          return newSkip;
+        });
+        }}>&#x276E;</button>
+        {
+          Array.from( { length : totalNumberofPages < VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY ? totalNumberofPages : VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY}, (_, index) => 
+            (       
+            <PageNumberButton key = {startPageNo + index +1} pageNumber = {startPageNo +index + 1} skip={skip} setSkip={setSkip}/>
+            )) 
         }
         
-        <button id = "rightArrowButton" className ="arrowButton" onClick={() => setSkip(prev =>(skip + 1 >= totalNumberofPages ? skip : prev + 1 ))}>&#x276F;</button>
+        <button id = "rightArrowButton" className ="arrowButton" onClick={() => 
+          {
+            setSkip(prev =>
+            {
+            const nextSkip = skip + 1 >= totalNumberofPages ? skip : skip + 1 ;
+            setStartPageNo(prev => (prev <= nextSkip)  && (prev + VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY) > nextSkip ? prev : prev +1 );
+
+            return nextSkip;
+
+          }) }
+          }>&#x276F;</button>
 
         
 

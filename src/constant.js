@@ -1,4 +1,4 @@
-export const VIDEO_SEARCH_API_LIMIT = 6;
+export const VIDEO_SEARCH_API_LIMIT = 9;
 export const SEARCH_BOX = 
     {
         VIDEO_SEARCH : 
@@ -12,4 +12,5 @@ export const SEARCH_BOX =
                     PACEHOLDER_TEXT : "Search with tag name ..."
                 }
             }
-    }
+    };
+export const VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY = 7;

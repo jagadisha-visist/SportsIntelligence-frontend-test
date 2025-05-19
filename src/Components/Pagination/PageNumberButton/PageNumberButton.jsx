@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import './PageNumberButton.scss'
+import './PageNumberButton.scss';
 
 const PageNumberButton = ({pageNumber,skip,setSkip}) => {
 
