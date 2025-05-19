@@ -58,6 +58,8 @@ export default function ReviewFeedback() {
   const videoTagList = location.state?.videoTags || [];
   const { postId } = useParams();
   const [isDownloading, setIsDownloading] = useState(false);
+  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === true;
+
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
     const monthNames = [
@@ -79,6 +81,7 @@ export default function ReviewFeedback() {
     const year = inputDate.getFullYear();
     const hours = inputDate.getHours();
     const minutes = inputDate.getMinutes();
+
    
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours
@@ -330,7 +333,7 @@ export default function ReviewFeedback() {
     {userRole !== "player" && (
   <div className={styles.downloadWrapper}>
     <button 
-      disabled={annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
+      disabled={ isDownloadReportButtonDisabled || annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
       className={styles.download}
       onClick={downloadPDF}
     >

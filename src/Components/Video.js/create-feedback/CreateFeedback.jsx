@@ -102,9 +102,12 @@ const CreateFeedback = () => {
   const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
   const { postId } = useParams();
+  const isGetAiFeedbackButtonDisabled = process.env?.REACT_APP_BUTTON_GET_AI_FEEDBACK_DISABLED === true;
+  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === true;
+
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
-    const inputDate = new Date(dateString);
+    const inputDate = new Date(dateString);  
 
     const monthNames = [
       "January",
@@ -1015,7 +1018,8 @@ const handleSaveAnnotation = async () => {
           <div className={styles.sidebar}>
             
 
-              <button
+ 
+              <button disabled = {isGetAiFeedbackButtonDisabled}
                 key={aiFeedbackState} 
                 className={`
                             ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
@@ -1109,25 +1113,34 @@ const handleSaveAnnotation = async () => {
         
         <CoachClosingFeedback />
 
-        <div className={styles.actions}>
-          <button className={styles.cancel} onClick={backNavigation}>
+        <div className="flex flex-row items-center justify-between gap-8 my-4">
+          <button
+            className="w-full sm:w-1/5 py-2 rounded border-2 border-[#026b33] text-black bg-transparent"
+            onClick={backNavigation}
+          >
             Cancel
           </button>
-          <button 
-    disabled={
-        annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading
-    }
-    className={styles.download}
-    onClick={downloadPDF}
->
-    {isDownloading ? 'Downloading...' : 'Download Report'}
-</button>
 
           <button
-            disabled={
+              disabled={  isDownloadReportButtonDisabled
+ || annotations.length === 0 || isDownloading || videoContent.isStartedvideoContent}
+              className={`w-full sm:w-1/5 py-2 rounded border-2 text-center ${
+                isDownloadReportButtonDisabled || isDownloading || annotations.length === 0 || videoContent.isStartedvideoContent
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
+                  : 'bg-[#026b33] text-white hover:bg-[#015426]'
+              }`}
+              onClick={downloadPDF}
+            >
+              {isDownloading ? 'Downloading...' : 'Download Report'}
+            </button>
+
+          <button
+            disabled={annotations.length === 0 || videoContent.isStartedvideoContent}
+            className={`w-full sm:w-1/5 py-2 rounded border-2 ${
               annotations.length === 0 || videoContent.isStartedvideoContent
-            }
-            className={styles.submit}
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
+                : 'bg-[#026b33] text-white'
+            }`}
             onClick={submitData}
           >
             Publish Report
