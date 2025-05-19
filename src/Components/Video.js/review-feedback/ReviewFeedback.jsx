@@ -215,7 +215,7 @@ export default function ReviewFeedback() {
       setPlayingAudioId(null);
     });
   };
-  const isDownloadEnabled = false;
+const isProduction = process.env.REACT_APP_ENVIRONMENT === 'production';
  const downloadPDF = async () => {
      setIsDownloading(true);
  
@@ -331,7 +331,7 @@ export default function ReviewFeedback() {
     {userRole !== "player" && (
   <div className={styles.downloadWrapper}>
     <button 
-      disabled={!isDownloadEnabled || annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
+      disabled={isProduction || annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
       className={styles.download}
       onClick={downloadPDF}
     >

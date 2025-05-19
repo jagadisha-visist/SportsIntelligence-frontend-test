@@ -783,7 +783,7 @@ const handleSaveAnnotation = async () => {
       setPlayingAudioId(null);
     });
   };
-const isDownloadEnabled = false; // change to true when ready to enable
+const isProduction = process.env.REACT_APP_ENVIRONMENT === 'production';
   const downloadPDF = async () => {
     setIsDownloading(true);
 
@@ -1118,16 +1118,16 @@ const isDownloadEnabled = false; // change to true when ready to enable
           </button>
 
           <button
-          disabled={!isDownloadEnabled || isDownloading}
-          className={`w-full sm:w-1/5 py-2 rounded border-2 text-center ${
-            !isDownloadEnabled || isDownloading
-              ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
-              : 'bg-[#026b33] text-white hover:bg-[#015426]'
-          }`}
-          onClick={downloadPDF}
-        >
-          {isDownloading ? 'Downloading...' : 'Download Report'}
-        </button>
+              disabled={isProduction || annotations.length === 0 || isDownloading || videoContent.isStartedvideoContent}
+              className={`w-full sm:w-1/5 py-2 rounded border-2 text-center ${
+                isProduction || isDownloading || annotations.length === 0 || videoContent.isStartedvideoContent
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
+                  : 'bg-[#026b33] text-white hover:bg-[#015426]'
+              }`}
+              onClick={downloadPDF}
+            >
+              {isDownloading ? 'Downloading...' : 'Download Report'}
+            </button>
 
           <button
             disabled={annotations.length === 0 || videoContent.isStartedvideoContent}
