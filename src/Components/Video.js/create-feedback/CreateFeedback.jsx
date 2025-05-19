@@ -102,9 +102,12 @@ const CreateFeedback = () => {
   const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
   const { postId } = useParams();
+  const isGetAiFeedbackButtonDisabled = process.env?.REACT_APP_BUTTON_GET_AI_FEEDBACK_DISABLED === true;
+  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === true;
+
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
-    const inputDate = new Date(dateString);
+    const inputDate = new Date(dateString);  
 
     const monthNames = [
       "January",
@@ -783,7 +786,7 @@ const handleSaveAnnotation = async () => {
       setPlayingAudioId(null);
     });
   };
-const isProduction = process.env.REACT_APP_ENVIRONMENT === 'production';
+
   const downloadPDF = async () => {
     setIsDownloading(true);
 
@@ -1015,7 +1018,8 @@ const isProduction = process.env.REACT_APP_ENVIRONMENT === 'production';
           <div className={styles.sidebar}>
             
 
-              <button
+ 
+              <button disabled = {isGetAiFeedbackButtonDisabled}
                 key={aiFeedbackState} 
                 className={`
                             ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
@@ -1118,9 +1122,10 @@ const isProduction = process.env.REACT_APP_ENVIRONMENT === 'production';
           </button>
 
           <button
-              disabled={isProduction || annotations.length === 0 || isDownloading || videoContent.isStartedvideoContent}
+              disabled={  isDownloadReportButtonDisabled
+ || annotations.length === 0 || isDownloading || videoContent.isStartedvideoContent}
               className={`w-full sm:w-1/5 py-2 rounded border-2 text-center ${
-                isProduction || isDownloading || annotations.length === 0 || videoContent.isStartedvideoContent
+                isDownloadReportButtonDisabled || isDownloading || annotations.length === 0 || videoContent.isStartedvideoContent
                   ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
                   : 'bg-[#026b33] text-white hover:bg-[#015426]'
               }`}
