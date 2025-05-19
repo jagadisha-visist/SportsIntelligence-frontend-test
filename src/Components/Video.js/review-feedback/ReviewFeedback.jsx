@@ -21,6 +21,8 @@ import FeedbackList from "../componnets/FeedbackList";
 import AnnotationStage from "../componnets/Annotations";
 import VideoPlayer from "../componnets/VideojsPlayer";
 import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
+import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints'
+import CoachClosingFeedback from "../componnets/CoachClosingFeedback";
 
 export default function ReviewFeedback() {
   const { postId: videoId } = useParams();
@@ -54,7 +56,8 @@ export default function ReviewFeedback() {
   const [playingAudioId, setPlayingAudioId] = useState(null);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
-
+  const { postId } = useParams();
+  const [isDownloading, setIsDownloading] = useState(false);
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
     const monthNames = [
@@ -82,7 +85,8 @@ export default function ReviewFeedback() {
       .toString()
       .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
   };
-  
+
+
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const updatedAt = reviewPost?.updatedAt; 
   const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
@@ -211,6 +215,48 @@ export default function ReviewFeedback() {
       setPlayingAudioId(null);
     });
   };
+ const downloadPDF = async () => {
+     setIsDownloading(true);
+ 
+     try {
+         const response = await fetch(
+             `${GET_INDIVIDUAL_REPORT}/${postId}/reports`,
+             {
+                 method: "POST",
+                 headers: {
+                     "Content-Type": "application/json",
+                     Authorization: `Bearer ${jwtToken}`,
+                 },
+             }
+         );
+ 
+         if (!response.ok) {
+             throw new Error(`HTTP error! Status: ${response.status}`);
+         }
+ 
+         const responseData = await response.json();
+         console.log("Success:", responseData);
+ 
+         const url =
+             responseData?.data?.data?.url ||
+             responseData?.data?.url ||
+             responseData?.url;
+ 
+         if (url) {
+             // This will open the URL in a new tab without getting blocked
+             window.open(url, "_blank");
+             toast.success("Report opened in a new tab!");
+         } else {
+             toast.error("Report URL not found.");
+         }
+ 
+     } catch (error) {
+         console.error("Download error:", error);
+         toast.error("Failed to download report.");
+     } finally {
+         setIsDownloading(false);
+     }
+ };
 
   return (
     <section className={styles.feedback_video}>
@@ -268,6 +314,7 @@ export default function ReviewFeedback() {
       <div>
       { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
       </div>
+      <CoachClosingFeedback readOnly={true} />
       <ToastContainer
         position="top-right"
         autoClose={5000}
@@ -280,6 +327,19 @@ export default function ReviewFeedback() {
         pauseOnHover
         theme="dark"
       />
+    {userRole !== "player" && (
+  <div className={styles.downloadWrapper}>
+    <button 
+      disabled={annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
+      className={styles.download}
+      onClick={downloadPDF}
+    >
+      {isDownloading ? 'Downloading...' : 'Download Report'}
+    </button>
+  </div>
+)}
+
     </section>
+
   );
 }

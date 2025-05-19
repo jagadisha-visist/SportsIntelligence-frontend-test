@@ -9,8 +9,9 @@ import { useDispatch, useSelector } from 'react-redux';
 import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
-
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -43,6 +44,8 @@ const truncateTitle = (filename) => {
 };
 
 const extractPlayerName = (video) => {
+
+    console.log("vidzzzzzzzzzzzz",video.poster.profileData.name)
     if (!video || !video.poster || !video.poster.profileData || !video.poster.profileData.name) {
         return "Unknown";  // Handle missing values safely
     }
@@ -73,8 +76,7 @@ const Pending = () => {
 
     const videocoutn = postCountData?.data?.count
     const [searchTerm, setSearchTerm] = useState("");
-
-
+    const searchTermKey = "searchText_Pending";
 
 
     //All Posts Count
@@ -101,11 +103,11 @@ const Pending = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": skip,
-                "limit": limit,
+                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
+                "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, skip, limit]);
+    }, [jwtToken, userId, page, sortOption, skip]);
 
     const handleChange = (event, value) => {
         setPage(value);
@@ -142,8 +144,11 @@ const Pending = () => {
         }
     };
 
-    let { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
 
+
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT)
+    console.log("data-----------", data, totalNumberOfPages )
     const firstname = data.filter(n => n.poster?.profileData?.name?.firstName)
     console.log("firstname-----------", firstname)
 
@@ -156,6 +161,10 @@ const Pending = () => {
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+            if (localStorage.getItem(searchTermKey))
+            {
+                setSearchText(localStorage.getItem(searchTermKey));
+            }
             const fetchThumbnail = async (reviewPostId, tnPath) => {
                 try {
                     const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -202,9 +211,13 @@ const Pending = () => {
     }
 
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
-        setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+        
+        if(searchText !== searchTerm)
+        {
+            console.log("setting searchterm" ,searchText);
+            setSearchTerm(searchText);
+            localStorage.setItem(searchTermKey, searchText);
+        }
     };
 
 
@@ -216,10 +229,12 @@ const Pending = () => {
                 <h1>Video Queue</h1>
             </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText}/>
-
+            <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT}/>
+            
+           
+            
             <div className={styles.video_section}>
-                {/* <h1>Video Queue</h1> */}
                 {isStarted ?
                     <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
                         <CircularProgress /> <p>Loading....</p>
@@ -228,14 +243,64 @@ const Pending = () => {
                     :
                     <div className={styles.wrp_video}>
                         {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
-                            (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+                             (env === "standalone" ? filteredVideos : data)?.filter(video => 
+                                
+                                {
+                                
+                               
+
+                                const isSearchTermEmpty = (searchTerm.length === 0)
+
+                                const doesNameMatch = ((searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
+                                video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase()))
+
+                                
+                                ||
+
+                                (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
+                                video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase()))
+
+                                ||
+                                
+                                (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
+                                video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())))
+
+
+                                const doTagsMatch = video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
+
+                            //     console.log("Current searchTerm eval :",  isSearchTermEmpty,doesNameMatch, doTagsMatch);
+
+                                 let displayTagBool = false;
+
+                                if (isSearchTermEmpty)
+                                {
+                                    displayTagBool = true;
+                                }
+                                    
+                                else if (doesNameMatch)
+                                    {
+                                        displayTagBool = true;
+                                    }
+                    
+                                else if(doTagsMatch)
+                                    {
+                                        displayTagBool = true;
+
+                                    }
+                                    
+
+                                 return displayTagBool;
+
+                                 }
+
+                            //((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
+
+
                             ).map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 return (
                                                     
-                                                    <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
-                                        {/* Video Date Section */}
+                                        <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
                                         <div className={styles.data_icons_container}>
                                         <div className={styles.date_cont}>
                                             <div className={styles.leftContent}>
@@ -248,7 +313,6 @@ const Pending = () => {
 
                                         </div>
 
-                                        {/* Video Box Section */}
                                         <div className={styles.video_box}>
                                             <div
                                                 className={styles.video_cont}
@@ -274,50 +338,29 @@ const Pending = () => {
                     </div>}
                         
                     <div>{data.length > 0 && data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
-                                </div>
-
-                {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                    {COUNT > 0 && (
-                        <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>
-                            <Pagination
-                                count={COUNT}
-                                page={page}
-                                onChange={handleChange}
-                                size="large"
-                                color="primary"
-                            />
-                        </Stack>
-                    )}
-                </div> */}
+                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
+                                          || 
+                                        
+                                          ((searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
+                                          video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase()))
+          
+                                          
+                                          ||
+          
+                                          (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
+                                          video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase()))
+          
+                                          ||
+                                          
+                                          (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
+                                          video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())))
+          
+                                       )
+                                    )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
+                    </div> 
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+                
             </div>
-
-            {/* {selectedVideo && (
-                <FeedbackWrite
-                    videoId={selectedVideo._id}
-                    closeModal={closeModal}
-                />
-            )} */}
-
-            {/* <Dialog
-                open={isModalOpen}
-                onClose={closeModal}
-                maxWidth={false} // Disable default maxWidth
-                fullScreen // Makes the dialog cover the full window
-                sx={{
-                    '& .MuiDialog-paper': {
-                        margin: 0, // Remove default margin
-                        width: '100%', // Full width
-                        height: '100%', // Full height
-                        maxWidth: '100%', // Prevent max-width limitation
-                    },
-                }}
-            >
-                <DialogContent>
-
-                </DialogContent>
-            </Dialog> */}
 
             <ToastContainer
                 position="top-right"

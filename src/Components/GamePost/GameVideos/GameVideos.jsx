@@ -20,7 +20,10 @@ import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi';
 import {  } from "@mui/material";
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+
 
 const dropdownOptions = [
     { value: 'default', label: 'Default' },
@@ -92,7 +95,9 @@ const GameVideos = () => {
     const navigate = useNavigate();
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
-    const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT);
+
     console.log("standalone video---->", data)
 
     const { resetToDefault } = useSelector(state => state.video.videoSortDropdown);
@@ -114,6 +119,7 @@ const GameVideos = () => {
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedPost, setSelectedPost] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
+    const searchTermKey = "searchText_GameVideos";
 
 
     useEffect(() => {
@@ -199,14 +205,19 @@ const GameVideos = () => {
     //All Posts Details
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
+
+            if (localStorage.getItem(searchTermKey))
+                {
+                    setSearchText(localStorage.getItem(searchTermKey));
+                }
             const conditions = constructConditions();
             dispatch(getVideos(jwtToken, {
                 "condition": conditions,
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": skip,
-                "limit": limit,
+                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
+                "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);
@@ -500,9 +511,13 @@ const GameVideos = () => {
 
 
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
-        setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+         
+        if(searchText !== searchTerm)
+            {
+                console.log("setting searchterm" ,searchText);
+                setSearchTerm(searchText);
+                localStorage.setItem(searchTermKey, searchText);
+            }
     };
     
 
@@ -524,7 +539,8 @@ const GameVideos = () => {
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
-                <div><SearchVideoWithTagName setSearchText={setSearchText} /> </div>
+                <div><SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                                   placeholderText = {SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT} /> </div>
                 
                 {jwtToken && (
                     <>
@@ -624,7 +640,10 @@ const GameVideos = () => {
                     </>
                 )}
                 {!jwtToken && <RenderNoVideosView />}
+                
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
 
+                
                 <div className={styles.add_video_icon} onClick={handleClickUploadVideo}>
                     <i className="fa-solid fa-plus"></i>
                 </div>

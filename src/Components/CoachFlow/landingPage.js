@@ -11,6 +11,7 @@ export default function LandingPage() {
   const sidemenu = [
     { url: 'pending-video', name: 'Video Queue' },
     { url: 'reviewd-video', name: 'My Reviews' },
+    {url:'academy-reports',name:'Academy Reports'}
   ];
 
 

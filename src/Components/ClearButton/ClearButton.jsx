@@ -13,11 +13,11 @@ const ClearButton = ({clearAllFeedbacks}) =>
 
 
     return (
-
-    <div style={{ display: "inline-block"}}><button className="clear_feedback_button" onClick={clearAllFeedbacks}>
+    <button className="clear_feedback_button" onClick={clearAllFeedbacks} style={{ margin: "2px" }}
+    title="Clear all feedbacks">
         <img src="/assets/clear.png" />
     </button>
-    </div>
+
     );
 
 };
