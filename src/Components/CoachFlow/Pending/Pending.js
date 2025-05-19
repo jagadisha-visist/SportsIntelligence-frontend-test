@@ -10,7 +10,7 @@ import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../.
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
-import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
+import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX, VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY} from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
