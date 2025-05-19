@@ -215,6 +215,7 @@ export default function ReviewFeedback() {
       setPlayingAudioId(null);
     });
   };
+  const isDownloadEnabled = false;
  const downloadPDF = async () => {
      setIsDownloading(true);
  
@@ -330,7 +331,7 @@ export default function ReviewFeedback() {
     {userRole !== "player" && (
   <div className={styles.downloadWrapper}>
     <button 
-      disabled={annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
+      disabled={!isDownloadEnabled || annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading}
       className={styles.download}
       onClick={downloadPDF}
     >

@@ -783,7 +783,7 @@ const handleSaveAnnotation = async () => {
       setPlayingAudioId(null);
     });
   };
-
+const isDownloadEnabled = false; // change to true when ready to enable
   const downloadPDF = async () => {
     setIsDownloading(true);
 
@@ -1109,25 +1109,33 @@ const handleSaveAnnotation = async () => {
         
         <CoachClosingFeedback />
 
-        <div className={styles.actions}>
-          <button className={styles.cancel} onClick={backNavigation}>
+        <div className="flex flex-row items-center justify-between gap-8 my-4">
+          <button
+            className="w-full sm:w-1/5 py-2 rounded border-2 border-[#026b33] text-black bg-transparent"
+            onClick={backNavigation}
+          >
             Cancel
           </button>
-          <button 
-    disabled={
-        annotations.length === 0 || videoContent.isStartedvideoContent || isDownloading
-    }
-    className={styles.download}
-    onClick={downloadPDF}
->
-    {isDownloading ? 'Downloading...' : 'Download Report'}
-</button>
 
           <button
-            disabled={
+          disabled={!isDownloadEnabled || isDownloading}
+          className={`w-full sm:w-1/5 py-2 rounded border-2 text-center ${
+            !isDownloadEnabled || isDownloading
+              ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
+              : 'bg-[#026b33] text-white hover:bg-[#015426]'
+          }`}
+          onClick={downloadPDF}
+        >
+          {isDownloading ? 'Downloading...' : 'Download Report'}
+        </button>
+
+          <button
+            disabled={annotations.length === 0 || videoContent.isStartedvideoContent}
+            className={`w-full sm:w-1/5 py-2 rounded border-2 ${
               annotations.length === 0 || videoContent.isStartedvideoContent
-            }
-            className={styles.submit}
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
+                : 'bg-[#026b33] text-white'
+            }`}
             onClick={submitData}
           >
             Publish Report
