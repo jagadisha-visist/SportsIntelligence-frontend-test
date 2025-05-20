@@ -291,26 +291,23 @@ const Reviewd = () => {
 
                                 {
                                 
-                               
+                                const isSearchTermEmpty = (searchTerm.length === 0)
+    
+                                const doesNameMatch = ( video?.poster?.profileData?.name?.firstName?.length > 0 && 
+                                                      (  searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
+                                                      video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase()))
 
-                                    const isSearchTermEmpty = (searchTerm.length === 0)
-    
-                                    const doesNameMatch = ((searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
-                                    video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase()))
-    
-                                    
-                                    ||
-    
-                                    (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
-                                    video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase()))
-    
-                                    ||
-                                    
-                                    (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
-                                    video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())))
-    
-    
-                                    const doTagsMatch = video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
+                                ||
+
+                                (video?.poster?.profileData?.name?.middleName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
+                                video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase())))
+
+                                ||
+                                
+                                (video?.poster?.profileData?.name?.middleName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
+                                video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()))))
+
+                                const doTagsMatch = video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
     
                                 //     console.log("Current searchTerm eval :",  isSearchTermEmpty,doesNameMatch, doTagsMatch);
     
@@ -388,24 +385,23 @@ const Reviewd = () => {
 
                 <div>{data.length > 0 && data?.filter(video => 
                                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
+                                          || 
                                         
-                                        ||
-                                        
-                                        ((searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
-                                        video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase()))
-        
-                                        
-                                        ||
-        
-                                        (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
-                                        video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase()))
-        
-                                        ||
-                                        
-                                        (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
-                                        video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase())))
-        
-        )
+                                          ((video?.poster?.profileData?.name?.firstName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
+                                          video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase())))
+          
+                                          
+                                          ||
+          
+                                          (video?.poster?.profileData?.name?.middleName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
+                                          video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase())))
+          
+                                          ||
+                                          
+                                          (video?.poster?.profileData?.name?.lastName?.length > 0 &&(searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
+                                          video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()))))
+          
+                                       )
                                     )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 
                                 
