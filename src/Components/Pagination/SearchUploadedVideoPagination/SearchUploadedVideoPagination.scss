@@ -30,4 +30,24 @@
 
 
     }
+
+    .arrowButtonDisabled{
+
+        background : #D3D3D3;
+        margin : 1%;
+        color : #A9A9A9;
+        border: none;
+        padding: 4px 12px;
+        border-radius: 10px;
+        cursor: not-allowed;
+        font-weight: bold;
+    }
+
+
+    .extraPagesIndicator{
+        color: #247E45;
+        font-size : 12px;
+        font-weight : 900;
+        margin-top: auto;
+    }
 }

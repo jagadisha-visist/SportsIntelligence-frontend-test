@@ -102,8 +102,9 @@ const CreateFeedback = () => {
   const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
   const { postId } = useParams();
-  const isGetAiFeedbackButtonDisabled = process.env?.REACT_APP_BUTTON_GET_AI_FEEDBACK_DISABLED === "true";
-  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === "true";
+  const isGetAiFeedbackButtonDisabled = process.env?.REACT_APP_BUTTON_GET_AI_FEEDBACK_DISABLED === 'true';
+  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === 'true';
+
 
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
