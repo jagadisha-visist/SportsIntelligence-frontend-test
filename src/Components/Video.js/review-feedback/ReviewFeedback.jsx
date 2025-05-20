@@ -58,7 +58,7 @@ export default function ReviewFeedback() {
   const videoTagList = location.state?.videoTags || [];
   const { postId } = useParams();
   const [isDownloading, setIsDownloading] = useState(false);
-  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === true;
+  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === "true";
 
   const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
