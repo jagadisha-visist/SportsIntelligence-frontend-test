@@ -10,6 +10,15 @@ const SearchUploadedVideoPagination = ({totalNumberofPages, skip ,setSkip}) => {
     const [currentPagenumber , setCurrentPageNumber]= useState();
     const [startPageNo, setStartPageNo] = useState(0);
 
+    useEffect(()=> 
+      {
+          if(skip + 1 === totalNumberofPages)
+          {
+               setStartPageNo(totalNumberofPages >= VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY ?  totalNumberofPages - VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY : 0);
+          }
+
+      },[skip]);
+
     return(<div id = "searchUploadedVideoPagination" className="searchUploadedVideoPagination">
         <button id = "leftArrowButton" className ={skip > 1 ? 'arrowButton': 'arrowButtonDisabled'} onClick={() => {
          setSkip(prev => {
@@ -26,7 +35,15 @@ const SearchUploadedVideoPagination = ({totalNumberofPages, skip ,setSkip}) => {
             <PageNumberButton key = {startPageNo + index +1} pageNumber = {startPageNo +index + 1} skip={skip} setSkip={setSkip}/>
             )) 
         }
-        
+
+
+        { (startPageNo < totalNumberofPages - VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY) && 
+          <p id = "extraPagesIndicator" className="extraPagesIndicator">. . .</p>
+        }
+
+        { (startPageNo < totalNumberofPages - VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY) && 
+        <PageNumberButton key = {totalNumberofPages} pageNumber = {totalNumberofPages} skip={skip} setSkip={setSkip}/>
+        }
         <button id = "rightArrowButton" className ={skip + 1 < totalNumberofPages ? 'arrowButton': 'arrowButtonDisabled'}  onClick={() => 
           {
             setSkip(prev =>
