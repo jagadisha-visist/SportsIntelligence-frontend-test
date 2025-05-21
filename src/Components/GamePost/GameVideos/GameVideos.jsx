@@ -106,7 +106,7 @@ const GameVideos = () => {
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [open, setOpen] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(100);
+    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
     const [page, setPage] = useState(1);
     const [skip, setSkip] = useState(0);
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
@@ -125,7 +125,6 @@ const GameVideos = () => {
     useEffect(() => {
         setSortOption("default");
         setPage(1);
-        setLimit(100);
         setSkip(0);
     }, [resetToDefault])
 
@@ -218,7 +217,7 @@ const GameVideos = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
+                "skip": skip,
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
@@ -518,6 +517,7 @@ const GameVideos = () => {
             {
                 console.log("setting searchterm" ,searchText);
                 setSearchTerm(searchText);
+                setSkip(0);
                 localStorage.setItem(searchTermKey, searchText);
             }
     };
