@@ -195,6 +195,7 @@ const GameReports = () => {
             conditions.state = ""
         }
 
+        conditions.searchTerm = searchTerm;
         return conditions;
     }
 
@@ -217,14 +218,16 @@ const GameReports = () => {
             const conditions = constructConditions();
             dispatch(getVideos(jwtToken, {
                 "condition": conditions,
+                 "searchTerm" : searchTerm,
                 "sort": {
-                    "updatedAt": -1
+                    "updatedAt": -1,
+                   
                 },
                  "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
                  "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit]);
+    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit,searchTerm]);
 
 
     useEffect(() => {
@@ -455,9 +458,7 @@ const GameReports = () => {
                                 <div className={styles.wrp}>
                                     {
 
-                                        (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                            ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                        ).map((ele, index) => {
+                                        (env === "standalone" ? filteredVideos : data)?.map((ele, index) => {
                                             console.log(`Video ${index}`, ele);
                                             const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                             const isFavAnimated = animatedFavs[ele._id];
@@ -530,9 +531,7 @@ const GameReports = () => {
                                 { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
 
 
-                                <div>{data.length > 0 && data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    )?.length === 0 &&  <div><p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p></div>}
+                                <div>{data.length > 0 && data?.length === 0 &&  <div><p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p></div>}
                                 </div>
 
                                 {/* <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>

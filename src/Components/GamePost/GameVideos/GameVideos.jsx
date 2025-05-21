@@ -189,6 +189,8 @@ const GameVideos = () => {
             conditions.state = ""
         }
 
+        conditions.searchTerm = searchTerm;
+
         return conditions;
     }
 
@@ -220,7 +222,7 @@ const GameVideos = () => {
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);
+    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault,searchTerm]);
 
 
     useEffect(() => {
@@ -559,9 +561,7 @@ const GameVideos = () => {
                             <div>
 
                                 <div className={styles.wrp}>
-                                    {data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    ).map((ele, index) => {
+                                    {data?.map((ele, index) => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                         const isFavAnimated = animatedFavs[ele._id];
@@ -623,9 +623,7 @@ const GameVideos = () => {
                                     })}
                                 </div>
 
-                                <div>{data.length > 0 && data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                <div>{data.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 </div>
                                 {/* {env !== "standalone" &&
                                     <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>
