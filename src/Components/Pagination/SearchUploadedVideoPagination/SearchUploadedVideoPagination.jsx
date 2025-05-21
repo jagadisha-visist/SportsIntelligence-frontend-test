@@ -20,7 +20,7 @@ const SearchUploadedVideoPagination = ({totalNumberofPages, skip ,setSkip}) => {
       },[skip]);
 
     return(<div id = "searchUploadedVideoPagination" className="searchUploadedVideoPagination">
-        <button id = "leftArrowButton" className ={skip > 1 ? 'arrowButton': 'arrowButtonDisabled'} onClick={() => {
+        <button id = "leftArrowButton" className ={skip > 0 ? 'arrowButton': 'arrowButtonDisabled'} onClick={() => {
          setSkip(prev => {
           const newSkip = (prev - 1 < 0 ? prev : prev - 1 );
           setStartPageNo(prev => prev - 1 < 0 ? prev : (prev <= newSkip ? prev : prev -1  ));
