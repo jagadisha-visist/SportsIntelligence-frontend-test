@@ -152,7 +152,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 30000;
+  const POLLING_INTERVAL_IN_SECS = 15000;
   const STOP_POLLING_AFTER_SECS = 18000;
   const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
@@ -921,7 +921,7 @@ const handleSaveAnnotation = async () => {
   const startPollingAiFeedbackState = async () => {
 
     const interval = setInterval(async () => {
-     try {
+    try {
         const latestAiFeedbackState = await getAiFeedbackState();
         console.log("state is ", latestAiFeedbackState);
         setAiFeedbackState(latestAiFeedbackState);
@@ -932,12 +932,12 @@ const handleSaveAnnotation = async () => {
           setIsGeneratingFeedback(false);
           setIsPaused(false);
           setDrawing(false);
-          // setVideoKey(`video-${new Date().getTime()}`);
-          //window.location.reload();
+          //setVideoKey(`video-${new Date().getTime()}`);
+          window.location.reload();
         }
-     }
-     catch(ex)
-     {
+    }
+    catch(ex)
+    {
         clearInterval(interval);
         // setVideoKey(`video-${new Date().getTime()}`);
      }
@@ -1017,9 +1017,6 @@ const handleSaveAnnotation = async () => {
 
           
           <div className={styles.sidebar}>
-            
-
- 
               <button 
                 // disabled = {isGetAiFeedbackButtonDisabled}
                 key={aiFeedbackState}
