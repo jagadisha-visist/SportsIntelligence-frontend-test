@@ -8,8 +8,14 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
+const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key }) => {
+  
+  useEffect(() => {
 
-const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey }) => {
+             console.log("vidssssssssssssssssssss", videoLoaded, videoContent,playerRef , videoRef,videoKey);
+
+  }, []);
+  
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   
@@ -21,12 +27,36 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       return;
     }
 
+    // Create marker objects with proper styling
     const markersToAdd = annotations.map((annotation) => {
+      const commentText = annotation?.comments?.[0]?.body.startsWith("data:audio") 
+        ? "Audio" 
+        : annotation?.comments?.[0]?.body || "Annotation";
+      
+      // Check if this is a "correct" annotation
+      const isCorrect =
+        commentText.startsWith("Overall Result - Correct") ||
+        commentText.startsWith("Result - Correct");
+      
       return {
         time: annotation.timeRange.startTime, // Directly use start time from annotation
-        text: annotation?.comments?.[0]?.body.startsWith("data:audio") ? "Audio" : annotation?.comments?.[0]?.body || "Annotation", // Default text if no comment exists
+        text: commentText, // Default text if no comment exists
+        class: isCorrect ? "vjs-marker-correct" : "vjs-marker-incorrect" // Apply CSS class based on content
       };
     });
+    
+    // Add custom CSS for the marker classes
+    const style = document.createElement("style");
+    style.textContent = `
+      .vjs-marker-correct {
+        background-color: green !important;
+      }
+      .vjs-marker-incorrect {
+        background-color: red !important;
+      }
+    `;
+    document.head.appendChild(style);
+    
     playerRef.current.markers({
       markers: markersToAdd,
       markerTip: {
@@ -36,7 +66,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       markerStyle: {
         width: "5px",
         height: "20px",
-        backgroundColor: "red",
         cursor: "pointer",
         borderRadius: "1px",
         bottom: "-8px",
@@ -114,6 +143,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
   const loadVideo = useCallback(() => {
     // Check if the video reference and `videoLoaded` are ready
+
+    console.log("loadVideo" , videoLoaded);
     if (videoRef.current && !playerRef.current && videoLoaded) {
       try {
         const videoUrl =
@@ -318,7 +349,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         clearInterval(intervalId);
       };
     }
-  }, [annotations, frameRate, isPaused, env, videoId, dispatch]);
+  }, [annotations, frameRate, isPaused, env, videoId]);
 
   useEffect(() => {
     const fetchAnnotations = async () => {

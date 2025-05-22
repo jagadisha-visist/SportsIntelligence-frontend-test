@@ -62,7 +62,7 @@ export default function CoachFeedback({ videoId }) {
       setLoading(false);
     }
 
-  }, [env, jwtToken, videoId]);
+  }, [env, jwtToken, ]);
 
   useEffect(() => {
     if (videoRef.current && annotationData.length > 0) {

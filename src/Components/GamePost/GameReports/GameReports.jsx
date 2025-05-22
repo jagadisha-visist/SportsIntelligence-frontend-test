@@ -16,7 +16,10 @@ import { GET_POST_CONTENT } from '../../../config/endpoints';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+
 
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  
@@ -88,7 +91,9 @@ const GameReports = () => {
     const navigate = useNavigate();
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
-    const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT);
+    
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedPost, setSelectedPost] = useState(null);
 
@@ -109,7 +114,7 @@ const GameReports = () => {
     const [open, setOpen] = useState(false);
     const [selectedVideo, setSelectedVideo] = useState(null)
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(100);
+    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
     const [page, setPage] = useState(1);
     const [skip, setSkip] = useState(0);
 
@@ -118,7 +123,10 @@ const GameReports = () => {
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
+    const searchTermKey = "searchText_GameReports";
 
+    const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
+    const [paginationKey, setPaginationKey] = useState(0);
 
     useEffect(() => {
         switch (sortOption) {
@@ -189,6 +197,7 @@ const GameReports = () => {
             conditions.state = ""
         }
 
+        conditions.searchTerm = searchTerm;
         return conditions;
     }
 
@@ -211,18 +220,25 @@ const GameReports = () => {
             const conditions = constructConditions();
             dispatch(getVideos(jwtToken, {
                 "condition": conditions,
+                 "searchTerm" : searchTerm,
                 "sort": {
-                    "updatedAt": -1
+                    "updatedAt": -1,
+                   
                 },
-                "skip": skip,
-                 "limit": limit,
+                 "skip": skip,
+                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit]);
+    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit,searchTerm]);
 
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+
+            if (localStorage.getItem(searchTermKey))
+                {
+                    setSearchText(localStorage.getItem(searchTermKey));
+                }
             const fetchThumbnail = async (reviewPostId, tnPath) => {
                 try {
                     const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -326,7 +342,7 @@ const GameReports = () => {
                     dispatch(deleteVideoPost(selectedPost._id));
                     setDeletedPostId(null);
     
-                    if (data.length === 1 && page > 1) {
+                    if (data?.length === 1 && page > 1) {
                         setAvoidUpdateTrigger(false);
                         setPage(prevPage => prevPage - 1);
                         setSkip(prevSkip => prevSkip - limit);
@@ -386,9 +402,34 @@ const GameReports = () => {
     };
 
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
+        if(searchTerm !== searchText) {
+        console.log("setting searchterm", searchText);
+        
+        //  Save current pagination state before searching
+        if (searchText && searchText.trim() !== "" && !searchTerm) {
+            setPreSearchPaginationState({
+                skip: skip,
+                page: page
+            });
+        }
+        
+        //  Restore pagination state when clearing search
+        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
+            setSkip(preSearchPaginationState.skip);
+            setPage(preSearchPaginationState.page);
+            setPreSearchPaginationState(null);
+        } else {
+            // Normal search - reset to first page
+            setSkip(0);
+            setPage(1); 
+        }
+        
         setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+        localStorage.setItem(searchTermKey, searchText);
+        
+        //  pagination component re-render
+        setPaginationKey(prev => prev + 1);
+    }
     };
 
 
@@ -405,7 +446,8 @@ const GameReports = () => {
                     </div> */}
                 </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText}/>
+            <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}/>
             <div className={styles.videos_section}>
                 {jwtToken && (
                     <>
@@ -435,14 +477,12 @@ const GameReports = () => {
                             <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
                                 <p className={styles.error}>{error}</p>
                             </Box>
-                        ) : (env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
+                        ) : (env === "standalone" ? filteredVideos.length > 0 : data?.length > 0) ? (
                             <div >
                                 <div className={styles.wrp}>
                                     {
 
-                                        (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                            ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                        ).map((ele, index) => {
+                                        (env === "standalone" ? filteredVideos : data)?.map((ele, index) => {
                                             console.log(`Video ${index}`, ele);
                                             const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                             const isFavAnimated = animatedFavs[ele._id];
@@ -512,9 +552,10 @@ const GameReports = () => {
                                         })}
                                 </div>
 
-                                <div>{data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    ).length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+
+
+                                <div>{data.length > 0 && data?.length === 0 &&  <div><p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p></div>}
                                 </div>
 
                                 {/* <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>
@@ -529,6 +570,7 @@ const GameReports = () => {
                     </>
                 )}
                 {!jwtToken && <RenderNoVideosView />}
+                
 
 
                 {selectedVideo && (

@@ -31,12 +31,14 @@ export const videoSlice = createSlice({
             state.video.isError = false;
         },
         success_GetVideo: (state, action) => {
-            console.log('GET-Video: ', action.payload)
+           
             let { payload } = action;
+            console.log('GET-Video: ', payload)
             state.video.isStarted = false;
             state.video.isError = false;
             state.video.error = '';
-            state.video.data = payload;
+            state.video.data = payload.searchResults;
+            state.video.totalNumberOfRecords = payload.totalNumberOfRecords;
         },
         error_GetVideo: (state, action) => {
             console.log(action)

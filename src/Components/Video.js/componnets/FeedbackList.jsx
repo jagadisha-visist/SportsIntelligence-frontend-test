@@ -1,10 +1,12 @@
-import React, { useState } from "react";
+import React, { useState, useLocation } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPenToSquare, faTrash, faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import ClearButton from "../../ClearButton/ClearButton";
+import { faPenToSquare, faTrash, faCheck, faXmark  } from '@fortawesome/free-solid-svg-icons';
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
 const FeedbackList = ({
   annotations,
+  clearAllFeedbacks,
   loading,
   editingCommentId,
   editedCommentText,
@@ -13,9 +15,12 @@ const FeedbackList = ({
   handleUpdateComment,
   handleDeleteClick,
   handleAudioPlay,
-  currentTime
+  currentTime,
+  showClearButton
+
 }) => {
   const [expandedCommentId, setExpandedCommentId] = useState(null);
+  
 
   const toggleComment = (id) => {
     console.log("Id here", id);
@@ -31,7 +36,13 @@ const FeedbackList = ({
 
   return (
     <div className={styles.annotations_list}>
-      <h4>Feedback List</h4>
+
+      <div style={{ display: "flex", alignItems: "center", marginRight: "15px" }}>
+      <h4 style={{ margin: "2px" }}>Feedback List &nbsp;</h4> <div>{showClearButton && <ClearButton clearAllFeedbacks={clearAllFeedbacks}/>}</div>
+      </div>
+
+     
+
       {loading ? (
         <div className={styles.loader}>Loading...</div>
       ) : annotations?.length === 0 ? (

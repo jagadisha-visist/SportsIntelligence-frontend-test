@@ -8,10 +8,14 @@ export default function LandingPage() {
     setIsMenuOpen(!isMenuOpen);
   };
 
+  const isAcademyReportsLinkDisabled = (process.env?.REACT_APP_LINK_ACADEMY_REPORTS_DISABLED === 'true' );
+  console.log(isAcademyReportsLinkDisabled, process.env?.REACT_APP_LINK_ACADEMY_REPORTS_DISABLED);
+
   const sidemenu = [
-    { url: 'pending-video', name: 'Video Queue' },
+    { url: 'pending-video', name: 'Video Queue' }, 
     { url: 'reviewd-video', name: 'My Reviews' },
-  ];
+    !isAcademyReportsLinkDisabled && { url: 'academy-reports', name: 'Academy Reports' },
+  ].filter(Boolean); ;
 
 
   const handleButtonClick = (name) => {

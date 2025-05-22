@@ -1,9 +1,17 @@
-import { useState } from "react";
-import './SearchVideoWithTagName.scss'
+import { useState, useEffect } from "react";
+import './SearchVideos.scss'
 
-const SearchVideoWithTagName = ({ setSearchText }) => {
+const SearchVideos = ({ setSearchText, existingSearchText , placeholderText }) => {
     const [searchTerm, setSearchTerm] = useState("");
-    const searchBoxPlaceholder = "Search with tag name...";
+    const searchBoxPlaceholder = placeholderText ;
+
+
+    useEffect(() => 
+    {
+        if(existingSearchText?.trim().length > 0)
+            setSearchTerm(existingSearchText);
+    },[]);
+
 
     const handleSearch = () => {
  
@@ -28,7 +36,7 @@ const SearchVideoWithTagName = ({ setSearchText }) => {
                     setSearchTerm(e.target.value);
                     handleInputChange(e);
                   }}
-                  onKeyDown={(e) => {
+                onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       handleSearch();
                     }
@@ -37,10 +45,11 @@ const SearchVideoWithTagName = ({ setSearchText }) => {
                 
             />
             <button onClick={handleSearch} className="searchButton">
-                Search
+                Search 
+                {/* &#x1F50D; */}
             </button>
         </div>
     );
 };
 
-export default SearchVideoWithTagName;
+export default SearchVideos;

@@ -37,8 +37,16 @@ import VideoPlayer from "../componnets/VideojsPlayer";
 import jsPDF from "jspdf";
 import { useLocation } from 'react-router-dom';
 import GameVideoDetails from '../../GamePost/GameVideoDetails/GameVideoDetails';
+import CoachClosingFeedback from '../componnets/CoachClosingFeedback';
+import axios from 'axios';
+import { GENERATE_AI_FEEDBACKS , 
+         GET_AI_FEEDBACK_STATE } from '../../../config/endpoints';
+import TagHelper from '../../../helpers/PostHelpers/TagHelper';
+import { FlashOnRounded } from "@mui/icons-material";
+import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints'
 
 const CreateFeedback = () => {
+
   const { postId: videoId } = useParams();
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
@@ -56,6 +64,7 @@ const CreateFeedback = () => {
   });
   const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
+
   const [onceTimeAnnotaions, setOnceTimeAnnotaions] = useState([]);
   const [audioComment, setAudioComment] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -78,20 +87,28 @@ const CreateFeedback = () => {
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
+  
     const [data , setData] = useState(reviewPost);
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
-  const thumbnailUrl =
-    videoThumbnails[videoId] ||
-    "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const thumbnailUrl = videoThumbnails[videoId] ;
+  // const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
+  const [isDownloading, setIsDownloading] = useState(false);
   const konvaRef = useRef(null);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
+  const path = location.pathname;
+  const url = localStorage.getItem("videoLinkInObjectStore");
+  const { postId } = useParams();
+  const isGetAiFeedbackButtonDisabled = process.env?.REACT_APP_BUTTON_GET_AI_FEEDBACK_DISABLED === 'true';
+  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === 'true';
+
+
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
-    const inputDate = new Date(dateString);
+    const inputDate = new Date(dateString);  
 
     const monthNames = [
       "January",
@@ -127,16 +144,19 @@ const CreateFeedback = () => {
   const [playingAudioId, setPlayingAudioId] = useState(null);
   const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
   const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
+  const aiFeedbackStateFromParent = useState(location.state?.aiFeedbackState);
+  console.log("from parent" ,aiFeedbackStateFromParent);
   const [isGeneratingFeedback, setIsGeneratingFeedback] = 
-        useState(location.state?.aiFeedbackState === 'review_requested' ?  true : false);
+        useState(aiFeedbackStateFromParent === 'review_requested' ?  true : false);
   
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 1000;
-  const STOP_POLLING_AFTER_SECS = 13000;
-  const [aiFeedbackState, setAiFeedbackState] = useState(location.state?.aiFeedbackState);
+  const POLLING_INTERVAL_IN_SECS = 30000;
+  const STOP_POLLING_AFTER_SECS = 18000;
+  const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
+  const [timerInterval , setTimerInterval] = useState();
   const extractTitle = (url) => {
     if (!url) return "Unknown Title";
     return url.split("/").pop().split(".")[0]; // Extract filename without extension
@@ -145,15 +165,42 @@ const CreateFeedback = () => {
   localStorage.setItem("videoTitle", videoTitle);
 
 
-  const handleGenerateAIFeedback = () => {
-    // Logic to generate AI feedback
-    toast.info("AI Feedback generation is not implemented yet.");
-  };
+  useEffect(() => {
+  
+    const entries = window.performance.getEntriesByType("navigation");
+    if (entries.length > 0 && entries[0].type === RELOADED_PAGE_STR) 
+    {
+      getAiFeedbackState();
+    }
+
+    return(() => {
+      clearInterval(timerInterval);
+    });
+    
+  } , []);
+
+  
+  useEffect(() => {
+   console.log("resetting AiFeedbackState", aiFeedbackState)
+   if(aiFeedbackState ===  AI_FEEDBACK_REVIEW_REQUESTED)
+   {
+      try 
+      {
+        startPollingAiFeedbackState();
+      } 
+      catch (pollingError) 
+      {
+        console.error("Polling error:", pollingError);
+      }
+   }
+
+  } , [aiFeedbackState]);
+
+
+
 
   useEffect(() => {
-    console.log("loading..............", data);
     if (data && jwtToken && env !== "standalone") {
-      console.log("loading 2..............");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
           const thumbnailUrl = await getFetchGamePostFileThumbnail(
@@ -165,74 +212,130 @@ const CreateFeedback = () => {
             ...prev,
             [reviewPostId]: thumbnailUrl,
           }));
+          console.log(thumbnailUrl);
+          setVideoKey(`video-${new Date().getTime()}`);
         } catch (error) {
           console.log("Error fetching thumbnail:", error);
         }
       };
     
-      fetchThumbnail(data._id , data.game[0]?.tnPath);
+      fetchThumbnail(data._id, data.game[0]?.tnPath);
     }
-  }, [data, jwtToken, userId, env]); 
+  }, []); //data, jwtToken, userId, env
 
   useEffect(() => {
+
+    console.log("ai feedback state is" ,isGeneratingFeedback);
     const fetchData = async () => {
-      setLoading(true)
+      
+      // try {
+        
+      //   dispatch(isStarted_GetFetchVideoContent());
+
+      //   const response = await fetch(url, {
+      //     method: "GET",
+      //   });
+
+      //   if (!response.ok) {
+      //     throw new Error("Failed to fetch video");
+      //   }
+
+      //   const reader = response.body.getReader();
+      //   const stream = new ReadableStream({
+      //     start(controller) {
+      //       return pump();
+      //       function pump() {
+      //         return reader.read().then(({ done, value }) => {
+      //           if (done) {
+      //             controller.close();
+      //             return;
+      //           }
+      //           controller.enqueue(value);
+      //           return pump();
+      //         });
+      //       }
+      //     },
+      //   });
+
+      //   const responseBlob = await new Response(stream).blob();
+      //   const file = new File([responseBlob], "video.mp4", {
+      //     type: "video/mp4",
+      //   });
+      //   const fr = new FileReader();
+      //   fr.readAsDataURL(file);
+      //   fr.addEventListener("load", () => {
+      //     const res = fr.result;
+      //     dispatch(success_GetFetchVideoContent(res));
+      //     setVideoLoaded(true);
+      //     setVideoKey(Date.now()); 
+      //   });
+      // } catch (error) {
+      //   dispatch(
+      //     error_GetFetchVideoContent(
+      //       error.message || "Error while fetching video"
+      //     )
+      //   );
+      //   console.error("Error fetching video:", error);
+      // } finally {
+      //   setLoading(false);
+      // }
+
+
       try {
-        const url = localStorage.getItem("videoLinkInObjectStore");
-        dispatch(isStarted_GetFetchVideoContent());
-
-        const response = await fetch(url, {
-          method: "GET",
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch video");
-        }
-
-        const reader = response.body.getReader();
-        const stream = new ReadableStream({
-          start(controller) {
-            return pump();
-            function pump() {
-              return reader.read().then(({ done, value }) => {
-                if (done) {
-                  controller.close();
-                  return;
-                }
-                controller.enqueue(value);
-                return pump();
-              });
-            }
-          },
-        });
-
-        const responseBlob = await new Response(stream).blob();
-        const file = new File([responseBlob], "video.mp4", {
-          type: "video/mp4",
-        });
-        const fr = new FileReader();
-        fr.readAsDataURL(file);
-        fr.addEventListener("load", () => {
-          const res = fr.result;
-          dispatch(success_GetFetchVideoContent(res));
-          setVideoLoaded(true);
-          setVideoKey(Date.now()); 
-        });
-      } catch (error) {
-        dispatch(
-          error_GetFetchVideoContent(
-            error.message || "Error while fetching video"
-          )
-        );
-        console.error("Error fetching video:", error);
-      } finally {
-        setLoading(false);
-      }
+            const url = localStorage.getItem("videoLinkInObjectStore");
+            dispatch(isStarted_GetFetchVideoContent());
+        
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Failed to fetch video');
+              const responseBlob = await response.blob();
+        
+            const videoUrl = URL.createObjectURL(responseBlob);
+            console.log("video url x - ", videoUrl);
+            dispatch(success_GetFetchVideoContent(videoUrl));
+            setVideoLoaded(true);
+          } 
+          catch (error) {
+            dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
+            console.error('Error fetching video:', error);
+          }
+          finally 
+          {
+            setLoading(false);
+          }
     };
     fetchData();
   }, [videoId, dispatch, jwtToken]);
 
-  const handleSaveAnnotation = async () => {
+const clearAllFeedbacks = async() => {
+
+  if (
+       jwtToken && videoId && videoId.length === 0
+     )
+      return;
+
+  try {
+      const response = await createUpdateFeedback(jwtToken, [], videoId);
+      if(response && response?.code === 200 && 
+         response?.data?.aiFeedbackState && 
+         response?.data?.feedbacks)
+      {   
+          setAiFeedbackState(response.data.aiFeedbackState);
+          setAnnotations(response.data.feedbacks);
+          setDrawing(false);
+          setIsPaused(false);
+          // setVideoKey(`video-${new Date().getTime()}`);
+          window.location.reload();
+      }
+      
+  }
+  catch (error)
+  {
+    toast?.error("Unable to clear feedbacks");
+  } 
+};
+
+
+const handleSaveAnnotation = async () => {
     
     if (!comment.trim() && !audioComment) {
       toast.error("Please provide a comment or record an audio comment.");
@@ -686,173 +789,169 @@ const CreateFeedback = () => {
   };
 
   const downloadPDF = async () => {
-    if (newAnnotation || isRecording) {
-      setComment("");
-      setAudioComment(null);
-      setNewAnnotation(null);
-      setIsLoading(false);
-    }
+    setIsDownloading(true);
 
     try {
-      setIsLoading(true);
-      const doc = new jsPDF("p", "pt", "a4");
-      const margins = {
-        top: 40,
-        bottom: 40,
-        left: 40,
-        right: 40,
-      };
-      const pageWidth =
-        doc.internal.pageSize.getWidth() - margins.left - margins.right;
-      const pageHeight = doc.internal.pageSize.getHeight();
-
-      // Add title and metadata
-      let yPosition = margins.top;
-      doc.setFontSize(20);
-      doc.text("Video Feedback Report", margins.left, yPosition);
-      yPosition += 40;
-
-    
-      doc.setFontSize(12);
-      doc.text(`Player: ${firstname} ${lastname}`, margins.left, yPosition);
-      yPosition += 20;
-      doc.text(
-        `Date: ${dataFormatter(reviewPost?.updatedAt)}`,
-        margins.left,
-        yPosition
-      );
-      yPosition += 40;
-
-      // Group annotations by timestamp
-      const groupedAnnotations = annotations.reduce((groups, annotation) => {
-        const time = annotation.timeRange.startTime;
-        if (!groups[time]) {
-          groups[time] = [];
-        }
-        groups[time].push(annotation);
-        return groups;
-      }, {});
-
-      // Sort timestamps
-      const sortedTimestamps = Object.keys(groupedAnnotations).sort(
-        (a, b) => parseFloat(a) - parseFloat(b)
-      );
-
-      for (const timestamp of sortedTimestamps) {
-        const annotationsAtTime = groupedAnnotations[timestamp];
-        const imgHeight = (pageWidth * 9) / 16;
-        const textHeight = 100;
-        const totalHeight = imgHeight + textHeight + 60;
-
-        if (yPosition + totalHeight > pageHeight - margins.bottom) {
-          doc.addPage();
-          yPosition = margins.top;
-        }
-
-        // Add timestamp
-        doc.setFontSize(14);
-        doc.setTextColor(0, 102, 51);
-        doc.text(
-          `Timestamp: ${parseFloat(timestamp).toFixed(2)}s`,
-          margins.left,
-          yPosition
+        const response = await fetch(
+            `${GET_INDIVIDUAL_REPORT}/${postId}/reports`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${jwtToken}`,
+                },
+            }
         );
-        yPosition += 25;
 
-        // Set video time and wait for frame to load
-        if (playerRef.current) {
-          playerRef.current.pause();
-          playerRef.current.currentTime(parseFloat(timestamp));
-
-          // Wait for frame to be ready
-          await new Promise((resolve) => {
-            playerRef.current.one("seeked", async () => {
-              await new Promise((r) => setTimeout(r, 100));
-
-              // Create canvas with all annotations for this timestamp
-              const canvas = document.createElement("canvas");
-              const videoElement = playerRef.current.tech().el();
-              const videoWidth = videoElement.videoWidth;
-              const videoHeight = videoElement.videoHeight;
-              canvas.width = videoWidth;
-              canvas.height = videoHeight;
-              const ctx = canvas.getContext("2d");
-
-              // Draw video frame
-              ctx.drawImage(videoElement, 0, 0, videoWidth, videoHeight);
-
-              // Draw all annotations for this timestamp
-              annotationsAtTime.forEach((annotation) => {
-                if (annotation.markerDetails.coordinates) {
-                  const coords = annotation.markerDetails.coordinates;
-                  ctx.strokeStyle = "yellow";
-                  ctx.lineWidth = 6;
-
-                  const x = coords.x1 * videoWidth;
-                  const y = coords.y1 * videoHeight;
-                  const width = (coords.x2 - coords.x1) * videoWidth;
-                  const height = (coords.y2 - coords.y1) * videoHeight;
-
-                  ctx.fillStyle = "rgba(255, 255, 0, 0)";
-                  ctx.fillRect(x, y, width, height);
-                  ctx.strokeRect(x, y, width, height);
-                }
-              });
-
-              const frameImage = canvas.toDataURL("image/jpeg", 1.0);
-              try {
-                doc.addImage(
-                  frameImage,
-                  "JPEG",
-                  margins.left,
-                  yPosition,
-                  pageWidth,
-                  imgHeight,
-                  "",
-                  "FAST"
-                );
-                yPosition += imgHeight + 20;
-              } catch (imgError) {
-                console.error("Error adding image to PDF:", imgError);
-              }
-              resolve();
-            });
-          });
+        if (!response.ok) {
+            throw new Error(`HTTP error! Status: ${response.status}`);
         }
 
-        // Add feedback text for all annotations at this timestamp
-        doc.setFontSize(12);
-        doc.setTextColor(0, 0, 0);
+        const responseData = await response.json();
+        console.log("Success:", responseData);
 
-        for (const annotation of annotationsAtTime) {
-          const feedback = annotation.comments[0].body;
-          if (feedback.startsWith("data:audio")) {
-            doc.text(
-              "[Please visit the Visist Portal to listen to the audio feedbacks]",
-              margins.left,
-              yPosition
-            );
-            yPosition += 20;
-          } else {
-            const lines = doc.splitTextToSize(
-              "Feedback: " + feedback,
-              pageWidth
-            );
-            doc.text(lines, margins.left, yPosition);
-            yPosition += lines.length * 15 + 30;
+        const url =
+            responseData?.data?.data?.url ||
+            responseData?.data?.url ||
+            responseData?.url;
+
+        if (url) {
+            // This will open the URL in a new tab without getting blocked
+            window.open(url, "_blank");
+            toast.success("Report opened in a new tab!");
+        } else {
+            toast.error("Report URL not found.");
+        }
+
+    } catch (error) {
+        console.error("Download error:", error);
+        toast.error("Failed to download report.");
+    } finally {
+        setIsDownloading(false);
+    }
+};
+
+
+  const handleGenerateAiFeedbackClick = async () => 
+  {
+
+    let extractedVideoTags = TagHelper.extractTagNamesFromObjects(videoTagList);
+    if(!(url?.length > 0 && extractedVideoTags.length > 0 
+       && videoId.length > 0))
+      return;
+
+    try 
+    {
+      if(aiFeedbackState === AI_FEEDBACK_CREATED)
+      {
+          setIsGeneratingFeedback(true);
+          setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);
+
+          const aiFeedbackParams = {
+            videoUrl : url,
+            videoTags: extractedVideoTags,
+          };
+    
+          const stringifiedAiFeedbackParams = JSON.stringify(aiFeedbackParams);
+          const apiUrl = GENERATE_AI_FEEDBACKS.replace('{postId}',videoId);
+
+          if (stringifiedAiFeedbackParams.length === 0)
+          {
+             console.log("strigification error"); 
+             throw new Error("strigification error");
           }
-        }
-
-        yPosition += 20;
+    
+          const res = await axios.post(apiUrl, stringifiedAiFeedbackParams, {
+                  headers: {
+                       "Authorization": `Bearer ${jwtToken}`,
+                      'Content-Type': 'application/json'
+                  }
+              });
+    
+          if (res?.data?.code === 200) 
+          {
+                console.log("triggered job", res.data);     
+                setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);   
+          } 
+          else 
+          {
+            toast?.error("Unable to call AI for feedbacks");
+            setIsGeneratingFeedback(false);
+            setAiFeedbackState(aiFeedbackStateFromParent);
+            throw new Error(res.data.message);
+          }
       }
 
-      doc.save("video-feedback.pdf");
-    } catch (error) {
-      console.error("Error generating PDF:", error);
-      toast.error("Error generating PDF. Please try again.");
-    } finally {
-      setIsLoading(false);
+      else 
+      {
+        toast?.error("AI feedback are generating or has been generated");
+      }
     }
+    catch (error)
+    {
+      setIsGeneratingFeedback(false);
+      setAiFeedbackState(AI_FEEDBACK_CREATED);
+      toast.error("Unable to call AI : " , error);
+    }
+  };
+
+  const getAiFeedbackState = async () => {
+
+    if(!(GET_AI_FEEDBACK_STATE?.length > 0 && videoId.length > 0))
+      throw new Error("wrong data passed to GET_AI_FEEDBACK_STATE");
+
+    const getAiFeedbackStateUrl = GET_AI_FEEDBACK_STATE.replace("{postId}", videoId);
+
+    return axios.get(getAiFeedbackStateUrl, {
+      headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${jwtToken}`,
+        },
+      }).then((response) => {
+        setAiFeedbackState(response?.data?.data?.aiFeedbackState);
+        return response?.data?.data?.aiFeedbackState;
+      }
+
+    ).catch((error) => {
+      console.error(error);
+      throw error;
+    });
+  };
+  
+  const startPollingAiFeedbackState = async () => {
+
+    const interval = setInterval(async () => {
+     try {
+        const latestAiFeedbackState = await getAiFeedbackState();
+        console.log("state is ", latestAiFeedbackState);
+        setAiFeedbackState(latestAiFeedbackState);
+
+        if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
+          toast?.success("AI feedback has been generated successfully!");
+          clearInterval(interval);
+          setIsGeneratingFeedback(false);
+          setIsPaused(false);
+          setDrawing(false);
+          // setVideoKey(`video-${new Date().getTime()}`);
+          //window.location.reload();
+        }
+     }
+     catch(ex)
+     {
+        clearInterval(interval);
+        // setVideoKey(`video-${new Date().getTime()}`);
+     }
+    }, POLLING_INTERVAL_IN_SECS);
+
+    setTimerInterval(interval);
+
+
+    // setTimeout(() => {
+    //   console.log("⏳ Stopping polling after some secs");
+    //   toast.info("AI Feedback is generating, refresh this page after sometime");
+    //   clearInterval(interval);
+    //   setIsGeneratingFeedback(false);
+    // }, STOP_POLLING_AFTER_SECS);
   };
 
   return (
@@ -912,18 +1011,37 @@ const CreateFeedback = () => {
               setDrawing={setDrawing}
               playerRef={playerRef}
               isPaused={isPaused}
+              key={videoKey}
             />
           </div>
 
+          
           <div className={styles.sidebar}>
-            <button
-              className={styles.generate_ai_feedback_button}
-              onClick={handleGenerateAIFeedback}
-              disabled={true}
-            >
-              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} />
-              Generate AI Feedback
-            </button>
+            
+
+ 
+              <button disabled = {isGetAiFeedbackButtonDisabled}
+                key={aiFeedbackState} 
+                className={`
+                            ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                                styles.generate_ai_feedback_button : 
+                                styles.generate_ai_feedback_button_clicked}
+                         `}
+                onClick={handleGenerateAiFeedbackClick}
+              >
+
+              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
+                   {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                          GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 
+                          (aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED ?
+                               GENERATE_AI_FEEDBACK_BUTTON_STATE[1] : 
+                               GENERATE_AI_FEEDBACK_BUTTON_STATE[2]
+                          )  
+                   }
+              
+              </button>
+
+
             <h4>Add Feedback</h4>
             <div className={styles.feedback_input_container}>
               <textarea
@@ -972,6 +1090,7 @@ const CreateFeedback = () => {
             </button>
             <FeedbackList
               annotations={annotations}
+              clearAllFeedbacks={clearAllFeedbacks}
               videoContent={videoContent}
               handleDeleteClick={handleDeleteClick}
               handleAudioPlay={handleAudioPlay}
@@ -986,28 +1105,43 @@ const CreateFeedback = () => {
               isDeleting={isDeleting}
               isSaving={isSaving}
               currentTime={currentTime}
+              showClearButton={true}
             />
           </div>
         </div>
               
         { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
+        
+        <CoachClosingFeedback />
 
-        <div className={styles.actions}>
-          <button className={styles.cancel} onClick={backNavigation}>
+        <div className="flex flex-row items-center justify-between gap-8 my-4">
+          <button
+            className="w-full sm:w-1/5 py-2 rounded border-2 border-[#026b33] text-black bg-transparent"
+            onClick={backNavigation}
+          >
             Cancel
           </button>
+
           <button
-            className={styles.download}
-            onClick={downloadPDF}
-            disabled={true}
-          >
-            Download Report
-          </button>
+              disabled={  isDownloadReportButtonDisabled
+ || annotations.length === 0 || isDownloading || videoContent.isStartedvideoContent}
+              className={`w-full sm:w-1/5 py-2 rounded border-2 text-center ${
+                isDownloadReportButtonDisabled || isDownloading || annotations.length === 0 || videoContent.isStartedvideoContent
+                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
+                  : 'bg-[#026b33] text-white hover:bg-[#015426]'
+              }`}
+              onClick={downloadPDF}
+            >
+              {isDownloading ? 'Downloading...' : 'Download Report'}
+            </button>
+
           <button
-            disabled={
+            disabled={annotations.length === 0 || videoContent.isStartedvideoContent}
+            className={`w-full sm:w-1/5 py-2 rounded border-2 ${
               annotations.length === 0 || videoContent.isStartedvideoContent
-            }
-            className={styles.submit}
+                ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-none'
+                : 'bg-[#026b33] text-white'
+            }`}
             onClick={submitData}
           >
             Publish Report
@@ -1058,6 +1192,6 @@ const CreateFeedback = () => {
       />
     </>
   );
-};
 
+}
 export default CreateFeedback;

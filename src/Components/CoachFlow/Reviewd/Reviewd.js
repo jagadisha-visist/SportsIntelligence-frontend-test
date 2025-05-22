@@ -16,7 +16,10 @@ import thumbnail from './thumbnail.jpg';
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent } from '../../../redux/reducers/videoSlice';
 import { GET_POST_CONTENT } from '../../../config/endpoints';
 import { useNavigate } from 'react-router-dom';
-import SearchVideoWithTagName from "../../SearchBoxes/SearchVideoWithTagName";
+import SearchVideos from "../../SearchBoxes/SearchVideos";
+import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
+import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -93,17 +96,25 @@ const Reviewd = () => {
     const [page, setPage] = useState(1); // State to manage the current page
     const [totalPages, setTotalPages] = useState(1); // Total pages from the response
     const [sortOption, setSortOption] = useState('default');
-    const [limit, setLimit] = useState(100);
+    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
     const [skip, setSkip] = useState(0);
     const [updateTrigger, setUpdateTrigger] = useState(false);
+    const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
+    const [paginationKey, setPaginationKey] = useState(0);
 
 
     const postCountData = useSelector(state => state.video.videosCount);
+    
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
     const videocoutn = postCountData?.data?.count
 
-    const { isStarted, isError, error, data } = useSelector(state => state.video.video);
+    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT)
+    
     const [searchTerm, setSearchTerm] = useState("");
+    const searchTermKey = "searchText_Reviewed";
+    
+
 
     let filteredVideos = [];
     if (env === "standalone") {
@@ -119,16 +130,17 @@ const Reviewd = () => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
             dispatch(getVideos(jwtToken, {
                 "condition": {
-                    "state": ["reviewed"]
+                    "state": ["reviewed"],
+                    "searchTerm" : searchTerm
                 },
                 "sort": {
                     "updatedAt": -1
                 },
                 "skip": skip,
-                 "limit": limit,
+                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, skip, limit]);
+    }, [jwtToken, userId, page, sortOption, skip, searchTerm]);
 
     //All Posts Count
     useEffect(() => {
@@ -145,6 +157,12 @@ const Reviewd = () => {
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+
+            if (localStorage.getItem(searchTermKey))
+                {
+                    setSearchText(localStorage.getItem(searchTermKey));
+                }
+            
             const fetchThumbnail = async (reviewPostId, tnPath) => {
                 try {
                     const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
@@ -227,10 +245,37 @@ const Reviewd = () => {
     }
 
     
+    
     const setSearchText = (searchText) => {
-        console.log("setting searchterm" ,searchText);
+        
+        if(searchTerm !== searchText) {
+        console.log("setting searchterm", searchText);
+        
+        //  Save current pagination state before searching
+        if (searchText && searchText.trim() !== "" && !searchTerm) {
+            setPreSearchPaginationState({
+                skip: skip,
+                page: page
+            });
+        }
+        
+        //  Restore pagination state when clearing search
+        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
+            setSkip(preSearchPaginationState.skip);
+            setPage(preSearchPaginationState.page);
+            setPreSearchPaginationState(null);
+        } else {
+            // Normal search - reset to first page
+            setSkip(0);
+            setPage(1); 
+        }
+        
         setSearchTerm(searchText);
-        console.log("setting searchterm 1" , searchTerm);
+        localStorage.setItem(searchTermKey, searchText);
+        
+        //  pagination component re-render
+        setPaginationKey(prev => prev + 1);
+    }
     };
 
     return (
@@ -252,7 +297,8 @@ const Reviewd = () => {
                 </div> */}
             </div>
 
-            <SearchVideoWithTagName setSearchText={setSearchText}/>
+            <SearchVideos setSearchText={setSearchText}  existingSearchText={localStorage.getItem(searchTermKey)}
+                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT} />
             
             <div className={styles.video_section}>
                 {/* <h1>My Reviews</h1> */}
@@ -266,9 +312,7 @@ const Reviewd = () => {
                     {
 
                         (env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
-                            (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                            ).map((video) => {
+                            (env === "standalone" ? filteredVideos : data)?.map((video) => {
                                 console.log("video", video);
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
 
@@ -316,12 +360,11 @@ const Reviewd = () => {
 
                 </div>}
 
-                <div>
-                    {data && data.length > 0 && data.filter(video => 
-                         ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                            ).length === 0 && <p className={styles.noVideosFoundForTag}>No matching videos found for this tag name</p>}
-                </div>
-
+                <div>{data.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                
+                                
+                                </div>
+                                
                 {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     {COUNT > 0 && (
                         <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>
@@ -335,6 +378,10 @@ const Reviewd = () => {
                         </Stack>
                     )}
                 </div> */}
+
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+
+
             </div>
 
 

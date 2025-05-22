@@ -29,7 +29,8 @@ export default function Requestfeedback() {
   const navigate = useNavigate();
   const [data , setData] = useState(JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`)));
   const [videoThumbnails, setVideoThumbnails] = useState({});
-  const thumbnailUrl = videoThumbnails[reviewPostId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+  const thumbnailUrl = videoThumbnails[reviewPostId];
+  // const thumbnailUrl = videoThumbnails[reviewPostId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [userId, setUserId] = useState(localStorage.getItem("BQS__ID"));
   const [videoLoaded, setVideoLoaded] = useState(false); // Track if video is fully loaded
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
@@ -39,9 +40,10 @@ export default function Requestfeedback() {
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const videoTagList = location.state?.videoTags || [];
-console.log("hello");
-
-  const dataFormatter = (dateString) => {
+  const videoUrl = localStorage.getItem("videoLinkInObjectStore");
+  const updatedAt = reviewPost?.updatedAt; 
+  const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
+    const dataFormatter = (dateString) => {
     if (!dateString || dateString === "Unknown Date") {
         return "Unknown Date";
     }
@@ -68,19 +70,15 @@ console.log("hello");
     return `${day} ${monthNames[monthIndex]} ${year} ${hours}:${minutes}`;
 
 };
+
+const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
+
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, []);
-      //This will fetch video title and date
-      const videoUrl = localStorage.getItem("videoLinkInObjectStore");
-      const updatedAt = reviewPost?.updatedAt; 
-      const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
-      
-      const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
+     //This will fetch video title and date
 
-  useEffect(() => {
-    if (data && jwtToken && env !== "standalone") {
 
+    if (data !== null  && jwtToken && env !== "standalone") {
       console.log("################## loading 1");
       const fetchThumbnail = async (reviewPostId, tnPath) => {
         try {
@@ -93,11 +91,18 @@ console.log("hello");
         fetchThumbnail(data._id, data.game[0]?.tnPath);
 
     }
-  }, []); //data, jwtToken, userId
+  }, []);
 
 
 useEffect(() => {
+
+      console.log("video url - ", videoLoaded);
+
+
       if (videoRef.current && videoLoaded) {
+
+        console.log("inside videoRef.current && videoLoaded");
+
         // Dispose of the previous instance if it exists
         if (playerRef.current) {
           playerRef.current.dispose();
@@ -106,7 +111,7 @@ useEffect(() => {
   
         // Set video source URL based on the environment (standalone or other)
         const videoSourceUrl = env === 'standalone' ? '/video_js.mp4' : videoContent.videoContentUrl;
-  
+        
         // Initialize video player
         playerRef.current = videojs(videoRef.current, {
           controls: true,
@@ -116,6 +121,7 @@ useEffect(() => {
           sources: [
             {
               src: videoSourceUrl, // Use the video source URL conditionally
+              //src : 'https://s3.ap-south-1.amazonaws.com/visit.ai-stg/staging-beta-launch/67908d3c0b5d56a88f48f6a3/game-review/IMG_6451_backhand.mp4',
               type: 'video/mp4',
             },
           ],
@@ -208,6 +214,7 @@ useEffect(() => {
             }
           },
         });
+  
 
         const responseBlob = await new Response(stream).blob();
         const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
@@ -219,22 +226,56 @@ useEffect(() => {
           setVideoLoaded(true);
           setVideoKey(Date.now()); // Update key to force re-render
         });
+
+      
       } catch (error) {
         dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
         console.error('Error fetching video:', error);
       }
     };
     fetchData();
+
+      
+    // try {
+    //   const url = localStorage.getItem("videoLinkInObjectStore");
+
+    //   dispatch(isStarted_GetFetchVideoContent());
+    //   const response = await fetch(url);
+
+    //   if (!response.ok) throw new Error('Failed to fetch video');
+  
+    //   // Directly get the Blob (avoiding unnecessary stream handling)
+    //   const responseBlob = await response.blob();
+  
+    //   // Convert Blob to URL instead of Base64 (faster)
+    //   const videoUrl = URL.createObjectURL(responseBlob);
+     
+    //   dispatch(success_GetFetchVideoContent(videoUrl));
+
+    //   setVideoLoaded(true);
+    //   setVideoKey("p");
+    //   // Update key to force re-render
+    //   //console.log("video url x - ", videoUrl, videoLoaded);
+    // } 
+      //   catch (error) {
+      //     dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
+      //     console.error('Error fetching video:', error);
+
+      //   }
+      // };
+    //fetchData();
   }, [reviewPostId, dispatch, jwtToken]);
 
 
   return (  
     <>
-   
+    <h1>{formattedTitleDate} </h1>
     <div className={styles.videoContainer} style={{ position: 'relative' }}>
-    <h4>{formattedTitleDate} </h4>
+      
       <span></span>
-      <div className={styles.playerContainer}>  
+      
+      <div className={styles.playerContainer}>
+      
         {/* Show loader */}
         {/* {!videoLoaded && (
           <div className={styles.loader}>
@@ -249,6 +290,7 @@ useEffect(() => {
           poster={thumbnailUrl}
 
         /> */}
+       
         <VideoPlayer
           videoLoaded={videoLoaded}
           videoContent={videoContent}

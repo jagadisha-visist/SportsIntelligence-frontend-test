@@ -148,14 +148,34 @@
       cursor: pointer;
       margin-bottom: 1rem;
       &:hover {
-        background: #015426;
+        background: #FFFFFF;
+        color: #026b33;
+      }
+      &:active {
+        outline: none;
+        box-shadow: 0 0 5px #000000;
       }
       &:disabled {
         background-color: #d3d3d3;
         color: #a9a9a9;
         cursor: not-allowed;
       }
+
+      
     }
+
+    .generate_ai_feedback_button_clicked {
+      width: 100%;
+      background: #D3D3D3;
+      color: #A9A9A9;
+      border: none;
+      padding: 0.5rem;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: not-allowed;
+      margin-bottom: 1rem;
+      pointer-events: none;
+      }
 
     h4 {
       margin-bottom: 1rem;
@@ -466,7 +486,6 @@
   }
 
 }
-
 
 @media screen and (max-width: 768px) {
   .feedback_video {
@@ -839,4 +858,33 @@
   100% {
     transform: scale(1);
   }
+}
+.downloadWrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: 0rem; // optional
+}
+
+.download {
+  background: #026b33;
+  color: #fff;
+  border: 2px solid #026b33;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.2s ease;
+  margin-top: 1.5rem;
+}
+
+.download:disabled {
+  background: #ccc;
+  border-color: #ccc;
+  cursor: not-allowed;
+}
+
+.download:hover:not(:disabled) {
+  background: #028c44;
+  border-color: #028c44;
 }
