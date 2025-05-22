@@ -68,7 +68,7 @@ const Pending = () => {
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(100);
+    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);   
     const [skip, setSkip] = useState(0);
 
     const postCountData = useSelector(state => state.video.videosCount);
@@ -77,6 +77,8 @@ const Pending = () => {
     const videocoutn = postCountData?.data?.count
     const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_Pending";
+    const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
+    const [paginationKey, setPaginationKey] = useState(0);
 
 
     //All Posts Count
@@ -98,16 +100,17 @@ const Pending = () => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
             dispatch(getVideos(jwtToken, {
                 "condition": {
-                    "state": ["review_requested"]
+                    "state": ["review_requested"],
+                    "searchTerm" : searchTerm
                 },
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
+                "skip": skip,
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, skip]);
+    }, [jwtToken, userId, page, sortOption, skip, searchTerm]);
 
     const handleChange = (event, value) => {
         setPage(value);
@@ -211,14 +214,35 @@ const Pending = () => {
     }
 
     const setSearchText = (searchText) => {
+    if(searchTerm !== searchText) {
+        console.log("setting searchterm", searchText);
         
-        if(searchText !== searchTerm)
-        {
-            console.log("setting searchterm" ,searchText);
-            setSearchTerm(searchText);
-            localStorage.setItem(searchTermKey, searchText);
+        //  Save current pagination state before searching
+        if (searchText && searchText.trim() !== "" && !searchTerm) {
+            setPreSearchPaginationState({
+                skip: skip,
+                page: page
+            });
         }
-    };
+        
+        //  Restore pagination state when clearing search
+        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
+            setSkip(preSearchPaginationState.skip);
+            setPage(preSearchPaginationState.page);
+            setPreSearchPaginationState(null);
+        } else {
+            // Normal search - reset to first page
+            setSkip(0);
+            setPage(1); 
+        }
+        
+        setSearchTerm(searchText);
+        localStorage.setItem(searchTermKey, searchText);
+        
+        //  pagination component re-render
+        setPaginationKey(prev => prev + 1);
+    }
+};
 
 
     useEffect(() => 
@@ -250,56 +274,7 @@ const Pending = () => {
                     :
                     <div className={styles.wrp_video}>
                         {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
-                             (env === "standalone" ? filteredVideos : data)?.filter(video => 
-                                
-                                {
-                                
-                                const isSearchTermEmpty = (searchTerm.length === 0)
-
-                                const doesNameMatch = ( video?.poster?.profileData?.name?.firstName?.length > 0 && 
-                                                      (  searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
-                                                      video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase()))
-
-                                ||
-
-                                (video?.poster?.profileData?.name?.middleName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
-                                video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase())))
-
-                                ||
-                                
-                                (video?.poster?.profileData?.name?.middleName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
-                                video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()))))
-
-
-                                const doTagsMatch = video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
-
-                                let displayTagBool = false;
-
-                                if (isSearchTermEmpty)
-                                {
-                                    displayTagBool = true;
-                                }
-                                    
-                                else if (doesNameMatch)
-                                    {
-                                        displayTagBool = true;
-                                    }
-                    
-                                else if(doTagsMatch)
-                                    {
-                                        displayTagBool = true;
-
-                                    }
-                                    
-                                    console.log("x---------->",searchTerm);
-                                 return displayTagBool;
-
-                                 }
-
-                            //((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-
-
-                            ).map((video) => {
+                              (env === "standalone" ? filteredVideos : data)?.map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 return (
                                                     
@@ -340,28 +315,9 @@ const Pending = () => {
                         )}
                     </div>}
                         
-                    <div>{data.length > 0 && data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase()))
-                                          || 
-                                        
-                                          ((video?.poster?.profileData?.name?.firstName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.firstName?.toLowerCase()) ||
-                                          video?.poster?.profileData?.name?.firstName.toLowerCase()?.includes(searchTerm.toLowerCase())))
-          
-                                          
-                                          ||
-          
-                                          (video?.poster?.profileData?.name?.middleName?.length > 0 && (searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.middleName?.toLowerCase()) ||
-                                          video?.poster?.profileData?.name?.middleName?.toLowerCase().includes(searchTerm.toLowerCase())))
-          
-                                          ||
-                                          
-                                          (video?.poster?.profileData?.name?.lastName?.length > 0 &&(searchTerm.toLowerCase().includes(video?.poster?.profileData?.name?.lastName?.toLowerCase()) ||
-                                          video?.poster?.profileData?.name?.lastName?.toLowerCase().includes(searchTerm.toLowerCase()))))
-          
-                                       )
-                                    )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
+                    <div>{data.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
                     </div> 
-                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination  key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
                 
             </div>
 

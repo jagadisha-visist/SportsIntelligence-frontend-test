@@ -106,7 +106,7 @@ const GameVideos = () => {
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [open, setOpen] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit, setLimit] = useState(100);
+    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
     const [page, setPage] = useState(1);
     const [skip, setSkip] = useState(0);
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
@@ -120,12 +120,13 @@ const GameVideos = () => {
     const [selectedPost, setSelectedPost] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_GameVideos";
+    const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
+    const [paginationKey, setPaginationKey] = useState(0);
 
 
     useEffect(() => {
         setSortOption("default");
         setPage(1);
-        setLimit(100);
         setSkip(0);
     }, [resetToDefault])
 
@@ -189,6 +190,8 @@ const GameVideos = () => {
             conditions.state = ""
         }
 
+        conditions.searchTerm = searchTerm;
+
         return conditions;
     }
 
@@ -216,11 +219,11 @@ const GameVideos = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
+                "skip": skip,
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);
+    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault,searchTerm]);
 
 
     useEffect(() => {
@@ -512,12 +515,34 @@ const GameVideos = () => {
 
     const setSearchText = (searchText) => {
          
-        if(searchText !== searchTerm)
-            {
-                console.log("setting searchterm" ,searchText);
-                setSearchTerm(searchText);
-                localStorage.setItem(searchTermKey, searchText);
-            }
+        if(searchTerm !== searchText) {
+        console.log("setting searchterm", searchText);
+        
+        //  Save current pagination state before searching
+        if (searchText && searchText.trim() !== "" && !searchTerm) {
+            setPreSearchPaginationState({
+                skip: skip,
+                page: page
+            });
+        }
+        
+        //  Restore pagination state when clearing search
+        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
+            setSkip(preSearchPaginationState.skip);
+            setPage(preSearchPaginationState.page);
+            setPreSearchPaginationState(null);
+        } else {
+            // Normal search - reset to first page
+            setSkip(0);
+            setPage(1); 
+        }
+        
+        setSearchTerm(searchText);
+        localStorage.setItem(searchTermKey, searchText);
+        
+        //  pagination component re-render
+        setPaginationKey(prev => prev + 1);
+    }
     };
     
 
@@ -559,9 +584,7 @@ const GameVideos = () => {
                             <div>
 
                                 <div className={styles.wrp}>
-                                    {data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    ).map((ele, index) => {
+                                    {data?.map((ele, index) => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                         const isFavAnimated = animatedFavs[ele._id];
@@ -623,9 +646,7 @@ const GameVideos = () => {
                                     })}
                                 </div>
 
-                                <div>{data.length > 0 && data?.filter(video => 
-                                        ((searchTerm.length === 0) || video?.tags.some(tag => tag.tagName.toLowerCase().includes(searchTerm.toLowerCase())))
-                                    )?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                <div>{data.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 </div>
                                 {/* {env !== "standalone" &&
                                     <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>
@@ -641,7 +662,7 @@ const GameVideos = () => {
                 )}
                 {!jwtToken && <RenderNoVideosView />}
                 
-                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination  key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
 
                 
                 <div className={styles.add_video_icon} onClick={handleClickUploadVideo}>
