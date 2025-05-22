@@ -120,6 +120,8 @@ const GameVideos = () => {
     const [selectedPost, setSelectedPost] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_GameVideos";
+    const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
+    const [paginationKey, setPaginationKey] = useState(0);
 
 
     useEffect(() => {
@@ -513,13 +515,34 @@ const GameVideos = () => {
 
     const setSearchText = (searchText) => {
          
-        if(searchText !== searchTerm)
-            {
-                console.log("setting searchterm" ,searchText);
-                setSearchTerm(searchText);
-                setSkip(0);
-                localStorage.setItem(searchTermKey, searchText);
-            }
+        if(searchTerm !== searchText) {
+        console.log("setting searchterm", searchText);
+        
+        //  Save current pagination state before searching
+        if (searchText && searchText.trim() !== "" && !searchTerm) {
+            setPreSearchPaginationState({
+                skip: skip,
+                page: page
+            });
+        }
+        
+        //  Restore pagination state when clearing search
+        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
+            setSkip(preSearchPaginationState.skip);
+            setPage(preSearchPaginationState.page);
+            setPreSearchPaginationState(null);
+        } else {
+            // Normal search - reset to first page
+            setSkip(0);
+            setPage(1); 
+        }
+        
+        setSearchTerm(searchText);
+        localStorage.setItem(searchTermKey, searchText);
+        
+        //  pagination component re-render
+        setPaginationKey(prev => prev + 1);
+    }
     };
     
 
@@ -639,7 +662,7 @@ const GameVideos = () => {
                 )}
                 {!jwtToken && <RenderNoVideosView />}
                 
-                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination  key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
 
                 
                 <div className={styles.add_video_icon} onClick={handleClickUploadVideo}>

@@ -125,6 +125,8 @@ const GameReports = () => {
     const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_GameReports";
 
+    const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
+    const [paginationKey, setPaginationKey] = useState(0);
 
     useEffect(() => {
         switch (sortOption) {
@@ -400,13 +402,34 @@ const GameReports = () => {
     };
 
     const setSearchText = (searchText) => {
-        if(searchText !== searchTerm)
-            {
-                console.log("setting searchterm" ,searchText);
-                setSearchTerm(searchText);
-                setSkip(0);
-                localStorage.setItem(searchTermKey, searchText);
-            }
+        if(searchTerm !== searchText) {
+        console.log("setting searchterm", searchText);
+        
+        //  Save current pagination state before searching
+        if (searchText && searchText.trim() !== "" && !searchTerm) {
+            setPreSearchPaginationState({
+                skip: skip,
+                page: page
+            });
+        }
+        
+        //  Restore pagination state when clearing search
+        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
+            setSkip(preSearchPaginationState.skip);
+            setPage(preSearchPaginationState.page);
+            setPreSearchPaginationState(null);
+        } else {
+            // Normal search - reset to first page
+            setSkip(0);
+            setPage(1); 
+        }
+        
+        setSearchTerm(searchText);
+        localStorage.setItem(searchTermKey, searchText);
+        
+        //  pagination component re-render
+        setPaginationKey(prev => prev + 1);
+    }
     };
 
 
@@ -529,7 +552,7 @@ const GameReports = () => {
                                         })}
                                 </div>
 
-                                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+                                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
 
 
                                 <div>{data.length > 0 && data?.length === 0 &&  <div><p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p></div>}
