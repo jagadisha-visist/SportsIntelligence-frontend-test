@@ -96,7 +96,7 @@ const Reviewd = () => {
     const [page, setPage] = useState(1); // State to manage the current page
     const [totalPages, setTotalPages] = useState(1); // Total pages from the response
     const [sortOption, setSortOption] = useState('default');
-    const [limit, setLimit] = useState(100);
+    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
     const [skip, setSkip] = useState(0);
     const [updateTrigger, setUpdateTrigger] = useState(false);
 
@@ -134,7 +134,7 @@ const Reviewd = () => {
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": (skip > 0 ? (skip >= totalNumberOfPages ? totalNumberOfPages - 1 : skip - 1 ): 0),
+                "skip": skip,
                  "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
@@ -250,6 +250,7 @@ const Reviewd = () => {
         {
             console.log("setting searchterm" ,searchText);
             setSearchTerm(searchText);
+            setSkip(0);
             localStorage.setItem(searchTermKey, searchText);
         }
     };
