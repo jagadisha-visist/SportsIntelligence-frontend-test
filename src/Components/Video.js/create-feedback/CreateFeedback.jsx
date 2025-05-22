@@ -1020,8 +1020,11 @@ const handleSaveAnnotation = async () => {
             
 
  
-              <button disabled = {isGetAiFeedbackButtonDisabled}
-                key={aiFeedbackState} 
+              <button 
+                // disabled = {isGetAiFeedbackButtonDisabled}
+                key={aiFeedbackState}
+
+                //className={styles.generate_ai_feedback_button}
                 className={`
                             ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
                                 styles.generate_ai_feedback_button : 
@@ -1029,17 +1032,19 @@ const handleSaveAnnotation = async () => {
                          `}
                 onClick={handleGenerateAiFeedbackClick}
               >
+              {/* {aiFeedbackState} */}
 
               <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
-                   {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                           
+                        {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
                           GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 
                           (aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED ?
                                GENERATE_AI_FEEDBACK_BUTTON_STATE[1] : 
                                GENERATE_AI_FEEDBACK_BUTTON_STATE[2]
                           )  
                    }
-              
-              </button>
+
+              </button> 
 
 
             <h4>Add Feedback</h4>

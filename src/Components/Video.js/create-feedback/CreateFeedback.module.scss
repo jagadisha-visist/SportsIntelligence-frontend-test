@@ -156,8 +156,8 @@
         box-shadow: 0 0 5px #000000;
       }
       &:disabled {
-        background-color: #d3d3d3;
-        color: #a9a9a9;
+        background-color: #d1d5db;
+        color: #6b8270;
         cursor: not-allowed;
       }
 
@@ -166,8 +166,8 @@
 
     .generate_ai_feedback_button_clicked {
       width: 100%;
-      background: #D3D3D3;
-      color: #A9A9A9;
+      background: #d1d5db;
+      color: #6b8270;
       border: none;
       padding: 0.5rem;
       border-radius: 5px;
@@ -207,13 +207,13 @@
         color: #555;
       }
       &:disabled {
-        background-color: #d3d3d3; // Grey color for disabled state
-        color: #a9a9a9;
+        background-color: #d1d5db; // Grey color for disabled state
+        color: #6b8270;
         cursor: not-allowed;
         border: none;
       }
     }
-        .audio_button {
+    .audio_button {
       border: none;
       width: 100%;
       background: #026b33;
@@ -224,8 +224,8 @@
       margin-top: 0.5rem;
       cursor: pointer;
       &:disabled {
-        background-color: #d3d3d3; // Grey color for disabled state
-        color: #a9a9a9;
+        background-color: #d1d5db; // Grey color for disabled state
+        color: #6b8270;
         cursor: not-allowed;
         border: none;
       }
@@ -404,8 +404,8 @@
         border: 2px solid #026b33;
 
         &:disabled {
-          background-color: #d3d3d3; // Grey color for disabled state
-          color: #a9a9a9;
+          background-color: #d1d5db; // Grey color for disabled state
+          color: #6b8270;
           cursor: not-allowed;
           border: none;
         }
@@ -417,8 +417,8 @@
         border: 2px solid #026b33;
         
         &:disabled {
-          background-color: #d3d3d3;
-          color: #a9a9a9;
+          background-color: #d1d5db;
+          color: #6b8270;
           cursor: not-allowed;
           border: none;
         }
@@ -744,8 +744,8 @@
           border: 2px solid #026b33;
 
           &:disabled {
-            background-color: #d3d3d3; // Grey color for disabled state
-            color: #a9a9a9;
+            background-color: #d1d5db; // Grey color for disabled state
+            color: #6b8270;
             cursor: not-allowed;
             border: none;
           }
@@ -757,8 +757,8 @@
           border: 2px solid #026b33;
           
           &:disabled {
-            background-color: #d3d3d3;
-            color: #a9a9a9;
+            background-color: #d1d5db;
+            color: #6b8270;
             cursor: not-allowed;
             border: none;
           }
@@ -879,8 +879,9 @@
 }
 
 .download:disabled {
-  background: #ccc;
-  border-color: #ccc;
+  background: #d1d5db;
+  border-color: #d1d5db;
+  color : #6b8270;
   cursor: not-allowed;
 }
 
