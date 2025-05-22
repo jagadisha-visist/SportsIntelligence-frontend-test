@@ -927,7 +927,7 @@ const handleSaveAnnotation = async () => {
         setAiFeedbackState(latestAiFeedbackState);
 
         if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
-          toast?.success("AI feedback has been generated successfully!");
+          //toast?.success("AI feedback has been generated successfully!");
           clearInterval(interval);
           setIsGeneratingFeedback(false);
           setIsPaused(false);
