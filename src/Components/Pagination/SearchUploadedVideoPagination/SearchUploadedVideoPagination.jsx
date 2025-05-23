@@ -6,15 +6,20 @@ import { VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY } from "../../../constant"
 
 const SearchUploadedVideoPagination = ({totalNumberofPages, skip ,setSkip}) => {
 
-
     const [currentPagenumber , setCurrentPageNumber]= useState();
     const [startPageNo, setStartPageNo] = useState(0);
+    let  extraPagesIndicator = ". . .";
 
     useEffect(()=> 
       {
           if(skip + 1 === totalNumberofPages)
           {
                setStartPageNo(totalNumberofPages >= VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY ?  totalNumberofPages - VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY : 0);
+          }
+
+          if(skip + 1 === 1)
+          {
+               setStartPageNo(0);
           }
 
       },[skip]);
@@ -27,7 +32,14 @@ const SearchUploadedVideoPagination = ({totalNumberofPages, skip ,setSkip}) => {
           return newSkip;
         });
         }}>&#x276E;</button>
+        
+        {  (startPageNo + 1 > 1) && 
+          <PageNumberButton key = {1} pageNumber = {1} skip={skip} setSkip={setSkip}/>
+        }
 
+        { (startPageNo + 1> 1) && 
+          <p id = "extraPagesIndicator" className="extraPagesIndicator">{extraPagesIndicator}</p>
+        }
        
         {
           Array.from( { length : totalNumberofPages < VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY ? totalNumberofPages : VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY}, (_, index) => 
@@ -38,7 +50,7 @@ const SearchUploadedVideoPagination = ({totalNumberofPages, skip ,setSkip}) => {
 
 
         { (startPageNo < totalNumberofPages - VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY) && 
-          <p id = "extraPagesIndicator" className="extraPagesIndicator">. . .</p>
+          <p id = "extraPagesIndicator" className="extraPagesIndicator">{extraPagesIndicator}</p>
         }
 
         { (startPageNo < totalNumberofPages - VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY) && 
