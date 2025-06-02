@@ -102,8 +102,8 @@ const CreateFeedback = () => {
   const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
   const { postId } = useParams();
-  const isGetAiFeedbackButtonDisabled = process.env?.REACT_APP_BUTTON_GET_AI_FEEDBACK_DISABLED === 'true';
-  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === 'true';
+  const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled").includes('Generate AI Feedback');
+  const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
 
 
   // console.log("frameRate===", frameRate);
@@ -166,7 +166,8 @@ const CreateFeedback = () => {
 
 
   useEffect(() => {
-  
+   
+    console.log("pppppppppp",isGetAiFeedbackButtonDisabled);
     const entries = window.performance.getEntriesByType("navigation");
     if (entries.length > 0 && entries[0].type === RELOADED_PAGE_STR) 
     {
@@ -1018,7 +1019,7 @@ const handleSaveAnnotation = async () => {
           
           <div className={styles.sidebar}>
               <button 
-                // disabled = {isGetAiFeedbackButtonDisabled}
+                disabled = {isGetAiFeedbackButtonDisabled}
                 key={aiFeedbackState}
 
                 //className={styles.generate_ai_feedback_button}
