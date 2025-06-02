@@ -11,18 +11,14 @@ export default function LandingPage() {
 
   useEffect(() => {
 
-    setIsAcademyReportsLinkDisabled(!localStorage.getItem("exclusiveFeaturesEnabled").includes('Generate AI Feedback'));
+    setIsAcademyReportsLinkDisabled(!localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') );
 
   }, []);
   
-    //(process.env?.REACT_APP_LINK_ACADEMY_REPORTS_DISABLED === 'true' );
   
-  console.log(isAcademyReportsLinkDisabled, process.env?.REACT_APP_LINK_ACADEMY_REPORTS_DISABLED);
-
- 
   useEffect(() => {
 
-    console.log(isAcademyReportsLinkDisabled);
+    console.log("reset", isAcademyReportsLinkDisabled);
 
   }, [isAcademyReportsLinkDisabled]);
 

@@ -102,7 +102,7 @@ const CreateFeedback = () => {
   const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
   const { postId } = useParams();
-  const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled").includes('Generate AI Feedback');
+  const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
 
 
