@@ -102,8 +102,8 @@ const CreateFeedback = () => {
   const path = location.pathname;
   const url = localStorage.getItem("videoLinkInObjectStore");
   const { postId } = useParams();
-  const isGetAiFeedbackButtonDisabled = process.env?.REACT_APP_BUTTON_GET_AI_FEEDBACK_DISABLED === 'true';
-  const isDownloadReportButtonDisabled = process.env?.REACT_APP_BUTTON_DOWNLOAD_REPORT_DISABLED === 'true';
+  const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
+  const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
 
 
   // console.log("frameRate===", frameRate);
@@ -152,7 +152,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 30000;
+  const POLLING_INTERVAL_IN_SECS = 15000;
   const STOP_POLLING_AFTER_SECS = 18000;
   const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
@@ -166,7 +166,8 @@ const CreateFeedback = () => {
 
 
   useEffect(() => {
-  
+   
+    console.log("pppppppppp",isGetAiFeedbackButtonDisabled);
     const entries = window.performance.getEntriesByType("navigation");
     if (entries.length > 0 && entries[0].type === RELOADED_PAGE_STR) 
     {
@@ -921,23 +922,23 @@ const handleSaveAnnotation = async () => {
   const startPollingAiFeedbackState = async () => {
 
     const interval = setInterval(async () => {
-     try {
+    try {
         const latestAiFeedbackState = await getAiFeedbackState();
         console.log("state is ", latestAiFeedbackState);
         setAiFeedbackState(latestAiFeedbackState);
 
         if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
-          toast?.success("AI feedback has been generated successfully!");
+          //toast?.success("AI feedback has been generated successfully!");
           clearInterval(interval);
           setIsGeneratingFeedback(false);
           setIsPaused(false);
           setDrawing(false);
-          // setVideoKey(`video-${new Date().getTime()}`);
-          //window.location.reload();
+          //setVideoKey(`video-${new Date().getTime()}`);
+          window.location.reload();
         }
-     }
-     catch(ex)
-     {
+    }
+    catch(ex)
+    {
         clearInterval(interval);
         // setVideoKey(`video-${new Date().getTime()}`);
      }
@@ -1017,11 +1018,11 @@ const handleSaveAnnotation = async () => {
 
           
           <div className={styles.sidebar}>
-            
+              <button 
+                disabled = {isGetAiFeedbackButtonDisabled}
+                key={aiFeedbackState}
 
- 
-              <button disabled = {isGetAiFeedbackButtonDisabled}
-                key={aiFeedbackState} 
+                //className={styles.generate_ai_feedback_button}
                 className={`
                             ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
                                 styles.generate_ai_feedback_button : 
@@ -1029,17 +1030,19 @@ const handleSaveAnnotation = async () => {
                          `}
                 onClick={handleGenerateAiFeedbackClick}
               >
+              {/* {aiFeedbackState} */}
 
               <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
-                   {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                           
+                        {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
                           GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 
                           (aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED ?
                                GENERATE_AI_FEEDBACK_BUTTON_STATE[1] : 
                                GENERATE_AI_FEEDBACK_BUTTON_STATE[2]
                           )  
                    }
-              
-              </button>
+
+              </button> 
 
 
             <h4>Add Feedback</h4>

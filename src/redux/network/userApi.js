@@ -40,6 +40,13 @@ export const getUserProfile = (jwtToken) => {
                 if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
                     throw new Error('Server error: ' + response.message);
                 }
+                
+
+                console.log(response.data.exclusiveFeaturesList);
+                localStorage.setItem("exclusiveFeaturesEnabled", response.data.exclusiveFeaturesList.map(feature => feature.exclusiveFeatureName));
+                
+
+                // response.data.exclusiveFeaturesList.map(feature => feature.exclusiveFeatureName)));
                 dispatch(USER_ACTION.success_GetProfile(response.data));
             })
             .catch(error => {

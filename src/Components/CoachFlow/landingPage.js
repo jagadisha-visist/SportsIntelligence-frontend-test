@@ -1,15 +1,27 @@
-import React, { useState } from 'react';
+import React, { useState , useEffect} from 'react';
 import './landing.scss';
 import { NavLink, Outlet } from 'react-router-dom';
 
 export default function LandingPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAcademyReportsLinkDisabled, setIsAcademyReportsLinkDisabled] = useState();
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
   };
 
-  const isAcademyReportsLinkDisabled = (process.env?.REACT_APP_LINK_ACADEMY_REPORTS_DISABLED === 'true' );
-  console.log(isAcademyReportsLinkDisabled, process.env?.REACT_APP_LINK_ACADEMY_REPORTS_DISABLED);
+  useEffect(() => {
+
+    setIsAcademyReportsLinkDisabled(!localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') );
+
+  }, []);
+  
+  
+  useEffect(() => {
+
+    console.log("reset", isAcademyReportsLinkDisabled);
+
+  }, [isAcademyReportsLinkDisabled]);
+
 
   const sidemenu = [
     { url: 'pending-video', name: 'Video Queue' }, 
