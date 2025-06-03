@@ -1,26 +1,40 @@
 import React, { useState , useEffect} from 'react';
 import './landing.scss';
 import { NavLink, Outlet } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { getUserProfile } from '../../redux/network/userApi';
+
 
 export default function LandingPage() {
+  const dispatch = useDispatch();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isAcademyReportsLinkDisabled, setIsAcademyReportsLinkDisabled] = useState();
+  const jwtToken = localStorage.getItem("BQS_TOKEN");
+  const userData = useSelector((state) => state.user.profile);
+  //const exclusiveFeaturesList = useSelector((state) => state.user.profile);
+  const [isAcademyReportsLinkDisabled, setIsAcademyReportsLinkDisabled] = useState(!(userData?.value?.exclusiveFeaturesList?.some((feature) => (feature.exclusiveFeatureName === 'Generate AI Feedback'))));
+
+
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen);
   };
 
-  useEffect(() => {
+  // useEffect(() => {
 
-    setIsAcademyReportsLinkDisabled(!localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') );
+  //   setIsAcademyReportsLinkDisabled(!localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') );
 
-  }, []);
+  // }, []);
   
+  //to get remainingReviews
+  useEffect(() => {
+      if (jwtToken) {
+        console.log("calling dispatcher");
+        dispatch(getUserProfile(jwtToken))
+      }
+  }, [jwtToken, dispatch])
   
   useEffect(() => {
-
-    console.log("reset", isAcademyReportsLinkDisabled);
-
-  }, [isAcademyReportsLinkDisabled]);
+    setIsAcademyReportsLinkDisabled(!(userData?.value?.exclusiveFeaturesList?.some((feature) => (feature.exclusiveFeatureName === 'Generate AI Feedback'))));
+  }, [userData]);
 
 
   const sidemenu = [
