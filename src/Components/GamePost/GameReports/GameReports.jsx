@@ -19,7 +19,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
-
+import CoachName from '../CoachName/CoachName';
 
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  
@@ -107,6 +107,8 @@ const GameReports = () => {
     const postCountData = useSelector(state => state.video.videosCount);
     const userData = useSelector((state) => state.user.profile);
     const remainingReview = userData?.value?.profileData?.membershipProfile?.remainingReviews || 0;
+    const [coachName, setCoachName] = useState(userData?.value?.roleAssociation?.associates[0]?.profileData?.name);
+    
     const [animatedFavs, setAnimatedFavs] = useState({});
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -440,6 +442,7 @@ const GameReports = () => {
             <FullScreenDialog open={open} setOpen={setOpen} selectedVideo={selectedVideo} />
                 <div className={styles.filters}>
                     <h1>My Reports</h1>
+                    <CoachName coachName={coachName}/>
 
                     {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
