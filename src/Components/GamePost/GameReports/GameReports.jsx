@@ -442,7 +442,7 @@ const GameReports = () => {
             <FullScreenDialog open={open} setOpen={setOpen} selectedVideo={selectedVideo} />
                 <div className={styles.filters}>
                     <h1>My Reports</h1>
-                    <CoachName coachName={coachName}/>
+                    {coachName && <CoachName coachName={coachName}/>}
 
                     {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>

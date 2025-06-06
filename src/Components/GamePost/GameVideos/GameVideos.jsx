@@ -563,7 +563,7 @@ const GameVideos = () => {
                 </div> */}
                     <h1>My Videos</h1>
 
-                    <CoachName coachName={coachName}/>
+                    {coachName && <CoachName coachName={coachName}/>}
 
 
                     {/* <div className={styles.counts}>
