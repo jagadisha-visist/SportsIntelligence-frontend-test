@@ -1018,7 +1018,6 @@ const handleSaveAnnotation = async () => {
 
           
           <div className={styles.sidebar}>
-          {aiFeedbackState}
               <button 
                 disabled = {isGetAiFeedbackButtonDisabled}
                 key={aiFeedbackState}
