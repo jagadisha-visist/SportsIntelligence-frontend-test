@@ -23,7 +23,7 @@ import {  } from "@mui/material";
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
-
+import CoachName from '../CoachName/CoachName';
 
 const dropdownOptions = [
     { value: 'default', label: 'Default' },
@@ -102,6 +102,9 @@ const GameVideos = () => {
 
     const { resetToDefault } = useSelector(state => state.video.videoSortDropdown);
     const postCountData = useSelector(state => state.video.videosCount);
+    const userData = useSelector((state) => state.user.profile);
+    const [coachName, setCoachName] = useState(userData?.value?.roleAssociation?.associates[0]?.profileData?.name);
+        
     const [animatedFavs, setAnimatedFavs] = useState({});
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [open, setOpen] = useState(false);
@@ -560,13 +563,21 @@ const GameVideos = () => {
                 </div> */}
                     <h1>My Videos</h1>
 
+                    {coachName && <CoachName coachName={coachName}/>}
+
+
                     {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
                     </div> */}
                 </div>
+
+
+               
                 <div><SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
                                    placeholderText = {SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT} /> </div>
                 
+
+
                 {jwtToken && (
                     <>
                         <div className={styles.header_section}>

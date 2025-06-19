@@ -144,7 +144,8 @@ const CreateFeedback = () => {
   const [playingAudioId, setPlayingAudioId] = useState(null);
   const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
   const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
-  const aiFeedbackStateFromParent = useState(location.state?.aiFeedbackState);
+  const [aiFeedbackStateFromParent , setAiFeedbackStateFromParent]= useState(location.state?.aiFeedbackState);
+  const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   console.log("from parent" ,aiFeedbackStateFromParent);
   const [isGeneratingFeedback, setIsGeneratingFeedback] = 
         useState(aiFeedbackStateFromParent === 'review_requested' ?  true : false);
@@ -154,7 +155,6 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_REVIEWED = "reviewed";
   const POLLING_INTERVAL_IN_SECS = 15000;
   const STOP_POLLING_AFTER_SECS = 18000;
-  const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   const RELOADED_PAGE_STR = "reload";
   const [timerInterval , setTimerInterval] = useState();
   const extractTitle = (url) => {
@@ -1023,6 +1023,7 @@ const handleSaveAnnotation = async () => {
                 key={aiFeedbackState}
 
                 //className={styles.generate_ai_feedback_button}
+                
                 className={`
                             ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
                                 styles.generate_ai_feedback_button : 
