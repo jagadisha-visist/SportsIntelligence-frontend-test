@@ -7,7 +7,7 @@ const CoachName = ({coachName}) => {
 
     useEffect(()=> 
       {
-
+        console.log("coachName",coachName);
       },[]);
 
     return(<div className='coach-name-container'>
