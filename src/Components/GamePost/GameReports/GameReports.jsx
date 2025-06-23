@@ -17,7 +17,7 @@ import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
-import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX} from "../../../constant"
+import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX, COACH_NOT_ASSIGNED} from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
 
@@ -107,8 +107,8 @@ const GameReports = () => {
     const postCountData = useSelector(state => state.video.videosCount);
     const userData = useSelector((state) => state.user.profile);
     const remainingReview = userData?.value?.profileData?.membershipProfile?.remainingReviews || 0;
-    const [coachName, setCoachName] = useState(userData?.value?.roleAssociation?.associates[0]?.profileData?.name);
-    
+    const [coachName, setCoachName] = useState(null);
+    const [coachNameKey, setCoachNameKey] = useState(0);
     const [animatedFavs, setAnimatedFavs] = useState({});
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -157,7 +157,11 @@ const GameReports = () => {
         }
     }, [sortOption]);
 
-
+    useEffect(() => {
+    
+        setCoachName(userData?.value?.roleAssociation?.associates[0]?.profileData?.name ?? COACH_NOT_ASSIGNED);
+        setCoachNameKey((prev) => {return  prev + 1});
+    }, [userData])
 
 
     //to get remainingReviews
@@ -442,7 +446,8 @@ const GameReports = () => {
             <FullScreenDialog open={open} setOpen={setOpen} selectedVideo={selectedVideo} />
                 <div className={styles.filters}>
                     <h1>My Reports</h1>
-                    {coachName && <CoachName coachName={coachName}/>}
+                    { coachName && coachNameKey > 0 && <CoachName coachName={coachName} setCoachNameKey={coachNameKey}/>}
+
 
                     {/* <div className={styles.counts}>
                         Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>

@@ -21,7 +21,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi';
 import {  } from "@mui/material";
 import SearchVideos from "../../SearchBoxes/SearchVideos";
-import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
+import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX , COACH_NOT_ASSIGNED} from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
 
@@ -103,8 +103,8 @@ const GameVideos = () => {
     const { resetToDefault } = useSelector(state => state.video.videoSortDropdown);
     const postCountData = useSelector(state => state.video.videosCount);
     const userData = useSelector((state) => state.user.profile);
-    const [coachName, setCoachName] = useState(userData?.value?.roleAssociation?.associates[0]?.profileData?.name);
-        
+    const [coachName, setCoachName] = useState(null);
+    const [coachNameKey, setCoachNameKey] = useState(0);
     const [animatedFavs, setAnimatedFavs] = useState({});
     const [deletedPostId, setDeletedPostId] = useState(null);
     const [open, setOpen] = useState(false);
@@ -132,6 +132,13 @@ const GameVideos = () => {
         setPage(1);
         setSkip(0);
     }, [resetToDefault])
+
+    useEffect(() => {
+
+        setCoachName(userData?.value?.roleAssociation?.associates[0]?.profileData?.name ?? COACH_NOT_ASSIGNED);
+
+        setCoachNameKey((prev) => {return  prev + 1});
+    }, [userData])
 
     useEffect(() => {
         switch (sortOption) {
@@ -562,8 +569,8 @@ const GameVideos = () => {
 
                 </div> */}
                     <h1>My Videos</h1>
-
-                    {coachName && <CoachName coachName={coachName}/>}
+                    {/* {JSON.stringify(userData?.value?.roleAssociation?.associates[0]?.profileData?.name)} */}
+                    { coachName && coachNameKey > 0 && <CoachName coachName={coachName} setCoachNameKey={coachNameKey}/>}
 
 
                     {/* <div className={styles.counts}>
