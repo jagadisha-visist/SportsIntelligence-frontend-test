@@ -41,6 +41,7 @@ export const POST_FEEDBACK_URL = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /
 export const CHANGE_POST_STATUS = `${BORQS_URL}/assetmgmt/post`; // NEED TO ADD /{postId}/state;
 export const GET_ALL_TAGS = `${BORQS_URL}/assetmgmt/tags`;
 export const GENERATE_AI_FEEDBACKS = `${BORQS_URL}/assetmgmt/post/{postId}/ai-feedbacks?action=trigger%20ai%20feedback%20generation`; 
+export const FETCH_CACHED_AI_FEEDBACKS = `${BORQS_URL}/assetmgmt/post`; 
 export const GET_AI_FEEDBACK_STATE = `${BORQS_URL}/assetmgmt/post/{postId}/ai-feedback-state`;
 export const GET_INDIVIDUAL_REPORT =`${BORQS_URL}/assetmgmt/post`; 
 export const GET_ALL_PLAYERS =`${BORQS_URL}/assetmgmt/allplayers`;

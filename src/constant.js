@@ -15,3 +15,4 @@ export const SEARCH_BOX =
     };
 export const VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY = 7;
 export const COACH_NOT_ASSIGNED =  {firstName  : "Coach Not Assigned"} ;
+export const NEW_FEEDBACKS_NOTIFICATION =  "New feedbacks have been generated, do u want to see them?" ;

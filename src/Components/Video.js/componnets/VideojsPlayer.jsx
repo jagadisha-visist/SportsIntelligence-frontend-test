@@ -8,7 +8,7 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
-const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key }) => {
+const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key }) => {
   
   useEffect(() => {
 
@@ -356,7 +356,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       if (!getCoachFeedback) return;
       try {
         const response = await getCoachFeedback(jwtToken, videoId);
-        const data = response.data;
+        const data = response.data.feedbacks;
+        
 
         if (!Array.isArray(data)) {
           throw new Error("Invalid data format received from the server.");
@@ -364,6 +365,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
         console.log("Fetched annotation data:", data);
         setAnnotations(data);
+        setDisplayDialogBoxForNewAIFeedbacks(response?.data?.areNewAiFeedbacksPresent);
         loadVideo();
       } catch (error) {
         console.error("Error fetching annotations:", error.message);

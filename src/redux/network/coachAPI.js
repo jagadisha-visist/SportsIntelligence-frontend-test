@@ -1,4 +1,4 @@
-import { CHANGE_POST_STATUS, LOGIN_REDIRECT, POST_FEEDBACK_URL, POST_LIST_ALL_COACHES } from "../../config/endpoints";
+import { CHANGE_POST_STATUS, LOGIN_REDIRECT, POST_FEEDBACK_URL, POST_LIST_ALL_COACHES, FETCH_CACHED_AI_FEEDBACKS } from "../../config/endpoints";
 import { error_getCoachList, isStarted_getCoachList, success_getCoachList } from "../reducers/coachSlice";
 import { setIsLoginDialog } from "../reducers/loginSlice";
 
@@ -60,6 +60,40 @@ export const createUpdateFeedback = async (jwtToken, formData, postId) => {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify(formData),
+        });
+
+        if (response.status === 401) {
+            // Unauthorized user
+            localStorage.clear();
+            window.location = LOGIN_REDIRECT;
+            return;
+        }
+
+        const responseData = await response.json();
+
+        console.log("createUpdateFeedback response:", responseData);
+
+        if (!responseData || !responseData.hasOwnProperty('code') || responseData.code !== 200) {
+            throw new Error('Server error: ' + responseData.message);
+        }
+        return responseData
+    } catch (error) {
+        throw error;
+    }
+
+}
+
+export const fetchCachedFeedback = async (jwtToken, postId) => {
+    var apiUrl = `${FETCH_CACHED_AI_FEEDBACKS}/${postId}/ai-feedbacks/cached`;
+
+    try {
+        const response = await fetch(apiUrl, {
+            method: "POST",
+            headers: {
+                'Authorization': `Bearer ${jwtToken}`,
+                'Content-Type': 'application/json',
+            }
+
         });
 
         if (response.status === 401) {

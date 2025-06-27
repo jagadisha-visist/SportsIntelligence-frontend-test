@@ -8,7 +8,7 @@ import { toast, ToastContainer } from "react-toastify";
 import { useNavigate, useParams } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from "react-redux";
-import { changeVideoPostStatus, createUpdateFeedback, getCoachFeedback, } from "../../../redux/network/coachAPI";
+import { changeVideoPostStatus, createUpdateFeedback, getCoachFeedback, fetchCachedFeedback} from "../../../redux/network/coachAPI";
 import { addStandaloneFeedback } from "../../../redux/reducers/standaloneSlice";
 import { updateStandAloneVideoStatusFunction } from "../../../redux/network/standAloneApi";
 import styles from "./CreateFeedback.module.scss";
@@ -43,7 +43,8 @@ import { GENERATE_AI_FEEDBACKS ,
          GET_AI_FEEDBACK_STATE } from '../../../config/endpoints';
 import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 import { FlashOnRounded } from "@mui/icons-material";
-import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints'
+import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints';
+import { NEW_FEEDBACKS_NOTIFICATION } from "../../../constant";
 
 const CreateFeedback = () => {
 
@@ -104,6 +105,8 @@ const CreateFeedback = () => {
   const { postId } = useParams();
   const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
+  const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
+
 
 
   // console.log("frameRate===", frameRate);
@@ -167,7 +170,6 @@ const CreateFeedback = () => {
 
   useEffect(() => {
    
-    console.log("pppppppppp",isGetAiFeedbackButtonDisabled);
     const entries = window.performance.getEntriesByType("navigation");
     if (entries.length > 0 && entries[0].type === RELOADED_PAGE_STR) 
     {
@@ -180,9 +182,8 @@ const CreateFeedback = () => {
     
   } , []);
 
-  
+
   useEffect(() => {
-   console.log("resetting AiFeedbackState", aiFeedbackState)
    if(aiFeedbackState ===  AI_FEEDBACK_REVIEW_REQUESTED)
    {
       try 
@@ -307,6 +308,15 @@ const CreateFeedback = () => {
     fetchData();
   }, [videoId, dispatch, jwtToken]);
 
+
+  const handlePopUpClose = () => {
+        console.log("in pop up close");
+        setDisplayDialogBoxForNewAIFeedbacks(false);
+
+  };
+
+
+
 const clearAllFeedbacks = async() => {
 
   if (
@@ -315,7 +325,7 @@ const clearAllFeedbacks = async() => {
       return;
 
   try {
-      const response = await createUpdateFeedback(jwtToken, [], videoId);
+      const response = await createUpdateFeedback(jwtToken, videoId);
       if(response && response?.code === 200 && 
          response?.data?.aiFeedbackState && 
          response?.data?.feedbacks)
@@ -335,6 +345,33 @@ const clearAllFeedbacks = async() => {
   } 
 };
 
+const getCachedFeedbacks = async() => {
+
+  if (
+       jwtToken && videoId && videoId.length === 0
+     )
+      return;
+
+  try {
+      const response = await fetchCachedFeedback(jwtToken, videoId);
+      if(response && response?.code === 200 && 
+         response?.data?.aiFeedbackState && 
+         response?.data?.feedbacks)
+      {  
+          console.log("post actions"); 
+          setAiFeedbackState(response.data.aiFeedbackState);
+          setAnnotations(response.data.feedbacks);
+          setDrawing(false);
+          setIsPaused(false);
+          handlePopUpClose();
+      }
+      
+  }
+  catch (error)
+  {
+    toast?.error("Unable to get cached feedbacks");
+  } 
+};
 
 const handleSaveAnnotation = async () => {
     
@@ -924,23 +961,19 @@ const handleSaveAnnotation = async () => {
     const interval = setInterval(async () => {
     try {
         const latestAiFeedbackState = await getAiFeedbackState();
-        console.log("state is ", latestAiFeedbackState);
         setAiFeedbackState(latestAiFeedbackState);
 
         if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
-          //toast?.success("AI feedback has been generated successfully!");
           clearInterval(interval);
           setIsGeneratingFeedback(false);
           setIsPaused(false);
           setDrawing(false);
-          //setVideoKey(`video-${new Date().getTime()}`);
           window.location.reload();
         }
     }
     catch(ex)
     {
         clearInterval(interval);
-        // setVideoKey(`video-${new Date().getTime()}`);
      }
     }, POLLING_INTERVAL_IN_SECS);
 
@@ -955,9 +988,37 @@ const handleSaveAnnotation = async () => {
     // }, STOP_POLLING_AFTER_SECS);
   };
 
+
+
   return (
     <>
       <section className={styles.feedback_video}>
+
+        { displayDialogBoxForNewAIFeedbacks && <div style={{ 
+        position: "fixed",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+                backgroundColor: "#FFFFFF",
+                height : "25%",
+                width : "35%",
+                padding: "20px",
+                boxShadow: "0 0 10px rgba(0,0,0,0.3)",
+                zIndex: 1000
+      }}>  {NEW_FEEDBACKS_NOTIFICATION}
+<br></br>
+            <button style={{ 
+      
+                backgroundColor: "#247E45",
+                    
+            }} onClick={() => handlePopUpClose()}>No</button> 
+            &nbsp;
+            <button style={{ 
+            
+                        backgroundColor: "#247E45",
+                    
+            }} onClick={() => getCachedFeedbacks()} >Yes</button>
+      </div>}
             <h1>
                {localStorage.getItem("videoTitle") || "Unknown Title"} -
                 {firstname || ""} {lastname || ""}
@@ -978,6 +1039,7 @@ const handleSaveAnnotation = async () => {
                 videoContent={videoContent}
                 annotations={annotations}
                 setAnnotations={setAnnotations}
+                setDisplayDialogBoxForNewAIFeedbacks={setDisplayDialogBoxForNewAIFeedbacks}
                 setOnceTimeAnnotaions={setOnceTimeAnnotaions}
                 setLoading={setLoading}
                 setVideoLoaded={setVideoLoaded}
@@ -1022,7 +1084,7 @@ const handleSaveAnnotation = async () => {
                 disabled = {isGetAiFeedbackButtonDisabled}
                 key={aiFeedbackState}
 
-                //className={styles.generate_ai_feedback_button}
+            
                 
                 className={`
                             ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
@@ -1031,7 +1093,7 @@ const handleSaveAnnotation = async () => {
                          `}
                 onClick={handleGenerateAiFeedbackClick}
               >
-              {/* {aiFeedbackState} */}
+    
 
               <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
                            
