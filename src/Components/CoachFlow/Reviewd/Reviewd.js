@@ -311,9 +311,8 @@ const Reviewd = () => {
 
                     {
 
-                        (env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
+                        (env === "standalone" ? filteredVideos.length > 0 : data?.length > 0) ? (
                             (env === "standalone" ? filteredVideos : data)?.map((video) => {
-                                console.log("video", video);
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
 
                                 return (
@@ -360,7 +359,7 @@ const Reviewd = () => {
 
                 </div>}
 
-                <div>{data.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                <div>{data && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 
                                 
                                 </div>

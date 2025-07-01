@@ -45,6 +45,7 @@ import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 import { FlashOnRounded } from "@mui/icons-material";
 import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints';
 import { NEW_FEEDBACKS_NOTIFICATION } from "../../../constant";
+import FetchLatestAiFeedbackPopUp from "./FechLatestAiFeedbackPopUp/FetchLatestAiFeedbackPopUp";
 
 const CreateFeedback = () => {
 
@@ -993,32 +994,10 @@ const handleSaveAnnotation = async () => {
   return (
     <>
       <section className={styles.feedback_video}>
-
-        { displayDialogBoxForNewAIFeedbacks && <div style={{ 
-        position: "fixed",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                backgroundColor: "#FFFFFF",
-                height : "25%",
-                width : "35%",
-                padding: "20px",
-                boxShadow: "0 0 10px rgba(0,0,0,0.3)",
-                zIndex: 1000
-      }}>  {NEW_FEEDBACKS_NOTIFICATION}
-<br></br>
-            <button style={{ 
-      
-                backgroundColor: "#247E45",
-                    
-            }} onClick={() => handlePopUpClose()}>No</button> 
-            &nbsp;
-            <button style={{ 
-            
-                        backgroundColor: "#247E45",
-                    
-            }} onClick={() => getCachedFeedbacks()} >Yes</button>
-      </div>}
+        
+        { displayDialogBoxForNewAIFeedbacks && 
+        (<FetchLatestAiFeedbackPopUp getCachedFeedbacks={getCachedFeedbacks} handlePopUpClose={handlePopUpClose}/>) }
+          
             <h1>
                {localStorage.getItem("videoTitle") || "Unknown Title"} -
                 {firstname || ""} {lastname || ""}
