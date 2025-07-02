@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX, VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY} from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
 
@@ -79,6 +80,7 @@ const Pending = () => {
     const searchTermKey = "searchText_Pending";
     const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
     const [paginationKey, setPaginationKey] = useState(0);
+    
 
 
     //All Posts Count
@@ -152,7 +154,7 @@ const Pending = () => {
 
     let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT)
     console.log("data-----------", data, totalNumberOfPages )
-    const firstname = data.filter(n => n.poster?.profileData?.name?.firstName)
+    const firstname = data?.filter(n => n.poster?.profileData?.name?.firstName)
     console.log("firstname-----------", firstname)
 
     let filteredVideos = [];
@@ -256,7 +258,7 @@ const Pending = () => {
     return (
         <div>
             {/* Thumbnail Grid */}
-            <div className={styles.filters}>
+            <div className={styles.filters} >
                 <h1>Video Queue</h1>
             </div>
 
@@ -273,7 +275,7 @@ const Pending = () => {
 
                     :
                     <div className={styles.wrp_video}>
-                        {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
+                        {(env === "standalone" ? filteredVideos?.length : data?.length) > 0 ? (
                               (env === "standalone" ? filteredVideos : data)?.map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 return (
@@ -315,7 +317,7 @@ const Pending = () => {
                         )}
                     </div>}
                         
-                    <div>{data.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
+                    <div>{data?.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
                     </div> 
                 { totalNumberOfPages > 0 && <SearchUploadedVideoPagination  key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
                 

@@ -22,6 +22,7 @@ export default function CoachFeedback({ videoId }) {
   const videoContent = useSelector(state => state.video.videoContent);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const userId = localStorage.getItem("BQS__ID");
+  const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
  
 
 
@@ -44,7 +45,12 @@ export default function CoachFeedback({ videoId }) {
       const fetchAnnotations = async () => {
         try {
           const response = await getCoachFeedback(jwtToken, videoId);
-          const data = response.data || [];
+          const data = response.data.feedbacks || [];
+          let areNewAiFeedbacksPresent = response?.data?.areNewAiFeedbacksPresent;
+          if (areNewAiFeedbacksPresent === true )
+            setDisplayDialogBoxForNewAIFeedbacks(areNewAiFeedbacksPresent);
+
+          setDisplayDialogBoxForNewAIFeedbacks(response?.data?.areNewAiFeedbacksPresent );
           setAnnotationData(data || []);
           setLoading(false);
         } catch (err) {
@@ -181,8 +187,14 @@ export default function CoachFeedback({ videoId }) {
 
   return (
     <section>
+
+      
+      
       <h1>Feedback video</h1>
+
+
       <p >{dataFormatter(reviewPost.updatedAt)}</p>
+
       <div className="coach-feedback" style={{ position: "relative", display: "grid", gridTemplateColumns: "2fr 1fr", gap: "1rem", margin: "1rem" }}>
         <div >
           <div style={{ width: "600px", height: "400px", borderRadius: "10px", overflow: "hidden" }}>
@@ -248,7 +260,9 @@ export default function CoachFeedback({ videoId }) {
           )}
         </div>
       </div>
+
     </section>
+
   );
 }
 
