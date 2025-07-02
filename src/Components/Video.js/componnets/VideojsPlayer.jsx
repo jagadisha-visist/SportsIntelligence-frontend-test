@@ -363,7 +363,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           throw new Error("Invalid data format received from the server.");
         }
 
-        console.log("Fetched annotation data:", data);
+        console.log("Fetched annotation data:", data,response?.data?.areNewAiFeedbacksPresent);
         setAnnotations(data);
         setDisplayDialogBoxForNewAIFeedbacks(response?.data?.areNewAiFeedbacksPresent);
         loadVideo();

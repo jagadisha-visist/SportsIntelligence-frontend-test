@@ -71,8 +71,6 @@ export const createUpdateFeedback = async (jwtToken, formData, postId) => {
 
         const responseData = await response.json();
 
-        console.log("createUpdateFeedback response:", responseData);
-
         if (!responseData || !responseData.hasOwnProperty('code') || responseData.code !== 200) {
             throw new Error('Server error: ' + responseData.message);
         }
@@ -104,8 +102,6 @@ export const fetchCachedFeedback = async (jwtToken, postId) => {
         }
 
         const responseData = await response.json();
-
-        console.log("createUpdateFeedback response:", responseData);
 
         if (!responseData || !responseData.hasOwnProperty('code') || responseData.code !== 200) {
             throw new Error('Server error: ' + responseData.message);

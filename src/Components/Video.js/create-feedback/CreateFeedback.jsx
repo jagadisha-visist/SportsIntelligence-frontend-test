@@ -326,7 +326,7 @@ const clearAllFeedbacks = async() => {
       return;
 
   try {
-      const response = await createUpdateFeedback(jwtToken, videoId);
+      const response = await createUpdateFeedback(jwtToken,[], videoId);
       if(response && response?.code === 200 && 
          response?.data?.aiFeedbackState && 
          response?.data?.feedbacks)
@@ -355,11 +355,11 @@ const getCachedFeedbacks = async() => {
 
   try {
       const response = await fetchCachedFeedback(jwtToken, videoId);
+      
       if(response && response?.code === 200 && 
          response?.data?.aiFeedbackState && 
          response?.data?.feedbacks)
       {  
-          console.log("post actions"); 
           setAiFeedbackState(response.data.aiFeedbackState);
           setAnnotations(response.data.feedbacks);
           setDrawing(false);
