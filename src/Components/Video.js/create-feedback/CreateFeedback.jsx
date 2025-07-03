@@ -157,7 +157,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 15000;
+  const POLLING_INTERVAL_IN_SECS = 2000;
   const STOP_POLLING_AFTER_SECS = 18000;
   const RELOADED_PAGE_STR = "reload";
   const [timerInterval , setTimerInterval] = useState();
@@ -326,7 +326,7 @@ const clearAllFeedbacks = async() => {
       return;
 
   try {
-      const response = await createUpdateFeedback(jwtToken, videoId);
+      const response = await createUpdateFeedback(jwtToken,[], videoId);
       if(response && response?.code === 200 && 
          response?.data?.aiFeedbackState && 
          response?.data?.feedbacks)
@@ -355,11 +355,11 @@ const getCachedFeedbacks = async() => {
 
   try {
       const response = await fetchCachedFeedback(jwtToken, videoId);
+      
       if(response && response?.code === 200 && 
          response?.data?.aiFeedbackState && 
          response?.data?.feedbacks)
       {  
-          console.log("post actions"); 
           setAiFeedbackState(response.data.aiFeedbackState);
           setAnnotations(response.data.feedbacks);
           setDrawing(false);
