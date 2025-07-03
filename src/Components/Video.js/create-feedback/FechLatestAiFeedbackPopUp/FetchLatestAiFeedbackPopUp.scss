@@ -36,11 +36,23 @@
 }
 
 #pop-up-dialog-buttons button {
-    width: 45%;  /* Each button takes ~45% of the container width */
+    width: 45%;  
     padding: 10px;
     background-color: #247E45;
     color: white;
     border: none;
     border-radius: 8px;
     cursor: pointer;
+  }
+
+  #pop-up-dialog-buttons button:hover {
+    background-color: #D9F0DE;
+    color : #247E45;
+  }
+  
+#pop-up-dialog-buttons button:active {
+    background-color: #D9F0DE;
+    color : #247E45;
+    transform: scale(0.98);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   }
