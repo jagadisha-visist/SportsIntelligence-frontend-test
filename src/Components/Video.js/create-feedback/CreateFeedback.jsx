@@ -360,11 +360,13 @@ const getCachedFeedbacks = async() => {
          response?.data?.aiFeedbackState && 
          response?.data?.feedbacks)
       {  
+          handlePopUpClose();
           setAiFeedbackState(response.data.aiFeedbackState);
           setAnnotations(response.data.feedbacks);
           setDrawing(false);
           setIsPaused(false);
-          handlePopUpClose();
+          window.location.reload();
+
       }
       
   }
