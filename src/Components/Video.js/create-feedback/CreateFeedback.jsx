@@ -107,7 +107,7 @@ const CreateFeedback = () => {
   const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
   const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
-  let interval =  null;
+  const intervalRef = useRef(null);
 
 
 
@@ -149,7 +149,12 @@ const CreateFeedback = () => {
   const [playingAudioId, setPlayingAudioId] = useState(null);
   const [pollAiFeedbackState, setPollAiFeedbackState] = useState(false);
   const GENERATE_AI_FEEDBACK_BUTTON_STATE = ["Get AI Feedback", "Getting AI Feedback", "Got AI Feedback"];
-  const [aiFeedbackStateFromParent , setAiFeedbackStateFromParent]= useState(location.state?.aiFeedbackState);
+
+  const [aiFeedbackStateFromParent , setAiFeedbackStateFromParent]= useState(
+    
+    localStorage.getItem(`latestAiFeedbackState_${postId}`) || location.state?.aiFeedbackState);
+
+
   const [aiFeedbackState, setAiFeedbackState] = useState(aiFeedbackStateFromParent);
   console.log("from parent" ,aiFeedbackStateFromParent);
   const [isGeneratingFeedback, setIsGeneratingFeedback] = 
@@ -179,13 +184,17 @@ const CreateFeedback = () => {
     }
 
     return(() => {
-      clearInterval(interval);
+
+      clearInterval(intervalRef.current);
+
     });
     
   } , []);
 
 
   useEffect(() => {
+    localStorage.setItem(`latestAiFeedbackState_${postId}`,aiFeedbackState);
+
    if(aiFeedbackState ===  AI_FEEDBACK_REVIEW_REQUESTED)
    {
       try 
@@ -961,27 +970,31 @@ const handleSaveAnnotation = async () => {
   };
   
   const startPollingAiFeedbackState = async () => {
-
-    interval = setInterval(async () => {
+    console.log("11111111111111111");
+    intervalRef.current = setInterval(async () => {
     try {
+        console.log("2222222222222222222222222");
         const latestAiFeedbackState = await getAiFeedbackState();
+        localStorage.setItem(`latestAiFeedbackState_${postId}`, latestAiFeedbackState);
         setAiFeedbackState(latestAiFeedbackState);
 
         if (latestAiFeedbackState === AI_FEEDBACK_REVIEWED) {
-          clearInterval(interval);
+          clearInterval(intervalRef.current);
           setIsGeneratingFeedback(false);
           setIsPaused(false);
           setDrawing(false);
           window.location.reload();
         }
+
+
     }
     catch(ex)
     {
-        clearInterval(interval);
+        clearInterval(intervalRef.current);
      }
     }, POLLING_INTERVAL_IN_SECS);
 
-    setTimerInterval(interval);
+    setTimerInterval(intervalRef.current);
 
 
     // setTimeout(() => {
