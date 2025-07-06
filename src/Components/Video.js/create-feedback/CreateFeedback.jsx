@@ -107,6 +107,7 @@ const CreateFeedback = () => {
   const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
   const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
+  let interval =  null;
 
 
 
@@ -178,7 +179,7 @@ const CreateFeedback = () => {
     }
 
     return(() => {
-      clearInterval(timerInterval);
+      clearInterval(interval);
     });
     
   } , []);
@@ -961,7 +962,7 @@ const handleSaveAnnotation = async () => {
   
   const startPollingAiFeedbackState = async () => {
 
-    const interval = setInterval(async () => {
+    interval = setInterval(async () => {
     try {
         const latestAiFeedbackState = await getAiFeedbackState();
         setAiFeedbackState(latestAiFeedbackState);
