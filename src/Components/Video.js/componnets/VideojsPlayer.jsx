@@ -365,7 +365,9 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
         console.log("Fetched annotation data:", data,response?.data?.areNewAiFeedbacksPresent);
         setAnnotations(data);
-        setDisplayDialogBoxForNewAIFeedbacks(response?.data?.areNewAiFeedbacksPresent);
+        if (setDisplayDialogBoxForNewAIFeedbacks && typeof setDisplayDialogBoxForNewAIFeedbacks === 'function') {
+          setDisplayDialogBoxForNewAIFeedbacks(response?.data?.areNewAiFeedbacksPresent);
+        }
         loadVideo();
       } catch (error) {
         console.error("Error fetching annotations:", error.message);
