@@ -157,7 +157,7 @@ const CreateFeedback = () => {
   const AI_FEEDBACK_CREATED = "created";
   const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
   const AI_FEEDBACK_REVIEWED = "reviewed";
-  const POLLING_INTERVAL_IN_SECS = 2000;
+  const POLLING_INTERVAL_IN_SECS = 10000;
   const STOP_POLLING_AFTER_SECS = 18000;
   const RELOADED_PAGE_STR = "reload";
   const [timerInterval , setTimerInterval] = useState();
