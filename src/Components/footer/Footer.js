@@ -10,7 +10,7 @@ export default function Footer() {
     const scrollToTop = () => {
         window.scrollTo({
             top: 0,
-            behavior: 'smooth'
+            left:0
         });
     };
 
@@ -21,7 +21,7 @@ export default function Footer() {
 
     if (isReportsPath) {
         return;
-    }
+    } 
 
     return (
         <footer>
@@ -31,8 +31,8 @@ export default function Footer() {
                     <div className={styles.box}>
                         <h6>company</h6>
                         <ul>
-                            <li><Link to="/blogs">Blog</Link></li>
-                            <li><Link to="/about">About us</Link></li>
+                        <li><a href="/blogs">Blog</a></li>
+                        <li><a href="/about">About us</a></li>
                             <li className={styles.socialIcons}>
                                 <a href="https://www.linkedin.com/company/visist-ai/" target="_blank" rel="noopener noreferrer">
                                     <i className="fa-brands fa-linkedin"></i>
@@ -53,16 +53,15 @@ export default function Footer() {
                         <h6>Contact US</h6>
                         <ul>
                             <li><a href="mailto:info@visist.ai">info@visist.ai</a></li>
-                            <li><a href='https://maps.app.goo.gl/nHB3ehxGGAPM3T747' target='_blank'>62/2-1, 8MAIN, 132 EMBASSY HERITAGE, MALLESWARAM, BENGALURU 560055 INDIA</a></li>
+                            <li><a href='https://maps.app.goo.gl/nHB3ehxGGAPM3T747' target='_blank' rel="noopener noreferrer">62/2-1, 8MAIN, 132 EMBASSY HERITAGE, MALLESWARAM, BENGALURU 560055 INDIA</a></li>
 
                         </ul>
                     </div>
                     <div className={styles.box}>
                         <h6>Legal</h6>
                         <ul>
-                            <li><Link to='/term_service'>Terms of Service</Link></li>
-                            <li><Link to='/privacy_policy'>Privacy Policy</Link></li>
-
+                        <li><a href='/term_service'>Terms of Service</a></li>
+                        <li><a href='/privacy_policy'>Privacy Policy</a></li>
                         </ul>
                     </div>
                     <div className={styles.box}>

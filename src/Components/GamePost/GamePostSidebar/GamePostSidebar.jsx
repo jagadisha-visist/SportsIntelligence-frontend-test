@@ -29,7 +29,7 @@ const guidelines = [
   },
 ];
 
-const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
+const GamePostSidebar = ({ isMenuOpen, toggleMenu }) => {
     const dispatch = useDispatch()
     const { pathname } = useLocation()
     const isGameVideoPath = pathname.includes("game-videos")
@@ -40,7 +40,7 @@ const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
 
     return (
         <div className={`${styles.GamePostSidebar} ${isMenuOpen ? styles.open : ''}`}>
-            <ul >
+            <ul>
                 <li>
                     <NavLink
                         to="game-videos"
@@ -48,7 +48,8 @@ const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
                         className={({ isActive }) => (isActive ? styles.active : "")}
                     >
                         <i className="fa-solid fa-video"></i>
-                        Videos</NavLink>
+                        Videos
+                    </NavLink>
                 </li>
                 <li>
                     <NavLink
@@ -57,13 +58,15 @@ const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
                         className={({ isActive }) => (isActive ? styles.active : "")}
                     >
                         <i className="fa-solid fa-bars"></i>
-                        Reports</NavLink>
+                        Reports
+                    </NavLink>
                 </li>
                 <li>
                     <NavLink
                         to="game-membership"
                         onClick={toggleMenu}
-                        className={({ isActive }) => (isActive ? styles.active : "")}>
+                        className={({ isActive }) => (isActive ? styles.active : "")}
+                    >
                         <i className="fa-solid fa-desktop"></i>
                         Membership
                     </NavLink>
@@ -75,12 +78,12 @@ const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
                         className={({ isActive }) => (isActive ? styles.active : "")}
                     >
                         <i className="fa-solid fa-phone"></i>
-                        Support</NavLink>
+                        Support
+                    </NavLink>
                 </li>
             </ul>
 
-            {
-                isGameVideoPath &&
+            {isGameVideoPath && (
                 <div className={styles.guideline_video_wrap}>
                     <div className={styles.content_wrap}>
                         <div className={styles.header}>
@@ -88,49 +91,45 @@ const GamePostSidebar = ({isMenuOpen, toggleMenu}) => {
                         </div>
                         <div className={styles.content}>
                             <div className={styles.guidelines_wrp}>
-                                {guidelines.map((ele) => {
-                                    return (
-                                        <div key={ele.id} className={styles.guidelines_list}>
-                                            <Avatar
-                                                sx={{
-                                                    width: {
-                                                        xs: "2px",
-                                                        md: "4px",
-                                                        lg: "6px"
-                                                    },
-                                                    height: {
-                                                        xs: "2px",
-                                                        md: "4px",
-                                                        lg: "6px"
-                                                    },
-                                                    padding: {
-                                                        xs: "10px",
-                                                        md: "12px",
-                                                        lg: "14px"
-                                                    },
-                                                    backgroundColor: "#247E45"
-                                                }}
-                                            >
-                                                {ele.id}
-                                            </Avatar>
-
-                                            <p>{ele.guideline}</p>
-                                        </div>
-                                    );
-                                })}
+                                {guidelines.map((ele) => (
+                                    <div key={ele.id} className={styles.guidelines_list}>
+                                        <Avatar
+                                            sx={{
+                                                width: {
+                                                    xs: "2px",
+                                                    md: "4px",
+                                                    lg: "6px"
+                                                },
+                                                height: {
+                                                    xs: "2px",
+                                                    md: "4px",
+                                                    lg: "6px"
+                                                },
+                                                padding: {
+                                                    xs: "10px",
+                                                    md: "12px",
+                                                    lg: "14px"
+                                                },
+                                                backgroundColor: "#247E45"
+                                            }}
+                                        >
+                                            {ele.id}
+                                        </Avatar>
+                                        <p>{ele.guideline}</p>
+                                    </div>
+                                ))}
                             </div>
-
                             <div className={styles.bottom_wrap}>
-                                <p onClick={handleOpenUploadVideoGuidelineDialog}>or <Link>Watch the guideline video <i className="fa-solid fa-arrow-up-right-from-square"></i></Link></p>
+                                <p onClick={handleOpenUploadVideoGuidelineDialog}>
+                                    or <Link>Watch the guideline video <i className="fa-solid fa-arrow-up-right-from-square"></i></Link>
+                                </p>
                             </div>
                         </div>
-
                     </div>
                 </div>
-            }
+            )}
 
             <UploadGuidelineVideoModel />
-
         </div>
     )
 }
