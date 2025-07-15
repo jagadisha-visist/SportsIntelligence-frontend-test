@@ -3,13 +3,14 @@
 .wrp {
     padding-inline: 1rem;
     display: flex;
-    min-height: 100dvh; /* Ensure full viewport height */
+    min-height: 100vh; /* Ensure full viewport height */
     position: relative;
 
     .sidenav {
         border-right: 1px solid rgb(211, 208, 208);
         width: 320px;
         height: 100%;
+        min-height: 134vh; /* Ensure full height */
         transition: transform 0.6s ease;
         overflow-y: auto;
         position: relative;
@@ -290,4 +291,74 @@
             }
         }
     }
+}
+
+@media screen and (max-width: 992px) {
+  .wrp {
+    padding-inline: 0.5rem;
+    flex-direction: column;
+    position: relative;
+    min-height: 100dvh;
+
+    .sidenav {
+      width: 220px;
+      position: absolute;
+      transform: translateX(-100%);
+      background-color: #fff;
+      z-index: 3;
+      height: 100%;
+      transition: transform 0.6s ease;
+      will-change: transform;
+
+      &.open {
+        transform: translateX(0);
+        box-shadow: 2px 0 5px rgba(0, 0, 0, 0.2);
+      }
+
+      ul {
+        margin-top: 1rem;
+
+        li {
+          margin-block: 1.5rem;
+
+          a {
+            padding: 8px 16px;
+            font-size: 16px;
+          }
+        }
+      }
+
+      .guideline_video_wrap {
+        padding-block: 0.75rem;
+
+        .content {
+          padding: 0.75rem;
+        }
+      }
+    }
+
+    .content {
+      padding: 0.5rem;
+      width: 100%;
+
+      .toggle_button {
+        display: flex;
+
+        button {
+          width: 40px;
+          height: 40px;
+
+          span {
+            width: 25px;
+            height: 2px;
+
+            &:nth-child(1),
+            &:nth-child(2) {
+              width: 15px;
+            }
+          }
+        }
+      }
+    }
+  }
 }

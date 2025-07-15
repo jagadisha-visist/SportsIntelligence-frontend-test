@@ -34,7 +34,7 @@ console.warn = (...args) => {
   originalWarn.apply(console, args);
 };
 const dropdownOptions = [
-    { value: 'default', label: 'Default' },
+    { value: 'default', label: 'Sort  by' },
     { value: 'created', label: 'Uploaded' },
     { value: 'reviewRequested', label: 'Requested' },
     { value: 'reviewed', label: 'Completed' },
@@ -42,7 +42,7 @@ const dropdownOptions = [
 ];
 
 const filterOptions = [
-    { value: 'all', label: 'All' },
+    { value: 'all', label: 'Filter By' },
     { value: 'bookmarked', label: 'Bookmarked' },
     { value: 'unbookmarked', label: 'Unbookmarked' },
 ];
@@ -556,7 +556,7 @@ const GameVideos = () => {
             .catch((error) => console.error('Error fetching the JSON:', error));
     }, []);
 
-    const videocoutn = postCountData?.data?.count
+    const videocoutn = typeof postCountData?.data === "number" ? postCountData.data : postCountData?.data?.count;
 
 
     const setSearchText = (searchText) => {
@@ -616,34 +616,30 @@ const GameVideos = () => {
 
 
                <div className={styles.filter_search_container}>
-                    <div className={styles.search_dropdown_wrapper}>
-                        <SearchVideos
-                            setSearchText={setSearchText}
-                            existingSearchText={localStorage.getItem(searchTermKey)}
-                            placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}
-                            className={styles.search_videos}
-                        />
-                        <div className={styles.dropdown_container}>
-                             <CustomDropdown
-                                options={filterOptions}
-                                selectedValue={filterOption}
-                                onChange={handleFilterChange}
-                                label="Filter By"
-                            />
-                            <CustomDropdown
-                                options={dropdownOptions}
-                                selectedValue={sortOption}
-                                onChange={handleSortChange}
-                                label="Sort By"
-                            />
-                        </div>
-                    </div>
-                    {data?.length > 0 && (
-                        <div className={styles.counts}>
-                            Total Videos <span>{data?.length}</span>
-                        </div>
-                    )}
-                </div>
+  <div className={styles.search_group}>
+    <SearchVideos
+      setSearchText={setSearchText}
+      existingSearchText={localStorage.getItem(searchTermKey)}
+      placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}
+      className={styles.search_videos}
+    />
+  </div>
+  <div className={styles.dropdown_group}>
+    <CustomDropdown
+      options={filterOptions}
+      selectedValue={filterOption}
+      onChange={handleFilterChange}
+    />
+    <CustomDropdown
+      options={dropdownOptions}
+      selectedValue={sortOption}
+      onChange={handleSortChange}
+    />
+    <div className={styles.counts}>
+      Total Videos <span>{videocoutn || 0}</span>
+    </div>
+  </div>
+</div>
                 
 
 

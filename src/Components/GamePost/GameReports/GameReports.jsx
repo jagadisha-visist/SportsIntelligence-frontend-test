@@ -86,12 +86,12 @@ const getTimeRange = (range) => {
 };
 
 const filterOptions = [
-    { value: 'reviewed', label: 'Completed' },
+    { value: 'reviewed', label: 'Filter By' },
     { value: 'favourites', label: 'Favourites' },
 ];
 
 const sortOptions = [
-    { value: 'newToOld', label: 'New to Old' },
+    { value: 'newToOld', label: 'Sort By' },
     { value: 'oldToNew', label: 'Old to New' },
 ];
 
@@ -395,13 +395,13 @@ const GameReports = () => {
                         options={filterOptions}
                         selectedValue={filterOption}
                         onChange={handleFilterChange}
-                        label="Filter by"
+                        label=""
                     />
                     <CustomDropdown
                         options={sortOptions}
                         selectedValue={sortOption}
                         onChange={handleSortChange}
-                        label="Sort by"
+                        label=""
                     />
                 </div>
             </div>

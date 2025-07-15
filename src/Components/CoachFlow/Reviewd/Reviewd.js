@@ -92,6 +92,7 @@ const getTimeRange = (range) => {
 };
 
 const sortOptions = [
+    { value: 'newToOld', label: 'Sort By' },
     { value: 'newToOld', label: 'New to Old' },
     { value: 'oldToNew', label: 'Old to New' },
 ];
@@ -298,7 +299,7 @@ const Reviewd = () => {
                         options={sortOptions}
                         selectedValue={sortOption}
                         onChange={handleSortChange}
-                        label="Sort by"
+                        label=""
                     />
                 </div>
             </div>
