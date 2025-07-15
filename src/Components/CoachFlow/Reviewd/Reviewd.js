@@ -6,7 +6,6 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import DeleteForeverIcon from '@mui/icons-material/DeleteForever';
 import { Dialog, IconButton, DialogContent, DialogTitle, Button, Pagination, Stack, Box, CircularProgress } from '@mui/material'
 import CloseIcon from '@mui/icons-material/Close';
-
 import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 import CoachFeedback from '../CoachFeedback';
@@ -19,7 +18,16 @@ import { useNavigate } from 'react-router-dom';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX } from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 
+// Suppress videojs deprecation warning
+const originalWarn = console.warn;
+console.warn = (...args) => {
+  if (args[0] && typeof args[0] === 'string' && args[0].includes('videojs.plugin() is deprecated')) {
+    return; // Suppress this specific warning
+  }
+  originalWarn.apply(console, args);
+};
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -81,7 +89,13 @@ const getTimeRange = (range) => {
             end = null;
     }
     return { start: start?.getTime(), end: end?.getTime() };
-}
+};
+
+const sortOptions = [
+    { value: 'newToOld', label: 'New to Old' },
+    { value: 'oldToNew', label: 'Old to New' },
+];
+
 const Reviewd = () => {
     const env = process.env.REACT_APP_ENV;
     const dispatch = useDispatch();
@@ -95,49 +109,47 @@ const Reviewd = () => {
     console.log("videos==============", videos)
     const [page, setPage] = useState(1); // State to manage the current page
     const [totalPages, setTotalPages] = useState(1); // Total pages from the response
-    const [sortOption, setSortOption] = useState('default');
+    const [sortOption, setSortOption] = useState('newToOld'); // Fix: Change from 'default' to 'newToOld'
     const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
     const [skip, setSkip] = useState(0);
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
     const [paginationKey, setPaginationKey] = useState(0);
 
-
     const postCountData = useSelector(state => state.video.videosCount);
-    
-    const COUNT = Math.ceil(postCountData?.data?.count / limit)
-    const videocoutn = postCountData?.data?.count
-
+    const COUNT = Math.ceil(postCountData?.data?.count / limit);
+    const videocoutn = postCountData?.data?.count;
     let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
-    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT)
-    
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords / VIDEO_SEARCH_API_LIMIT);
     const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_Reviewed";
-    
 
-
+    // Fix: Use data from Redux instead of local videos state
     let filteredVideos = [];
     if (env === "standalone") {
-        filteredVideos = data.filter(video => video.state === "reviewed"); // Update the outer variable
-        console.log("filteredVideos", filteredVideos); // This should now reflect correctly
+        filteredVideos = data.filter(video => video.state === "reviewed");
+        console.log("filteredVideos", filteredVideos);
+    } else {
+        // Use data from Redux for non-standalone mode
+        filteredVideos = data || [];
     }
+    console.log("videos==============", filteredVideos);
 
+    const constructSort = () => {
+        return sortOption === 'newToOld' ? { "updatedAt": -1 } : { "updatedAt": 1 };
+    };
 
-    console.log("data========", data)
-
-    //All Posts Details
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
+            const sort = constructSort();
             dispatch(getVideos(jwtToken, {
                 "condition": {
                     "state": ["reviewed"],
-                    "searchTerm" : searchTerm
+                    "searchTerm": searchTerm
                 },
-                "sort": {
-                    "updatedAt": -1
-                },
+                "sort": sort,
                 "skip": skip,
-                 "limit": VIDEO_SEARCH_API_LIMIT,
+                "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
     }, [jwtToken, userId, page, sortOption, skip, searchTerm]);
@@ -147,9 +159,9 @@ const Reviewd = () => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
             dispatch(getAllPostCounts(jwtToken, {
                 "condition": {
-                    "state": ["reviewed"]
+                    "state": ["reviewed"],
+                    "poster": userId // Fix: Add poster field which is required for the API
                 },
-
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit]);
@@ -199,7 +211,6 @@ const Reviewd = () => {
         setIsModalOpen(false);
     };
 
-
     const handleClickDel = async (video) => {
         try {
             const response = await fetch(`http://localhost:3000/api/videos/${video._id}`, {
@@ -241,96 +252,80 @@ const Reviewd = () => {
             localStorage.setItem("lastname", lastName || "");
             console.log("First Name:", firstName, "Last Name:", lastName);
         }
-
     }
 
-    
-    
     const setSearchText = (searchText) => {
-        
-        if(searchTerm !== searchText) {
-        console.log("setting searchterm", searchText);
-        
-        //  Save current pagination state before searching
-        if (searchText && searchText.trim() !== "" && !searchTerm) {
-            setPreSearchPaginationState({
-                skip: skip,
-                page: page
-            });
+        if (searchTerm !== searchText) {
+            console.log("setting searchterm", searchText);
+            if (searchText && searchText.trim() !== "" && !searchTerm) {
+                setPreSearchPaginationState({
+                    skip: skip,
+                    page: page
+                });
+            }
+            if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
+                setSkip(preSearchPaginationState.skip);
+                setPage(preSearchPaginationState.page);
+                setPreSearchPaginationState(null);
+            } else {
+                setSkip(0);
+                setPage(1);
+            }
+            setSearchTerm(searchText);
+            localStorage.setItem(searchTermKey, searchText);
+            setPaginationKey(prev => prev + 1);
         }
-        
-        //  Restore pagination state when clearing search
-        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
-            setSkip(preSearchPaginationState.skip);
-            setPage(preSearchPaginationState.page);
-            setPreSearchPaginationState(null);
-        } else {
-            // Normal search - reset to first page
-            setSkip(0);
-            setPage(1); 
-        }
-        
-        setSearchTerm(searchText);
-        localStorage.setItem(searchTermKey, searchText);
-        
-        //  pagination component re-render
-        setPaginationKey(prev => prev + 1);
-    }
+    };
+
+    const handleSortChange = (newSortOption) => {
+        setSortOption(newSortOption);
+        setPage(1);
+        setSkip(0);
+        setUpdateTrigger(prev => !prev);
     };
 
     return (
         <div>
-            {/* Thumbnail Grid */}
             <div className={styles.filters}>
-                {/* <div style={{ display: "flex", alignItems: 'center', gap: "2rem" }}>
-                    <div className={styles.searchbox_short}>
-                        <i style={{ marginRight: "1rem" }} className="fa fa-search"></i>
-                        <input type="text" placeholder="Search by age and athlete" />
-                    </div>
-                    <i class="fa-solid fa-arrow-up-wide-short" style={{ color: "#777", fontSize: "28px" }}></i>
-
-                </div> */}
                 <h1>My Reviews</h1>
-
-                {/* <div className={styles.counts}>
-                    Remaining video count <span>{data?.length || 0}/{videocoutn || 0}</span>
-                </div> */}
             </div>
 
-            <SearchVideos setSearchText={setSearchText}  existingSearchText={localStorage.getItem(searchTermKey)}
-                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT} />
-            
+            <div className={styles.filter_search_container}>
+                <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                              placeholderText={SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT} />
+                <div className={styles.dropdown_container}>
+                    <CustomDropdown
+                        options={sortOptions}
+                        selectedValue={sortOption}
+                        onChange={handleSortChange}
+                        label="Sort by"
+                    />
+                </div>
+            </div>
+
             <div className={styles.video_section}>
-                {/* <h1>My Reviews</h1> */}
-                {isStarted ? 
-               <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
-               <CircularProgress /> <p>Loading....</p>
-           </Box>
-                : 
-                <div className={styles.wrp_video}>
-
-                    {
-
-                        (env === "standalone" ? filteredVideos.length > 0 : data?.length > 0) ? (
+                {isStarted ?
+                    <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
+                        <CircularProgress /> <p>Loading....</p>
+                    </Box>
+                    :
+                    <div className={styles.wrp_video}>
+                        {(env === "standalone" ? filteredVideos.length > 0 : data.length > 0) ? (
                             (env === "standalone" ? filteredVideos : data)?.map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
-
                                 return (
                                     <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)}>
                                         <div className={styles.data_icons_container}>
                                             <div className={styles.date_cont}>
-                                                 <div className={styles.leftContent}>
-                                                     <p className={styles.playerName}>{extractPlayerName(video)}</p>
+                                                <div className={styles.leftContent}>
+                                                    <p className={styles.playerName}>{extractPlayerName(video)}</p>
                                                     <p className={styles.videoTitle}>{truncateTitle(extractTitle(video.game[0]?.path))}</p>
-                                                                                                
-                                                 </div>
-                                                <span></span>
+                                                </div>
                                                 <div className={styles.videoDate}>
-                                                <p>{dataFormatter(video.updatedAt)}</p>
+                                                    <p>{dataFormatter(video.updatedAt)}</p>
                                                 </div>
                                             </div>
                                         </div>
-
                                         <div className={styles.video_box}>
                                             <div
                                                 className={styles.video_cont}
@@ -352,37 +347,14 @@ const Reviewd = () => {
                                 );
                             })
                         ) : (
-                            <p style={{height:"30vh"}}>No videos available</p>
-                        )
-
-                    }
-
-                </div>}
-
-                <div>{data && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
-                                
-                                
-                                </div>
-                                
-                {/* <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                    {COUNT > 0 && (
-                        <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "center" }}>
-                            <Pagination
-                                count={COUNT}
-                                page={page}
-                                onChange={handleChange}
-                                size="large"
-                                color="primary"
-                            />
-                        </Stack>
-                    )}
-                </div> */}
-
-                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
-
-
+                            <p style={{ height: "30vh" }}>No videos available</p>
+                        )}
+                    </div>
+                }
+                <div>{data.length > 0 && data?.length === 0 && <p className={styles.noVideosFoundForTag}>No matching videos found for this tag name</p>}
+                </div>
+                {totalNumberOfPages > 0 && <SearchUploadedVideoPagination key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} />}
             </div>
-
 
             <ToastContainer
                 position="top-right"
@@ -396,7 +368,6 @@ const Reviewd = () => {
                 pauseOnHover
                 theme="dark"
             />
-
         </div>
     );
 };

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styles from "./Pending.module.scss"
 import { faCirclePlay } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { Box, Button, CircularProgress } from '@mui/material'; // Material UI Dialog components
+import { Box, Button, CircularProgress } from '@mui/material';
 import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from 'react-redux';
@@ -10,8 +10,9 @@ import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../.
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
-import { VIDEO_SEARCH_API_LIMIT , SEARCH_BOX, VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY} from "../../../constant"
+import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX, VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY } from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
+import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -30,13 +31,12 @@ const dataFormatter = (dateString) => {
     const minutes = inputDate.getMinutes();
 
     return `${day} ${monthNames[monthIndex]} ${year} ${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-}
-
+};
 
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  
     const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, ""); 
-    return filename 
+    return filename;
 };
 const truncateTitle = (filename) => {
     if (!filename) return "";
@@ -45,14 +45,13 @@ const truncateTitle = (filename) => {
 };
 
 const extractPlayerName = (video) => {
-
     console.log("vidzzzzzzzzzzzz",video.poster.profileData.name)
     if (!video || !video.poster || !video.poster.profileData || !video.poster.profileData.name) {
-        return "Unknown";  // Handle missing values safely
+        return "Unknown";
     }
 
-    const { firstName = "",  lastName = "" } = video.poster.profileData.name;
-    return `${firstName}  ${lastName}`.trim(); 
+    const { firstName = "", lastName = "" } = video.poster.profileData.name;
+    return `${firstName} ${lastName}`.trim(); 
 };
 
 const Pending = () => {
@@ -65,7 +64,7 @@ const Pending = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [page, setPage] = useState(1); // State to manage the current page
     const [totalPages, setTotalPages] = useState(1); // Total pages from the response
-    const [sortOption, setSortOption] = useState('default');
+    const [sortOption, setSortOption] = useState('newToOld'); // Fix: Change from 'default' to 'newToOld'
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
@@ -80,34 +79,32 @@ const Pending = () => {
     const searchTermKey = "searchText_Pending";
     const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
     const [paginationKey, setPaginationKey] = useState(0);
-    
 
+    const sortOptions = [
+        { value: 'newToOld', label: 'New to Old' },
+        { value: 'oldToNew', label: 'Old to New' },
+    ];
 
-    //All Posts Count
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
             dispatch(getAllPostCounts(jwtToken, {
                 "condition": {
-                    "state": ["review_requested"]
+                    "state": ["review_requested"],
+                    "poster": userId // Fix: Add poster field which is required for the API
                 },
-
             }));
         }
     }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit]);
 
-
-    //All Posts Details
     useEffect(() => {
-
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
+            const sort = sortOption === 'newToOld' ? { "updatedAt": -1 } : sortOption === 'oldToNew' ? { "updatedAt": 1 } : { "updatedAt": -1 };
             dispatch(getVideos(jwtToken, {
                 "condition": {
                     "state": ["review_requested"],
-                    "searchTerm" : searchTerm
+                    "searchTerm": searchTerm
                 },
-                "sort": {
-                    "updatedAt": -1
-                },
+                "sort": sort,
                 "skip": skip,
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
@@ -159,10 +156,9 @@ const Pending = () => {
 
     let filteredVideos = [];
     if (env === "standalone") {
-        filteredVideos = data.filter(video => video.state === "review_requested"); // Update the outer variable
-        console.log("filteredVideos", filteredVideos); // This should now reflect correctly
+        filteredVideos = data.filter(video => video.state === "review_requested");
+        console.log("filteredVideos", filteredVideos);
     }
-
 
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
@@ -183,7 +179,6 @@ const Pending = () => {
             });
         }
     }, [data, jwtToken, userId]);
-
 
     const navigate = useNavigate();
 
@@ -246,53 +241,53 @@ const Pending = () => {
     }
 };
 
-
-    useEffect(() => 
-        {
-
-
-        },[searchTerm]);
-
-
+    const handleSortChange = (newSortOption) => {
+        setSortOption(newSortOption);
+        setPage(1);
+        setSkip(0);
+        setUpdateTrigger(prev => !prev);
+    };
 
     return (
         <div>
-            {/* Thumbnail Grid */}
-            <div className={styles.filters} >
+            <div className={styles.filters}>
                 <h1>Video Queue</h1>
             </div>
 
-            <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
-                          placeholderText = {SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT}/>
-            
-           
-            
+            <div className={styles.filter_search_container}>
+                <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
+                              placeholderText={SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT} />
+                <div className={styles.dropdown_container}>
+                    <CustomDropdown
+                        options={sortOptions}
+                        selectedValue={sortOption}
+                        onChange={handleSortChange}
+                        label="Sort by"
+                    />
+                </div>
+            </div>
+
             <div className={styles.video_section}>
                 {isStarted ?
                     <Box sx={{ display: 'flex', justifyContent: "center", alignItems: "center", height: "25vh" }}>
                         <CircularProgress /> <p>Loading....</p>
                     </Box>
-
                     :
                     <div className={styles.wrp_video}>
-                        {(env === "standalone" ? filteredVideos?.length : data?.length) > 0 ? (
-                              (env === "standalone" ? filteredVideos : data)?.map((video) => {
+                        {(env === "standalone" ? filteredVideos.length : data.length) > 0 ? (
+                            (env === "standalone" ? filteredVideos : data)?.map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 return (
-                                                    
-                                        <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
+                                    <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)} >
                                         <div className={styles.data_icons_container}>
-                                        <div className={styles.date_cont}>
-                                            <div className={styles.leftContent}>
-                                            <p className={styles.playerName}>{extractPlayerName(video)}</p>
-                                            <p className={styles.videoTitle}>{truncateTitle(extractTitle(video.game[0]?.path))}</p>
-                                                
+                                            <div className={styles.date_cont}>
+                                                <div className={styles.leftContent}>
+                                                    <p className={styles.playerName}>{extractPlayerName(video)}</p>
+                                                    <p className={styles.videoTitle}>{truncateTitle(extractTitle(video.game[0]?.path))}</p>
+                                                </div>
+                                                <p className={styles.videoDate}>{dataFormatter(video.updatedAt)}</p>
                                             </div>
-                                            <p className={styles.videoDate}>{dataFormatter(video.updatedAt)}</p>
                                         </div>
-
-                                        </div>
-
                                         <div className={styles.video_box}>
                                             <div
                                                 className={styles.video_cont}
@@ -315,12 +310,11 @@ const Pending = () => {
                         ) : (
                             <p>No videos available</p>
                         )}
-                    </div>}
-                        
-                    <div>{data?.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for your search text</p>}
-                    </div> 
-                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination  key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
-                
+                    </div>
+                }
+                <div>{data.length > 0 && data?.length === 0 && <p className={styles.noVideosFoundForTag}>No matching videos found for your search text</p>}
+                </div>
+                {totalNumberOfPages > 0 && <SearchUploadedVideoPagination key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} />}
             </div>
 
             <ToastContainer

@@ -25,12 +25,26 @@ import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX , COACH_NOT_ASSIGNED} from "../../..
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
 
+// Suppress videojs deprecation warning
+const originalWarn = console.warn;
+console.warn = (...args) => {
+  if (args[0] && typeof args[0] === 'string' && args[0].includes('videojs.plugin() is deprecated')) {
+    return; // Suppress this specific warning
+  }
+  originalWarn.apply(console, args);
+};
 const dropdownOptions = [
     { value: 'default', label: 'Default' },
     { value: 'created', label: 'Uploaded' },
     { value: 'reviewRequested', label: 'Requested' },
     { value: 'reviewed', label: 'Completed' },
     { value: 'favourites', label: 'Favourites' },
+];
+
+const filterOptions = [
+    { value: 'all', label: 'All' },
+    { value: 'bookmarked', label: 'Bookmarked' },
+    { value: 'unbookmarked', label: 'Unbookmarked' },
 ];
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  
@@ -113,7 +127,8 @@ const GameVideos = () => {
     const [page, setPage] = useState(1);
     const [skip, setSkip] = useState(0);
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
-    const [sortOption, setSortOption] = useState('default');
+    const [sortOption, setSortOption] = useState(dropdownOptions[0].value);
+    const [filterOption, setFilterOption] = useState(filterOptions[0].value);
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [selectedVideo, setSelectedVideo] = useState(null)
@@ -128,7 +143,8 @@ const GameVideos = () => {
 
 
     useEffect(() => {
-        setSortOption("default");
+        setSortOption(dropdownOptions[0].value);
+        setFilterOption(filterOptions[0].value);
         setPage(1);
         setSkip(0);
     }, [resetToDefault])
@@ -199,7 +215,11 @@ const GameVideos = () => {
         } else {
             conditions.state = ""
         }
-
+        if (filterOption === "bookmarked") {
+            conditions.fav = true;
+        } else if (filterOption === "unbookmarked") {
+            conditions.fav = false;
+        }
         conditions.searchTerm = searchTerm;
 
         return conditions;
@@ -213,7 +233,7 @@ const GameVideos = () => {
                 "condition": conditions,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);
+    }, [jwtToken, userId, page, sortOption,filterOption, updateTrigger, skip, limit, resetToDefault]);
 
     //All Posts Details
     useEffect(() => {
@@ -233,7 +253,7 @@ const GameVideos = () => {
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault,searchTerm]);
+    }, [jwtToken, userId, page, sortOption,filterOption, updateTrigger, skip, limit, resetToDefault,searchTerm]);
 
 
     useEffect(() => {
@@ -366,7 +386,7 @@ const GameVideos = () => {
         );
     }
 
-    function RenderNoVideosWithSearchCondition({ sortOption }) {
+    function RenderNoVideosWithSearchCondition({ sortOption, filterOption }) {
         let searchKey
 
         if (sortOption === "created") {
@@ -379,14 +399,19 @@ const GameVideos = () => {
         } else if (sortOption === "favourites") {
             searchKey = "Favourites"
         }
-        else {
-            searchKey = ""
+        let filterKey = "";
+        if (filterOption === "bookmarked") {
+            filterKey = "Bookmarked";
+        } else if (filterOption === "unbookmarked") {
+            filterKey = "Unbookmarked";
+        } else {
+            filterKey = "All";
         }
 
         return (
             <div className={styles.no_video_view_cont}>
                 <div>
-                    <h5>No video found with provided search key {searchKey}</h5>
+                <h5>No videos found with sort: {searchKey || "Default"} and filter: {filterKey}</h5>
                     {/* <h5>No uploaded videos found</h5> */}
                     {/* <p>Click <Link to="/upload">here</Link> to upload your gameplay video and get a detailed report.</p> */}
                 </div>
@@ -463,10 +488,21 @@ const GameVideos = () => {
     };
 
     const handleSortChange = (newSortOption) => {
-        setSortOption(newSortOption);
-        setPage(1)
-        setSkip(0)
-        setUpdateTrigger(prev => !prev); // Trigger update to refetch data
+        if (dropdownOptions.some(option => option.value === newSortOption)) {
+            setSortOption(newSortOption);
+            setPage(1);
+            setSkip(0);
+            setUpdateTrigger(prev => !prev);
+        }
+    };
+
+    const handleFilterChange = (newFilterOption) => {
+        if (filterOptions.some(option => option.value === newFilterOption)) {
+            setFilterOption(newFilterOption);
+            setPage(1);
+            setSkip(0);
+            setUpdateTrigger(prev => !prev);// Trigger update to refetch data
+        }
     };
 
     async function handleClickBuyCredit() {
@@ -579,9 +615,35 @@ const GameVideos = () => {
                 </div>
 
 
-               
-                <div><SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
-                                   placeholderText = {SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT} /> </div>
+               <div className={styles.filter_search_container}>
+                    <div className={styles.search_dropdown_wrapper}>
+                        <SearchVideos
+                            setSearchText={setSearchText}
+                            existingSearchText={localStorage.getItem(searchTermKey)}
+                            placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}
+                            className={styles.search_videos}
+                        />
+                        <div className={styles.dropdown_container}>
+                             <CustomDropdown
+                                options={filterOptions}
+                                selectedValue={filterOption}
+                                onChange={handleFilterChange}
+                                label="Filter By"
+                            />
+                            <CustomDropdown
+                                options={dropdownOptions}
+                                selectedValue={sortOption}
+                                onChange={handleSortChange}
+                                label="Sort By"
+                            />
+                        </div>
+                    </div>
+                    {data?.length > 0 && (
+                        <div className={styles.counts}>
+                            Total Videos <span>{data?.length}</span>
+                        </div>
+                    )}
+                </div>
                 
 
 
@@ -674,7 +736,9 @@ const GameVideos = () => {
                                 } */}
                             </div>
                         ) : (
-                            sortOption == "favourites" || sortOption == "created" || sortOption == "reviewRequested" || sortOption == "reviewed" ? <RenderNoVideosWithSearchCondition sortOption={sortOption} /> : <RenderNoVideosView />
+                            sortOption == "favourites" || sortOption == "created" || sortOption == "reviewRequested" || sortOption == "reviewed" ? 
+                                <RenderNoVideosWithSearchCondition sortOption={sortOption} filterOption={filterOption} /> : 
+                                <RenderNoVideosView />
                         )}
                     </>
                 )}

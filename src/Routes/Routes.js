@@ -45,7 +45,9 @@ export default function Routers() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+     
       <Nav />
+      <div style={{ minHeight: '57vh' }}>
       <Routes>
         <Route index element={<Home />} />
         {env === "users" ? (
@@ -138,6 +140,7 @@ export default function Routers() {
           <Route path="*" element={<Navigate to="/" />} />
         )}
       </Routes>
+      </div>
       <Footer />
     </BrowserRouter>
   );
