@@ -206,6 +206,7 @@
                     margin: 0;
                     opacity: 0.9;
                     padding-inline: 5px;
+                    color: #404040;
                 }
             }
 
@@ -965,7 +966,7 @@
     }
 }
 
-/*@media screen and (max-width: 992px) {
+@media screen and (max-width: 992px) {
     .filter_search_container {
         flex-direction: row;
         align-items: center;
@@ -1007,7 +1008,7 @@
         }
     }
 }
-*/
+
 @media screen and (max-width: 576px) {
     .filter_search_container {
         flex-direction: column;

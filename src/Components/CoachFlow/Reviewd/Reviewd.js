@@ -322,9 +322,7 @@ const Reviewd = () => {
                                                     <p className={styles.playerName}>{extractPlayerName(video)}</p>
                                                     <p className={styles.videoTitle}>{truncateTitle(extractTitle(video.game[0]?.path))}</p>
                                                 </div>
-                                                <div className={styles.videoDate}>
-                                                    <p>{dataFormatter(video.updatedAt)}</p>
-                                                </div>
+                                                <p className={styles.videoDate}>{dataFormatter(video.updatedAt)}</p>
                                             </div>
                                         </div>
                                         <div className={styles.video_box}>

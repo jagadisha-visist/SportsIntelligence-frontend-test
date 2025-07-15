@@ -148,7 +148,7 @@
                     white-space: nowrap;
                     text-align: right;
                 }
-            
+                
             .playerName {
                 font-size: 10px;
                 color: green;
@@ -172,6 +172,7 @@
                 margin: 0;
                 opacity: 0.9;
                 padding-inline: 5px;
+                color: #404040;
             }
             }
 
@@ -375,14 +376,14 @@
 
     &.deleting {
         animation: fadeOut 0.8s forwards;
+        }
     }
-}
 
-.noVideosFoundForTag {
-    color: red;
-    font-size: 18px;
-    text-align: center;
-    align-items: center;
+    .noVideosFoundForTag {
+        color: red;
+        font-size: 18px;
+        text-align: center;
+        align-items: center;
     margin-top: 3%;
 }
 
@@ -641,9 +642,9 @@
             }
         }
     }
-    .wrp_video {
-        display: grid;
-        grid-template-columns: repeat(1, 1fr);
+        .wrp_video {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
         justify-items: "space-between";
         gap: 1.5rem;
 
@@ -815,9 +816,9 @@
             }
         }
     }
-    .wrp_video {
-        display: grid;
-        grid-template-columns: repeat(1, 1fr);
+        .wrp_video {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
         justify-items: "space-between";
         gap: 3rem;
 
@@ -887,7 +888,7 @@
                         border-radius: 0;
                         z-index: 2;
                         text-transform: capitalize;
-                        font-size: 14px;
+                    font-size: 14px;
                         font-weight: 500;
                         border-bottom-left-radius: 10px;
                         border-bottom-right-radius: 10px;
