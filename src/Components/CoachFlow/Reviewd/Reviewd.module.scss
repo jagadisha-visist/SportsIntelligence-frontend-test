@@ -97,8 +97,8 @@
     }
 }
 
-.wrp_video {
-    display: grid;
+    .wrp_video {
+        display: grid;
     grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
     gap: 3rem;
     max-width: 100%;
@@ -125,7 +125,7 @@
                 width: 100%;
                 gap: 3px;
                 overflow: hidden;
-            
+
                 .leftContent {
                     display: flex;
                     flex-direction: column;
@@ -141,7 +141,7 @@
                     white-space: nowrap;
                     color:black;
                 }
-                
+
                 .videoDate {
                     font-size: 13px;
                     opacity: 0.8;
@@ -150,11 +150,11 @@
                 }
                 
             .playerName {
-                font-size: 10px;
+                        font-size: 10px;
                 color: green;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
                 max-width: 100%;
                 text-align: left;
             }

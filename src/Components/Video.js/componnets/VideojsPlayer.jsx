@@ -477,12 +477,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   return (
     <>
     <div className={styles.video_container}>
-      {!videoLoaded && (
-        <div className={styles.loader}>
-          <div className={styles.spinner}></div>
-        </div>
-      )}
-      <div className={styles.video_controls}>
+      <div className={styles.video_controls} style={{ position: 'relative' }}>
+        {!videoLoaded && (
+          <div className={styles.loader} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 10 }}>
+            <div className={styles.spinner}></div>
+          </div>
+        )}
         <video
           key={videoKey}
           ref={videoRef}
