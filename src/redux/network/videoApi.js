@@ -5,55 +5,30 @@ import { error_GetFetchVideoContent, error_GetVideo, error_GetVideosCount, isSta
 const env = process.env.REACT_APP_ENV;
 
 export const getAllPostCounts = (jwtToken, formData) => {
-    console.log("HITTING - getAllPostCounts", jwtToken, formData);
-
-
     return dispatch => {
         dispatch(isStarted_GetVideosCount());
-        let apiUrl;
+        let apiUrl = new URL(POST_LIST_POST); // Use the same endpoint as getVideos
 
-        if (env === "standalone") {
-            // apiUrl = new URL('/game-posts/Video.json');
-         } 
-        else {
-            let urlWithUserId = GET_VIDEO_UPLOAD_QUOTA.replace('{userId}',formData.condition.poster);
-            let urlWithUserIdAndState = urlWithUserId.concat(
-                                     formData.condition.state === '' ? 'none' : formData.condition.state);
-            apiUrl = new URL(urlWithUserIdAndState);
-        }
-
-        console.log("url is " , apiUrl);
         fetch(apiUrl, {
-            method: "GET",
+            method: "POST",
             headers: {
                 'Authorization': `Bearer ${jwtToken}`,
                 'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        })
+        .then(res => res.json())
+        .then(response => {
+            if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
+                throw new Error('Server error: ' + response.message);
             }
-        }).then(res => {
-                console.log("$$$$$$$$$$$$$$$$$$$$$$$$$" , res);
-                if (!res.ok) {
-                    if (res.status === 401) {
-                        // Unauthorized
-                        window.location = LOGIN_REDIRECT;
-                        localStorage.clear()
-                        dispatch(setIsLoginDialog(true))
-                    } else {
-                        throw new Error(res.statusText || "Something went wrong");
-                    }
-                }
-                return res.json();
-            })
-            .then(response => {
-                console.log("video success response", response)
-                if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
-                    throw new Error('Server error: ' + response.message);
-                }
-                dispatch(success_GetVideosCount(response.data));
-            })
-            .catch(error => {
-                console.error(error.message);
-                dispatch(error_GetVideosCount(error.message));
-            });
+            // Extract the count
+            const count = response.data.totalNumberOfRecords;
+            dispatch(success_GetVideosCount(count));
+        })
+        .catch(error => {
+            dispatch(error_GetVideosCount(error.message));
+        });
     }
 
 }

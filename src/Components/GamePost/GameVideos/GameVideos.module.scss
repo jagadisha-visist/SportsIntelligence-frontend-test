@@ -12,93 +12,177 @@
         font-weight: 600;
         margin-bottom: 0rem;
     }
-    .counts {
-        display: flex;
-        align-items: center;
-        background-color: #0b8043;
-        color: #fff;
-        border-radius: 20px;
-        padding: 0 12px;
-        font-size: 14px;
-        font-weight: 500;
-        height: 40px;
+}
 
-        span {
-            background: #fff;
-            color: #000;
-            font-size: 12px;
-            font-weight: bold;
-            border-radius: 50px;
-            padding: 6px 10px;
-            margin-left: 8px;
-        }
+.counts {
+    display: flex;
+    align-items: center;
+    background: linear-gradient(90deg, $primary_color 60%, $cta_color 100%);
+    color: $white_text_color;
+    border-radius: 10px;
+    padding: 10px 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    height: 58px; // match dropdown height
+    width: 8rem;
+    box-shadow: 0 4px 16px rgba(36, 126, 69, 0.10), 0 1.5px 6px rgba(2, 107, 51, 0.08);
+    letter-spacing: 0.1px;
+    margin-bottom: 0; // remove bottom margin
+    margin-left: 0; // remove extra left margin for uniform spacing
+    transition: box-shadow 0.2s;
+    gap: 0.1rem;
+
+    span {
+        background: $white_text_color;
+        color: $primary_color;
+        font-size: 1.1rem;
+        font-weight: 800;
+        border-radius: 999px;
+        padding: 3px 10px;
+        margin-left: 1px;
+        box-shadow: 0 2px 8px rgba(36, 126, 69, 0.10);
+        transform: scale(1);
+        transition: transform 0.2s cubic-bezier(0.4,1.4,0.6,1);
+        animation: popBadge 0.5s cubic-bezier(0.4,1.4,0.6,1);
     }
 }
 
+@keyframes popBadge {
+    0% { transform: scale(0.7); }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+}
+
 .filter_search_container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+
+.search_group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.search_group .search_videos {
+  flex: 1 1 0;
+  min-width: 200px;
+  height: 44px;
+  font-size: 16px;
+}
+
+.dropdown_group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.dropdown_group > * {
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
+  height: 44px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+}
+
+.dropdown_group .counts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  height: 44px;
+}
+
+.dropdown_group .MuiSelect-select {
+  padding: 8px;
+  font-size: 14px;
+}
+.dropdown_group .MuiInputLabel-root {
+  font-size: 14px;
+  top: -4px;
+}
+
+.search_button {
+    height: 44px;
+    padding: 0 18px;
+    background: #198754;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.search_button:hover {
+    background: #145c32;
+}
+
+.search_videos {
     display: flex;
     align-items: center;
+    width: auto; /* Allow full width up to container limits */
+    height: 48px; /* Match global default height */
+    max-width: 1000px;
+    min-width: none;
+}
+
+.dropdown_container {
+    display: flex;
     gap: 1.5rem;
-    margin-bottom: 2rem;
+    width:35%;
 
-    .search_dropdown_wrapper {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-        width: 100%;
-    }
+    .MuiFormControl-root {
+        min-width: 350px;
+        height: 48px;
 
-    .search_videos {
-        display: flex;
-        align-items: center;
-        width: auto; /* Allow full width up to container limits */
-        height: 48px; /* Match global default height */
-        max-width: 1000px;
-        min-width: none;
-    }
+        .MuiInputBase-root {
+            height: 100%;
+            border: 1px solid $cta_color;
+            border-radius: 5px;
+            color: $cta_color;
+            font-weight: 600;
+            font-size: 16px;
+            padding: 0 12px;
 
-    .dropdown_container {
-        display: flex;
-        gap: 1.5rem;
-        width:35%;
+            .MuiSelect-select {
+                padding: 12px;
+            }
 
-        .MuiFormControl-root {
-            min-width: 350px;
-            height: 48px;
-
-            .MuiInputBase-root {
-                height: 100%;
-                border: 1px solid $cta_color;
-                border-radius: 5px;
+            .MuiSelect-icon {
                 color: $cta_color;
-                font-weight: 600;
-                font-size: 16px;
-                padding: 0 12px;
-
-                .MuiSelect-select {
-                    padding: 12px;
-                }
-
-                .MuiSelect-icon {
-                    color: $cta_color;
-                    font-size: 24px;
-                }
+                font-size: 24px;
             }
+        }
 
-            .MuiInputLabel-root {
-                color: $cta_color;
-                font-weight: 600;
-                font-size: 16px;
-                top: -6px;
-            }
+        .MuiInputLabel-root {
+            color: $cta_color;
+            font-weight: 600;
+            font-size: 16px;
+            top: -6px;
+        }
 
-            .Mui-focused {
-                color: $cta_color;
-            }
+        .Mui-focused {
+            color: $cta_color;
+        }
 
-            .MuiOutlinedInput-notchedOutline {
-                border-color: $cta_color;
-            }
+        .MuiOutlinedInput-notchedOutline {
+            border-color: $cta_color;
         }
     }
 }
@@ -133,9 +217,9 @@
                 position: relative;
 
                 p {
-                    font-size: 10px;
+                    font-size: 11px;
                     margin: 0;
-                    color: gray;
+                    color: #404040;;
                     opacity: 0.7;
                     padding-inline: 5px;
                     border-left: 5px solid $cta_color;
@@ -614,8 +698,9 @@
 @media screen and (max-width: 992px) {
     .filter_search_container {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: center;
         gap: 1rem;
+        width: 98%; 
 
         .search_videos {
             max-width: 100%;
@@ -1034,5 +1119,34 @@
         flex-direction: column;
         justify-content: center;
         align-items: center;
+    }
+}
+
+@media screen and (max-width: 575.98px) {
+    .filter_search_container {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    .search_group {
+        flex-direction: row;
+        gap: 0.5rem;
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+    .dropdown_group {
+        flex-direction: row;
+        gap: 0.5rem;
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .counts {
+        height: 44px;
+        min-width: 90px;
+        width: auto;
+        font-size: 0.9rem;
+        padding: 0 8px;
+        margin: 0;
     }
 }

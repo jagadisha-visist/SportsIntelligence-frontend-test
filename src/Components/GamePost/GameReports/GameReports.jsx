@@ -85,13 +85,13 @@ const getTimeRange = (range) => {
     return { start: start?.getTime(), end: end?.getTime() };
 };
 
-const filterOptions = [
+/*const filterOptions = [
     { value: 'reviewed', label: 'Completed' },
     { value: 'favourites', label: 'Favourites' },
-];
+];*/
 
 const sortOptions = [
-    { value: 'newToOld', label: 'New to Old' },
+    { value: 'newToOld', label: 'Sort By' },
     { value: 'oldToNew', label: 'Old to New' },
 ];
 
@@ -391,17 +391,12 @@ const GameReports = () => {
                 <SearchVideos setSearchText={setSearchText} existingSearchText={localStorage.getItem(searchTermKey)}
                               placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}/>
                 <div className={styles.dropdown_container}>
-                    <CustomDropdown
-                        options={filterOptions}
-                        selectedValue={filterOption}
-                        onChange={handleFilterChange}
-                        label="Filter by"
-                    />
+                  
                     <CustomDropdown
                         options={sortOptions}
                         selectedValue={sortOption}
                         onChange={handleSortChange}
-                        label="Sort by"
+                        label=""
                     />
                 </div>
             </div>

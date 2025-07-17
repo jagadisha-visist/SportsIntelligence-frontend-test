@@ -3,11 +3,15 @@
 .dropdown {
     position: relative;
     display: inline-block;
-    min-width: 200px;
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    flex-shrink: 0 !important;
+    flex-grow: 0 !important;
 
     &Toggle {
         border: 1px solid $cta_color;
-        padding: 8px 12px;
+        padding: 0 8px !important;
         cursor: pointer;
         display: flex;
         justify-content: space-between;
@@ -15,6 +19,29 @@
         font-weight: 600;
         color: $cta_color;
         border-radius: 5px;
+        width: 120px !important;
+        min-width: 120px !important;
+        max-width: 120px !important;
+        flex-shrink: 0 !important;
+        flex-grow: 0 !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+
+        span, .selected-value {
+            display: block;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+            max-width: 100% !important;
+        }
+
+        > * {
+            max-width: 100% !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            white-space: nowrap !important;
+        }
 
         i {
             font-size: 20px;
@@ -28,34 +55,80 @@
         left: 0;
         background: white;
         border: 1px solid green;
-        width: 100%;
+        width: 120px !important;
+        min-width: 120px !important;
+        max-width: 120px !important;
+        flex-shrink: 0 !important;
+        flex-grow: 0 !important;
         z-index: 1;
         list-style: none;
         padding: 0;
         margin: 0;
     }
-
-    &Item {
-        padding: 8px 12px;
-        cursor: pointer;
-        color: $cta_color;
-        font-weight: 600;
-
-        &:hover {
-            background: #f0f0f0;
-        }
-    }
-
-    .arrow {
-        margin-left: 8px;
-    }
 }
 
-<<<<<<< HEAD
+.selectDisplayEllipsis {
+  width: 120px !important;
+  min-width: 120px !important;
+  max-width: 120px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: flex !important;
+  align-items: center !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  padding: 0 10px !important;
+  height: 44px !important;
+  box-sizing: border-box !important;
+}
+
+.dropdown {
+  width: 120px !important;
+  min-width: 120px !important;
+  max-width: 120px !important;
+
+  .MuiInputBase-root,
+  .MuiSelect-select {
+    width: 120px !important;
+    min-width: 120px !important;
+    max-width: 120px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    display: block !important;
+  }
+
+  // Remove ellipsis for menu items and menu paper
+  .MuiMenuItem-root,
+  .MuiPaper-root {
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    min-width: 120px !important;
+    max-width: 300px !important;
+    width: auto !important;
+    display: block !important;
+  }
+}
+
+.dropdown .MuiSelect-select {
+  width: 120px !important;
+  min-width: 120px !important;
+  max-width: 120px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: block !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  padding: 0 10px !important;
+  height: 44px !important;
+  box-sizing: border-box !important;
+  align-items: center !important;
+}
+    
 @media screen and (max-width: 992px) {
-=======
-@media screen and (max-width:992px) {
->>>>>>> feature/bugFix
     .dropdown {
         position: relative;
         display: inline-block;

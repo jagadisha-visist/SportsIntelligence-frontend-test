@@ -206,6 +206,7 @@
                     margin: 0;
                     opacity: 0.9;
                     padding-inline: 5px;
+                    color: #404040;
                 }
             }
 
@@ -429,7 +430,6 @@
         margin: 1rem;
 
         h1 {
-            font-size: 24px;
             font-weight: 600;
             margin-bottom: 0rem;
         }
@@ -794,7 +794,7 @@
 
 @media screen and (max-width: 468px) {
     .filters {
-        display: flex;
+        display: column;
         align-items: center;
         justify-content: space-between;
         gap: 16px;
@@ -1011,10 +1011,10 @@
 
 @media screen and (max-width: 576px) {
     .filter_search_container {
-        flex-direction: row;
-        align-items: flex-start;
-        gap: 0.8rem;
-  //      margin-bottom: -10rem;
+        flex-direction: column;
+        align-items:flex-start;
+       // gap: 1rem;
+        margin-bottom: -12rem;
 
         .search_videos {
             max-width: 100%;
@@ -1022,7 +1022,6 @@
         }
 
         .dropdown_container {
-            flex-direction: row;
             width: 100%;
             gap: 0.8rem;
 

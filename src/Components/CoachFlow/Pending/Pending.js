@@ -81,6 +81,7 @@ const Pending = () => {
     const [paginationKey, setPaginationKey] = useState(0);
 
     const sortOptions = [
+        { value: 'newToOld', label: 'Sort By' },
         { value: 'newToOld', label: 'New to Old' },
         { value: 'oldToNew', label: 'Old to New' },
     ];
@@ -262,7 +263,7 @@ const Pending = () => {
                         options={sortOptions}
                         selectedValue={sortOption}
                         onChange={handleSortChange}
-                        label="Sort by"
+                        label=""
                     />
                 </div>
             </div>
