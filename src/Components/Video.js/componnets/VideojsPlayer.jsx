@@ -8,6 +8,83 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
+// Register custom Video.js buttons only once
+if (!videojs.getComponent('SeekBackward')) {
+  const Button = videojs.getComponent('Button');
+  class SeekBackward extends Button {
+    constructor(player, options) {
+      super(player, options);
+      this.controlText("Seek Backward 5s");
+      this.addClass('vjs-seek-backward');
+      this.el().innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="white"><polygon points="15,5 7,10 15,15" /></svg>';
+    }
+    handleClick() {
+      const video = this.player();
+      video.currentTime(Math.max(0, video.currentTime() - 5));
+    }
+  }
+  videojs.registerComponent('SeekBackward', SeekBackward);
+}
+if (!videojs.getComponent('SeekForward')) {
+  const Button = videojs.getComponent('Button');
+  class SeekForward extends Button {
+    constructor(player, options) {
+      super(player, options);
+      this.controlText("Seek Forward 5s");
+      this.addClass('vjs-seek-forward');
+      this.el().innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="white"><polygon points="5,5 13,10 5,15" /></svg>';
+    }
+    handleClick() {
+      const video = this.player();
+      video.currentTime(Math.min(video.duration(), video.currentTime() + 5));
+    }
+  }
+  videojs.registerComponent('SeekForward', SeekForward);
+}
+if (!videojs.getComponent('ScreenshotButton')) {
+  const Button = videojs.getComponent('Button');
+  class ScreenshotButton extends Button {
+    constructor(player, options) {
+      super(player, options);
+      this.controlText("Screenshot");
+      this.addClass('vjs-screenshot');
+      this.el().innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="white" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="6" width="14" height="10" rx="2" stroke="white" stroke-width="2" fill="none"/><circle cx="10" cy="11" r="3" stroke="white" stroke-width="2" fill="none"/><rect x="7" y="3" width="6" height="3" rx="1" fill="white"/></svg>';
+    }
+    handleClick() {
+      const videoEl = this.player().el().querySelector('video');
+      if (!videoEl) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = videoEl.videoWidth || 640;
+      canvas.height = videoEl.videoHeight || 360;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+      const image = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.href = image;
+      link.download = `screenshot-${Date.now()}.png`;
+      link.click();
+    }
+  }
+  videojs.registerComponent('ScreenshotButton', ScreenshotButton);
+}
+if (!videojs.getComponent('ModesButton')) {
+  const Button = videojs.getComponent('Button');
+  class ModesButton extends Button {
+    constructor(player, options) {
+      super(player, options);
+      this.controlText("Modes");
+      this.addClass('vjs-modes');
+      this.el().innerHTML = '<span style="color:white;font-weight:bold;font-size:14px;">M</span>';
+    }
+    handleClick() {
+      // This will be handled by the React component or you can add logic here
+      const event = new CustomEvent('modesButtonClicked');
+      document.dispatchEvent(event);
+    }
+  }
+  videojs.registerComponent('ModesButton', ModesButton);
+}
+
 const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key }) => {
   
   useEffect(() => {
@@ -156,13 +233,24 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
-          playbackRates: [0.5, 1, 1.5, 2],
+          playbackRates: [0.5, 1, 1.5, 2, 3, 4, 5],
           poster: thumbnailUrl,
           sources: [{ src: videoUrl, type: mimeType }],
           controlBar: {
             stayActive: true,
-            fullscreenToggle: false,
-            pictureInPictureToggle: false,
+            children: [
+              'SeekBackward',
+              'playToggle',
+              'SeekForward',
+              'volumePanel',
+              'playbackRateMenuButton',
+              'currentTimeDisplay',
+              'progressControl',
+              'durationDisplay',
+              'ScreenshotButton',
+              'PictureInPictureToggle',
+              'fullscreenToggle',
+            ],
           },
           userActions: {
             doubleClick: false,

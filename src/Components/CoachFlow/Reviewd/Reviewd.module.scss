@@ -184,9 +184,9 @@
                     color: green;
                     cursor: pointer;
                     margin-inline: 4px;
+                    }
                 }
             }
-        }
 
         .vertical-line {
             width: 2px;
@@ -385,7 +385,7 @@
         text-align: center;
         align-items: center;
     margin-top: 3%;
-}
+    }
 
 // Media queries from Pending.module.scss (copy as needed for breakpoints)
 
@@ -445,7 +445,7 @@
         }
     }
     .wrp_video {
-        display: grid;
+            display: grid;
         grid-template-columns: repeat(2, 1fr);
         justify-items: "space-between";
         gap: 2rem;
@@ -670,7 +670,7 @@
                         border-left: 5px solid $cta_color;
                         padding-inline: 5px;
                     }
-                }
+                    }
 
                 .icons_cont {
                     display: flex;
@@ -844,7 +844,7 @@
                         border-left: 5px solid $cta_color;
                         padding-inline: 5px;
                     }
-                }
+                    }
 
                 .icons_cont {
                     display: flex;
