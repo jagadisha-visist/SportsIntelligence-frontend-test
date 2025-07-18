@@ -8,6 +8,7 @@ import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 import "./VideojsPlayer.scss";
+import AnnotationStage from "./Annotations";
 
 // Register custom Video.js buttons only once
 if (!videojs.getComponent('SeekBackward')) {
@@ -121,7 +122,7 @@ console.warn = (...args) => {
   originalWarn.apply(console, args);
 };
 
-const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key, isPlayerSide }) => {
+const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions: parentSetVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key, isPlayerSide, showAnnotations }) => {
   console.log('VideoPlayer isPlayerSide:', isPlayerSide);
   const [isPlayerActive, setIsPlayerActive] = useState(false);
 
@@ -278,18 +279,51 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             : videoContent?.videoContentUrl;
         const fileType = videoUrl.split(".").pop().toLowerCase();
         const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
-        const controlBarRightChildren = isPlayerSide
+        const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
+
+        const controlBarChildren = isMobile
           ? [
+              'progressControl',
+              'SeekBackward',
+              'playToggle',
+              'SeekForward',
+              'volumePanel',
+              'playbackRateMenuButton',
+              ...(isPlayerSide
+                ? [
+                    'PictureInPictureToggle',
+                    'fullscreenToggle',
+                  ]
+                : [
+                    'ModesButton',
+                    'ScreenshotButton',
+                    'PictureInPictureToggle',
+                    'fullscreenToggle',
+                  ]),
+            ]
+          : isPlayerSide
+          ? [
+              'SeekBackward',
+              'playToggle',
+              'SeekForward',
+              'volumePanel',
+              'playbackRateMenuButton',
+              'progressControl',
               'PictureInPictureToggle',
               'fullscreenToggle',
             ]
           : [
+              'SeekBackward',
+              'playToggle',
+              'SeekForward',
+              'volumePanel',
+              'playbackRateMenuButton',
+              'progressControl',
               'ModesButton',
               'ScreenshotButton',
               'PictureInPictureToggle',
               'fullscreenToggle',
             ];
-        console.log('VideoPlayer controlBarRightChildren:', controlBarRightChildren);
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
@@ -297,22 +331,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           poster: thumbnailUrl,
           sources: [{ src: videoUrl, type: mimeType }],
           controlBar: {
-            stayActive: true,
-            children: {
-              'ControlBarLeft': {
-                children: [
-                  'SeekBackward',
-                  'playToggle',
-                  'SeekForward',
-                  'volumePanel',
-                  'playbackRateMenuButton',
-                ]
-              },
-              'progressControl': {},
-              'ControlBarRight': {
-                children: controlBarRightChildren
-              }
-            }
+            children: controlBarChildren
           },
           userActions: {
             doubleClick: false,
@@ -330,7 +349,9 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           const videoHeight = player.videoHeight();
           const videoRatio = videoWidth / videoHeight;
           console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
-          setFrameRate(videoRatio);
+          if (typeof setFrameRate === 'function') {
+            setFrameRate(videoRatio);
+          }
           // Attempt to detect frame rate (if metadata or API supports it)
           let detectedFps = 30; // Default to 30 FPS
 
@@ -338,7 +359,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             const videoTrack = player?.tech_?.el()?.videoTracks?.[0];
             if (videoTrack && videoTrack.frameRate) {
               detectedFps = videoTrack.frameRate; // Use detected frame rate
-            } else {
+            } else if (typeof setFrameRate === 'function') {
               setFrameRate(detectedFps);
             }
           } catch (error) {
@@ -777,6 +798,24 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     };
   }, []);
 
+  // Always declare annotation-related state (hooks must not be conditional)
+  const [videoDimensions, setVideoDimensions] = React.useState({ width: 0, height: 0, top: 0, left: 0 });
+  const [newAnnotation, setNewAnnotation] = React.useState(null);
+  const [drawing, setDrawing] = React.useState(false);
+
+  // Ensure player is always initialized when video is ready (player side or coach side)
+  useEffect(() => {
+    if (videoLoaded && videoContent?.videoContentUrl && !playerRef.current) {
+      loadVideo();
+    }
+    return () => {
+      if (playerRef.current) {
+        playerRef.current.dispose();
+        playerRef.current = null;
+      }
+    };
+  }, [videoLoaded, videoContent?.videoContentUrl]);
+
   return (
     <>
     <div className={styles.video_container}>
@@ -794,14 +833,34 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           onEnded={handleVideoEnd}
           className="video-js"
           onLoadedMetadata={() => {
-            setVideoDimensions && setVideoDimensions({
-              width: videoRef.current.offsetWidth,
-              height: videoRef.current.offsetHeight,
-            });
-            updateDimensions();
+            if (showAnnotations) {
+              setVideoDimensions({
+                width: videoRef.current.offsetWidth,
+                height: videoRef.current.offsetHeight,
+              });
+            } else if (parentSetVideoDimensions) {
+              parentSetVideoDimensions({
+                width: videoRef.current.offsetWidth,
+                height: videoRef.current.offsetHeight,
+              });
+            }
+            updateDimensions && updateDimensions();
           }}
           poster={thumbnailUrl}
         />
+        {showAnnotations && (
+          <AnnotationStage
+            videoDimensions={videoDimensions}
+            annotations={annotations}
+            newAnnotation={newAnnotation}
+            setNewAnnotation={setNewAnnotation}
+            drawing={drawing}
+            setDrawing={setDrawing}
+            playerRef={playerRef}
+            isPaused={isPaused}
+            key={videoKey}
+          />
+        )}
       </div>
     </div>
     </>

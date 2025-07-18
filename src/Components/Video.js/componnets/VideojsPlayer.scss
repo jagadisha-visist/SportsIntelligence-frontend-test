@@ -263,44 +263,36 @@
 }
 
 // Responsive adjustments
-@media (max-width: 768px) {
+@media (max-width: 1200px) {
   .video-js {
     .vjs-control-bar {
-      height: 45px;
-      padding: 0 5px;
-      
+      height: 48px;
+      padding: 0 8px;
       .vjs-control-bar-left,
       .vjs-control-bar-right {
-        gap: 4px;
-        
+        gap: 6px;
         .vjs-button {
-          width: 35px;
-          height: 35px;
-          
+          width: 36px;
+          height: 36px;
           svg {
             width: 18px;
             height: 18px;
           }
         }
       }
-      
       .vjs-progress-control {
-        margin: 0 10px;
+        margin: 0 12px;
       }
-      
       .vjs-volume-panel {
-        width: 35px !important;
-        
+        width: 36px !important;
         &:hover,
         &:focus-within,
         &.vjs-hover {
-          width: 100px !important;
-          
+          width: 110px !important;
           .vjs-volume-control {
-            width: 60px !important;
+            width: 70px !important;
           }
         }
-        
         .vjs-volume-control {
           width: 0 !important;
         }
@@ -309,45 +301,101 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 992px) {
   .video-js {
     .vjs-control-bar {
-      height: 40px;
-      
+      height: 46px;
+      padding: 0 6px;
       .vjs-control-bar-left,
       .vjs-control-bar-right {
-        gap: 2px;
-        
+        gap: 5px;
         .vjs-button {
-          width: 30px;
-          height: 30px;
-          
+          width: 34px;
+          height: 34px;
+          svg {
+            width: 17px;
+            height: 17px;
+          }
+        }
+      }
+      .vjs-progress-control {
+        margin: 0 10px;
+      }
+      .vjs-volume-panel {
+        width: 34px !important;
+        &:hover,
+        &:focus-within,
+        &.vjs-hover {
+          width: 90px !important;
+          .vjs-volume-control {
+            width: 56px !important;
+          }
+        }
+        .vjs-volume-control {
+          width: 0 !important;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .video-js {
+    .vjs-control-bar {
+      height: 45px;
+      padding: 0 5px;
+      .vjs-control-bar-left,
+      .vjs-control-bar-right {
+        gap: 4px;
+        .vjs-button {
+          width: 32px;
+          height: 32px;
           svg {
             width: 16px;
             height: 16px;
           }
         }
       }
-      
-
-      
+      .vjs-progress-control {
+        margin: 0 8px;
+      }
       .vjs-volume-panel {
-        width: 30px !important;
-        
+        width: 32px !important;
         &:hover,
         &:focus-within,
         &.vjs-hover {
-          width: 80px !important;
-          
+          width: 70px !important;
           .vjs-volume-control {
-            width: 50px !important;
+            width: 38px !important;
           }
         }
-        
         .vjs-volume-control {
           width: 0 !important;
         }
       }
+    }
+  }
+} 
+
+@media (max-width: 480px) {
+  .video-js {
+    .vjs-control-bar {
+      flex-wrap: wrap !important;
+      align-items: stretch !important;
+      height: auto !important;
+    }
+    .vjs-progress-control {
+      flex: 1 1 100% !important;
+      width: 100% !important;
+      display: block !important;
+      margin-bottom: 2px !important;
+      order: 1 !important;
+    }
+    .vjs-control-bar > *:not(.vjs-progress-control) {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      order: 2 !important;
+      margin: 0 !important;
     }
   }
 } 
