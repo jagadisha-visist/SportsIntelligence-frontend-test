@@ -301,6 +301,7 @@ useEffect(() => {
           videoRef={videoRef}
           setLoading={setLoading} 
           videoKey={videoKey}
+          isPlayerSide={true}
         />
       </div>
 

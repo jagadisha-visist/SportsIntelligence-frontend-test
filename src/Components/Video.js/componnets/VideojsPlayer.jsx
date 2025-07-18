@@ -121,8 +121,10 @@ console.warn = (...args) => {
   originalWarn.apply(console, args);
 };
 
-const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key }) => {
-  
+const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key, isPlayerSide }) => {
+  console.log('VideoPlayer isPlayerSide:', isPlayerSide);
+  const [isPlayerActive, setIsPlayerActive] = useState(false);
+
   useEffect(() => {
 
              console.log("vidssssssssssssssssssss", videoLoaded, videoContent,playerRef , videoRef,videoKey);
@@ -276,10 +278,22 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             : videoContent?.videoContentUrl;
         const fileType = videoUrl.split(".").pop().toLowerCase();
         const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
+        const controlBarRightChildren = isPlayerSide
+          ? [
+              'PictureInPictureToggle',
+              'fullscreenToggle',
+            ]
+          : [
+              'ModesButton',
+              'ScreenshotButton',
+              'PictureInPictureToggle',
+              'fullscreenToggle',
+            ];
+        console.log('VideoPlayer controlBarRightChildren:', controlBarRightChildren);
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
-          playbackRates: [0.5, 1, 1.5, 2, 3, 4, 5],
+          playbackRates: [0.1, 0.2, 0.5, 1, 2, 3, 5],
           poster: thumbnailUrl,
           sources: [{ src: videoUrl, type: mimeType }],
           controlBar: {
@@ -296,11 +310,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               },
               'progressControl': {},
               'ControlBarRight': {
-                children: [
-                  'ScreenshotButton',
-                  'PictureInPictureToggle',
-                  'fullscreenToggle',
-                ]
+                children: controlBarRightChildren
               }
             }
           },
@@ -655,6 +665,117 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     };
   }, []);
 ;
+
+  // Extract screenshot logic
+  function handleScreenshot(player) {
+    const videoEl = player.el().querySelector('video');
+    if (!videoEl) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = videoEl.videoWidth || 640;
+    canvas.height = videoEl.videoHeight || 360;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+    const image = canvas.toDataURL("image/png");
+    const link = document.createElement("a");
+    link.href = image;
+    link.download = `screenshot-${Date.now()}.png`;
+    link.click();
+  }
+
+  // Extract modes logic
+  function handleModesButton() {
+    // This will be handled by the React component or you can add logic here
+    const event = new CustomEvent('modesButtonClicked');
+    document.dispatchEvent(event);
+  }
+
+  // Ref to always have the latest player instance
+  const latestPlayerRef = useRef();
+  useEffect(() => {
+    latestPlayerRef.current = playerRef.current;
+  }, [playerRef.current]);
+
+  useEffect(() => {
+    // Keyboard shortcuts integration (robust global listener)
+    const handleKeyDown = (e) => {
+      console.log('Global keydown event:', e.key);
+      const player = latestPlayerRef.current;
+      const playerEl = player && player.el && player.el();
+      if (!playerEl) return;
+      // Debug log
+      console.log('Keydown event:', e.key, 'Player element:', playerEl);
+
+      switch (e.key) {
+        case 'ArrowRight': // Forward seek
+          if (player) {
+            console.log('Seeking forward');
+            player.currentTime(Math.min(player.duration(), player.currentTime() + 5));
+          }
+          break;
+        case 'ArrowLeft': // Backward seek
+          if (player) {
+            console.log('Seeking backward');
+            player.currentTime(Math.max(0, player.currentTime() - 5));
+          }
+          break;
+        case ' ': // Spacebar: Play/Pause
+          e.preventDefault();
+          if (player.paused()) {
+            console.log('Triggering Play');
+            player.play();
+          } else {
+            console.log('Triggering Pause');
+            player.pause();
+          }
+          break;
+        case 'f':
+        case 'F': // Fullscreen
+          if (player) {
+            if (!player.isFullscreen()) {
+              console.log('Requesting Fullscreen');
+              player.requestFullscreen();
+            } else {
+              console.log('Exiting Fullscreen');
+              player.exitFullscreen();
+            }
+          }
+          break;
+        case 'p':
+        case 'P': // Picture-in-Picture
+          if (player) {
+            const videoEl = player.el().querySelector('video');
+            if (videoEl && document.pictureInPictureEnabled) {
+              if (document.pictureInPictureElement) {
+                console.log('Exiting PiP');
+                document.exitPictureInPicture();
+              } else {
+                console.log('Requesting PiP');
+                videoEl.requestPictureInPicture();
+              }
+            }
+          }
+          break;
+        case 's':
+        case 'S': // Screenshot
+          if (player) {
+            console.log('Taking Screenshot');
+            handleScreenshot(player);
+          }
+          break;
+        case 'm':
+        case 'M': // Modes button
+          console.log('Triggering ModesButton');
+          handleModesButton();
+          break;
+        default:
+          break;
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   return (
     <>

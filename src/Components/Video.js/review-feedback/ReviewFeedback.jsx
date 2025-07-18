@@ -295,6 +295,7 @@ export default function ReviewFeedback() {
             isPaused={isPaused}
             getCoachFeedback={getCoachFeedback}
             videoKey={videoKey}
+            isPlayerSide={userRole === 'player'}
           />
 
           <AnnotationStage
