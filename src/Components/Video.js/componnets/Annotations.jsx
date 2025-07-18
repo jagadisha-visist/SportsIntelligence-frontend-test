@@ -2,7 +2,7 @@ import React, { useState,useEffect } from "react";
 import { Stage, Layer, Rect } from "react-konva";
 import styles from "../create-feedback/CreateFeedback.module.scss";
 
-const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation, setNewAnnotation, drawing, setDrawing, isPaused , key}) => {
+const AnnotationStage = ({ videoDimensions, playerRef, annotations, newAnnotation, setNewAnnotation, drawing, setDrawing, isPaused }) => {
   
   useEffect(()=> { 
 
@@ -42,10 +42,16 @@ const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation
     return currentTime >= startTime && currentTime <= endTime;
   });
 
+  // Ensure videoDimensions has valid numeric values
+  const stageWidth = videoDimensions?.width || 0;
+  const stageHeight = videoDimensions?.height || 0;
+  const stageTop = videoDimensions?.top || 0;
+  const stageLeft = videoDimensions?.left || 0;
+
   return (
     <Stage
-      width={videoDimensions.width}
-      height={videoDimensions.height}
+      width={stageWidth}
+      height={stageHeight}
       className={styles.konva_stage}
       onMouseDown={handleStartDrawing}
       onMouseMove={handleDrawing}
@@ -55,8 +61,8 @@ const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation
       onTouchEnd={handleEndDrawing}
       style={{
         position: "absolute",
-        top: `${videoDimensions.top}px`,
-        left: `${videoDimensions.left}px`,
+        top: `${stageTop}px`,
+        left: `${stageLeft}px`,
         pointerEvents: isPaused ? "auto" : "none",
         cursor: drawing ? "crosshair" : "default",
         touchAction: "none",
@@ -65,10 +71,10 @@ const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation
     >
       <Layer>
         {filteredAnnotations?.map((annotation, index) => {
-          const x = annotation.markerDetails.coordinates.x1 * videoDimensions.width;
-          const y = annotation.markerDetails.coordinates.y1 * videoDimensions.height;
-          const width = (annotation.markerDetails.coordinates.x2 - annotation.markerDetails.coordinates.x1) * videoDimensions.width;
-          const height = (annotation.markerDetails.coordinates.y2 - annotation.markerDetails.coordinates.y1) * videoDimensions.height;
+          const x = (annotation.markerDetails.coordinates.x1 || 0) * stageWidth;
+          const y = (annotation.markerDetails.coordinates.y1 || 0) * stageHeight;
+          const width = ((annotation.markerDetails.coordinates.x2 || 0) - (annotation.markerDetails.coordinates.x1 || 0)) * stageWidth;
+          const height = ((annotation.markerDetails.coordinates.y2 || 0) - (annotation.markerDetails.coordinates.y1 || 0)) * stageHeight;
 
           return (
             <Rect
@@ -85,10 +91,10 @@ const AnnotationStage = ({ videoDimensions,playerRef, annotations, newAnnotation
 
         {newAnnotation && (
           <Rect
-            x={newAnnotation.x}
-            y={newAnnotation.y}
-            width={newAnnotation.width}
-            height={newAnnotation.height}
+            x={newAnnotation.x || 0}
+            y={newAnnotation.y || 0}
+            width={newAnnotation.width || 0}
+            height={newAnnotation.height || 0}
             fill="rgba(255, 0, 0, 0.04)"
             stroke="yellow"
           />

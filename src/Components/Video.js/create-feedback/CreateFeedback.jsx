@@ -1090,7 +1090,7 @@ const handleSaveAnnotation = async () => {
               >
     
 
-              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
+                              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} />
                            
                         {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
                           GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 

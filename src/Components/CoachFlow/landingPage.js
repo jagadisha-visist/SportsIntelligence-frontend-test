@@ -59,7 +59,7 @@ export default function LandingPage() {
         <ul>
           {sidemenu.map((ele, index) => (
             <li key={index} className='menu-item'>
-              <NavLink to={ele.url} activeClassName="active">
+                              <NavLink to={ele.url} className={({ isActive }) => isActive ? "active" : ""}>
                 <i className="fa-solid fa-video"></i>
                 {ele.name}
               </NavLink>

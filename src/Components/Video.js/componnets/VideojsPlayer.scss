@@ -1,0 +1,353 @@
+// VideoJS Control Bar Button Styling
+.video-js {
+  // Global button styling to ensure consistency
+  .vjs-button {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+    border-radius: 4px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin: 0 2px !important;
+    transition: background-color 0.2s ease !important;
+    
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1) !important;
+    }
+    
+    svg {
+      width: 20px !important;
+      height: 20px !important;
+    }
+  }
+  .vjs-control-bar {
+    // Ensure consistent button sizing and spacing
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 10px !important;
+    height: 50px !important;
+    gap: 10px !important;
+    
+    // Left side controls (playback controls)
+    .vjs-control-bar-left {
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      
+      .vjs-button {
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 4px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 2px !important;
+        transition: background-color 0.2s ease !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+        
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        svg {
+          width: 20px !important;
+          height: 20px !important;
+        }
+      }
+      
+      // Specific button styling
+      .vjs-seek-backward,
+      .vjs-seek-forward {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+      }
+      
+      .vjs-play-control {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+      }
+      
+      .vjs-volume-panel {
+        width: 40px !important;
+        height: 40px !important;
+        display: flex !important;
+        align-items: center !important;
+        transition: width 0.3s ease !important;
+        overflow: hidden !important;
+        
+        &:hover,
+        &:focus-within,
+        &.vjs-hover {
+          width: 120px !important;
+          
+          .vjs-volume-control {
+            width: 80px !important;
+            opacity: 1 !important;
+          }
+        }
+        
+        .vjs-volume-control {
+          width: 0 !important;
+          opacity: 0 !important;
+          transition: width 0.3s ease, opacity 0.3s ease !important;
+          overflow: hidden !important;
+          margin-left: 8px !important;
+          
+          .vjs-volume-bar {
+            height: 6px !important;
+            border-radius: 3px !important;
+            background-color: rgba(255, 255, 255, 0.3) !important;
+            
+            .vjs-volume-level {
+              background-color: #007bff !important;
+              border-radius: 3px !important;
+              height: 100% !important;
+            }
+            
+            .vjs-volume-handle {
+              width: 12px !important;
+              height: 12px !important;
+              border-radius: 50% !important;
+              background-color: #007bff !important;
+              border: 2px solid white !important;
+              top: -3px !important;
+              transition: transform 0.1s ease !important;
+              
+              &:hover {
+                transform: scale(1.2) !important;
+              }
+            }
+          }
+        }
+        
+        .vjs-volume-button {
+          width: 40px !important;
+          height: 40px !important;
+          min-width: 40px !important;
+          min-height: 40px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+        }
+      }
+      
+      .vjs-playback-rate {
+        width: 60px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+    
+    // Center controls (progress bar)
+    .vjs-progress-control {
+      flex: 1;
+      margin: 0 15px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      
+      .vjs-progress-holder {
+        height: 6px;
+        border-radius: 3px;
+        background-color: rgba(255, 255, 255, 0.3);
+        
+        .vjs-play-progress {
+          background-color: #007bff;
+          border-radius: 3px;
+        }
+        
+        .vjs-load-progress {
+          background-color: rgba(255, 255, 255, 0.5);
+        }
+      }
+    }
+    
+    // Right side controls (utility buttons)
+    .vjs-control-bar-right {
+      display: flex !important;
+      align-items: center !important;
+      gap: 8px !important;
+      
+      .vjs-button {
+        width: 40px !important;
+        height: 40px !important;
+        border-radius: 4px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        margin: 0 2px !important;
+        transition: background-color 0.2s ease !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+        
+        &:hover {
+          background-color: rgba(255, 255, 255, 0.1) !important;
+        }
+        
+        svg {
+          width: 20px !important;
+          height: 20px !important;
+        }
+      }
+      
+
+      
+      // Screenshot button
+      .vjs-screenshot {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+      }
+      
+      // Picture in picture button
+      .vjs-picture-in-picture-control {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+      }
+      
+      // Fullscreen button
+      .vjs-fullscreen-control {
+        width: 40px !important;
+        height: 40px !important;
+        min-width: 40px !important;
+        min-height: 40px !important;
+      }
+    }
+  }
+  
+  // Marker styling
+  .vjs-marker {
+    width: 5px !important;
+    height: 20px !important;
+    border-radius: 2px !important;
+    bottom: -8px !important;
+    cursor: pointer !important;
+    transition: opacity 0.2s ease !important;
+    
+    &:hover {
+      opacity: 0.8 !important;
+    }
+  }
+  
+  .vjs-marker-correct {
+    background-color: #28a745 !important;
+  }
+  
+  .vjs-marker-incorrect {
+    background-color: #dc3545 !important;
+  }
+  
+  // Marker tooltip
+  .vjs-marker-tooltip {
+    background-color: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    z-index: 1000;
+  }
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .video-js {
+    .vjs-control-bar {
+      height: 45px;
+      padding: 0 5px;
+      
+      .vjs-control-bar-left,
+      .vjs-control-bar-right {
+        gap: 4px;
+        
+        .vjs-button {
+          width: 35px;
+          height: 35px;
+          
+          svg {
+            width: 18px;
+            height: 18px;
+          }
+        }
+      }
+      
+      .vjs-progress-control {
+        margin: 0 10px;
+      }
+      
+      .vjs-volume-panel {
+        width: 35px !important;
+        
+        &:hover,
+        &:focus-within,
+        &.vjs-hover {
+          width: 100px !important;
+          
+          .vjs-volume-control {
+            width: 60px !important;
+          }
+        }
+        
+        .vjs-volume-control {
+          width: 0 !important;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .video-js {
+    .vjs-control-bar {
+      height: 40px;
+      
+      .vjs-control-bar-left,
+      .vjs-control-bar-right {
+        gap: 2px;
+        
+        .vjs-button {
+          width: 30px;
+          height: 30px;
+          
+          svg {
+            width: 16px;
+            height: 16px;
+          }
+        }
+      }
+      
+
+      
+      .vjs-volume-panel {
+        width: 30px !important;
+        
+        &:hover,
+        &:focus-within,
+        &.vjs-hover {
+          width: 80px !important;
+          
+          .vjs-volume-control {
+            width: 50px !important;
+          }
+        }
+        
+        .vjs-volume-control {
+          width: 0 !important;
+        }
+      }
+    }
+  }
+} 

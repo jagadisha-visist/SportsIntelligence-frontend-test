@@ -7,6 +7,7 @@ import { useDispatch } from "react-redux";
 import { toast } from "react-toastify";
 import { isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent } from "../../../redux/reducers/videoSlice";
 import styles from "../create-feedback/CreateFeedback.module.scss";
+import "./VideojsPlayer.scss";
 
 // Register custom Video.js buttons only once
 if (!videojs.getComponent('SeekBackward')) {
@@ -85,6 +86,41 @@ if (!videojs.getComponent('ModesButton')) {
   videojs.registerComponent('ModesButton', ModesButton);
 }
 
+// Register custom control bar components
+if (!videojs.getComponent('ControlBarLeft')) {
+  const Component = videojs.getComponent('Component');
+  class ControlBarLeft extends Component {
+    constructor(player, options) {
+      super(player, options);
+      this.addClass('vjs-control-bar-left');
+    }
+  }
+  videojs.registerComponent('ControlBarLeft', ControlBarLeft);
+}
+
+if (!videojs.getComponent('ControlBarRight')) {
+  const Component = videojs.getComponent('Component');
+  class ControlBarRight extends Component {
+    constructor(player, options) {
+      super(player, options);
+      this.addClass('vjs-control-bar-right');
+    }
+  }
+  videojs.registerComponent('ControlBarRight', ControlBarRight);
+}
+
+// Suppress VideoJS deprecation warnings
+const originalWarn = console.warn;
+console.warn = (...args) => {
+  if (args[0] && typeof args[0] === 'string' && 
+      (args[0].includes('videojs.plugin() is deprecated') || 
+       args[0].includes('videojs.mergeOptions is deprecated') ||
+       args[0].includes('videojs.createEl() is deprecated'))) {
+    return; // Suppress these specific warnings
+  }
+  originalWarn.apply(console, args);
+};
+
 const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key }) => {
   
   useEffect(() => {
@@ -101,6 +137,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     console.log("playerMakers-----------------", annotations);
     if (!playerRef.current) {
       console.error("Player instance is not available.");
+      return;
+    }
+
+    // Check if markers plugin is available
+    if (typeof playerRef.current.markers !== 'function') {
+      console.warn("VideoJS markers plugin is not available. Skipping marker initialization.");
       return;
     }
 
@@ -134,30 +176,34 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     `;
     document.head.appendChild(style);
     
-    playerRef.current.markers({
-      markers: markersToAdd,
-      markerTip: {
-        display: true,
-        text: (marker) => marker.text, // Show annotation text on hover
-      },
-      markerStyle: {
-        width: "5px",
-        height: "20px",
-        cursor: "pointer",
-        borderRadius: "1px",
-        bottom: "-8px",
-      },
-      onMarkerClick: (marker) => {
-        // Seek to the marker's time when clicked
-        console.log("Marker clicked at time:", marker.time, currentTime);
-      },
-      onMarkerReached: (marker) => {
-        const time = playerRef.current.currentTime();
-        console.log(
-          `Reached marker at time: ${marker.time} with text: ${time}`
-        );
-      },
-    });
+    try {
+      playerRef.current.markers({
+        markers: markersToAdd,
+        markerTip: {
+          display: true,
+          text: (marker) => marker.text, // Show annotation text on hover
+        },
+        markerStyle: {
+          width: "5px",
+          height: "20px",
+          cursor: "pointer",
+          borderRadius: "1px",
+          bottom: "-8px",
+        },
+        onMarkerClick: (marker) => {
+          // Seek to the marker's time when clicked
+          console.log("Marker clicked at time:", marker.time, currentTime);
+        },
+        onMarkerReached: (marker) => {
+          const time = playerRef.current.currentTime();
+          console.log(
+            `Reached marker at time: ${marker.time} with text: ${time}`
+          );
+        },
+      });
+    } catch (error) {
+      console.error("Error initializing markers:", error);
+    }
   };
 
   useEffect(() => {
@@ -238,19 +284,25 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           sources: [{ src: videoUrl, type: mimeType }],
           controlBar: {
             stayActive: true,
-            children: [
-              'SeekBackward',
-              'playToggle',
-              'SeekForward',
-              'volumePanel',
-              'playbackRateMenuButton',
-              'currentTimeDisplay',
-              'progressControl',
-              'durationDisplay',
-              'ScreenshotButton',
-              'PictureInPictureToggle',
-              'fullscreenToggle',
-            ],
+            children: {
+              'ControlBarLeft': {
+                children: [
+                  'SeekBackward',
+                  'playToggle',
+                  'SeekForward',
+                  'volumePanel',
+                  'playbackRateMenuButton',
+                ]
+              },
+              'progressControl': {},
+              'ControlBarRight': {
+                children: [
+                  'ScreenshotButton',
+                  'PictureInPictureToggle',
+                  'fullscreenToggle',
+                ]
+              }
+            }
           },
           userActions: {
             doubleClick: false,
@@ -311,6 +363,48 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         player.on("canplay", () => {
           setLoading(false);
         });
+
+        // Add custom volume panel behavior
+        const volumePanel = player.controlBar.getChild('volumePanel');
+        if (volumePanel) {
+          const volumeControl = volumePanel.getChild('volumeControl');
+          const volumeButton = volumePanel.getChild('volumeButton');
+          
+          if (volumeControl && volumeButton) {
+            // Expand volume panel on button click
+            volumeButton.on('click', () => {
+              volumePanel.addClass('vjs-hover');
+            });
+            
+            // Collapse when clicking outside or losing focus
+            const handleVolumePanelBlur = () => {
+              setTimeout(() => {
+                if (!volumePanel.hasClass('vjs-hover')) {
+                  volumePanel.removeClass('vjs-hover');
+                }
+              }, 100);
+            };
+            
+            volumeControl.on('blur', handleVolumePanelBlur);
+            volumePanel.on('mouseleave', () => {
+              volumePanel.removeClass('vjs-hover');
+            });
+            
+            // Keep expanded while dragging
+            volumeControl.on('mousedown', () => {
+              volumePanel.addClass('vjs-hover');
+            });
+            
+            volumeControl.on('mouseup', () => {
+              // Keep expanded for a moment after release
+              setTimeout(() => {
+                if (!volumePanel.hasClass('vjs-hover')) {
+                  volumePanel.removeClass('vjs-hover');
+                }
+              }, 500);
+            });
+          }
+        }
 
         window.addEventListener("resize", updateDimensions);
         updateDimensions();
