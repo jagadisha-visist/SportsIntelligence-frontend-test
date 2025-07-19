@@ -40,7 +40,7 @@
     display: flex;
     align-items: center;
     gap: 1.5rem;
-    margin-bottom: 2rem;
+    margin-bottom: -2.5rem;
 
     .search_dropdown_wrapper {
         display: flex;
@@ -358,6 +358,11 @@
     align-items: center;
     margin-top: 10%;
 }
+@media screen and (max-width: 1699px) and (min-width: 1400px) {
+.filter_search_container {
+    margin-bottom: -2.5rem!important;
+}
+}
 
 @media screen and (max-width: 1399px) {
     .videos_section {
@@ -613,12 +618,16 @@
         align-items: center;
     }
 }
+ .filter_search_container {
+        margin-bottom: 2rem;
+    }
 
 @media screen and (max-width: 992px) {
     .filter_search_container {
         flex-direction: column;
         align-items: flex-start;
         gap: 1rem;
+        margin-bottom: 2.5rem;
 
         .search_videos {
             max-width: 100%;
