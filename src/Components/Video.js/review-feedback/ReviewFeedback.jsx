@@ -285,7 +285,7 @@ export default function ReviewFeedback() {
             setVideoLoaded={setVideoLoaded}
             setVideoKey={setVideoKey}
             setFrameRate={setFrameRate}
-            setCurrentTime={setCurrentTime}
+            setCurrentTime={setCurrentTime || (() => {})}
             setVideoDimensions={setVideoDimensions}
             thumbnailUrl={thumbnailUrl}
             playerRef={playerRef}

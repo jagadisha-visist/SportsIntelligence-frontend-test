@@ -161,7 +161,7 @@ const FeedbackList = ({
                             {!commentText.startsWith("data:audio") && (
                               <button
                                 key={`edit-${annotation._id}`}
-                                onClick={() => {
+                              onClick={() => {
                                   setEditingCommentId(annotation._id);
                                   setEditedCommentText(
                                     annotation.comments[0].body

@@ -1040,7 +1040,7 @@ const handleSaveAnnotation = async () => {
                 setVideoLoaded={setVideoLoaded}
                 setVideoKey={setVideoKey}
                 setFrameRate={setFrameRate}
-                setCurrentTime={setCurrentTime}
+                setCurrentTime={setCurrentTime || (() => {})}
                 setVideoDimensions={setVideoDimensions}
                 thumbnailUrl={thumbnailUrl}
                 playerRef={playerRef}

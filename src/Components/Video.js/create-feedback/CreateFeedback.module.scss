@@ -52,7 +52,7 @@
   .video_container {
     position: relative;
     min-height: 400px;
-    height: 500px; // Force a fixed height for loader centering
+    height: 100%; // Force a fixed height for loader centering
     width: 100%;
     background: black;
   }
@@ -493,6 +493,8 @@
     }
 
     .video_container {
+      height: 90%;
+      width: 100%;
       display: block;
 
       video {

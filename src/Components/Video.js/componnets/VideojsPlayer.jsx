@@ -210,24 +210,10 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   };
 
   useEffect(() => {
-    try {
-      if (playerRef.current) {
-        if (annotations?.length > 0) {
-          console.log("Initializing markers with annotations:", annotations);
-          playerMarkers(annotations); // Initialize markers with annotations
-        } else {
-          // playerMarkers(annotations);
-          console.warn("anotations--------play", annotations);
-
-          playerMarkers([]);
-        }
-      } else {
-        console.warn("Player instance is not available.");
-      }
-    } catch (error) {
-      console.error("Error while initializing markers:", error.message);
+    if (playerRef.current && typeof playerRef.current.markers === 'function') {
+      playerMarkers(annotations || []);
     }
-  }, [annotations]);
+  }, [annotations, playerRef.current]);
 
   const updateDimensions = () => {
     if (videoRef.current) {
@@ -279,29 +265,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             : videoContent?.videoContentUrl;
         const fileType = videoUrl.split(".").pop().toLowerCase();
         const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
-        const isMobile = typeof window !== 'undefined' && window.innerWidth < 480;
-
-        const controlBarChildren = isMobile
-          ? [
-              'progressControl',
-              'SeekBackward',
-              'playToggle',
-              'SeekForward',
-              'volumePanel',
-              'playbackRateMenuButton',
-              ...(isPlayerSide
-                ? [
-                    'PictureInPictureToggle',
-                    'fullscreenToggle',
-                  ]
-                : [
-                    'ModesButton',
-                    'ScreenshotButton',
-                    'PictureInPictureToggle',
-                    'fullscreenToggle',
-                  ]),
-            ]
-          : isPlayerSide
+        const controlBarChildren = isPlayerSide
           ? [
               'SeekBackward',
               'playToggle',
@@ -344,6 +308,44 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         });
 
         playerRef.current = player;
+
+        // Initialize markers immediately after player is created (first load)
+        if (annotations?.length > 0 && typeof player.markers === 'function') {
+          const markersToAdd = annotations.map(annotation => {
+            const commentText = annotation?.comments?.[0]?.body?.startsWith("data:audio")
+              ? "Audio"
+              : annotation?.comments?.[0]?.body || "Annotation";
+            const isCorrect =
+              commentText.startsWith("Overall Result - Correct") ||
+              commentText.startsWith("Result - Correct");
+            return {
+              time: annotation.timeRange.startTime,
+              text: commentText,
+              class: isCorrect ? "vjs-marker-correct" : "vjs-marker-incorrect"
+            };
+          });
+          player.markers({
+            markers: markersToAdd,
+            markerTip: {
+              display: true,
+              text: marker => marker.text,
+            },
+            markerStyle: {
+              width: "5px",
+              height: "20px",
+              cursor: "pointer",
+              borderRadius: "1px",
+              bottom: "-8px",
+            },
+            onMarkerClick: marker => {
+              console.log("Marker clicked at time:", marker.time, currentTime);
+            },
+            onMarkerReached: marker => {
+              const time = player.currentTime();
+              console.log(`Reached marker at time: ${marker.time} with text: ${time}`);
+            },
+          });
+        }
         player.on("loadeddata", () => {
           const videoWidth = player.videoWidth();
           const videoHeight = player.videoHeight();
@@ -486,7 +488,15 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       const player = playerRef.current;
       const checkInterval = 1; // Time interval in milliseconds
       const stopAtAnnotation = () => {
-        const currentTime = player?.currentTime(); // Get the current time in seconds
+        if (
+          !player ||
+          typeof player.currentTime !== 'function' ||
+          !player.tech_ ||
+          !player.tech_.el()
+        ) {
+          return;
+        }
+        const currentTime = player.currentTime(); // Get the current time in seconds
         const frameRates = frameRate || 30; // Default to 30 FPS
         const frameDuration = 1 / frameRates; // Time per frame
         const tolerance = frameDuration / 2; // Use half a frame duration for tighter precision
@@ -581,7 +591,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         if (setDisplayDialogBoxForNewAIFeedbacks && typeof setDisplayDialogBoxForNewAIFeedbacks === 'function') {
           setDisplayDialogBoxForNewAIFeedbacks(response?.data?.areNewAiFeedbacksPresent);
         }
-        loadVideo();
       } catch (error) {
         console.error("Error fetching annotations:", error.message);
         toast.error(
@@ -599,7 +608,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         ? [...standaloneVideoFeedback.feedback]
         : [];
       setAnnotations(feedbackData);
-      loadVideo();
     };
     if (env === "standalone") {
       initializeStandaloneData();
@@ -805,16 +813,25 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
   // Ensure player is always initialized when video is ready (player side or coach side)
   useEffect(() => {
-    if (videoLoaded && videoContent?.videoContentUrl && !playerRef.current) {
+    if (
+      videoLoaded &&
+      videoRef.current &&
+      !playerRef.current
+    ) {
       loadVideo();
     }
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
-      }
-    };
-  }, [videoLoaded, videoContent?.videoContentUrl]);
+  }, [videoLoaded, videoRef, playerRef, loadVideo]);
+
+  useEffect(() => {
+    if (
+      videoLoaded &&
+      videoRef.current &&
+      !playerRef.current &&
+      annotations !== undefined
+    ) {
+      loadVideo();
+    }
+  }, [videoLoaded, videoRef, playerRef, loadVideo, annotations]);
 
   return (
     <>

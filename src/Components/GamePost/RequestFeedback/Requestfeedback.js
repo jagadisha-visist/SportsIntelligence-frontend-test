@@ -43,7 +43,7 @@ export default function Requestfeedback() {
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const updatedAt = reviewPost?.updatedAt; 
   const videoTitle = videoUrl ? videoUrl.split('/').pop() : "Unknown Title";
-  const dataFormatter = (dateString) => {
+    const dataFormatter = (dateString) => {
     if (!dateString || dateString === "Unknown Date") {
         return "Unknown Date";
     }
@@ -63,8 +63,8 @@ export default function Requestfeedback() {
     const hours = inputDate.getHours().toString().padStart(2, '0');
     const minutes = inputDate.getMinutes().toString().padStart(2, '0');
     return `${day} ${monthNames[monthIndex]} ${year} ${hours}:${minutes}`;
-  };
-  const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
+};
+const formattedTitleDate = `${videoTitle} - ${dataFormatter(updatedAt)}`;
 
   // Fetch thumbnail if needed
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function Requestfeedback() {
           console.error('Error fetching thumbnail:', error);
         }
       };
-      fetchThumbnail(data._id, data.game[0]?.tnPath);
+        fetchThumbnail(data._id, data.game[0]?.tnPath);
     }
   }, []);
 
@@ -111,8 +111,8 @@ export default function Requestfeedback() {
         const responseBlob = await new Response(stream).blob();
         const objectUrl = URL.createObjectURL(responseBlob);
         dispatch(success_GetFetchVideoContent(objectUrl));
-        setVideoLoaded(true);
-        setVideoKey(Date.now()); // Update key to force re-render
+          setVideoLoaded(true);
+          setVideoKey(Date.now()); // Update key to force re-render
       } catch (error) {
         dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
         console.error('Error fetching video:', error);
@@ -165,6 +165,7 @@ export default function Requestfeedback() {
           videoKey={videoKey}
           isPlayerSide={true}
           showAnnotations={false}
+          setCurrentTime={() => {}}
         />
       </div>
       <div>
