@@ -108,6 +108,7 @@ const CreateFeedback = () => {
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
   const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
   const intervalRef = useRef(null);
+  const [contentRect, setContentRect] = useState({ width: 0, height: 0 });
 
 
 
@@ -387,7 +388,6 @@ const getCachedFeedbacks = async() => {
 };
 
 const handleSaveAnnotation = async () => {
-    
     if (!comment.trim() && !audioComment) {
       toast.error("Please provide a comment or record an audio comment.");
       return;
@@ -397,22 +397,21 @@ const handleSaveAnnotation = async () => {
       setEditingCommentId(null);
       setEditedCommentText("");
 
-      if (
-        !videoDimensions ||
-        !videoDimensions.width ||
-        !videoDimensions.height
-      ) {
-        toast.error("Annotation area or video dimensions are invalid.");
+      // Use contentRect for annotation saving
+      const videoWidth = contentRect.width;
+      const videoHeight = contentRect.height;
+
+      if (!videoWidth || !videoHeight) {
+        toast.error("Video content area size is invalid.");
         setIsLoading(false);
         return;
       }
 
       const relativeCoordinates = {
-        x1: newAnnotation?.x / videoDimensions?.width,
-        y1: newAnnotation?.y / videoDimensions?.height,
-        x2: (newAnnotation?.x + newAnnotation?.width) / videoDimensions?.width,
-        y2:
-          (newAnnotation?.y + newAnnotation?.height) / videoDimensions?.height,
+        x1: newAnnotation?.x / videoWidth,
+        y1: newAnnotation?.y / videoHeight,
+        x2: (newAnnotation?.x + newAnnotation?.width) / videoWidth,
+        y2: (newAnnotation?.y + newAnnotation?.height) / videoHeight,
       };
 
       const currentTimes = playerRef?.current?.currentTime();
@@ -1061,7 +1060,7 @@ const handleSaveAnnotation = async () => {
             </div>
 
             <AnnotationStage
-              videoDimensions={videoDimensions}
+              videoRef={videoRef}
               annotations={annotations}
               newAnnotation={newAnnotation}
               setNewAnnotation={setNewAnnotation}
@@ -1070,6 +1069,7 @@ const handleSaveAnnotation = async () => {
               playerRef={playerRef}
               isPaused={isPaused}
               key={videoKey}
+              onContentRectChange={setContentRect}
             />
           </div>
 

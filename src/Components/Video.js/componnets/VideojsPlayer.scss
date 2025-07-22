@@ -27,9 +27,9 @@
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
+    gap: 12px !important; /* Equal spacing between all icons */
     padding: 0 10px !important;
     height: 50px !important;
-    gap: 10px !important;
     
     // Left side controls (playback controls)
     .vjs-control-bar-left {
@@ -260,6 +260,115 @@
     white-space: nowrap;
     z-index: 1000;
   }
+}
+
+.video-js .vjs-control-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important; /* Equal spacing between all icons */
+  padding: 0 10px !important;
+  height: 50px !important;
+}
+
+.video-js .vjs-button,
+.video-js .vjs-playback-rate,
+.video-js .vjs-volume-panel {
+  margin: 0 !important; /* Remove side margin for equal gap */
+}
+
+.video-js .vjs-button svg,
+.video-js .vjs-playback-rate svg {
+  width: 20px !important;
+  height: 20px !important;
+  display: block;
+  margin: 0 auto;
+  box-sizing: border-box !important;
+}
+
+.video-js .vjs-volume-button {
+  min-width: 40px !important;
+  min-height: 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 2px !important;
+}
+
+.video-js .vjs-volume-panel {
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  margin: 0 2px !important;
+  box-sizing: border-box !important;
+  transition: width 0.3s !important;
+  overflow: hidden !important;
+}
+
+.video-js .vjs-volume-panel:hover,
+.video-js .vjs-volume-panel:focus-within,
+.video-js .vjs-volume-panel.vjs-hover {
+  width: 120px !important;
+}
+
+.video-js .vjs-volume-control {
+  width: 0 !important;
+  opacity: 0 !important;
+  transition: width 0.3s, opacity 0.3s !important;
+  overflow: hidden !important;
+  margin-left: 8px !important;
+}
+
+.video-js .vjs-volume-panel:hover .vjs-volume-control,
+.video-js .vjs-volume-panel:focus-within .vjs-volume-control,
+.video-js .vjs-volume-panel.vjs-hover .vjs-volume-control {
+  width: 80px !important;
+  opacity: 1 !important;
+}
+
+// Robust video/annotation alignment for all screens
+.video-container {
+  position: relative;
+  width: 100%;
+  max-width: 100vw;
+  margin: 0 auto;
+  background: black;
+  // Modern browsers: use aspect-ratio
+  aspect-ratio: 16/9;
+  // Fallback for older browsers
+  @supports not (aspect-ratio: 16/9) {
+    height: 0;
+    padding-top: 56.25%; // 16:9 aspect ratio fallback
+  }
+}
+
+.video-container video {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+  background: black;
+}
+
+.annotation-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
 }
 
 // Responsive adjustments

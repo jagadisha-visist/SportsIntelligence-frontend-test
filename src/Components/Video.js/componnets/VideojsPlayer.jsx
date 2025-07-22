@@ -18,7 +18,13 @@ if (!videojs.getComponent('SeekBackward')) {
       super(player, options);
       this.controlText("Seek Backward 5s");
       this.addClass('vjs-seek-backward');
-      this.el().innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="white"><polygon points="15,5 7,10 15,15" /></svg>';
+      // Double-triangle rewind icon, 20x20, centered
+      this.el().innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="17,4 9,10 17,16" fill="white" stroke="white"/>
+          <polygon points="11,4 3,10 11,16" fill="white" stroke="white"/>
+        </svg>
+      `;
     }
     handleClick() {
       const video = this.player();
@@ -34,7 +40,13 @@ if (!videojs.getComponent('SeekForward')) {
       super(player, options);
       this.controlText("Seek Forward 5s");
       this.addClass('vjs-seek-forward');
-      this.el().innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="white"><polygon points="5,5 13,10 5,15" /></svg>';
+      // Double-triangle fast-forward icon, 20x20, centered
+      this.el().innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="white" stroke-width="2" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="3,4 11,10 3,16" fill="white" stroke="white"/>
+          <polygon points="9,4 17,10 9,16" fill="white" stroke="white"/>
+        </svg>
+      `;
     }
     handleClick() {
       const video = this.player();
@@ -50,7 +62,14 @@ if (!videojs.getComponent('ScreenshotButton')) {
       super(player, options);
       this.controlText("Screenshot");
       this.addClass('vjs-screenshot');
-      this.el().innerHTML = '<svg width="20" height="20" viewBox="0 0 20 20" fill="white" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="6" width="14" height="10" rx="2" stroke="white" stroke-width="2" fill="none"/><circle cx="10" cy="11" r="3" stroke="white" stroke-width="2" fill="none"/><rect x="7" y="3" width="6" height="3" rx="1" fill="white"/></svg>';
+      // Perfectly edge-to-edge camera SVG, fills 20x20
+      this.el().innerHTML = `
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="white" stroke-width="2.2" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1.5" y="4.5" width="17" height="12" rx="2" stroke="white" stroke-width="2.2" fill="none"/>
+          <circle cx="10" cy="10.5" r="4.5" stroke="white" stroke-width="2.2" fill="none"/>
+          <rect x="6.5" y="1.5" width="7" height="4" rx="1" stroke="white" stroke-width="2.2" fill="black"/>
+        </svg>
+      `;
     }
     handleClick() {
       const videoEl = this.player().el().querySelector('video');
@@ -69,17 +88,31 @@ if (!videojs.getComponent('ScreenshotButton')) {
   }
   videojs.registerComponent('ScreenshotButton', ScreenshotButton);
 }
+// Update ModesButton to use a settings (gear) SVG icon, and only show for coach (isPlayerSide === false)
 if (!videojs.getComponent('ModesButton')) {
   const Button = videojs.getComponent('Button');
   class ModesButton extends Button {
     constructor(player, options) {
       super(player, options);
-      this.controlText("Modes");
+      this.controlText("Settings");
       this.addClass('vjs-modes');
-      this.el().innerHTML = '<span style="color:white;font-weight:bold;font-size:14px;">M</span>';
+      // Modern, rounded gear icon (64x64) to match reference image
+      this.el().innerHTML = `
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09A1.65 1.65 0 0 0 11 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12" cy="12" r="3" fill="none" stroke="#B0B0B0" stroke-width="1.5"/>
+        </svg>
+      `;
+      // Ensure the button is large enough
+      this.el().style.width = '64px';
+      this.el().style.height = '64px';
+      this.el().style.minWidth = '64px';
+      this.el().style.minHeight = '64px';
+      this.el().style.display = 'flex';
+      this.el().style.alignItems = 'center';
+      this.el().style.justifyContent = 'center';
     }
     handleClick() {
-      // This will be handled by the React component or you can add logic here
       const event = new CustomEvent('modesButtonClicked');
       document.dispatchEvent(event);
     }
@@ -273,6 +306,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               'volumePanel',
               'playbackRateMenuButton',
               'progressControl',
+              'ScreenshotButton',
               'PictureInPictureToggle',
               'fullscreenToggle',
             ]
@@ -867,7 +901,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         />
         {showAnnotations && (
           <AnnotationStage
-            videoDimensions={videoDimensions}
+            videoRef={videoRef}
             annotations={annotations}
             newAnnotation={newAnnotation}
             setNewAnnotation={setNewAnnotation}

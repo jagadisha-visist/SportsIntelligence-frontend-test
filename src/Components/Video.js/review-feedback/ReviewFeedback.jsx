@@ -299,7 +299,7 @@ export default function ReviewFeedback() {
           />
 
           <AnnotationStage
-            videoDimensions={videoDimensions}
+            videoRef={videoRef}
             annotations={annotations}
             isPaused={isPaused}
             playerRef={playerRef}
