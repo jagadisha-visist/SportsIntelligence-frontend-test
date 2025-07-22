@@ -76,7 +76,7 @@ const AnnotationStage = ({
       y: pointer.y,
     };
   };
-
+  
   const handleStartDrawing = (e) => {
     const { x, y } = getPointer(e);
     setNewAnnotation({ x, y, width: 0, height: 0 });
@@ -96,7 +96,7 @@ const AnnotationStage = ({
   const handleEndDrawing = () => {
     setDrawing(false);
   };
-
+  
   const filteredAnnotations = annotations?.filter((annotation) => {
     const currentTime = playerRef.current?.currentTime();
     const { startTime, endTime } = annotation.timeRange;
@@ -115,26 +115,26 @@ const AnnotationStage = ({
         zIndex: 10,
       }}
     >
-      <Stage
+    <Stage
         ref={stageRef}
         width={contentRect.width}
         height={contentRect.height}
-        className={styles.konva_stage}
-        onMouseDown={handleStartDrawing}
-        onMouseMove={handleDrawing}
-        onMouseUp={handleEndDrawing}
-        onTouchStart={handleStartDrawing}
-        onTouchMove={handleDrawing}
-        onTouchEnd={handleEndDrawing}
-        style={{
+      className={styles.konva_stage}
+      onMouseDown={handleStartDrawing}
+      onMouseMove={handleDrawing}
+      onMouseUp={handleEndDrawing}
+      onTouchStart={handleStartDrawing}
+      onTouchMove={handleDrawing}
+      onTouchEnd={handleEndDrawing}
+      style={{
           width: "100%",
           height: "100%",
-          cursor: drawing ? "crosshair" : "default",
-          touchAction: "none",
-        }}
-      >
-        <Layer>
-          {filteredAnnotations?.map((annotation, index) => {
+        cursor: drawing ? "crosshair" : "default",
+        touchAction: "none",
+      }}
+    >
+      <Layer>
+        {filteredAnnotations?.map((annotation, index) => {
             const x = (annotation.markerDetails.coordinates.x1 || 0) * contentRect.width;
             const y = (annotation.markerDetails.coordinates.y1 || 0) * contentRect.height;
             const width =
@@ -146,31 +146,31 @@ const AnnotationStage = ({
                 (annotation.markerDetails.coordinates.y1 || 0)) *
               contentRect.height;
 
-            return (
-              <Rect
-                key={index}
-                x={x}
-                y={y}
-                width={width}
-                height={height}
-                fill="rgba(255, 255, 0, 0)"
-                stroke="yellow"
-              />
-            );
-          })}
-
-          {newAnnotation && (
+          return (
             <Rect
+              key={index}
+              x={x}
+              y={y}
+              width={width}
+              height={height}
+              fill="rgba(255, 255, 0, 0)"
+              stroke="yellow"
+            />
+          );
+        })}
+
+        {newAnnotation && (
+          <Rect
               x={newAnnotation.x || 0}
               y={newAnnotation.y || 0}
               width={newAnnotation.width || 0}
               height={newAnnotation.height || 0}
-              fill="rgba(255, 0, 0, 0.04)"
-              stroke="yellow"
-            />
-          )}
-        </Layer>
-      </Stage>
+            fill="rgba(255, 0, 0, 0.04)"
+            stroke="yellow"
+          />
+        )}
+      </Layer>
+    </Stage>
     </div>
   );
 };

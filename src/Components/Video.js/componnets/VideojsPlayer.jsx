@@ -62,12 +62,12 @@ if (!videojs.getComponent('ScreenshotButton')) {
       super(player, options);
       this.controlText("Screenshot");
       this.addClass('vjs-screenshot');
-      // Perfectly edge-to-edge camera SVG, fills 20x20
+      // Extra-large, blocky, bold camera SVG (64x64, thick stroke, filled)
       this.el().innerHTML = `
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="white" stroke-width="2.2" xmlns="http://www.w3.org/2000/svg">
-          <rect x="1.5" y="4.5" width="17" height="12" rx="2" stroke="white" stroke-width="2.2" fill="none"/>
-          <circle cx="10" cy="10.5" r="4.5" stroke="white" stroke-width="2.2" fill="none"/>
-          <rect x="6.5" y="1.5" width="7" height="4" rx="1" stroke="white" stroke-width="2.2" fill="black"/>
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="4" y="16" width="56" height="40" rx="8" fill="white" stroke="black" stroke-width="5"/>
+          <circle cx="32" cy="36" r="15" fill="black" stroke="black" stroke-width="5"/>
+          <rect x="18" y="4" width="28" height="14" rx="4" fill="white" stroke="black" stroke-width="5"/>
         </svg>
       `;
     }
@@ -158,7 +158,7 @@ console.warn = (...args) => {
 const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions: parentSetVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key, isPlayerSide, showAnnotations }) => {
   console.log('VideoPlayer isPlayerSide:', isPlayerSide);
   const [isPlayerActive, setIsPlayerActive] = useState(false);
-
+  
   useEffect(() => {
 
              console.log("vidssssssssssssssssssss", videoLoaded, videoContent,playerRef , videoRef,videoKey);
@@ -213,30 +213,30 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     document.head.appendChild(style);
     
     try {
-      playerRef.current.markers({
-        markers: markersToAdd,
-        markerTip: {
-          display: true,
-          text: (marker) => marker.text, // Show annotation text on hover
-        },
-        markerStyle: {
-          width: "5px",
-          height: "20px",
-          cursor: "pointer",
-          borderRadius: "1px",
-          bottom: "-8px",
-        },
-        onMarkerClick: (marker) => {
-          // Seek to the marker's time when clicked
-          console.log("Marker clicked at time:", marker.time, currentTime);
-        },
-        onMarkerReached: (marker) => {
-          const time = playerRef.current.currentTime();
-          console.log(
-            `Reached marker at time: ${marker.time} with text: ${time}`
-          );
-        },
-      });
+    playerRef.current.markers({
+      markers: markersToAdd,
+      markerTip: {
+        display: true,
+        text: (marker) => marker.text, // Show annotation text on hover
+      },
+      markerStyle: {
+        width: "5px",
+        height: "20px",
+        cursor: "pointer",
+        borderRadius: "1px",
+        bottom: "-8px",
+      },
+      onMarkerClick: (marker) => {
+        // Seek to the marker's time when clicked
+        console.log("Marker clicked at time:", marker.time, currentTime);
+      },
+      onMarkerReached: (marker) => {
+        const time = playerRef.current.currentTime();
+        console.log(
+          `Reached marker at time: ${marker.time} with text: ${time}`
+        );
+      },
+    });
     } catch (error) {
       console.error("Error initializing markers:", error);
     }
@@ -245,7 +245,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   useEffect(() => {
     if (playerRef.current && typeof playerRef.current.markers === 'function') {
       playerMarkers(annotations || []);
-    }
+        }
   }, [annotations, playerRef.current]);
 
   const updateDimensions = () => {
@@ -386,7 +386,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           const videoRatio = videoWidth / videoHeight;
           console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
           if (typeof setFrameRate === 'function') {
-            setFrameRate(videoRatio);
+          setFrameRate(videoRatio);
           }
           // Attempt to detect frame rate (if metadata or API supports it)
           let detectedFps = 30; // Default to 30 FPS
@@ -867,6 +867,30 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     }
   }, [videoLoaded, videoRef, playerRef, loadVideo, annotations]);
 
+  // Update ModesButton to use a settings (gear) SVG icon
+  if (!videojs.getComponent('ModesButton')) {
+    const Button = videojs.getComponent('Button');
+    class ModesButton extends Button {
+      constructor(player, options) {
+        super(player, options);
+        this.controlText("Settings");
+        this.addClass('vjs-modes');
+        // Use a settings (gear) SVG icon
+        this.el().innerHTML = `
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="10" cy="10" r="3" stroke="white" stroke-width="2" fill="none"/>
+            <path d="M10 2V4M10 16V18M4 10H2M18 10H16M4.93 4.93L6.34 6.34M15.07 15.07L13.66 13.66M4.93 15.07L6.34 13.66M15.07 4.93L13.66 6.34" stroke="white" stroke-width="2"/>
+          </svg>
+        `;
+      }
+      handleClick() {
+        const event = new CustomEvent('modesButtonClicked');
+        document.dispatchEvent(event);
+      }
+    }
+    videojs.registerComponent('ModesButton', ModesButton);
+  }
+
   return (
     <>
     <div className={styles.video_container}>
@@ -891,9 +915,9 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               });
             } else if (parentSetVideoDimensions) {
               parentSetVideoDimensions({
-                width: videoRef.current.offsetWidth,
-                height: videoRef.current.offsetHeight,
-              });
+              width: videoRef.current.offsetWidth,
+              height: videoRef.current.offsetHeight,
+            });
             }
             updateDimensions && updateDimensions();
           }}
