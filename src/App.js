@@ -1,3 +1,4 @@
+import "./utils/videojsWarnings"; // Suppress VideoJS deprecation warnings - must be first
 import "./App.scss";
 import Routers from "./Routes/Routes";
 import { useEffect } from "react";

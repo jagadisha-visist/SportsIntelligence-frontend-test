@@ -9,8 +9,8 @@ const VideoTagsContainer = ({ videoTagList }) => {
     <div className = "video-tags-container">
     {videoTagList.map((tagDetails, index) => 
 
-      (<VideoTag tagDetails={tagDetails} index={index}/>
-      ))
+      (<VideoTag key={tagDetails.tagName || index} tagDetails={tagDetails} index={index}/>)
+    )
     }
     </div>
    

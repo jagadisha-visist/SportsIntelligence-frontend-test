@@ -80,7 +80,7 @@ export default function BlogDetails() {
                                                 subEle?.links?.map((link, i) =>
                                                     <div className='links'>
 
-                                                        <a href={link?.a} target='_blank' className='anchor'>{link?.a}</a>
+                                                        <a href={link?.a} target='_blank' className='anchor' rel="noreferrer">{link?.a}</a>
                                                     </div>
 
                                                 )

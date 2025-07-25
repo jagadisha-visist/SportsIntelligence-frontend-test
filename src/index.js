@@ -1,3 +1,4 @@
+import './utils/videojsWarnings'; // Suppress VideoJS deprecation warnings - must be first
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';

@@ -1,0 +1,775 @@
+@use './variables' as *;
+@use 'sass:color';
+
+.video-player-container {
+  background: $background_glass;
+  backdrop-filter: $background_blur;
+  border-radius: $border-radius;
+  box-shadow: $shadow;
+  padding: 2.5rem 2rem 1.5rem 2rem;
+  margin: 2.5vh auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 900px;
+  width: 100%;
+  min-width: 320px;
+  position: relative;
+  font-family: $font-family-main;
+}
+
+.video-mode-tag {
+  position: absolute;
+  top: 1.2rem;
+  left: 1.5rem;
+  background: $secondary_color;
+  color: $text-main;
+  border-radius: $border-radius-sm;
+  padding: 0.5rem 1.2rem;
+  font-size: 1.08rem;
+  z-index: 10;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: $shadow-light;
+  opacity: 0.92;
+}
+
+.video-js-wrapper {
+  width: 100%;
+  background: transparent;
+  border-radius: $border-radius-sm;
+  box-shadow: $shadow;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 340px;
+  margin-bottom: 1.2rem;
+}
+
+.video-js {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  border-radius: $border-radius-sm;
+  object-fit: contain;
+  box-shadow: $shadow-light;
+  display: block;
+  min-height: 300px;
+}
+
+.video-player-modern-bg {
+  width: 100%;
+  max-width: 900px;
+  height: 360px;
+  background: rgba(36, 46, 66, 0.7);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.32);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255,255,255,0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+  transition: box-shadow 0.2s;
+  margin-bottom: 0;
+}
+.video-player-modern-bg:hover {
+  box-shadow: 0 12px 40px rgba(36,224,122,0.18);
+}
+.video-js.vjs-default-skin {
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+  background: transparent;
+}
+
+.draw-overlay,
+.zoom-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 5;
+  pointer-events: all;
+}
+
+.frame-viewer-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  min-height: 80px;
+  background: rgba($primary_color, 0.73);
+  z-index: 6;
+  border-radius: 0;
+  box-shadow: $box-shadow;
+}
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: rgba($primary_color, 0.73);
+  padding: 1rem 1.5rem;
+  border-radius: 0;
+  box-shadow: $box-shadow;
+  width: 100%;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 7; /* Above frame-viewer-overlay */
+  min-height: 70px;
+  box-sizing: border-box;
+}
+
+.controls-btn {
+  background: none;
+  border: none;
+  color: $white;
+  font-size: 1.5rem;
+  border-radius: $border-radius-sm;
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+  transition: $transition;
+  outline: none;
+  box-shadow: 0 0 0 0 transparent;
+
+  &:hover,
+  &:focus,
+  &.active {
+    background: $cta_color;
+    color: $white;
+    box-shadow: 0 0 0 2px rgba($cta_color, 0.3);
+  }
+
+  &:active {
+    background: color.adjust($cta_color, $lightness: -10%);
+    color: $white;
+  }
+}
+
+.controls-speed-dropdown {
+  position: relative;
+
+  .speed-list {
+    position: absolute;
+    top: 2.8rem;
+    left: 0;
+    background: $secondary_color;
+    border-radius: $border-radius;
+    box-shadow: $box-shadow;
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0;
+    min-width: 100px;
+    z-index: 20;
+
+    li {
+      color: $white;
+      padding: 0.6rem 1.4rem;
+      cursor: pointer;
+      font-size: 1.1rem;
+      border-radius: $border-radius-sm;
+      transition: $transition;
+
+      &:hover,
+      &.active {
+        background: $cta_color;
+        color: $white;
+      }
+    }
+  }
+}
+
+.controls-modes-dropdown {
+  position: relative;
+  display: inline-block;
+
+  .modes-list {
+    position: absolute;
+    top: 2.8rem;
+    left: 0;
+    background: $secondary_color;
+    border-radius: $border-radius;
+    box-shadow: $box-shadow;
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0;
+    min-width: 140px;
+    z-index: 30;
+
+    li {
+      color: $white;
+      padding: 0.6rem 1.4rem;
+      cursor: pointer;
+      font-size: 1.1rem;
+      border-radius: $border-radius-sm;
+      transition: $transition;
+
+      &:hover,
+      &.active {
+        background: $cta_color;
+        color: $white;
+      }
+    }
+  }
+}
+
+.vjs-seek-backward,
+.vjs-seek-forward,
+.vjs-screenshot,
+.vjs-modes {
+  background: none !important;
+  border: none !important;
+  color: white !important;
+  fill: white !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.vjs-seek-backward:hover,
+.vjs-seek-forward:hover,
+.vjs-screenshot:hover,
+.vjs-modes:hover {
+  background: rgba(255,255,255,0.15) !important;
+}
+
+/* Modes Dropdown Styles */
+.modes-dropdown-container {
+  position: absolute;
+  bottom: 70px;
+  right: 20px;
+  z-index: 1000;
+  animation: dropdownFadeIn 0.2s ease-out;
+}
+
+.modes-dropdown {
+  background: rgba(36, 46, 66, 0.95);
+  backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  padding: 0.6rem;
+  min-width: 20px;
+}
+
+.modes-dropdown .modes-switch {
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0;
+  justify-content: flex-start;
+  align-items: stretch;
+  width: 100%;
+}
+
+.modes-dropdown .modes-switch-btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.2s ease;
+}
+
+.modes-dropdown .modes-switch-btn:hover {
+  background: rgba(36, 224, 122, 0.2);
+  border-color: rgba(36, 224, 122, 0.3);
+  transform: translateX(4px);
+}
+
+.modes-dropdown .modes-switch-btn.active {
+  background: rgba(36, 224, 122, 0.3);
+  border-color: rgba(36, 224, 122, 0.5);
+  box-shadow: 0 0 20px rgba(36, 224, 122, 0.2);
+}
+
+.modes-dropdown .modes-switch-label {
+  font-size: 0.9rem;
+  margin-left: 0.4rem;
+  font-weight: 500;
+}
+
+@keyframes dropdownFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 900px) {
+  .video-player-container {
+    padding: 1.2rem 0.5rem 1rem 0.5rem;
+    max-width: 100vw;
+  }
+  .video-js-wrapper {
+    min-height: 220px;
+  }
+  .video-js {
+    min-height: 180px;
+  }
+  
+  /* Mobile dropdown adjustments */
+  .modes-dropdown-container {
+    bottom: 60px;
+    right: 10px;
+    left: 10px;
+  }
+  
+  .modes-dropdown {
+    min-width: 20px;
+    width: 100%;
+    padding: 0.5rem;
+  }
+  
+  .modes-dropdown .modes-switch-btn {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.85rem;
+  }
+  
+  .modes-dropdown .modes-switch-label {
+    font-size: 0.85rem;
+  }
+}
+
+/* Screens below 615px - ensure dropdown visibility */
+@media (max-width: 615px) {
+  .modes-dropdown-container {
+    bottom: 55px;
+    right: 8px;
+    left: 8px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+  }
+  
+  .modes-dropdown {
+    min-width: 20px;
+    padding: 0.4rem;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+  
+  .modes-dropdown .modes-switch {
+    gap: 0.2rem;
+  }
+  
+  .modes-dropdown .modes-switch-btn {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.8rem;
+  }
+  
+  .modes-dropdown .modes-switch-label {
+    font-size: 0.8rem;
+  }
+}
+
+/* Medium screens (768px to 1199px) */
+@media (max-width: 1199px) and (min-width: 768px) {
+  .video-player-container {
+    width: auto;
+    height: auto;
+  }
+  .video-mode-tag {
+    font-size: 1rem;
+    padding: 6px 16px;
+    left: 16px;
+    top: 12px;
+  }
+  .frame-viewer-overlay {
+    min-height: 70px;
+  }
+  .controls-bar {
+    gap: 0.8rem;
+    padding: 0.75rem 1rem;
+    min-height: 60px;
+  }
+  .controls-btn {
+    font-size: 1.3rem;
+    padding: 0.4rem 0.6rem;
+  }
+  .controls-speed-dropdown .speed-list {
+    top: 2.5rem;
+    min-width: 90px;
+    font-size: 1rem;
+  }
+  .controls-modes-dropdown .modes-list {
+    top: 2.5rem;
+    min-width: 130px;
+    font-size: 1rem;
+  }
+  
+  /* Medium screen dropdown adjustments */
+  .modes-dropdown-container {
+    bottom: 65px;
+    right: 15px;
+  }
+  
+  .modes-dropdown {
+    min-width: 20px;
+    padding: 0.5rem;
+  }
+}
+
+/* Small screens (480px to 767px) */
+@media (max-width: 767px) and (min-width: 480px) {
+  .video-player-container {
+    width: auto;
+    height: auto;
+  }
+  .video-mode-tag {
+    font-size: 0.9rem;
+    padding: 4px 12px;
+    left: 12px;
+    top: 10px;
+  }
+  .frame-viewer-overlay {
+    min-height: 60px;
+  }
+  .controls-bar {
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    min-height: 55px;
+  }
+  .controls-btn {
+    font-size: 1.2rem;
+    padding: 0.3rem 0.5rem;
+  }
+  .controls-speed-dropdown .speed-list {
+    top: 2.3rem;
+    min-width: 85px;
+    font-size: 0.95rem;
+  }
+  .controls-modes-dropdown .modes-list {
+    top: 2.3rem;
+    min-width: 125px;
+    font-size: 0.95rem;
+  }
+  
+    /* Small screen dropdown adjustments */
+  .modes-dropdown-container {
+    bottom: 60px;
+    right: 12px;
+  }
+  
+  .modes-dropdown {
+    min-width: 20px;
+    padding: 0.4rem;
+  }
+}
+
+/* Extra small screens (below 480px) */
+@media (max-width: 479px) {
+  .video-player-container {
+    width: auto;
+    height: auto;
+  }
+  .video-mode-tag {
+    font-size: 0.8rem;
+    padding: 3px 8px;
+    left: 8px;
+    top: 8px;
+    border-radius: $border-radius-sm;
+  }
+  .video-js-wrapper {
+    height: 100%;
+  }
+  .video-js {
+    object-fit: cover;
+  }
+  .frame-viewer-overlay {
+    min-height: 50px;
+  }
+  .controls-bar {
+    gap: 0.1rem;
+    padding: 0.4rem 0.5rem;
+    min-height: 45px;
+    width: 300px;
+  }
+  .controls-btn {
+    font-size: 0.5rem;
+    padding: 0.1rem 0.1rem;
+  }
+  .controls-speed-dropdown .speed-list {
+    top: 2rem;
+    min-width: 75px;
+    font-size: 0.85rem;
+  }
+  .controls-modes-dropdown .modes-list {
+    top: 2rem;
+    min-width: 115px;
+    font-size: 0.85rem;
+  }
+  
+  /* Extra small screen dropdown adjustments */
+  .modes-dropdown-container {
+    bottom: 50px;
+    right: 8px;
+  }
+  
+  .modes-dropdown {
+    min-width: 20px;
+    padding: 0.3rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .video-player-modern-bg {
+    width: 100vw;
+    min-width: 0;
+    max-width: 100vw;
+    height: auto;
+    aspect-ratio: 16/9;
+    border-radius: 14px;
+    margin: 0;
+    padding: 0;
+  }
+  .video-js {
+    width: 100vw;
+    min-width: 0;
+    max-width: 100vw;
+    height: auto;
+    min-height: 160px;
+    aspect-ratio: 16/9;
+    border-radius: 10px;
+  }
+  .video-player-container {
+    max-width: 100vw;
+    min-width: 0;
+    padding: 0.5rem 0 0.5rem 0;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .video-player-modern-bg {
+    border-radius: 8px;
+  }
+  .video-js {
+    border-radius: 6px;
+    min-height: 120px;
+  }
+}
+
+/* Draw Hint Styles */
+.draw-hint-container {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0.5rem 0;
+}
+
+.draw-hint {
+  background: $background_glass;
+  backdrop-filter: $background_blur;
+  border-radius: $border-radius-sm;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  color: $text-main;
+  font-weight: 500;
+  box-shadow: $shadow-light;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  margin: 0.5rem 0;
+}
+
+/* Drawing Toolbar Styles */
+.draw-toolbar-container {
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto 0.5rem auto;
+  display: flex;
+  justify-content: center;
+  z-index: 20;
+  position: relative;
+}
+
+.draw-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  background: $background_glass;
+  border-radius: $border-radius-sm;
+  box-shadow: $shadow-light;
+  padding: 0.6rem 1.5rem;
+  position: relative;
+  z-index: 21;
+}
+
+.draw-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.draw-toolbar-divider {
+  width: 1px;
+  height: 2.2rem;
+  background: rgba(255,255,255,0.10);
+  margin: 0 0.7rem;
+  border-radius: 2px;
+}
+
+.draw-tool-btn,
+.draw-color-btn,
+.draw-clear-btn,
+.draw-save-btn {
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-size: 1.1rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: $border-radius-xs;
+  background: transparent;
+  transition: background 0.15s, border 0.15s, box-shadow 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.draw-tool-btn.active,
+.draw-color-btn.active {
+  border: 2px solid $cta_color;
+  background: rgba($cta_color, 0.12);
+  box-shadow: 0 0 0 2px rgba($cta_color, 0.10);
+}
+
+.draw-tool-btn:hover,
+.draw-tool-btn:focus,
+.draw-color-btn:hover,
+.draw-color-btn:focus {
+  background: rgba($cta_color, 0.18);
+  outline: none;
+}
+
+.draw-color-btn {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  margin: 0 0.1rem;
+  padding: 0;
+}
+
+.draw-clear-btn,
+.draw-save-btn {
+  background: $cta_color;
+  color: #fff;
+  font-weight: 500;
+  margin-left: 0.5rem;
+  padding: 0.45rem 1.2rem;
+  border-radius: $border-radius-xs;
+  font-size: 1.05rem;
+  box-shadow: 0 2px 8px rgba(36,224,122,0.08);
+}
+
+.draw-clear-btn:hover,
+.draw-save-btn:hover {
+  background: color.adjust($cta_color, $lightness: -8%);
+}
+
+/* Dropdowns */
+.draw-dropdown {
+  position: relative;
+  display: inline-block;
+}
+.draw-dropdown-list {
+  position: absolute;
+  top: 110%;
+  left: 0;
+  background: $background_glass;
+  border-radius: $border-radius-xs;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+  padding: 0.3rem 0.2rem;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  animation: dropdownFadeIn 0.18s;
+}
+.draw-dropdown-list button {
+  width: 100%;
+  text-align: left;
+  padding: 0.4rem 1rem;
+  background: none;
+  border: none;
+  border-radius: $border-radius-xs;
+  font-size: 1rem;
+  color: $text-main;
+  cursor: pointer;
+  transition: background 0.13s;
+}
+.draw-dropdown-list button:hover,
+.draw-dropdown-list button.active {
+  background: rgba($cta_color, 0.13);
+  color: $cta_color;
+}
+
+/* Save Modal */
+.draw-save-modal-bg {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.32);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.draw-save-modal {
+  background: $background_glass;
+  border-radius: $border-radius-sm;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.22);
+  padding: 2rem 2.5rem 1.5rem 2.5rem;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  align-items: stretch;
+}
+.draw-save-modal label {
+  font-size: 1.08rem;
+  color: $text-main;
+  margin-bottom: 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.draw-save-modal input[type="number"] {
+  font-size: 1.08rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: $border-radius-xs;
+  border: 1.5px solid $border_color;
+  background: rgba(255,255,255,0.08);
+  color: $text-main;
+  margin-top: 0.2rem;
+}
+.draw-save-modal button {
+  min-width: 90px;
+}
+
+@media (max-width: 600px) {
+  .draw-toolbar {
+    flex-wrap: wrap;
+    padding: 0.5rem 0.5rem;
+    gap: 0.5rem;
+  }
+  .draw-save-modal {
+    min-width: 90vw;
+    padding: 1.2rem 0.5rem 1rem 0.5rem;
+  }
+}
+

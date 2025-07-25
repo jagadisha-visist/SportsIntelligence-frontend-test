@@ -1,17 +1,17 @@
 @import "../../../SCSS/variables";
 
-  loader {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: rgba(0,0,0,0.5);
-    z-index: 10;
-  }
+.loader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0,0,0,0.5);
+  z-index: 10;
+}
 
 .spinner, .CreateFeedback_spinner__Sg6fT {
   width: 50px;
@@ -23,52 +23,11 @@
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
+  0% {
+    transform: rotate(0deg);
+  }
 
-@import "../../../SCSS/variables";
-
-// video {
-//   // z-index: 1;
-//   width:"auto" !important;
-
-// }
-
-.konva_stage {
-  position: absolute;
-  top: 0;
-  left: 0;
-  pointer-events: auto;
-  z-index: 1;
-}
-
-.custom_loader {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgb(255, 255, 255);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  z-index: 10;
-  color: $primary_color;
-}
-
-.custom_loader .spinner {
-  width: 50px;
-  height: 50px;
-  border: 5px solid #247e4568;
-  border-top-color: $primary_color;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
+  100% {
     transform: rotate(360deg);
   }
 }
@@ -93,10 +52,57 @@
   .video_container {
     position: relative;
     min-height: 400px;
-    height: 500px; // Force a fixed height for loader centering
+    height: 100%; // Force a fixed height for loader centering
     width: 100%;
     background: black;
   }
+
+
+
+  // video {
+  //   // z-index: 1;
+  //   width:"auto" !important;
+
+  // }
+
+  .konva_stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: auto;
+    z-index: 1;
+  }
+
+  .custom_loader {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgb(255, 255, 255);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    color: $primary_color;
+  }
+
+  .custom_loader .spinner {
+    width: 50px;
+    height: 50px;
+    border: 5px solid #247e4568;
+    border-top-color: $primary_color;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
 
   .sidebar {
     width: 100%;
@@ -487,6 +493,8 @@
     }
 
     .video_container {
+      height: 90%;
+      width: 100%;
       display: block;
 
       video {
@@ -855,5 +863,4 @@
 .download:hover:not(:disabled) {
   background: #028c44;
   border-color: #028c44;
-}
 }

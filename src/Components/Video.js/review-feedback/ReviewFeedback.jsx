@@ -285,7 +285,7 @@ export default function ReviewFeedback() {
             setVideoLoaded={setVideoLoaded}
             setVideoKey={setVideoKey}
             setFrameRate={setFrameRate}
-            setCurrentTime={setCurrentTime}
+            setCurrentTime={setCurrentTime || (() => {})}
             setVideoDimensions={setVideoDimensions}
             thumbnailUrl={thumbnailUrl}
             playerRef={playerRef}
@@ -295,10 +295,11 @@ export default function ReviewFeedback() {
             isPaused={isPaused}
             getCoachFeedback={getCoachFeedback}
             videoKey={videoKey}
+            isPlayerSide={userRole === 'player'}
           />
 
           <AnnotationStage
-            videoDimensions={videoDimensions}
+            videoRef={videoRef}
             annotations={annotations}
             isPaused={isPaused}
             playerRef={playerRef}
