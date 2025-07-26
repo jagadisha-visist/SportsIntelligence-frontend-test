@@ -1070,6 +1070,7 @@ const handleSaveAnnotation = async () => {
               isPaused={isPaused}
               key={videoKey}
               onContentRectChange={setContentRect}
+              videoDimensions={videoDimensions}
             />
           </div>
 

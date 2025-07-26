@@ -11,6 +11,7 @@ const AnnotationStage = ({
   drawing,
   setDrawing,
   isPaused,
+  videoDimensions,
   onContentRectChange, // NEW PROP
 }) => {
   const stageRef = useRef();
@@ -103,22 +104,28 @@ const AnnotationStage = ({
     return currentTime >= startTime && currentTime <= endTime;
   });
 
+  // Don't render if we don't have valid dimensions
+  const hasValidDimensions = (videoDimensions?.width && videoDimensions?.height) || (contentRect.width && contentRect.height);
+  if (!hasValidDimensions || !videoRef.current) {
+    return null;
+  }
+
   return (
     <div
       style={{
         position: "absolute",
-        top: contentRect.offsetY,
-        left: contentRect.offsetX,
-        width: contentRect.width,
-        height: contentRect.height,
-        pointerEvents: isPaused ? "auto" : "none",
-        zIndex: 10,
+        top: videoDimensions?.top ?? contentRect.offsetY,
+        left: videoDimensions?.left ?? contentRect.offsetX,
+        width: videoDimensions?.width ?? contentRect.width,
+        height: videoDimensions?.height ?? contentRect.height,
+        pointerEvents: (isPaused || drawing) ? "auto" : "none",
+        zIndex: 1,
       }}
     >
     <Stage
         ref={stageRef}
-        width={contentRect.width}
-        height={contentRect.height}
+        width={videoDimensions?.width ?? contentRect.width}
+        height={videoDimensions?.height ?? contentRect.height}
       className={styles.konva_stage}
       onMouseDown={handleStartDrawing}
       onMouseMove={handleDrawing}
@@ -127,24 +134,31 @@ const AnnotationStage = ({
       onTouchMove={handleDrawing}
       onTouchEnd={handleEndDrawing}
       style={{
+        position: "absolute",
+        top: videoDimensions?.top ? `${videoDimensions.top}px` : "0px",
+        left: videoDimensions?.left ? `${videoDimensions.left}px` : "0px",
+        pointerEvents: (isPaused || drawing) ? "auto" : "none",
           width: "100%",
           height: "100%",
         cursor: drawing ? "crosshair" : "default",
         touchAction: "none",
+        zIndex: 1,
       }}
     >
       <Layer>
         {filteredAnnotations?.map((annotation, index) => {
-            const x = (annotation.markerDetails.coordinates.x1 || 0) * contentRect.width;
-            const y = (annotation.markerDetails.coordinates.y1 || 0) * contentRect.height;
+            const rectWidth = videoDimensions?.width ?? contentRect.width;
+            const rectHeight = videoDimensions?.height ?? contentRect.height;
+            const x = (annotation.markerDetails.coordinates.x1 || 0) * rectWidth;
+            const y = (annotation.markerDetails.coordinates.y1 || 0) * rectHeight;
             const width =
               ((annotation.markerDetails.coordinates.x2 || 0) -
                 (annotation.markerDetails.coordinates.x1 || 0)) *
-              contentRect.width;
+              rectWidth;
             const height =
               ((annotation.markerDetails.coordinates.y2 || 0) -
                 (annotation.markerDetails.coordinates.y1 || 0)) *
-              contentRect.height;
+              rectHeight;
 
           return (
             <Rect
