@@ -892,7 +892,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
   useEffect(() => {
     // Keyboard shortcuts integration (robust global listener)
-    const handleKeyDown = (e) => {
+    const handleKeyDown = (e) => { // 'e' is the parameter
       console.log('Global keydown event:', e.key);
       const player = latestPlayerRef.current;
       const playerEl = player && player.el && player.el();
@@ -900,7 +900,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       // Debug log
       console.log('Keydown event:', e.key, 'Player element:', playerEl);
 
-      switch (e.key) {
+      switch (e.key) { // Use 'e.key' here
         case 'ArrowRight': // Forward seek
           if (player) {
             console.log('Seeking forward');
@@ -914,7 +914,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           }
           break;
         case ' ': // Spacebar: Play/Pause
-          e.preventDefault();
+          e.preventDefault(); // Use 'e.preventDefault()'
           if (player.paused()) {
             console.log('Triggering Play');
             player.play();
@@ -923,44 +923,58 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             player.pause();
           }
           break;
-        case 'f':
-        case 'F': // Fullscreen
-          if (player) {
-            if (!player.isFullscreen()) {
-              console.log('Requesting Fullscreen');
-              player.requestFullscreen();
-            } else {
-              console.log('Exiting Fullscreen');
-              player.exitFullscreen();
-            }
-          }
-          break;
-        case 'p':
-        case 'P': // Picture-in-Picture
-          if (player) {
-            const videoEl = player.el().querySelector('video');
-            if (videoEl && document.pictureInPictureEnabled) {
-              if (document.pictureInPictureElement) {
-                console.log('Exiting PiP');
-                document.exitPictureInPicture();
-              } else {
-                console.log('Requesting PiP');
-                videoEl.requestPictureInPicture();
+          case 'f':
+            case 'F': // Fullscreen with Ctrl + F (Cmd + F on Mac)
+              // Check for Ctrl (Windows) or Cmd (Mac) being pressed
+              if ((e.ctrlKey || e.metaKey) && player) {
+                if (!player.isFullscreen()) {
+                  console.log('Requesting Fullscreen');
+                  player.requestFullscreen();
+                } else {
+                  console.log('Exiting Fullscreen');
+                  player.exitFullscreen();
+                }
+                // IMPORTANT: Prevent the browser's default "Find" action for Ctrl/Cmd + F
+                e.preventDefault();
               }
-            }
-          }
-          break;
+              break;
+          case 'p':
+            case 'P': // Picture-in-Picture with Ctrl + P (Cmd + P on Mac)
+              // Check for Ctrl (Windows) or Cmd (Mac) being pressed
+              if ((e.ctrlKey || e.metaKey) && player) {
+                const videoEl = player.el().querySelector('video');
+                if (videoEl && document.pictureInPictureEnabled) {
+                  if (document.pictureInPictureElement) {
+                    console.log('Exiting PiP');
+                    document.exitPictureInPicture();
+                  } else {
+                    console.log('Requesting PiP');
+                    videoEl.requestPictureInPicture();
+                  }
+                }
+                // IMPORTANT: Prevent the browser's default "Print" action for Ctrl/Cmd + P
+                e.preventDefault();
+              }
+              break;
+        
         case 's':
-        case 'S': // Screenshot
-          if (player) {
-            console.log('Taking Screenshot');
+        case 'S': // Screenshot with Alt + S
+          // FIX: Changed 'event.altKey' to 'e.altKey' and added 'e.preventDefault()'
+          if (e.ctrlKey && player) {
+            console.log('Taking Screenshot (ctrl + S)');
             handleScreenshot(player);
+            e.preventDefault(); // Prevent browser default "Save page as" if it applies to Alt+S
           }
-          break;
+          break; // This break belongs to the 's' and 'S' case
+
+
         case 'm':
         case 'M': // Modes button
-          console.log('Triggering ModesButton');
-          handleModesButton();
+        if (e.ctrlKey && player) {
+          console.log('Triggering ModesButton (ctrl+M)');
+          handleModesButton(player);
+          e.preventDefault();
+        }
           break;
         default:
           break;
@@ -970,9 +984,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, []);
-
-  // Always declare annotation-related state (hooks must not be conditional)
+  }, []);  // Always declare annotation-related state (hooks must not be conditional)
   const [videoDimensions, setVideoDimensions] = React.useState({ width: 0, height: 0, top: 0, left: 0 });
   const [newAnnotation, setNewAnnotation] = React.useState(null);
   const [drawing, setDrawing] = React.useState(false);
