@@ -260,9 +260,13 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     }
 
     return () => {
-      if (playerRef.current) {
-        playerRef.current.dispose();
-        playerRef.current = null;
+      try {
+        if (playerRef.current) {
+          playerRef.current.dispose();
+          playerRef.current = null;
+        }
+      } catch (error) {
+        console.warn("Error disposing video player:", error);
       }
       window.removeEventListener("resize", updateDimensions); // Clean up dimensions listener
     };
@@ -476,8 +480,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
   return (
     <>
-    <div className={styles.video_container}>
-      <div className={styles.video_controls} style={{ position: 'relative' }}>
+    <div className={styles.video_player_wrapper}>
+      <div className={styles.video_controls} style={{ position: 'relative', width: '100%', height: '100%' }}>
         {!videoLoaded && (
           <div className={styles.loader} style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 10 }}>
             <div className={styles.spinner}></div>
@@ -490,6 +494,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           onPlay={handlePlayVideo}
           onEnded={handleVideoEnd}
           className="video-js"
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'contain',
+            backgroundColor: 'transparent'
+          }}
           onLoadedMetadata={() => {
             setVideoDimensions && setVideoDimensions({
               width: videoRef.current.offsetWidth,
