@@ -99,14 +99,25 @@ const AnnotationStage = ({
   };
   
   const filteredAnnotations = annotations?.filter((annotation) => {
-    const currentTime = playerRef.current?.currentTime();
-    const { startTime, endTime } = annotation.timeRange;
+    const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
+    
+    // Add null checks for annotation and timeRange
+    if (!annotation || !annotation.timeRange) {
+      return false;
+    }
+    
+    const { startTime, endTime } = annotation.timeRange; // Extract start and end times of the annotation
+    
+    // Add null checks for startTime and endTime
+    if (startTime === undefined || endTime === undefined) {
+      return false;
+    }
+    
     return currentTime >= startTime && currentTime <= endTime;
   });
 
-  // Don't render if we don't have valid dimensions
-  const hasValidDimensions = (videoDimensions?.width && videoDimensions?.height) || (contentRect.width && contentRect.height);
-  if (!hasValidDimensions || !videoRef.current) {
+  // Add null check for videoDimensions
+  if (!videoDimensions || !videoDimensions.width || !videoDimensions.height) {
     return null;
   }
 
@@ -147,18 +158,22 @@ const AnnotationStage = ({
     >
       <Layer>
         {filteredAnnotations?.map((annotation, index) => {
-            const rectWidth = videoDimensions?.width ?? contentRect.width;
-            const rectHeight = videoDimensions?.height ?? contentRect.height;
-            const x = (annotation.markerDetails.coordinates.x1 || 0) * rectWidth;
-            const y = (annotation.markerDetails.coordinates.y1 || 0) * rectHeight;
-            const width =
-              ((annotation.markerDetails.coordinates.x2 || 0) -
-                (annotation.markerDetails.coordinates.x1 || 0)) *
-              rectWidth;
-            const height =
-              ((annotation.markerDetails.coordinates.y2 || 0) -
-                (annotation.markerDetails.coordinates.y1 || 0)) *
-              rectHeight;
+          // Add null checks for markerDetails and coordinates
+          if (!annotation?.markerDetails?.coordinates) {
+            return null;
+          }
+          
+          const { x1, y1, x2, y2 } = annotation.markerDetails.coordinates;
+          
+          // Add null checks for coordinates
+          if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined) {
+            return null;
+          }
+          
+          const x = x1 * videoDimensions.width;
+          const y = y1 * videoDimensions.height;
+          const width = (x2 - x1) * videoDimensions.width;
+          const height = (y2 - y1) * videoDimensions.height;
 
           return (
             <Rect

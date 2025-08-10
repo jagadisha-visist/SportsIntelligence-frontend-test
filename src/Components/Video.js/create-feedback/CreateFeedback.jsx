@@ -13,14 +13,17 @@ import { addStandaloneFeedback } from "../../../redux/reducers/standaloneSlice";
 import { updateStandAloneVideoStatusFunction } from "../../../redux/network/standAloneApi";
 import styles from "./CreateFeedback.module.scss";
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, } from "../../../redux/reducers/videoSlice";
-import { getFetchGamePostFileThumbnail } from "../../../redux/network/videoApi";
+import { getFetchGamePostFileThumbnail, getVideos, getAllPostCounts } from "../../../redux/network/videoApi";
+import { POST_LIST_POST } from "../../../config/endpoints";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faPenToSquare,
   faTrash,
   faCheck,
   faXmark,
-  faBolt
+  faBolt,
+  faChevronLeft,
+  faChevronRight
 } from "@fortawesome/free-solid-svg-icons";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -44,7 +47,7 @@ import { GENERATE_AI_FEEDBACKS ,
 import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 import { FlashOnRounded } from "@mui/icons-material";
 import {GET_INDIVIDUAL_REPORT} from '../../../config/endpoints';
-import { NEW_FEEDBACKS_NOTIFICATION } from "../../../constant";
+import { NEW_FEEDBACKS_NOTIFICATION, VIDEO_SEARCH_API_LIMIT } from "../../../constant";
 import FetchLatestAiFeedbackPopUp from "./FechLatestAiFeedbackPopUp/FetchLatestAiFeedbackPopUp";
 
 const CreateFeedback = () => {
@@ -66,6 +69,14 @@ const CreateFeedback = () => {
   });
   const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
+
+  // Video navigation states
+  const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
+  const [videoList, setVideoList] = useState([]);
+  const [totalVideos, setTotalVideos] = useState(0);
+  const [isNavigating, setIsNavigating] = useState(false);
+  const [isFetchingVideos, setIsFetchingVideos] = useState(false);
+  const [allVideos, setAllVideos] = useState([]); // Store all videos for navigation
 
   const [onceTimeAnnotaions, setOnceTimeAnnotaions] = useState([]);
   const [audioComment, setAudioComment] = useState(null);
@@ -89,11 +100,13 @@ const CreateFeedback = () => {
   const videoUrl = localStorage.getItem("videoLinkInObjectStore");
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [showVideoLoader, setShowVideoLoader] = useState(true);
   
     const [data , setData] = useState(reviewPost);
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
-  const thumbnailUrl = videoThumbnails[videoId] ;
+  const [thumbnailLoading, setThumbnailLoading] = useState({});
+  const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   // const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
@@ -110,7 +123,9 @@ const CreateFeedback = () => {
   const intervalRef = useRef(null);
   const [contentRect, setContentRect] = useState({ width: 0, height: 0 });
 
-
+  // Get video data from Redux
+  const { data: videoData, totalNumberOfRecords, isStarted: isVideoDataLoading } = useSelector(state => state.video.video);
+  const postCountData = useSelector(state => state.video.videosCount);
 
   // console.log("frameRate===", frameRate);
   const dataFormatter = (dateString) => {
@@ -141,6 +156,7 @@ const CreateFeedback = () => {
       .toString()
       .padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
   };
+
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editedCommentText, setEditedCommentText] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -175,6 +191,406 @@ const CreateFeedback = () => {
   const videoTitle = extractTitle(videoUrl);
   localStorage.setItem("videoTitle", videoTitle);
 
+  // Video loading state management
+  useEffect(() => {
+    // Always show loader initially
+    setShowVideoLoader(true);
+    
+    // Hide loader after video is loaded and a small delay for smooth transition
+    if (videoLoaded) {
+      const timer = setTimeout(() => {
+        setShowVideoLoader(false);
+      }, 500); // Small delay to show "Video ready!" message
+      
+      return () => clearTimeout(timer);
+    }
+  }, [videoLoaded]);
+
+  // Show immediate loader on component mount and clear old thumbnails
+  useEffect(() => {
+    setShowVideoLoader(true);
+    clearOldThumbnails(); // Clear old thumbnails on mount
+  }, []);
+
+  // Clear old thumbnails from cache (keep only last 50)
+  const clearOldThumbnails = () => {
+    const thumbnailKeys = Object.keys(localStorage).filter(key => key.startsWith('thumbnail_'));
+    if (thumbnailKeys.length > 50) {
+      // Remove oldest thumbnails (keep last 50)
+      const sortedKeys = thumbnailKeys.sort((a, b) => {
+        const aTime = localStorage.getItem(`${a}_time`) || 0;
+        const bTime = localStorage.getItem(`${b}_time`) || 0;
+        return aTime - bTime;
+      });
+      
+      // Remove oldest thumbnails
+      sortedKeys.slice(0, thumbnailKeys.length - 50).forEach(key => {
+        localStorage.removeItem(key);
+        localStorage.removeItem(`${key}_time`);
+      });
+    }
+  };
+
+  // Preload thumbnails for adjacent videos for faster navigation
+  useEffect(() => {
+    const preloadAdjacentThumbnails = async () => {
+      if (!allVideos?.length || !jwtToken || env === "standalone") return;
+      
+      const currentIndex = allVideos.findIndex(video => video._id === videoId);
+      if (currentIndex === -1) return;
+      
+      // Preload next and previous video thumbnails
+      const videosToPreload = [];
+      
+      // Previous video
+      if (currentIndex > 0) {
+        const prevVideo = allVideos[currentIndex - 1];
+        if (prevVideo?.game?.[0]?.tnPath) {
+          videosToPreload.push({
+            id: prevVideo._id,
+            tnPath: prevVideo.game[0].tnPath
+          });
+        }
+      }
+      
+      // Next video
+      if (currentIndex < allVideos.length - 1) {
+        const nextVideo = allVideos[currentIndex + 1];
+        if (nextVideo?.game?.[0]?.tnPath) {
+          videosToPreload.push({
+            id: nextVideo._id,
+            tnPath: nextVideo.game[0].tnPath
+          });
+        }
+      }
+      
+      // Preload thumbnails in background
+      videosToPreload.forEach(async ({ id, tnPath }) => {
+        const cachedThumbnail = localStorage.getItem(`thumbnail_${id}`);
+        if (!cachedThumbnail) {
+          try {
+            const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, id, tnPath);
+            localStorage.setItem(`thumbnail_${id}`, thumbnailUrl);
+            localStorage.setItem(`thumbnail_${id}_time`, Date.now().toString());
+            console.log("🔄 Preloaded thumbnail for:", id);
+          } catch (error) {
+            console.log("❌ Failed to preload thumbnail for:", id);
+          }
+        }
+      });
+    };
+    
+    preloadAdjacentThumbnails();
+  }, [allVideos, videoId, jwtToken, env]);
+
+  // Video navigation functions
+  const fetchAllVideosForNavigation = useCallback(async () => {
+    if (!jwtToken || !userId || env === "standalone") return;
+    
+    // Prevent multiple simultaneous API calls
+    if (isFetchingVideos) {
+      console.log("⚠️ Already fetching videos, skipping duplicate call");
+      return;
+    }
+    
+    console.log("🚀 fetchAllVideosForNavigation called");
+    setIsFetchingVideos(true);
+    
+    try {
+      // Always fetch the complete list with a high limit to ensure we get all videos
+      const apiUrl = new URL(POST_LIST_POST);
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${jwtToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          "condition": {
+            "state": ["review_requested"],
+            "searchTerm": ""
+          },
+          "sort": { "updatedAt": -1 },
+          "skip": 0,
+          "limit": 50 // High limit to ensure we get all videos (you have 10, so 50 is safe)
+        })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.code === 200 && data.data && data.data.searchResults) {
+          const allVideos = data.data.searchResults;
+          const actualTotalCount = data.data.totalNumberOfRecords || allVideos.length;
+          
+          setAllVideos(allVideos);
+          setTotalVideos(actualTotalCount);
+          console.log(`✅ Successfully fetched ${allVideos.length} videos for navigation, total count: ${actualTotalCount}`);
+          console.log("🎬 All video IDs:", allVideos.map(v => v._id));
+          
+          // Store the full data in localStorage for persistence
+          localStorage.setItem("fullVideoList", JSON.stringify(allVideos));
+          localStorage.setItem("fullVideoCount", actualTotalCount.toString());
+          
+          // Update Redux state if needed
+          if (actualTotalCount !== totalNumberOfRecords) {
+            console.log(`🔄 Updating Redux totalNumberOfRecords from ${totalNumberOfRecords} to ${actualTotalCount}`);
+          }
+          
+          // Ensure the count is properly set even if it's different from what we expected
+          console.log(`📊 Final count: ${actualTotalCount} (API returned ${data.data.totalNumberOfRecords}, we have ${allVideos.length} videos)`);
+        } else {
+          console.warn("❌ API response format unexpected:", data);
+        }
+      } else {
+        console.error("❌ Failed to fetch videos:", response.status, response.statusText);
+      }
+    } catch (error) {
+      console.error("Error fetching all videos for navigation:", error);
+    } finally {
+      setIsFetchingVideos(false);
+    }
+  }, [jwtToken, userId, env, totalNumberOfRecords, isFetchingVideos]);
+
+  const fetchVideoList = useCallback(async () => {
+    if (!jwtToken || !userId || env === "standalone") return;
+    
+    try {
+      // Always fetch with a high limit to ensure we get all videos
+      dispatch(getVideos(jwtToken, {
+        "condition": {
+          "state": ["review_requested"],
+          "searchTerm": ""
+        },
+        "sort": { "updatedAt": -1 },
+        "skip": 0,
+        "limit": 50, // High limit to ensure we get all videos (you have 10, so 50 is safe)
+      }));
+    } catch (error) {
+      console.error("Error fetching video list:", error);
+    }
+  }, [jwtToken, userId, env, dispatch]);
+
+  const findCurrentVideoIndex = useCallback(() => {
+    if (!videoId) return 0;
+    
+    // Check if we have search results for finding current index
+    const searchResults = localStorage.getItem("searchResults");
+    const searchTerm = localStorage.getItem("searchText_Pending");
+    
+    if (searchResults && searchTerm) {
+      // Use search results for finding current index
+      const searchVideos = JSON.parse(searchResults);
+      const index = searchVideos.findIndex(video => video._id === videoId);
+      return index >= 0 ? index : 0;
+    } else {
+      // Use full dataset for finding current index
+      const videosToSearch = allVideos.length > 0 ? allVideos : 
+        (env === "standalone" 
+          ? videoData.filter(video => video.state === "review_requested")
+          : videoData);
+      
+      const index = videosToSearch.findIndex(video => video._id === videoId);
+      return index >= 0 ? index : 0;
+    }
+  }, [allVideos, videoData, videoId, env]);
+
+  // Get the current page number and calculate global position
+  const getCurrentPageAndGlobalPosition = useCallback(() => {
+    if (!videoId || allVideos.length === 0) return { page: 1, globalPosition: 1 };
+    
+    const currentIndex = findCurrentVideoIndex();
+    const videosPerPage = 9; // Based on your description
+    const currentPage = Math.floor(currentIndex / videosPerPage) + 1;
+    const globalPosition = currentIndex + 1;
+    
+    return { page: currentPage, globalPosition };
+  }, [videoId, allVideos.length, findCurrentVideoIndex]);
+
+  // Get the current position - use search results count when search is active
+  const getCurrentSearchPosition = useCallback(() => {
+    // Check if we have search results for navigation
+    const searchResults = localStorage.getItem("searchResults");
+    const searchTerm = localStorage.getItem("searchText_Pending");
+    const searchResultsCount = parseInt(localStorage.getItem("searchResultsCount") || "0");
+    
+    if (searchResults && searchTerm && searchResultsCount > 0) {
+      // Use search results count when search is active
+      const searchVideos = JSON.parse(searchResults);
+      const currentIndex = searchVideos.findIndex(video => video._id === videoId);
+      const currentPosition = currentIndex + 1;
+      
+      console.log(`🔍 Search navigation: ${currentPosition}/${searchResultsCount} (search found: ${searchVideos.length} videos for term "${searchTerm}")`);
+      return { currentPosition, totalInSearch: searchResultsCount };
+    } else {
+      // Use total count when no search is active
+      const fullVideoCount = parseInt(localStorage.getItem("fullVideoCount") || "0");
+      const totalCount = fullVideoCount > 0 ? fullVideoCount : allVideos.length;
+      
+      if (!videoId || totalCount === 0) return { currentPosition: 1, totalInSearch: totalCount };
+      
+      const currentIndex = findCurrentVideoIndex();
+      const currentPosition = currentIndex + 1;
+      
+      console.log(`📊 Total navigation: ${currentPosition}/${totalCount} (fullVideoCount: ${fullVideoCount}, allVideos: ${allVideos.length})`);
+      return { currentPosition, totalInSearch: totalCount };
+    }
+  }, [videoId, allVideos.length, findCurrentVideoIndex]);
+
+  // Always ensure we have the full dataset for navigation
+  const ensureFullDataset = useCallback(async () => {
+    if (!jwtToken || !userId || env === "standalone") return;
+    
+    // Check if we have the full dataset
+    const fullVideoList = localStorage.getItem("fullVideoList");
+    const fullVideoCount = localStorage.getItem("fullVideoCount");
+    
+    // If we don't have full dataset or it's incomplete, fetch it
+    if (!fullVideoList || !fullVideoCount || allVideos.length < parseInt(fullVideoCount)) {
+      console.log("🔄 Ensuring full dataset is available...");
+      await fetchAllVideosForNavigation();
+    }
+  }, [jwtToken, userId, env, allVideos.length, fetchAllVideosForNavigation]);
+
+  const navigateToVideo = useCallback(async (direction) => {
+    if (isNavigating) return;
+    
+    console.log("🔍 Navigation Debug:", {
+      allVideosLength: allVideos.length,
+      videoDataLength: videoData?.length || 0,
+      fullVideoCount: localStorage.getItem("fullVideoCount"),
+      currentVideoIndex,
+      direction
+    });
+    
+    // Always ensure we have the full dataset before navigation
+    await ensureFullDataset();
+    
+    // Use search results for navigation when search is active, otherwise use full dataset
+    const searchResults = localStorage.getItem("searchResults");
+    const searchTerm = localStorage.getItem("searchText_Pending");
+    
+    let videosToNavigate;
+    if (searchResults && searchTerm) {
+      // Use search results for navigation
+      videosToNavigate = JSON.parse(searchResults);
+      console.log(`🔍 Using search results for navigation: ${videosToNavigate.length} videos`);
+    } else {
+      // Use full dataset for navigation
+      videosToNavigate = allVideos.length > 0 ? allVideos : 
+        (env === "standalone" 
+          ? videoData.filter(video => video.state === "review_requested")
+          : videoData);
+      console.log(`📊 Using full dataset for navigation: ${videosToNavigate.length} videos`);
+    }
+    
+    console.log("🎯 Navigation Debug:", {
+      allVideosLength: allVideos.length,
+      videosToNavigateLength: videosToNavigate.length,
+      currentVideoIndex,
+      direction,
+      totalVideos,
+      fullVideoCount: localStorage.getItem("fullVideoCount")
+    });
+    
+    if (!videosToNavigate || videosToNavigate.length === 0) return;
+    
+    setIsNavigating(true);
+    
+    try {
+      const currentIndex = findCurrentVideoIndex();
+      let newIndex;
+      
+      if (direction === 'next') {
+        // Navigate within the current video list (search results or all videos)
+        newIndex = currentIndex < videosToNavigate.length - 1 ? currentIndex + 1 : currentIndex;
+        console.log(`➡️ Next navigation: currentIndex=${currentIndex}, totalVideos=${videosToNavigate.length}, newIndex=${newIndex}`);
+      } else {
+        newIndex = currentIndex > 0 ? currentIndex - 1 : currentIndex;
+        console.log(`⬅️ Previous navigation: currentIndex=${currentIndex}, newIndex=${newIndex}`);
+      }
+      
+       if (newIndex !== currentIndex) {
+         // Check if we have the video at this index, if not, we need to fetch the complete list
+         if (!videosToNavigate[newIndex]) {
+           console.warn(`⚠️ Video at index ${newIndex} not found in current array (length: ${videosToNavigate.length})`);
+           console.log("🔄 Fetching complete video list for navigation...");
+           await fetchAllVideosForNavigation();
+           return; // Exit and let the user try again
+         }
+         
+         const nextVideo = videosToNavigate[newIndex];
+         
+         // Navigation message removed for cleaner UX
+         
+         // Store video list in localStorage for persistence
+         localStorage.setItem("pendingVideoList", JSON.stringify(videosToNavigate));
+         localStorage.setItem("currentVideoIndex", newIndex.toString());
+         localStorage.setItem("totalVideosCount", videosToNavigate.length.toString());
+         
+         // Update localStorage with new video data first
+         const videoLinkInObjectStore = nextVideo.game[0].path;
+         const aiFeedbackState = nextVideo?.aiFeedbackState ? nextVideo.aiFeedbackState : "created";
+         
+         localStorage.setItem("reviewPostId", nextVideo._id);
+         localStorage.setItem(`${nextVideo._id}_reviewPost`, JSON.stringify(nextVideo));
+         localStorage.setItem("videoLinkInObjectStore", videoLinkInObjectStore);
+         
+         if (env !== "standalone") {
+           const { firstName, lastName } = nextVideo?.poster?.profileData?.name || {};
+           localStorage.setItem("firstname", firstName || "");
+           localStorage.setItem("lastname", lastName || "");
+         }
+         
+         // Clear current state
+         setAnnotations([]);
+         setComment("");
+         setAudioComment(null);
+         setNewAnnotation(null);
+         setCurrentTime(0);
+         setDrawing(false);
+         setIsPaused(false);
+         setVideoLoaded(false);
+         setLoading(true);
+         
+         // Update data state with new video data to trigger thumbnail loading
+         setData(nextVideo);
+         
+         // Force re-render before navigation
+         setVideoKey(Date.now());
+         
+         // Small delay to ensure state updates are processed
+         setTimeout(() => {
+           // Clean up current video player safely
+           try {
+             if (playerRef.current) {
+               playerRef.current.dispose();
+               playerRef.current = null;
+             }
+           } catch (disposeError) {
+             console.warn("Error disposing video player:", disposeError);
+           }
+           
+           // Navigate to new video using React Router
+           navigate(`/coach_flow/pending-video/feedback/${nextVideo._id}`, { 
+             state: { 
+               videoTags: nextVideo.tags,
+               aiFeedbackState: aiFeedbackState
+             },
+             replace: true // Replace current history entry
+           });
+         }, 50);
+       }
+    } catch (error) {
+      console.error("Error navigating to video:", error);
+      toast.error("Error navigating to video");
+    } finally {
+      setIsNavigating(false);
+    }
+  }, [allVideos, videoData, videoId, env, isNavigating, findCurrentVideoIndex, navigate]);
+
+  const handleNextVideo = () => navigateToVideo('next');
+  const handlePreviousVideo = () => navigateToVideo('previous');
+
 
   useEffect(() => {
    
@@ -185,12 +601,241 @@ const CreateFeedback = () => {
     }
 
     return(() => {
-
       clearInterval(intervalRef.current);
-
     });
     
   } , []);
+
+  // Cleanup effect for component unmounting
+  useEffect(() => {
+    return () => {
+      // Clean up video player on component unmount
+      try {
+        if (playerRef.current) {
+          playerRef.current.dispose();
+          playerRef.current = null;
+        }
+      } catch (error) {
+        console.warn("Error disposing video player on unmount:", error);
+      }
+      
+      // Clear any remaining intervals
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, []);
+
+  // Consolidated video data fetching - single useEffect to prevent multiple API calls
+  useEffect(() => {
+    let isMounted = true;
+    let fetchTimeout;
+
+    const shouldFetchVideos = () => {
+      // Don't fetch if we already have enough videos
+      if (allVideos.length >= 19) return false;
+      
+      // Don't fetch if we're in standalone mode
+      if (env === "standalone") return false;
+      
+      // Don't fetch if we don't have required tokens
+      if (!jwtToken || !userId) return false;
+      
+      return true;
+    };
+
+    const performFetch = async () => {
+      if (!shouldFetchVideos()) return;
+      
+      console.log("🚀 Single fetchAllVideosForNavigation call");
+      await fetchAllVideosForNavigation();
+    };
+
+    // Initial fetch with delay to avoid conflicts
+    fetchTimeout = setTimeout(() => {
+      if (isMounted) {
+        performFetch();
+      }
+    }, 500);
+
+    // Cleanup function
+    return () => {
+      isMounted = false;
+      if (fetchTimeout) clearTimeout(fetchTimeout);
+    };
+  }, [jwtToken, userId, env, allVideos.length]); // Only depend on essential values
+
+  // Ensure full dataset is available on component mount
+  useEffect(() => {
+    if (jwtToken && userId && env !== "standalone") {
+      ensureFullDataset();
+    }
+  }, [jwtToken, userId, env, ensureFullDataset]);
+
+  // Dispatch to get video count when component loads (only once)
+  useEffect(() => {
+    if (jwtToken && userId && env !== "standalone") {
+      dispatch(getAllPostCounts(jwtToken, {
+        "condition": {
+          "state": ["review_requested"],
+          "searchTerm": ""
+        },
+      }));
+    }
+  }, [jwtToken, userId, env, dispatch]);
+
+  // Update current video index when video data changes
+  useEffect(() => {
+    if (videoData) {
+      const filteredVideos = env === "standalone" 
+        ? videoData.filter(video => video.state === "review_requested")
+        : videoData;
+      
+      setVideoList(filteredVideos);
+      setTotalVideos(filteredVideos.length);
+      setCurrentVideoIndex(findCurrentVideoIndex());
+      
+      // Update localStorage with the current total count from Redux
+      if (totalNumberOfRecords && totalNumberOfRecords !== filteredVideos.length) {
+        localStorage.setItem("fullVideoCount", totalNumberOfRecords.toString());
+        console.log(`📊 Updated fullVideoCount to ${totalNumberOfRecords} from Redux state`);
+      }
+    }
+  }, [videoData, videoId, env, findCurrentVideoIndex, totalNumberOfRecords]);
+
+  // Debug log for video counts (no API calls)
+  useEffect(() => {
+    console.log("Video Count Debug:", {
+      videoDataLength: videoData?.length || 0,
+      totalNumberOfRecords,
+      postCountData: postCountData?.data?.count,
+      allVideosLength: allVideos.length,
+      totalVideos,
+      currentVideoIndex,
+      videoId,
+      localStorageFullVideoCount: localStorage.getItem("fullVideoCount"),
+      searchResults: localStorage.getItem("searchResults") ? "exists" : "missing"
+    });
+  }, [videoData?.length, totalNumberOfRecords, postCountData?.data?.count, allVideos.length, totalVideos, currentVideoIndex, videoId]);
+
+  // Restore video list from localStorage if available
+  useEffect(() => {
+    // First try to restore from full video list
+    const fullVideoList = localStorage.getItem("fullVideoList");
+    const fullVideoCount = localStorage.getItem("fullVideoCount");
+    
+    console.log("🔍 Checking localStorage for full video data...");
+    console.log("fullVideoList exists:", !!fullVideoList);
+    console.log("fullVideoCount:", fullVideoCount);
+    
+    if (fullVideoList && fullVideoCount) {
+      try {
+        const parsedVideoList = JSON.parse(fullVideoList);
+        const parsedCount = parseInt(fullVideoCount);
+        
+        console.log("📊 Parsed video data:", {
+          videoListLength: parsedVideoList.length,
+          totalCount: parsedCount,
+          isArray: Array.isArray(parsedVideoList)
+        });
+        
+        if (Array.isArray(parsedVideoList) && parsedVideoList.length > 0) {
+          // Check if we have the complete list (should be 19 videos)
+          if (parsedVideoList.length >= parsedCount) {
+            setAllVideos(parsedVideoList);
+            setTotalVideos(parsedCount);
+            console.log(`✅ Restored complete video list: ${parsedVideoList.length} videos, total count: ${parsedCount}`);
+            
+            // Debug: Show first few video IDs
+            console.log("🎬 First 5 video IDs:", parsedVideoList.slice(0, 5).map(v => v._id));
+            console.log("🎬 Last 5 video IDs:", parsedVideoList.slice(-5).map(v => v._id));
+          } else {
+            console.warn(`⚠️ Incomplete video list: ${parsedVideoList.length} videos but total count is ${parsedCount}`);
+            // If incomplete, we'll fetch the full list later
+            setAllVideos(parsedVideoList);
+            setTotalVideos(parsedCount);
+          }
+        }
+      } catch (error) {
+        console.warn("❌ Error parsing full video list:", error);
+        localStorage.removeItem("fullVideoList");
+        localStorage.removeItem("fullVideoCount");
+      }
+    } else {
+      console.log("⚠️ No full video data found in localStorage");
+    }
+    
+    // Fallback to old storage method
+    const storedVideoList = localStorage.getItem("pendingVideoList");
+    const storedIndex = localStorage.getItem("currentVideoIndex");
+    const storedTotalCount = localStorage.getItem("totalVideosCount");
+    
+    if (storedVideoList && storedIndex && !fullVideoList) {
+      try {
+        const parsedVideoList = JSON.parse(storedVideoList);
+        const parsedIndex = parseInt(storedIndex);
+        const parsedTotalCount = storedTotalCount ? parseInt(storedTotalCount) : parsedVideoList.length;
+        
+        if (Array.isArray(parsedVideoList) && parsedVideoList.length > 0) {
+          setAllVideos(parsedVideoList);
+          setTotalVideos(parsedTotalCount);
+          setCurrentVideoIndex(parsedIndex);
+          
+          // Clear stored data after restoring
+          localStorage.removeItem("pendingVideoList");
+          localStorage.removeItem("currentVideoIndex");
+          localStorage.removeItem("totalVideosCount");
+        }
+      } catch (error) {
+        console.warn("Error parsing stored video list:", error);
+        localStorage.removeItem("pendingVideoList");
+        localStorage.removeItem("currentVideoIndex");
+        localStorage.removeItem("totalVideosCount");
+      }
+    }
+  }, []);
+
+  // Update data state when videoId changes (for thumbnail loading)
+  useEffect(() => {
+    if (videoId) {
+      const reviewPostId = localStorage.getItem('reviewPostId');
+      const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
+      
+      if (reviewPost && reviewPost._id === videoId) {
+        console.log("🔄 Updating data state for thumbnail loading:", reviewPost._id);
+        setData(reviewPost);
+      }
+    }
+  }, [videoId]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    const handleKeyPress = (event) => {
+      if (event.target.tagName === 'TEXTAREA' || event.target.tagName === 'INPUT') {
+        return; // Don't handle navigation when typing
+      }
+      
+      switch (event.key) {
+        case 'ArrowLeft':
+          event.preventDefault();
+          if (currentVideoIndex > 0) {
+            handlePreviousVideo();
+          }
+          break;
+        case 'ArrowRight':
+          event.preventDefault();
+          if (currentVideoIndex < totalVideos - 1) {
+            handleNextVideo();
+          }
+          break;
+        default:
+          break;
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [currentVideoIndex, totalVideos, handlePreviousVideo, handleNextVideo]);
 
 
   useEffect(() => {
@@ -213,29 +858,74 @@ const CreateFeedback = () => {
 
 
 
+  // Ultra-fast thumbnail preloading with multiple strategies
   useEffect(() => {
-    if (data && jwtToken && env !== "standalone") {
-      const fetchThumbnail = async (reviewPostId, tnPath) => {
+    const loadThumbnail = async () => {
+      if (!data?._id || !jwtToken || env === "standalone") return;
+      
+      const reviewPostId = data._id;
+      const tnPath = data.game?.[0]?.tnPath;
+      
+      // Strategy 1: Check localStorage cache first
+      const cachedThumbnail = localStorage.getItem(`thumbnail_${reviewPostId}`);
+      if (cachedThumbnail) {
+        console.log("🚀 Using cached thumbnail for:", reviewPostId);
+        setVideoThumbnails((prev) => ({
+          ...prev,
+          [reviewPostId]: cachedThumbnail,
+        }));
+        return;
+      }
+      
+      // Strategy 2: Set loading state and fallback immediately
+      setThumbnailLoading(prev => ({ ...prev, [reviewPostId]: true }));
+      setVideoThumbnails((prev) => ({
+        ...prev,
+        [reviewPostId]: "https://www.fisu.net/app/uploads/2023/09/badminton.jpg",
+      }));
+      
+      // Strategy 3: Fetch actual thumbnail with timeout
+      if (tnPath) {
         try {
-          const thumbnailUrl = await getFetchGamePostFileThumbnail(
+          console.log("🖼️ Fetching thumbnail for video:", reviewPostId);
+          
+          // Create a promise with timeout
+          const thumbnailPromise = getFetchGamePostFileThumbnail(
             jwtToken,
             reviewPostId,
             tnPath
           );
+          
+          const timeoutPromise = new Promise((_, reject) => 
+            setTimeout(() => reject(new Error('Thumbnail fetch timeout')), 3000)
+          );
+          
+          const thumbnailUrl = await Promise.race([thumbnailPromise, timeoutPromise]);
+          
+          // Cache the thumbnail with timestamp
+          localStorage.setItem(`thumbnail_${reviewPostId}`, thumbnailUrl);
+          localStorage.setItem(`thumbnail_${reviewPostId}_time`, Date.now().toString());
+          
           setVideoThumbnails((prev) => ({
             ...prev,
             [reviewPostId]: thumbnailUrl,
           }));
-          console.log(thumbnailUrl);
+          
+          console.log("✅ Thumbnail loaded and cached:", thumbnailUrl);
           setVideoKey(`video-${new Date().getTime()}`);
+          
         } catch (error) {
-          console.log("Error fetching thumbnail:", error);
+          console.log("❌ Error fetching thumbnail:", error);
+          // Keep the fallback thumbnail
+        } finally {
+          setThumbnailLoading(prev => ({ ...prev, [reviewPostId]: false }));
         }
-      };
+      }
+    };
     
-      fetchThumbnail(data._id, data.game[0]?.tnPath);
-    }
-  }, []); //data, jwtToken, userId, env
+    // Load thumbnail immediately when component mounts or data changes
+    loadThumbnail();
+  }, [data?._id, jwtToken, env]); // Only depend on essential values
 
   useEffect(() => {
 
@@ -1004,7 +1694,21 @@ const handleSaveAnnotation = async () => {
     // }, STOP_POLLING_AFTER_SECS);
   };
 
+const fullVideoCount = localStorage.getItem("fullVideoCount");
 
+  // Debug log for current state
+  console.log("🎯 Current State:", {
+    allVideosLength: allVideos.length,
+    totalVideos,
+    totalNumberOfRecords,
+    fullVideoCount,
+    currentVideoIndex,
+    videoId,
+    localStorageFullVideoList: localStorage.getItem("fullVideoList") ? "exists" : "missing",
+    localStorageFullVideoCount: localStorage.getItem("fullVideoCount"),
+    searchResults: localStorage.getItem("searchResults") ? "exists" : "missing",
+    searchText: localStorage.getItem("searchText_Pending")
+  });
 
   return (
     <>
@@ -1013,20 +1717,91 @@ const handleSaveAnnotation = async () => {
         { displayDialogBoxForNewAIFeedbacks && 
         (<FetchLatestAiFeedbackPopUp getCachedFeedbacks={getCachedFeedbacks} handlePopUpClose={handlePopUpClose}/>) }
           
-            <h1>
-               {localStorage.getItem("videoTitle") || "Unknown Title"} -
-                {firstname || ""} {lastname || ""}
-               <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
-            </h1>
+        <div className={styles.video_header}>
+          <h1>
+            {localStorage.getItem("videoTitle") || "Unknown Title"} -
+            {firstname || ""} {lastname || ""}
+            <span> @{dataFormatter(reviewPost?.updatedAt)}</span>
+          </h1>
+        </div>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
-            {!videoLoaded && (
-              <div className={styles.loader}>
-                <div className={styles.spinner}></div>
+            {/* Initial loading state - shows immediately */}
+            {loading && !data && (
+              <div className={styles.initial_loader}>
+                <div className={styles.initial_loader_content}>
+                  <div className={styles.spinner}></div>
+                  <p>Loading video data...</p>
+                </div>
+              </div>
+            )}
+            
+            {/* macOS-style Navigation Buttons */}
+            {(totalVideos > 1 || postCountData?.data?.count > 1 || totalNumberOfRecords > 1 || allVideos.length > 1) && (
+              <div className={styles.macos_navigation}>
+                <div className={styles.macos_nav_group}>
+                  <button
+                    className={`${styles.macos_nav_button} ${currentVideoIndex === 0 || isVideoDataLoading ? styles.disabled : ''}`}
+                    onClick={handlePreviousVideo}
+                    disabled={currentVideoIndex === 0 || isNavigating || isVideoDataLoading}
+                    title="Previous Video (←)"
+                  >
+                    <FontAwesomeIcon icon={faChevronLeft} />
+                  </button>
+                  
+                  <div className={styles.macos_video_counter}>
+                    {isNavigating || isVideoDataLoading ? (
+                      <div className={styles.macos_spinner}></div>
+                    ) : (
+                      <>
+                        <span>{getCurrentSearchPosition().currentPosition}</span>
+                        <span className={styles.macos_separator}>/</span>
+                        <span>{getCurrentSearchPosition().totalInSearch}</span>
+                      </>
+                    )}
+                  </div>
+                  
+                  <button
+                    className={`${styles.macos_nav_button} ${currentVideoIndex === (parseInt(fullVideoCount) - 1 || totalVideos - 1 || postCountData?.data?.count - 1 || totalNumberOfRecords - 1 || allVideos.length - 1) || isVideoDataLoading ? styles.disabled : ''}`}
+                    onClick={handleNextVideo}
+                    disabled={currentVideoIndex === (parseInt(fullVideoCount) - 1 || totalVideos - 1 || postCountData?.data?.count - 1 || totalNumberOfRecords - 1 || allVideos.length - 1) || isNavigating || isVideoDataLoading}
+                    title="Next Video (→)"
+                  >
+                    <FontAwesomeIcon icon={faChevronRight} />
+                  </button>
+                </div>
+              </div>
+            )}
+            
+            {showVideoLoader && (
+              <div className={styles.video_loader_with_thumbnail}>
+                {thumbnailUrl ? (
+                  <div 
+                    className={styles.thumbnail_background}
+                    style={{ backgroundImage: `url(${thumbnailUrl})` }}
+                  />
+                ) : (
+                  <div className={styles.no_thumbnail_background} />
+                )}
+                <div className={styles.loader_overlay}>
+                  <div className={styles.spinner}></div>
+                  <p>{videoLoaded ? 'Video ready!' : 'Loading video...'}</p>
+                </div>
+              </div>
+            )}
+            
+            {/* Immediate fallback loader to prevent black screen */}
+            {!showVideoLoader && !videoLoaded && (
+              <div className={styles.immediate_loader}>
+                <div className={styles.immediate_loader_content}>
+                  <div className={styles.spinner}></div>
+                  <p>Preparing video...</p>
+                </div>
               </div>
             )}
             <div className={styles.video_controls}>
               <VideoPlayer
+                key={`${videoId}-${videoKey}`}
                 videoId={videoId}
                 currentTime={currentTime}
                 videoLoaded={videoLoaded}
@@ -1174,7 +1949,11 @@ const handleSaveAnnotation = async () => {
               
         { videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList}/> }
         
-        <CoachClosingFeedback />
+        <CoachClosingFeedback 
+          key={videoId} // Force re-render when video changes
+          coachManualFeedback={data?.coachManualFeedback} 
+          readOnly={false}
+        />
 
         <div className="flex flex-row items-center justify-between gap-8 my-4">
           <button
