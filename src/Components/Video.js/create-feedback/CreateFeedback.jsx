@@ -811,34 +811,34 @@ const CreateFeedback = () => {
     }
   }, [videoId]);
 
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyPress = (event) => {
-      if (event.target.tagName === 'TEXTAREA' || event.target.tagName === 'INPUT') {
-        return; // Don't handle navigation when typing
-      }
-      
-      switch (event.key) {
-        case 'ArrowLeft':
-          event.preventDefault();
-          if (currentVideoIndex > 0) {
-            handlePreviousVideo();
-          }
-          break;
-        case 'ArrowRight':
-          event.preventDefault();
-          if (currentVideoIndex < totalVideos - 1) {
-            handleNextVideo();
-          }
-          break;
-        default:
-          break;
-      }
-    };
+  // Remove keyboard navigation - only use video player controls
+  // useEffect(() => {
+  //   const handleKeyPress = (event) => {
+  //     if (event.target.tagName === 'TEXTAREA' || event.target.tagName === 'INPUT') {
+  //       return; // Don't handle navigation when typing
+  //     }
+  //     
+  //     switch (event.key) {
+  //       case 'ArrowLeft':
+  //         event.preventDefault();
+  //         if (currentVideoIndex > 0) {
+  //           handlePreviousVideo();
+  //         }
+  //         break;
+  //       case 'ArrowRight':
+  //         event.preventDefault();
+  //         if (currentVideoIndex < totalVideos - 1) {
+  //           handleNextVideo();
+  //         }
+  //         break;
+  //       default:
+  //         break;
+  //     }
+  //   };
 
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [currentVideoIndex, totalVideos, handlePreviousVideo, handleNextVideo]);
+  //   window.addEventListener('keydown', handleKeyPress);
+  //   return () => window.removeEventListener('keydown', handleKeyPress);
+  // }, [currentVideoIndex, totalVideos, handlePreviousVideo, handleNextVideo]);
 
 
   useEffect(() => {
