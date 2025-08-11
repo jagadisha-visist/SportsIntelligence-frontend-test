@@ -414,13 +414,16 @@ const CreateFeedback = () => {
     const searchResultsCount = parseInt(localStorage.getItem("searchResultsCount") || "0");
     
     if (searchResults && searchTerm && searchResultsCount > 0) {
-      // Use search results count when search is active
+      // Use search results for navigation
       const searchVideos = JSON.parse(searchResults);
       const currentIndex = searchVideos.findIndex(video => video._id === videoId);
       const currentPosition = currentIndex + 1;
       
-      console.log(`🔍 Search navigation: ${currentPosition}/${searchResultsCount} (search found: ${searchVideos.length} videos for term "${searchTerm}")`);
-      return { currentPosition, totalInSearch: searchResultsCount };
+      // Use the stored count from API response (which should be the total count, not just displayed count)
+      const totalInSearch = searchResultsCount;
+      
+      console.log(`🔍 Search navigation: ${currentPosition}/${totalInSearch} (search found: ${searchVideos.length} videos for term "${searchTerm}", API total: ${searchResultsCount})`);
+      return { currentPosition, totalInSearch };
     } else {
       // Use total count when no search is active
       const fullVideoCount = parseInt(localStorage.getItem("fullVideoCount") || "0");
@@ -1707,7 +1710,9 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
     localStorageFullVideoList: localStorage.getItem("fullVideoList") ? "exists" : "missing",
     localStorageFullVideoCount: localStorage.getItem("fullVideoCount"),
     searchResults: localStorage.getItem("searchResults") ? "exists" : "missing",
-    searchText: localStorage.getItem("searchText_Pending")
+    searchText: localStorage.getItem("searchText_Pending"),
+    searchResultsCount: localStorage.getItem("searchResultsCount"),
+    searchResultsLength: localStorage.getItem("searchResults") ? JSON.parse(localStorage.getItem("searchResults")).length : 0
   });
 
   return (
