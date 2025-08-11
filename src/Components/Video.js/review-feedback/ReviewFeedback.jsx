@@ -303,6 +303,7 @@ export default function ReviewFeedback() {
             annotations={annotations}
             isPaused={isPaused}
             playerRef={playerRef}
+            videoDimensions={videoDimensions}
           />
         </div>
 

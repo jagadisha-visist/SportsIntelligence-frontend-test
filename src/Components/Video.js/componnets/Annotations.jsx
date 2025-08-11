@@ -11,6 +11,7 @@ const AnnotationStage = ({
   drawing,
   setDrawing,
   isPaused,
+  videoDimensions,
   onContentRectChange, // NEW PROP
 }) => {
   const stageRef = useRef();
@@ -98,27 +99,44 @@ const AnnotationStage = ({
   };
   
   const filteredAnnotations = annotations?.filter((annotation) => {
-    const currentTime = playerRef.current?.currentTime();
-    const { startTime, endTime } = annotation.timeRange;
+    const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
+    
+    // Add null checks for annotation and timeRange
+    if (!annotation || !annotation.timeRange) {
+      return false;
+    }
+    
+    const { startTime, endTime } = annotation.timeRange; // Extract start and end times of the annotation
+    
+    // Add null checks for startTime and endTime
+    if (startTime === undefined || endTime === undefined) {
+      return false;
+    }
+    
     return currentTime >= startTime && currentTime <= endTime;
   });
+
+  // Add null check for videoDimensions
+  if (!videoDimensions || !videoDimensions.width || !videoDimensions.height) {
+    return null;
+  }
 
   return (
     <div
       style={{
         position: "absolute",
-        top: contentRect.offsetY,
-        left: contentRect.offsetX,
-        width: contentRect.width,
-        height: contentRect.height,
-        pointerEvents: isPaused ? "auto" : "none",
-        zIndex: 10,
+        top: videoDimensions?.top ?? contentRect.offsetY,
+        left: videoDimensions?.left ?? contentRect.offsetX,
+        width: videoDimensions?.width ?? contentRect.width,
+        height: videoDimensions?.height ?? contentRect.height,
+        pointerEvents: (isPaused || drawing) ? "auto" : "none",
+        zIndex: 1,
       }}
     >
     <Stage
         ref={stageRef}
-        width={contentRect.width}
-        height={contentRect.height}
+        width={videoDimensions?.width ?? contentRect.width}
+        height={videoDimensions?.height ?? contentRect.height}
       className={styles.konva_stage}
       onMouseDown={handleStartDrawing}
       onMouseMove={handleDrawing}
@@ -127,24 +145,35 @@ const AnnotationStage = ({
       onTouchMove={handleDrawing}
       onTouchEnd={handleEndDrawing}
       style={{
+        position: "absolute",
+        top: videoDimensions?.top ? `${videoDimensions.top}px` : "0px",
+        left: videoDimensions?.left ? `${videoDimensions.left}px` : "0px",
+        pointerEvents: (isPaused || drawing) ? "auto" : "none",
           width: "100%",
           height: "100%",
         cursor: drawing ? "crosshair" : "default",
         touchAction: "none",
+        zIndex: 1,
       }}
     >
       <Layer>
         {filteredAnnotations?.map((annotation, index) => {
-            const x = (annotation.markerDetails.coordinates.x1 || 0) * contentRect.width;
-            const y = (annotation.markerDetails.coordinates.y1 || 0) * contentRect.height;
-            const width =
-              ((annotation.markerDetails.coordinates.x2 || 0) -
-                (annotation.markerDetails.coordinates.x1 || 0)) *
-              contentRect.width;
-            const height =
-              ((annotation.markerDetails.coordinates.y2 || 0) -
-                (annotation.markerDetails.coordinates.y1 || 0)) *
-              contentRect.height;
+          // Add null checks for markerDetails and coordinates
+          if (!annotation?.markerDetails?.coordinates) {
+            return null;
+          }
+          
+          const { x1, y1, x2, y2 } = annotation.markerDetails.coordinates;
+          
+          // Add null checks for coordinates
+          if (x1 === undefined || y1 === undefined || x2 === undefined || y2 === undefined) {
+            return null;
+          }
+          
+          const x = x1 * videoDimensions.width;
+          const y = y1 * videoDimensions.height;
+          const width = (x2 - x1) * videoDimensions.width;
+          const height = (y2 - y1) * videoDimensions.height;
 
           return (
             <Rect

@@ -28,6 +28,11 @@ const FeedbackList = ({
   };
 
   const activeCommnet = (annotation) => {
+    // Add null checks for timeRange
+    if (!annotation?.timeRange?.startTime) {
+      return false;
+    }
+    
     return (
       currentTime >= annotation.timeRange.startTime &&
       currentTime <= annotation.timeRange.startTime + 0.3
@@ -50,7 +55,7 @@ const FeedbackList = ({
           <p>Feedback not found</p>
         </div>
       ) : (
-        annotations?.sort((a, b) => {
+        (annotations || []).sort((a, b) => {
             const aActive = activeCommnet(a);
             const bActive = activeCommnet(b);
 
@@ -61,7 +66,9 @@ const FeedbackList = ({
           .map((annotation) => {
             const isExpanded = expandedCommentId === annotation._id;
             const isEditing = editingCommentId === annotation._id;
-            const commentText = annotation.comments[0].body;
+            
+            // Add null checks for comments
+            const commentText = annotation?.comments?.[0]?.body || "No comment";
 
             return (
               <div key={annotation._id || annotation.id} className={styles.annotation_item}>
@@ -81,7 +88,7 @@ const FeedbackList = ({
                         color: activeCommnet(annotation) ? "green" : "gray",
                       }}
                     >
-                      {annotation.timeRange.startTime.toFixed(2)}s
+                      {annotation?.timeRange?.startTime?.toFixed(2) || "0.00"}s
                     </p>
 
                     {isEditing ? (
