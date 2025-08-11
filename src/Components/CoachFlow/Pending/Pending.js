@@ -6,7 +6,7 @@ import { Box, Button, CircularProgress } from '@mui/material';
 import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from 'react-redux';
-import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
+import { getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
 import { POST_LIST_POST } from '../../../config/endpoints';
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
@@ -77,6 +77,7 @@ const Pending = () => {
     const searchTermKey = "searchText_Pending";
     const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
     const [paginationKey, setPaginationKey] = useState(0);
+    const [isInitialized, setIsInitialized] = useState(false);
 
     // Move useSelector to the top to avoid hoisting issues
     let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
@@ -92,16 +93,34 @@ const Pending = () => {
         { value: 'oldToNew', label: 'Old to New' },
     ];
 
+    // Initialize search term from localStorage on component mount
     useEffect(() => {
-        if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
-            dispatch(getAllPostCounts(jwtToken, {
+        const storedSearchTerm = localStorage.getItem(searchTermKey);
+        if (storedSearchTerm && storedSearchTerm.trim() !== "") {
+            setSearchTerm(storedSearchTerm);
+            console.log("🔍 Initialized search term from localStorage:", storedSearchTerm);
+        }
+        setIsInitialized(true);
+    }, []);
+
+    // Combined API call to avoid duplicate requests - only after initialization
+    useEffect(() => {
+        if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone" && isInitialized) {
+            const sort = sortOption === 'newToOld' ? { "updatedAt": -1 } : sortOption === 'oldToNew' ? { "updatedAt": 1 } : { "updatedAt": -1 };
+            
+            // Single API call for videos (which includes count data)
+            dispatch(getVideos(jwtToken, {
                 "condition": {
                     "state": ["review_requested"],
-                    "poster": userId // Fix: Add poster field which is required for the API
+                    "searchTerm": searchTerm,
+                    "poster": userId
                 },
+                "sort": sort,
+                "skip": skip,
+                "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit]);
+    }, [jwtToken, userId, searchTerm, sortOption, skip, updateTrigger, isInitialized]);
 
     // Update localStorage with current total count when it changes
     useEffect(() => {
@@ -125,21 +144,6 @@ const Pending = () => {
             dataLength: data?.length || 0
         });
     }, [totalNumberOfRecords, postCountData?.data?.count, page, skip, data?.length]);
-
-    useEffect(() => {
-        if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
-            const sort = sortOption === 'newToOld' ? { "updatedAt": -1 } : sortOption === 'oldToNew' ? { "updatedAt": 1 } : { "updatedAt": -1 };
-            dispatch(getVideos(jwtToken, {
-                "condition": {
-                    "state": ["review_requested"],
-                    "searchTerm": searchTerm
-                },
-                "sort": sort,
-                "skip": skip,
-                "limit": VIDEO_SEARCH_API_LIMIT,
-            }));
-        }
-    }, [jwtToken, userId, page, sortOption, skip, searchTerm]);
 
     const handleChange = (event, value) => {
         setPage(value);
