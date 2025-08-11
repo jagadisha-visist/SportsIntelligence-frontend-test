@@ -72,6 +72,23 @@ export const getVideos = (jwtToken, formData) => {
                 if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
                     throw new Error('Server error: ' + response.message);
                 }
+                
+                // Debug the response data
+                console.log("🔍 API Response Debug:", {
+                    code: response.code,
+                    message: response.message,
+                    totalNumberOfRecords: response.data?.totalNumberOfRecords,
+                    searchResultsLength: response.data?.searchResults?.length || 0,
+                    hasSearchResults: !!response.data?.searchResults,
+                    searchResultsSample: response.data?.searchResults?.slice(0, 2) || [],
+                    formData: formData
+                });
+                
+                if (response.data?.totalNumberOfRecords > 0 && (!response.data?.searchResults || response.data.searchResults.length === 0)) {
+                    console.warn("⚠️ API returned empty searchResults despite totalNumberOfRecords > 0");
+                    console.warn("This might indicate a pagination or filtering issue");
+                }
+                
                 dispatch(success_GetVideo(response.data));
             })
             .catch(error => {
