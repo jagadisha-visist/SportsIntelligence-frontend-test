@@ -87,6 +87,103 @@ const Pending = () => {
     const COUNT = Math.ceil(postCountData?.data?.count / limit)
     const videocoutn = postCountData?.data?.count
 
+    console.log("🔍 data-----------",data)
+
+    // Store data in localStorage for video navigation
+    useEffect(() => {
+        if (data && data.length > 0 && totalNumberOfRecords && env !== "standalone") {
+            console.log("📊 Storing data in localStorage for navigation:", {
+                dataLength: data.length,
+                totalNumberOfRecords,
+                page,
+                skip
+            });
+            
+            // Get existing data from localStorage
+            const existingData = localStorage.getItem("pendingVideoData");
+            let allVideos = [];
+            
+            if (existingData) {
+                try {
+                    allVideos = JSON.parse(existingData);
+                    console.log("📊 Found existing data in localStorage:", allVideos.length, "videos");
+                } catch (error) {
+                    console.error("Error parsing existing data:", error);
+                    allVideos = [];
+                }
+            }
+            
+            // Create array with placeholders for all videos if needed
+            if (allVideos.length < totalNumberOfRecords) {
+                while (allVideos.length < totalNumberOfRecords) {
+                    allVideos.push(null);
+                }
+            }
+            
+            // Store ALL data - old data + new data (no overlap, no replacement)
+            let allVideosArray = [];
+            
+            // First, add all existing videos to the array
+            allVideos.forEach((video) => {
+                if (video && video._id) {
+                    allVideosArray.push(video);
+                }
+            });
+            
+            console.log(`📊 Existing videos: ${allVideosArray.length} videos`);
+            
+            // Create a Set for efficient duplicate checking
+            const existingVideoIds = new Set(allVideosArray.map(v => v._id));
+            
+            // Then, add all new videos to the array (append to the end)
+            let addedCount = 0;
+            data.forEach((video) => {
+                if (video && video._id) {
+                    // Check if this video already exists using Set (more efficient)
+                    if (!existingVideoIds.has(video._id)) {
+                        // Check if we haven't exceeded the maximum count
+                        if (allVideosArray.length < totalNumberOfRecords) {
+                            allVideosArray.push(video);
+                            existingVideoIds.add(video._id);
+                            addedCount++;
+                            console.log(`➕ Added new video: ${video._id} (total: ${allVideosArray.length}/${totalNumberOfRecords})`);
+                        } else {
+                            console.log(`🚫 Skipped video: ${video._id} (max count reached: ${totalNumberOfRecords})`);
+                        }
+                    } else {
+                        console.log(`⏭️ Skipped duplicate video: ${video._id} (already exists)`);
+                    }
+                }
+            });
+            
+            console.log(`📊 Total videos after merge: ${allVideosArray.length}/${totalNumberOfRecords} videos (added: ${addedCount})`);
+            
+            // Create final array with proper size (fill remaining slots with null if needed)
+            const finalVideos = new Array(totalNumberOfRecords).fill(null);
+            allVideosArray.forEach((video, index) => {
+                if (index < totalNumberOfRecords) {
+                    finalVideos[index] = video;
+                }
+            });
+            
+            // Store all data back to localStorage
+            localStorage.setItem("pendingVideoData", JSON.stringify(finalVideos));
+            localStorage.setItem("pendingVideoCount", totalNumberOfRecords.toString());
+            localStorage.setItem("pendingVideoLastUpdated", Date.now().toString());
+            
+            console.log("✅ Stored ALL data in localStorage:", {
+                totalVideos: finalVideos.length,
+                actualVideos: finalVideos.filter(v => v !== null).length,
+                allVideosCount: allVideosArray.length,
+                totalCount: totalNumberOfRecords,
+                page,
+                skip
+            });
+            
+
+        }
+    }, [data, totalNumberOfRecords, page, skip, env]);
+
     const sortOptions = [
         { value: 'newToOld', label: 'Sort By' },
         { value: 'newToOld', label: 'New to Old' },
@@ -195,13 +292,14 @@ const Pending = () => {
                     "poster": userId
                 },
                 "sort": sort,
-                "skip": correctedSkip,
+                "skip": page - 1, // Variable name is skip, value is page number minus 1
                 "limit": VIDEO_SEARCH_API_LIMIT,
             };
             
-            console.log("🔍 Single API Request:", {
+            console.log("🔍 Single API Request (skip = page - 1):", {
                 page,
                 skip: correctedSkip,
+                sendingSkip: page - 1,
                 searchTerm,
                 sortOption,
                 timestamp: new Date().toISOString()
@@ -824,6 +922,38 @@ const Pending = () => {
             }
         }
 
+        // Store the complete video dataset for navigation
+        const pendingVideoData = localStorage.getItem("pendingVideoData");
+        const pendingVideoCount = localStorage.getItem("pendingVideoCount");
+        
+        if (pendingVideoData && pendingVideoCount) {
+            try {
+                const allVideos = JSON.parse(pendingVideoData);
+                const totalCount = parseInt(pendingVideoCount);
+                
+                // Find the current video's position in the complete dataset
+                const globalIndex = allVideos.findIndex(v => v && v._id === postId);
+                
+                if (globalIndex >= 0) {
+                    const globalPosition = globalIndex + 1;
+                    console.log(`🌍 Found video in complete dataset: position ${globalPosition}/${totalCount}`);
+                    
+                    // Store navigation data
+                    localStorage.setItem("currentVideoGlobalPosition", globalPosition.toString());
+                    localStorage.setItem("pendingVideoTotalCount", totalCount.toString());
+                    localStorage.setItem("currentVideoId", postId);
+                    
+                    console.log(`💾 Stored navigation data:`, {
+                        globalPosition,
+                        totalCount,
+                        videoId: postId
+                    });
+                }
+            } catch (error) {
+                console.error("Error processing complete dataset:", error);
+            }
+        }
+
         navigate(`/coach_flow/pending-video/feedback/${postId}`, { state: { videoTags: video.tags , 
                                                                              aiFeedbackState : aiFeedbackState
 
@@ -917,7 +1047,7 @@ const Pending = () => {
                 "poster": userId
             },
             "sort": sortOption === 'newToOld' ? { "updatedAt": -1 } : { "updatedAt": 1 },
-            "skip": skip,
+            "skip": page - 1, // Variable name is skip, value is page number minus 1
             "limit": VIDEO_SEARCH_API_LIMIT
         };
         
@@ -986,6 +1116,143 @@ const Pending = () => {
         console.log(`🔍 Current state: Page ${page}, Skip ${skip}, Expected skip: ${page - 1}`);
     };
 
+    // Function to check localStorage data status
+    const checkLocalStorageStatus = () => {
+        const pendingVideoData = localStorage.getItem("pendingVideoData");
+        const pendingVideoCount = localStorage.getItem("pendingVideoCount");
+        const pendingVideoLastUpdated = localStorage.getItem("pendingVideoLastUpdated");
+        
+        if (pendingVideoData && pendingVideoCount) {
+            try {
+                const videos = JSON.parse(pendingVideoData);
+                const count = parseInt(pendingVideoCount);
+                const actualVideos = videos.filter(v => v !== null).length;
+                const lastUpdated = pendingVideoLastUpdated ? new Date(parseInt(pendingVideoLastUpdated)).toLocaleString() : "Never";
+                
+                // Count unique videos
+                const uniqueVideos = new Set();
+                const duplicateIds = new Set();
+                const seenIds = new Set();
+                
+                videos.forEach(video => {
+                    if (video && video._id) {
+                        if (seenIds.has(video._id)) {
+                            duplicateIds.add(video._id);
+                        } else {
+                            seenIds.add(video._id);
+                            uniqueVideos.add(video._id);
+                        }
+                    }
+                });
+                
+                const completionRate = Math.round((actualVideos / count) * 100);
+                const uniqueRate = Math.round((uniqueVideos.size / count) * 100);
+                const remainingSlots = count - actualVideos;
+                
+                console.log("📊 localStorage Status:", {
+                    totalVideos: videos.length,
+                    actualVideos,
+                    uniqueVideos: uniqueVideos.size,
+                    expectedCount: count,
+                    completionRate: `${completionRate}%`,
+                    uniqueRate: `${uniqueRate}%`,
+                    remainingSlots,
+                    lastUpdated,
+                    isComplete: actualVideos >= count,
+                    hasDuplicates: duplicateIds.size > 0,
+                    duplicateCount: duplicateIds.size,
+                    status: actualVideos >= count ? "✅ Complete" : `🔄 In Progress (${remainingSlots} slots remaining)`
+                });
+                
+                if (duplicateIds.size > 0) {
+                    console.log("⚠️ Duplicate video IDs:", Array.from(duplicateIds));
+                }
+                
+                // Show first few video IDs
+                const firstVideos = videos.slice(0, 5).map(v => v?._id || "null");
+                console.log("🎬 First 5 videos:", firstVideos);
+                
+                // Show last few video IDs
+                const lastVideos = videos.slice(-5).map(v => v?._id || "null");
+                console.log("🎬 Last 5 videos:", lastVideos);
+                
+            } catch (error) {
+                console.error("Error parsing localStorage data:", error);
+            }
+        } else {
+            console.log("❌ No pending video data found in localStorage");
+        }
+    };
+
+    // Function to clear localStorage data
+    const clearLocalStorageData = () => {
+        localStorage.removeItem("pendingVideoData");
+        localStorage.removeItem("pendingVideoCount");
+        localStorage.removeItem("pendingVideoLastUpdated");
+        console.log("🗑️ Cleared pending video data from localStorage");
+    };
+
+    // Function to clean and fix corrupted localStorage data
+    const cleanLocalStorageData = () => {
+        const pendingVideoData = localStorage.getItem("pendingVideoData");
+        const pendingVideoCount = localStorage.getItem("pendingVideoCount");
+        
+        if (pendingVideoData && pendingVideoCount) {
+            try {
+                const videos = JSON.parse(pendingVideoData);
+                const totalCount = parseInt(pendingVideoCount);
+                
+                console.log("🧹 Cleaning localStorage data...");
+                console.log("Before cleaning:", {
+                    totalVideos: videos.length,
+                    actualVideos: videos.filter(v => v !== null).length,
+                    nullCount: videos.filter(v => v === null).length
+                });
+                
+                // Remove duplicates while preserving ALL unique videos (no position restrictions)
+                const uniqueVideos = [];
+                const seenIds = new Set();
+                
+                videos.forEach((video) => {
+                    if (video && video._id) {
+                        if (!seenIds.has(video._id)) {
+                            seenIds.add(video._id);
+                            uniqueVideos.push(video);
+                        }
+                    }
+                });
+                
+                console.log(`🧹 Removed ${videos.length - uniqueVideos.length} duplicates`);
+                
+                // Create array with all unique videos (fill remaining slots with null if needed)
+                const finalVideos = new Array(totalCount).fill(null);
+                uniqueVideos.forEach((video, index) => {
+                    if (index < totalCount) {
+                        finalVideos[index] = video;
+                    }
+                });
+                
+                // Store cleaned data
+                localStorage.setItem("pendingVideoData", JSON.stringify(finalVideos));
+                
+                console.log("After cleaning:", {
+                    totalVideos: finalVideos.length,
+                    actualVideos: finalVideos.filter(v => v !== null).length,
+                    uniqueVideos: uniqueVideos.length,
+                    nullCount: finalVideos.filter(v => v === null).length
+                });
+                
+                console.log("✅ localStorage data cleaned successfully");
+                
+            } catch (error) {
+                console.error("Error cleaning localStorage data:", error);
+                clearLocalStorageData();
+            }
+        } else {
+            console.log("No pending video data found to clean");
+        }
+    };
+
     // Function to test specific page
     const testSpecificPage = async (pageNumber) => {
         if (!jwtToken || !userId) return;
@@ -1000,7 +1267,7 @@ const Pending = () => {
                 "poster": userId
             },
             "sort": { "updatedAt": -1 },
-            "skip": skip,
+            "skip": pageNumber - 1, // Variable name is skip, value is page number minus 1
             "limit": VIDEO_SEARCH_API_LIMIT
         };
         
@@ -1067,7 +1334,7 @@ const Pending = () => {
                             "poster": userId
                         },
                         "sort": sortOption === 'newToOld' ? { "updatedAt": -1 } : { "updatedAt": 1 },
-                        "skip": skip,
+                        "skip": Math.floor(skip / limit), // Variable name is skip, value is page number minus 1
                         "limit": limit
                     })
                 });
@@ -1116,6 +1383,28 @@ const Pending = () => {
             console.error("Error fetching complete dataset:", error);
         }
     };
+
+    // Add debug functions to window for easy access
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.checkLocalStorageStatus = checkLocalStorageStatus;
+            window.clearLocalStorageData = clearLocalStorageData;
+            window.cleanLocalStorageData = cleanLocalStorageData;
+            window.showExpectedSkipValues = showExpectedSkipValues;
+            window.testSpecificPage = testSpecificPage;
+            window.navigateToPage = navigateToPage;
+            window.fetchCompleteDataset = fetchCompleteDataset;
+            
+            console.log("🔧 Debug functions added to window:");
+            console.log("- checkLocalStorageStatus() - Check localStorage data status");
+            console.log("- clearLocalStorageData() - Clear localStorage data");
+            console.log("- cleanLocalStorageData() - Clean and fix corrupted data");
+            console.log("- showExpectedSkipValues() - Show expected skip values");
+            console.log("- testSpecificPage(pageNumber) - Test specific page");
+            console.log("- navigateToPage(pageNumber) - Navigate to specific page");
+            console.log("- fetchCompleteDataset() - Fetch complete dataset");
+        }
+    }, []);
 
     return (
         <div>

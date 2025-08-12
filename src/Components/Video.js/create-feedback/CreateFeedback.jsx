@@ -286,8 +286,43 @@ const CreateFeedback = () => {
     preloadAdjacentThumbnails();
   }, [allVideos, videoId, jwtToken, env]);
 
-  // Video navigation functions - simplified to use localStorage only
+  // Video navigation functions - use pending video data from localStorage
   const getVideosFromLocalStorage = useCallback(() => {
+    // First try to get data from pendingVideoData (new storage)
+    const pendingVideoData = localStorage.getItem("pendingVideoData");
+    const pendingVideoCount = localStorage.getItem("pendingVideoCount");
+    
+    if (pendingVideoData && pendingVideoCount) {
+      try {
+        const videos = JSON.parse(pendingVideoData);
+        const count = parseInt(pendingVideoCount);
+        
+        // Get all unique videos (no position restrictions)
+        const uniqueVideos = [];
+        const seenIds = new Set();
+        
+        videos.forEach((video) => {
+          if (video && video._id) {
+            if (!seenIds.has(video._id)) {
+              seenIds.add(video._id);
+              uniqueVideos.push(video);
+            }
+          }
+        });
+        
+        const actualVideos = uniqueVideos;
+        
+        console.log(`📊 Pending video dataset: ${actualVideos.length} unique videos out of ${count} total positions`);
+        
+
+        
+        return { videos: actualVideos, count };
+      } catch (error) {
+        console.warn("Error parsing pending videos from localStorage:", error);
+      }
+    }
+    
+    // Fallback to old storage method
     const fullVideoList = localStorage.getItem("fullVideoList");
     const fullVideoCount = localStorage.getItem("fullVideoCount");
     
@@ -299,7 +334,7 @@ const CreateFeedback = () => {
         // Filter out null placeholders to get only actual videos
         const actualVideos = videos.filter(video => video !== null);
         
-        console.log(`📊 localStorage dataset: ${actualVideos.length} actual videos out of ${count} total positions`);
+        console.log(`📊 Fallback localStorage dataset: ${actualVideos.length} actual videos out of ${count} total positions`);
         
         return { videos: actualVideos, count };
       } catch (error) {
@@ -346,16 +381,29 @@ const CreateFeedback = () => {
     return { page: currentPage, globalPosition };
   }, [videoId, allVideos.length, findCurrentVideoIndex]);
 
-  // Get the current position - always use localStorage data for consistent navigation
+  // Get the current position - use pending video data from localStorage
   const getCurrentSearchPosition = useCallback(() => {
-    // Always use the full dataset from localStorage for consistent navigation
+    // First try to get position from stored navigation data
+    const storedGlobalPosition = localStorage.getItem("currentVideoGlobalPosition");
+    const storedTotalCount = localStorage.getItem("pendingVideoTotalCount");
+    
+    if (storedGlobalPosition && storedTotalCount) {
+      const currentPosition = parseInt(storedGlobalPosition);
+      const totalCount = parseInt(storedTotalCount);
+      
+      console.log(`🌍 Using stored navigation data: ${currentPosition}/${totalCount}`);
+      
+      return { currentPosition, totalInSearch: totalCount };
+    }
+    
+    // Fallback to calculating from localStorage dataset
     const { videos, count } = getVideosFromLocalStorage();
     
     if (videos.length > 0 && count > 0) {
       const currentIndex = videos.findIndex(video => video._id === videoId);
       const currentPosition = currentIndex >= 0 ? currentIndex + 1 : 1;
       
-      console.log(`🌍 Global navigation: ${currentPosition}/${count} (video ${videoId} at index ${currentIndex} in localStorage dataset)`);
+      console.log(`🌍 Calculated navigation: ${currentPosition}/${count} (video ${videoId} at index ${currentIndex} in localStorage dataset)`);
       
       // Debug: Show video list validation
       if (currentIndex >= 0) {
@@ -371,7 +419,7 @@ const CreateFeedback = () => {
       return { currentPosition, totalInSearch: count };
     }
     
-    // Fallback to current list if localStorage not available
+    // Final fallback to current list if localStorage not available
     const totalCount = allVideos.length > 0 ? allVideos.length : 
       (env === "standalone" 
         ? videoData.filter(video => video.state === "review_requested").length
@@ -380,7 +428,7 @@ const CreateFeedback = () => {
     const currentIndex = findCurrentVideoIndex();
     const currentPosition = currentIndex + 1;
     
-    console.log(`📊 Fallback navigation: ${currentPosition}/${totalCount} (localStorage not available)`);
+    console.log(`📊 Final fallback navigation: ${currentPosition}/${totalCount} (localStorage not available)`);
     return { currentPosition, totalInSearch: totalCount };
   }, [videoId, getVideosFromLocalStorage, findCurrentVideoIndex, allVideos.length, videoData, env]);
 
@@ -417,7 +465,16 @@ const CreateFeedback = () => {
       return;
     }
     
-    console.log("🔄 Full dataset not available, will be fetched by single API call");
+    // Check if we have incomplete data and need to fetch more
+    const actualVideosCount = videos.filter(v => v !== null).length;
+    const expectedCount = parseInt(localStorage.getItem("pendingVideoCount") || "0");
+    
+    if (actualVideosCount < expectedCount && expectedCount > 0) {
+      console.log(`🔄 Incomplete dataset detected: ${actualVideosCount}/${expectedCount} videos`);
+      console.log("🔄 Will fetch missing videos when needed during navigation");
+    } else {
+      console.log("🔄 Full dataset not available, will be fetched by single API call");
+    }
   }, [jwtToken, userId, env, getVideosFromLocalStorage]);
 
   const navigateToVideo = useCallback(async (direction) => {
@@ -429,7 +486,7 @@ const CreateFeedback = () => {
     console.log("🔍 Navigation Debug:", {
       allVideosLength: allVideos.length,
       videoDataLength: videoData?.length || 0,
-      fullVideoCount: localStorage.getItem("fullVideoCount"),
+      pendingVideoCount: localStorage.getItem("pendingVideoCount"),
       globalPosition: calculateGlobalPosition().currentPosition,
       direction,
       isNavigating
@@ -459,133 +516,37 @@ const CreateFeedback = () => {
         return;
       }
       
-      // Calculate target page and skip for API call
-      const targetPage = Math.ceil(targetGlobalPosition / VIDEO_SEARCH_API_LIMIT);
-      const targetSkip = targetPage - 1; // Use new skip formula: skip = pageNumber - 1
-      const targetVideoIndexInPage = (targetGlobalPosition - 1) % VIDEO_SEARCH_API_LIMIT;
+      // Get videos from localStorage first
+      const { videos: localStorageVideos, count: localStorageCount } = getVideosFromLocalStorage();
       
-      console.log(`📄 Target calculation:`, {
-        targetGlobalPosition,
-        targetPage,
-        targetSkip,
-        targetVideoIndexInPage,
-        direction
-      });
-      
-      // Check if we need to fetch a new page
-      const currentPage = Math.ceil(currentGlobalPosition / VIDEO_SEARCH_API_LIMIT);
-      const needNewPage = targetPage !== currentPage;
-      
-      console.log(`🔄 Page check: Current page ${currentPage}, Target page ${targetPage}, Need new page: ${needNewPage}`);
-      
+      // Check if we have the target video in localStorage
+      const targetIndex = targetGlobalPosition - 1;
       let nextVideo = null;
       
-             if (needNewPage) {
-         // Fetch the new page data
-         console.log(`📡 Fetching new page ${targetPage} (skip: ${targetSkip}) for video ${targetGlobalPosition}`);
+      if (localStorageVideos.length > 0 && targetIndex >= 0 && targetIndex < localStorageVideos.length) {
+        nextVideo = localStorageVideos[targetIndex];
+        console.log(`✅ Found target video in localStorage: ${nextVideo?._id} (position ${targetGlobalPosition})`);
+      }
+      
+             // If video not found in localStorage, check if we need to fetch it
+       if (!nextVideo) {
+         console.log(`❌ Target video not found in localStorage at position ${targetGlobalPosition}`);
          
-         const newData = await fetchVideosForRange(targetSkip, VIDEO_SEARCH_API_LIMIT);
-         if (newData && newData.searchResults && newData.searchResults.length > 0) {
-           // Find the target video in the new page
-           nextVideo = newData.searchResults[targetVideoIndexInPage];
-           
-           if (nextVideo) {
-             console.log(`✅ Found target video in new page: ${nextVideo._id} (position ${targetGlobalPosition})`);
-             
-             // Update the full dataset in localStorage with the new page data
-             const existingFullVideoList = localStorage.getItem("fullVideoList");
-             if (existingFullVideoList) {
-               try {
-                 const existingVideos = JSON.parse(existingFullVideoList);
-                 const expectedCount = parseInt(localStorage.getItem("fullVideoCount") || "0");
-                 
-                 // Ensure array is large enough
-                 while (existingVideos.length < expectedCount) {
-                   existingVideos.push(null);
-                 }
-                 
-                 // Replace videos for the current page range
-                 for (let i = 0; i < newData.searchResults.length; i++) {
-                   existingVideos[targetSkip + i] = newData.searchResults[i];
-                 }
-                 
-                 localStorage.setItem("fullVideoList", JSON.stringify(existingVideos));
-                 console.log(`📊 Updated full dataset with new page data: ${targetSkip}-${targetSkip + newData.searchResults.length}`);
-                 
-                 // Force update the allVideos state to ensure navigation uses updated data
-                 setAllVideos(existingVideos.filter(video => video !== null));
-               } catch (error) {
-                 console.error("Error updating full dataset:", error);
-               }
-             }
-           } else {
-             console.warn(`❌ Target video not found at index ${targetVideoIndexInPage} in new page data`);
-             setIsNavigating(false);
-             return;
-           }
-         } else {
-           console.warn("❌ Failed to fetch new page data");
+         // Use the new function to check and fetch missing data
+         nextVideo = await checkAndFetchMissingData(targetGlobalPosition);
+         
+         if (!nextVideo) {
+           console.warn(`❌ Could not fetch target video for position ${targetGlobalPosition}`);
            setIsNavigating(false);
            return;
          }
-       } else {
-         // NO API CALL - Same page navigation (e.g., video 1→2→3...→9 within page 1)
-         console.log(`🚫 Same page navigation (${currentPage}) - NO API call needed`);
-         
-         const { videos: videosToNavigate } = getVideosFromLocalStorage();
-         const currentIndex = findCurrentVideoIndex();
-         const newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
-         
-         console.log(`📊 Using existing data: currentIndex=${currentIndex}, newIndex=${newIndex}`);
-         
-         if (newIndex >= 0 && newIndex < videosToNavigate.length) {
-           nextVideo = videosToNavigate[newIndex];
-           console.log(`✅ Found target video in existing data: ${nextVideo._id}`);
-         } else {
-           // This should rarely happen for same page navigation, but if it does, fetch the missing video
-           console.warn(`❌ Target video not found in existing data (index: ${newIndex}, length: ${videosToNavigate.length})`);
-           console.log(`🔄 This should not happen for same page navigation - attempting to fetch missing video`);
-           
-           const newData = await fetchVideosForRange(targetSkip, VIDEO_SEARCH_API_LIMIT);
-           if (newData && newData.searchResults && newData.searchResults.length > 0) {
-             nextVideo = newData.searchResults[targetVideoIndexInPage];
-             
-             if (nextVideo) {
-               console.log(`✅ Found target video in fetched page: ${nextVideo._id} (position ${targetGlobalPosition})`);
-               
-               // Update localStorage with the fetched data
-               const existingFullVideoList = localStorage.getItem("fullVideoList");
-               if (existingFullVideoList) {
-                 try {
-                   const existingVideos = JSON.parse(existingFullVideoList);
-                   const expectedCount = parseInt(localStorage.getItem("fullVideoCount") || "0");
-                   
-                   while (existingVideos.length < expectedCount) {
-                     existingVideos.push(null);
-                   }
-                   
-                   for (let i = 0; i < newData.searchResults.length; i++) {
-                     existingVideos[targetSkip + i] = newData.searchResults[i];
-                   }
-                   
-                   localStorage.setItem("fullVideoList", JSON.stringify(existingVideos));
-                   setAllVideos(existingVideos.filter(video => video !== null));
-                 } catch (error) {
-                   console.error("Error updating full dataset:", error);
-                 }
-               }
-             } else {
-               console.warn(`❌ Target video not found at index ${targetVideoIndexInPage} in fetched page data`);
-               setIsNavigating(false);
-               return;
-             }
-           } else {
-             console.warn("❌ Failed to fetch page data for missing video");
-             setIsNavigating(false);
-             return;
-           }
-         }
        }
+      
+      if (!nextVideo) {
+        console.warn("❌ No video found for navigation");
+        setIsNavigating(false);
+        return;
+      }
        
        if (!nextVideo) {
          console.warn("❌ No video found for navigation");
@@ -597,8 +558,8 @@ const CreateFeedback = () => {
        const newGlobalPosition = targetGlobalPosition;
        
        // Calculate new page and video index based on the new global position
-       const newPage = targetPage;
-       const newVideoIndex = targetVideoIndexInPage;
+       const newPage = Math.ceil(newGlobalPosition / VIDEO_SEARCH_API_LIMIT);
+       const newVideoIndex = (newGlobalPosition - 1) % VIDEO_SEARCH_API_LIMIT;
        
        // Calculate previous position using new skip formula
        const newPreviousPosition = (newPage - 1) * VIDEO_SEARCH_API_LIMIT;
@@ -637,7 +598,7 @@ const CreateFeedback = () => {
          skip: newPage - 1, // Use new skip formula: skip = pageNumber - 1
          currentIndex: newVideoIndex,
          videosPerPage: VIDEO_SEARCH_API_LIMIT,
-         totalVideos: parseInt(localStorage.getItem("fullVideoCount") || "0"),
+         totalVideos: parseInt(localStorage.getItem("pendingVideoCount") || "0"),
          previousPosition: newPreviousPosition
        };
        localStorage.setItem("currentPageContext", JSON.stringify(newPageContext));
@@ -803,7 +764,8 @@ const CreateFeedback = () => {
     if (!jwtToken || !userId || env === "standalone") return null;
     
     try {
-      console.log(`📡 Fetching videos for page ${skip + 1} (skip: ${skip}, limit: ${limit})`);
+      const pageNumber = Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1;
+      console.log(`📡 Fetching videos for page ${pageNumber} (skip: ${skip}, limit: ${limit})`);
       
       const apiUrl = new URL(POST_LIST_POST);
       const response = await fetch(apiUrl, {
@@ -819,7 +781,7 @@ const CreateFeedback = () => {
             "poster": userId
           },
           "sort": { "updatedAt": -1 },
-          "skip": skip,
+          "skip": Math.floor(skip / VIDEO_SEARCH_API_LIMIT), // Variable name is skip, value is page number minus 1
           "limit": limit
         })
       });
@@ -827,7 +789,7 @@ const CreateFeedback = () => {
       if (response.ok) {
         const data = await response.json();
         if (data.code === 200 && data.data && data.data.searchResults) {
-          console.log(`✅ Fetched ${data.data.searchResults.length} videos for page ${skip + 1} (skip: ${skip})`);
+          console.log(`✅ Fetched ${data.data.searchResults.length} videos for page ${pageNumber} (skip: ${skip})`);
           console.log(`📊 Page data:`, {
             totalNumberOfRecords: data.data.totalNumberOfRecords,
             searchResultsLength: data.data.searchResults.length,
@@ -848,18 +810,78 @@ const CreateFeedback = () => {
     return null;
   }, [jwtToken, userId, env]);
 
+  // Function to check if we need to fetch more data
+  const checkAndFetchMissingData = useCallback(async (targetPosition) => {
+    if (!jwtToken || !userId || env === "standalone") return null;
+    
+    const pendingVideoData = localStorage.getItem("pendingVideoData");
+    const pendingVideoCount = localStorage.getItem("pendingVideoCount");
+    
+    if (!pendingVideoData || !pendingVideoCount) {
+      console.log("🔄 No pending video data found, need to fetch from API");
+      return null;
+    }
+    
+    try {
+      const videos = JSON.parse(pendingVideoData);
+      const totalCount = parseInt(pendingVideoCount);
+      
+      // Check if target position is within our current data
+      if (targetPosition <= videos.length && videos[targetPosition - 1] !== null) {
+        console.log(`✅ Target video ${targetPosition} already available in localStorage`);
+        return videos[targetPosition - 1];
+      }
+      
+      // Check if we have incomplete data
+      const actualVideosCount = videos.filter(v => v !== null).length;
+      if (actualVideosCount < totalCount) {
+        console.log(`🔄 Incomplete dataset: ${actualVideosCount}/${totalCount} videos`);
+        console.log(`📡 Need to fetch missing data for position ${targetPosition}`);
+        
+        // Calculate which page contains the target position
+        const targetPage = Math.ceil(targetPosition / VIDEO_SEARCH_API_LIMIT);
+        const targetSkip = (targetPage - 1) * VIDEO_SEARCH_API_LIMIT;
+        
+                 console.log(`📡 Fetching page ${targetPage} (skip: ${targetSkip}, sending skip=${targetPage - 1}) for position ${targetPosition}`);
+        
+        const newData = await fetchVideosForRange(targetSkip, VIDEO_SEARCH_API_LIMIT);
+        if (newData && newData.searchResults && newData.searchResults.length > 0) {
+          // Update the pending video data
+          for (let i = 0; i < newData.searchResults.length; i++) {
+            videos[targetSkip + i] = newData.searchResults[i];
+          }
+          
+          localStorage.setItem("pendingVideoData", JSON.stringify(videos));
+          console.log(`📊 Updated pending video data with page ${targetPage}`);
+          
+          // Return the target video if it's now available
+          if (targetPosition <= videos.length && videos[targetPosition - 1] !== null) {
+            console.log(`✅ Found target video after fetching: ${videos[targetPosition - 1]._id}`);
+            return videos[targetPosition - 1];
+          }
+        }
+      }
+      
+      console.log(`❌ Could not fetch target video for position ${targetPosition}`);
+      return null;
+    } catch (error) {
+      console.error("Error checking and fetching missing data:", error);
+      return null;
+    }
+  }, [jwtToken, userId, env, fetchVideosForRange]);
+
   // Function to fetch missing videos in the dataset
   const fetchMissingVideos = useCallback(async () => {
     if (!jwtToken || !userId || env === "standalone") return;
     
-    const fullVideoList = localStorage.getItem("fullVideoList");
-    const fullVideoCount = localStorage.getItem("fullVideoCount");
+    const pendingVideoData = localStorage.getItem("pendingVideoData");
+    const pendingVideoCount = localStorage.getItem("pendingVideoCount");
     
-    if (!fullVideoList || !fullVideoCount) return;
+    if (!pendingVideoData || !pendingVideoCount) return;
     
     try {
-      const videos = JSON.parse(fullVideoList);
-      const expectedCount = parseInt(fullVideoCount);
+      const videos = JSON.parse(pendingVideoData);
+      const expectedCount = parseInt(pendingVideoCount);
       
       // Find ranges with missing videos (null values)
       const missingRanges = [];
@@ -904,8 +926,8 @@ const CreateFeedback = () => {
       }
       
       // Update localStorage with the complete dataset
-      localStorage.setItem("fullVideoList", JSON.stringify(videos));
-      console.log(`💾 Updated full dataset with missing videos`);
+      localStorage.setItem("pendingVideoData", JSON.stringify(videos));
+      console.log(`💾 Updated pending video dataset with missing videos`);
       
     } catch (error) {
       console.error("Error fetching missing videos:", error);
@@ -1004,7 +1026,8 @@ const CreateFeedback = () => {
         
         while (hasMoreVideos && isMounted) {
           requestCount++;
-          console.log(`📡 API Request ${requestCount}: Fetching videos ${skip + 1} to ${skip + limit} (skip: ${skip})`);
+          const pageNumber = Math.floor(skip / limit) + 1;
+          console.log(`📡 API Request ${requestCount}: Fetching videos ${skip + 1} to ${skip + limit} (page: ${pageNumber}, skip: ${skip})`);
           
           const apiUrl = new URL(POST_LIST_POST);
           const response = await fetch(apiUrl, {
@@ -1020,7 +1043,7 @@ const CreateFeedback = () => {
                 "poster": userId
               },
               "sort": { "updatedAt": -1 },
-              "skip": skip,
+              "skip": Math.floor(skip / VIDEO_SEARCH_API_LIMIT), // Variable name is skip, value is page number minus 1
               "limit": limit
             })
           });
@@ -1037,7 +1060,7 @@ const CreateFeedback = () => {
                 console.log(`📊 Total videos available: ${totalCount}`);
               }
               
-              console.log(`📄 Fetched ${videos.length} videos (skip: ${skip}, total so far: ${allVideos.length}/${totalCount})`);
+              console.log(`📄 Fetched ${videos.length} videos (page: ${pageNumber}, skip: ${skip}, total so far: ${allVideos.length}/${totalCount})`);
               
               // Check if we've fetched all videos
               if (videos.length < limit || allVideos.length >= totalCount) {
@@ -1092,40 +1115,67 @@ const CreateFeedback = () => {
     };
   }, [jwtToken, userId, env]); // Remove totalNumberOfRecords dependency
 
+  // Function to check if pending video data is stale (older than 1 hour)
+  const isPendingVideoDataStale = useCallback(() => {
+    const lastUpdated = localStorage.getItem("pendingVideoLastUpdated");
+    if (!lastUpdated) return true;
+    
+    const oneHour = 60 * 60 * 1000; // 1 hour in milliseconds
+    const isStale = Date.now() - parseInt(lastUpdated) > oneHour;
+    
+    if (isStale) {
+      console.log("⏰ Pending video data is stale (older than 1 hour)");
+    }
+    
+    return isStale;
+  }, []);
+
+  // Function to clear old pending video data (useful for debugging or when data is corrupted)
+  const clearPendingVideoData = useCallback(() => {
+    localStorage.removeItem("pendingVideoData");
+    localStorage.removeItem("pendingVideoCount");
+    localStorage.removeItem("pendingVideoLastUpdated");
+    console.log("🗑️ Cleared pending video data from localStorage");
+  }, []);
+
   // Ensure full dataset is available on component mount
   useEffect(() => {
     if (jwtToken && userId && env !== "standalone") {
+      // Check if pending video data is stale
+      if (isPendingVideoDataStale()) {
+        console.log("🔄 Clearing stale pending video data");
+        clearPendingVideoData();
+      }
+      
       // Check if we have a complete dataset
       const { videos, count } = getVideosFromLocalStorage();
-      const expectedCount = parseInt(localStorage.getItem("fullVideoCount") || "0");
+      const expectedCount = parseInt(localStorage.getItem("pendingVideoCount") || "0");
       
       console.log(`🔍 Dataset validation: ${videos.length}/${expectedCount} videos`);
       
       if (videos.length < expectedCount || videos.length === 0) {
         console.log(`⚠️ Incomplete dataset detected: ${videos.length}/${expectedCount} videos`);
-        console.log(`🔄 Clearing incomplete data and fetching full dataset...`);
+        console.log(`🔄 Will fetch missing videos when needed during navigation`);
         
-        // Clear incomplete data
-        localStorage.removeItem("fullVideoList");
-        localStorage.removeItem("fullVideoCount");
-        
-        // Force fetch complete dataset
-        ensureFullDataset();
+        // Don't clear data, just set what we have
+        if (videos.length > 0) {
+          setAllVideos(videos);
+          setTotalVideos(expectedCount);
+        }
       } else {
         console.log(`✅ Complete dataset available: ${videos.length}/${expectedCount} videos`);
         setAllVideos(videos);
         setTotalVideos(expectedCount);
         
-        // Check if there are missing videos in the dataset and fetch them
-        const fullVideoList = localStorage.getItem("fullVideoList");
-        if (fullVideoList) {
+        // Check if there are missing videos in the dataset
+        const pendingVideoData = localStorage.getItem("pendingVideoData");
+        if (pendingVideoData) {
           try {
-            const allVideos = JSON.parse(fullVideoList);
+            const allVideos = JSON.parse(pendingVideoData);
             const hasNullVideos = allVideos.some(video => video === null);
             
             if (hasNullVideos) {
-              console.log(`🔄 Found null placeholders in dataset, fetching missing videos...`);
-              fetchMissingVideos();
+              console.log(`🔄 Found null placeholders in dataset, will fetch missing videos when needed`);
             }
           } catch (error) {
             console.error("Error checking for missing videos:", error);
@@ -1133,7 +1183,7 @@ const CreateFeedback = () => {
         }
       }
     }
-  }, [jwtToken, userId, env, ensureFullDataset, getVideosFromLocalStorage, fetchMissingVideos]);
+  }, [jwtToken, userId, env, ensureFullDataset, getVideosFromLocalStorage, fetchMissingVideos, isPendingVideoDataStale, clearPendingVideoData]);
 
   // Dispatch to get video count when component loads (only once)
   useEffect(() => {
@@ -1696,6 +1746,7 @@ const getCachedFeedbacks = async() => {
     localStorage.removeItem("currentPage");
     localStorage.removeItem("currentVideoIndex");
     localStorage.removeItem("previousPosition");
+    localStorage.removeItem("currentVideoId");
     console.log("🧹 Cleared stored position data for fresh calculation");
     navigate("/coach_flow/pending-video");
   };
@@ -2211,24 +2262,24 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
     localStorageVideosLength: localStorageVideos.length,
     totalVideos,
     totalNumberOfRecords,
-    fullVideoCount,
+    pendingVideoCount: localStorage.getItem("pendingVideoCount"),
     globalPosition: calculateGlobalPosition().currentPosition,
     totalCount: calculateGlobalPosition().totalInSearch,
     videoId,
-    localStorageFullVideoList: localStorage.getItem("fullVideoList") ? "exists" : "missing",
-    localStorageFullVideoCount: localStorage.getItem("fullVideoCount"),
+    pendingVideoData: localStorage.getItem("pendingVideoData") ? "exists" : "missing",
+    pendingVideoCount: localStorage.getItem("pendingVideoCount"),
     searchResults: localStorage.getItem("searchResults") ? "exists" : "missing",
     searchText: localStorage.getItem("searchText_Pending"),
     storedGlobalPosition: localStorage.getItem("currentVideoGlobalPosition"),
     pageContext: localStorage.getItem("currentPageContext") ? "exists" : "missing",
-    datasetComplete: localStorageVideos.length >= parseInt(localStorage.getItem("fullVideoCount") || "0")
+    datasetComplete: localStorageVideos.length >= parseInt(localStorage.getItem("pendingVideoCount") || "0")
   });
 
   // Additional debug logging for position validation
   useEffect(() => {
     const pageContext = localStorage.getItem("currentPageContext");
     const storedGlobalPosition = localStorage.getItem("currentVideoGlobalPosition");
-    const storedCount = localStorage.getItem("fullVideoCount");
+    const storedCount = localStorage.getItem("pendingVideoCount");
     
     if (pageContext && storedGlobalPosition && storedCount) {
       try {
@@ -2365,6 +2416,30 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
   }, [currentPage, currentVideoIndex]);
 
 
+
+  // Add debug functions to window for easy access
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.checkPendingVideoData = () => {
+        const { videos, count } = getVideosFromLocalStorage();
+        console.log("📊 Pending Video Data Status:", {
+          totalVideos: videos.length,
+          expectedCount: count,
+          completionRate: count > 0 ? `${Math.round((videos.length / count) * 100)}%` : "0%",
+          currentPosition: calculateGlobalPosition().currentPosition,
+          totalInSearch: calculateGlobalPosition().totalInSearch
+        });
+      };
+      
+      window.clearPendingVideoData = clearPendingVideoData;
+      window.isPendingVideoDataStale = isPendingVideoDataStale;
+      
+      console.log("🔧 CreateFeedback Debug functions added to window:");
+      console.log("- checkPendingVideoData() - Check pending video data status");
+      console.log("- clearPendingVideoData() - Clear pending video data");
+      console.log("- isPendingVideoDataStale() - Check if data is stale");
+    }
+  }, [getVideosFromLocalStorage, calculateGlobalPosition, clearPendingVideoData, isPendingVideoDataStale]);
 
   return (
     <>
