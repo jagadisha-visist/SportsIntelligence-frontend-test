@@ -638,20 +638,26 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   }, [videoLoaded, videoContent?.videoContentUrl, annotationsLoaded]);
 
   useEffect(() => {
+    let intervalId = null;
+    
     if (playerRef.current) {
       const player = playerRef.current;
       const checkInterval = 1; // Time interval in milliseconds
       const stopAtAnnotation = () => {
-        if (
-          !player ||
-          typeof player.currentTime !== 'function' ||
-          !player.tech_ ||
-          !player.tech_.el() ||
-          player.paused() // Don't check if video is paused
-        ) {
+
+        // Safe currentTime retrieval with null checks
+        let currentTime = 0;
+        try {
+          if (player && typeof player.currentTime === 'function') {
+            currentTime = player.currentTime();
+          } else {
+            // Player is not ready or has been disposed
+            return;
+          }
+        } catch (error) {
+          console.warn("⚠️ Error getting current time in stopAtAnnotation:", error);
           return;
         }
-        const currentTime = player.currentTime(); // Get the current time in seconds
         const frameRates = frameRate || 30; // Default to 30 FPS
         const frameDuration = 1 / frameRates; // Time per frame
         const tolerance = frameDuration; // Use one frame duration for better detection
@@ -693,27 +699,35 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         }
 
         if (matchingAnnotation) {
-          player.pause(); // Pause when annotation is found
-
-          // Update the matching annotation's processed status
-          updatedAnnotations = updatedAnnotations.map((annotation) => {
-            if (annotation === matchingAnnotation) {
-              needsUpdate = true;
-              return { ...annotation, processed: true };
+          try {
+            if (player && typeof player.pause === 'function') {
+              player.pause(); // Pause when annotation is found
             }
-            return annotation;
-          });
 
-          if (!isPaused) {
-            // If the player is playing, seek to the annotation time
-            player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+            // Update the matching annotation's processed status
+            updatedAnnotations = updatedAnnotations.map((annotation) => {
+              if (annotation === matchingAnnotation) {
+                needsUpdate = true;
+                return { ...annotation, processed: true };
+              }
+              return annotation;
+            });
+
+            if (!isPaused) {
+              // If the player is playing, seek to the annotation time
+              if (player && typeof player.currentTime === 'function') {
+                player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+              }
+            }
+
+            console.log(
+              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
+                4
+              )}, currentTime: ${currentTime.toFixed(4)}`
+            );
+          } catch (error) {
+            console.warn("⚠️ Error in annotation processing:", error);
           }
-
-          console.log(
-            `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
-              4
-            )}, currentTime: ${player.currentTime().toFixed(4)}`
-          );
         }
 
         // Update annotations state if changes were made
@@ -732,13 +746,17 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       };
 
       // Set an interval to check every millisecond
-      const intervalId = setInterval(stopAtAnnotation, checkInterval);
-
-      // Cleanup the interval when the component unmounts or dependencies change
-      return () => {
-        clearInterval(intervalId);
-      };
+      intervalId = setInterval(stopAtAnnotation, checkInterval);
+      console.log("✅ Annotation interval started");
     }
+
+    // Cleanup the interval when the component unmounts or dependencies change
+    return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+        console.log("✅ Annotation interval cleared");
+      }
+    };
   }, [annotations, frameRate, isPaused, env, videoId]);
 
   useEffect(() => {

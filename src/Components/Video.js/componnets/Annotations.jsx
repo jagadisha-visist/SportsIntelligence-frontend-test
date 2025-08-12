@@ -99,7 +99,19 @@ const AnnotationStage = ({
   };
   
   const filteredAnnotations = annotations?.filter((annotation) => {
-    const currentTime = playerRef.current?.currentTime(); // Get the current time of the video
+    // Safe currentTime retrieval with null checks
+    let currentTime = 0;
+    try {
+      if (playerRef?.current && typeof playerRef.current.currentTime === 'function') {
+        currentTime = playerRef.current.currentTime();
+      } else {
+        // Player is not ready, return false to not show annotations
+        return false;
+      }
+    } catch (error) {
+      console.warn("⚠️ Error getting current time in Annotations:", error);
+      return false;
+    }
     
     // Add null checks for annotation and timeRange
     if (!annotation || !annotation.timeRange) {
