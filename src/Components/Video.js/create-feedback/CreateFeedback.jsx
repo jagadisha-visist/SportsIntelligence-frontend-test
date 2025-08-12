@@ -125,6 +125,7 @@ const CreateFeedback = () => {
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
   const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
   const intervalRef = useRef(null);
+  const [contentRect, setContentRect] = useState({ width: 0, height: 0 });
 
   // Get video data from Redux
   const { data: videoData, totalNumberOfRecords, isStarted: isVideoDataLoading } = useSelector(state => state.video.video);
@@ -1299,6 +1300,7 @@ const CreateFeedback = () => {
   }, [calculateGlobalPosition, handlePreviousVideo, handleNextVideo]);
 
 
+
   useEffect(() => {
     localStorage.setItem(`latestAiFeedbackState_${postId}`,aiFeedbackState);
 
@@ -1537,7 +1539,6 @@ const getCachedFeedbacks = async() => {
     toast?.error("Unable to get cached feedbacks");
   } 
 };
-
   const handleSaveAnnotation = async () => {
     
     if (!comment.trim() && !audioComment) {
@@ -1549,22 +1550,21 @@ const getCachedFeedbacks = async() => {
       setEditingCommentId(null);
       setEditedCommentText("");
 
-      if (
-        !videoDimensions ||
-        !videoDimensions.width ||
-        !videoDimensions.height
-      ) {
-        toast.error("Annotation area or video dimensions are invalid.");
+      // Use contentRect for annotation saving
+      const videoWidth = contentRect.width;
+      const videoHeight = contentRect.height;
+
+      if (!videoWidth || !videoHeight) {
+        toast.error("Video content area size is invalid.");
         setIsLoading(false);
         return;
       }
 
       const relativeCoordinates = {
-        x1: newAnnotation?.x / videoDimensions?.width,
-        y1: newAnnotation?.y / videoDimensions?.height,
-        x2: (newAnnotation?.x + newAnnotation?.width) / videoDimensions?.width,
-        y2:
-          (newAnnotation?.y + newAnnotation?.height) / videoDimensions?.height,
+        x1: newAnnotation?.x / videoWidth,
+        y1: newAnnotation?.y / videoHeight,
+        x2: (newAnnotation?.x + newAnnotation?.width) / videoWidth,
+        y2: (newAnnotation?.y + newAnnotation?.height) / videoHeight,
       };
 
       // Safe currentTime retrieval with null checks
@@ -2222,6 +2222,7 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
     storedGlobalPosition: localStorage.getItem("currentVideoGlobalPosition"),
     pageContext: localStorage.getItem("currentPageContext") ? "exists" : "missing",
     datasetComplete: localStorageVideos.length >= parseInt(localStorage.getItem("fullVideoCount") || "0")
+
   });
 
   // Additional debug logging for position validation
@@ -2470,7 +2471,7 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
                 setVideoLoaded={setVideoLoaded}
                 setVideoKey={setVideoKey}
                 setFrameRate={setFrameRate}
-                setCurrentTime={setCurrentTime}
+                setCurrentTime={setCurrentTime || (() => {})}
                 setVideoDimensions={setVideoDimensions}
                 thumbnailUrl={thumbnailUrl}
                 playerRef={playerRef}
@@ -2491,7 +2492,7 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
             </div>
 
             <AnnotationStage
-              videoDimensions={videoDimensions}
+              videoRef={videoRef}
               annotations={annotations}
               newAnnotation={newAnnotation}
               setNewAnnotation={setNewAnnotation}
@@ -2500,6 +2501,8 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
               playerRef={playerRef}
               isPaused={isPaused}
               key={videoKey}
+              onContentRectChange={setContentRect}
+              videoDimensions={videoDimensions}
             />
           </div>
 
@@ -2520,7 +2523,7 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
               >
     
 
-              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
+                              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} />
                            
                         {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
                           GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 

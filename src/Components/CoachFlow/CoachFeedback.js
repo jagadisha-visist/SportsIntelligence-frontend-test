@@ -8,7 +8,7 @@ import { useSelector } from "react-redux";
 import { getCoachFeedback } from "../../redux/network/coachAPI";
 import { Stage, Layer, Rect } from "react-konva";
 
-// Suppress videojs deprecation warning
+/* Suppress videojs deprecation warning
 
 const originalWarn = console.warn;
 
@@ -22,7 +22,7 @@ console.warn = (...args) => {
 
   originalWarn.apply(console, args);
 
-};
+};*/
 export default function CoachFeedback({ videoId }) {
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);

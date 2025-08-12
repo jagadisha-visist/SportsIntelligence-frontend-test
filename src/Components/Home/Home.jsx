@@ -698,8 +698,8 @@ export default function Home() {
           <div className="image-grid">
             {partners.map((ele, index) =>
 
-              (<img src={ele.img} className="grid-item" />)
-
+             // (<img src={ele.img} className="grid-item" />)
+             (<img key={index} src={ele.img} className="grid-item" alt={`Partner ${index + 1}`} />)
             )}
           </div>
         </div>

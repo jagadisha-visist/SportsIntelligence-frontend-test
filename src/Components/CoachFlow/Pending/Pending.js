@@ -728,15 +728,79 @@ const Pending = () => {
         // Store current search results for navigation (separate from full dataset)
         const currentSearchTerm = localStorage.getItem(searchTermKey);
         if (currentSearchTerm && currentSearchTerm.trim() !== "") {
-            // Store search results for CreateFeedback navigation
-            const searchResults = env === "standalone" ? filteredVideos : data;
-            localStorage.setItem("searchResults", JSON.stringify(searchResults));
-            localStorage.setItem("searchText_Pending", currentSearchTerm);
-            localStorage.setItem("searchResultsCount", searchResults.length.toString());
-            console.log(`🔍 Stored search results: ${searchResults.length} videos for term "${currentSearchTerm}"`);
-            
-            // Store the search results count for proper navigation
-            console.log(`📊 Search results count: ${searchResults.length} (for navigation)`);
+            // Fetch complete search results (not just current page) for CreateFeedback navigation
+            if (jwtToken && userId && env !== "standalone") {
+                try {
+                    console.log(`🔍 Fetching complete search results for term "${currentSearchTerm}"...`);
+                    
+                    const apiUrl = new URL(POST_LIST_POST);
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${jwtToken}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            "condition": {
+                                "state": ["review_requested"],
+                                "searchTerm": currentSearchTerm // Use the search term to get ALL matching videos
+                            },
+                            "sort": { "updatedAt": -1 },
+                            "skip": 0,
+                            "limit": 50 // High limit to ensure we get all search results
+                        })
+                    });
+
+                    if (response.ok) {
+                        const apiData = await response.json();
+                        if (apiData.code === 200 && apiData.data && apiData.data.searchResults) {
+                            const completeSearchResults = apiData.data.searchResults;
+                            const searchTotalCount = apiData.data.totalNumberOfRecords || completeSearchResults.length;
+                            
+                            // Store complete search results for CreateFeedback navigation
+                            localStorage.setItem("searchResults", JSON.stringify(completeSearchResults));
+                            localStorage.setItem("searchText_Pending", currentSearchTerm);
+                            localStorage.setItem("searchResultsCount", searchTotalCount.toString());
+                            
+                            console.log(`✅ Stored complete search results: ${completeSearchResults.length} videos for term "${currentSearchTerm}", total count: ${searchTotalCount}`);
+                            console.log("🎬 Search result video IDs:", completeSearchResults.map(v => v._id));
+                            
+                            // Verify we got all search results
+                            if (completeSearchResults.length < searchTotalCount) {
+                                console.warn(`⚠️ Got ${completeSearchResults.length} search results but expected ${searchTotalCount}`);
+                            }
+                        } else {
+                            console.warn("Failed to get complete search results from API, using current page data");
+                            // Fallback to current page data
+                            const searchResults = env === "standalone" ? filteredVideos : data;
+                            localStorage.setItem("searchResults", JSON.stringify(searchResults));
+                            localStorage.setItem("searchText_Pending", currentSearchTerm);
+                            localStorage.setItem("searchResultsCount", searchResults.length.toString());
+                        }
+                    } else {
+                        console.error("Failed to fetch complete search results:", response.status);
+                        // Fallback to current page data
+                        const searchResults = env === "standalone" ? filteredVideos : data;
+                        localStorage.setItem("searchResults", JSON.stringify(searchResults));
+                        localStorage.setItem("searchText_Pending", currentSearchTerm);
+                        localStorage.setItem("searchResultsCount", searchResults.length.toString());
+                    }
+                } catch (error) {
+                    console.error("Error fetching complete search results:", error);
+                    // Fallback to current page data
+                    const searchResults = env === "standalone" ? filteredVideos : data;
+                    localStorage.setItem("searchResults", JSON.stringify(searchResults));
+                    localStorage.setItem("searchText_Pending", currentSearchTerm);
+                    localStorage.setItem("searchResultsCount", searchResults.length.toString());
+                }
+            } else {
+                // For standalone or when API fails, use current page data
+                const searchResults = env === "standalone" ? filteredVideos : data;
+                localStorage.setItem("searchResults", JSON.stringify(searchResults));
+                localStorage.setItem("searchText_Pending", currentSearchTerm);
+                localStorage.setItem("searchResultsCount", searchResults.length.toString());
+                console.log(`🔍 Stored current page search results: ${searchResults.length} videos for term "${currentSearchTerm}"`);
+            }
         } else {
             // Clear search results if no search term
             localStorage.removeItem("searchResults");
@@ -829,6 +893,17 @@ const Pending = () => {
 
         } });
        
+        // Debug log for what's being stored
+        console.log("🔍 Navigation Debug - Stored Data:", {
+            searchResults: localStorage.getItem("searchResults") ? "exists" : "missing",
+            searchText: localStorage.getItem("searchText_Pending"),
+            searchResultsCount: localStorage.getItem("searchResultsCount"),
+            searchResultsLength: localStorage.getItem("searchResults") ? JSON.parse(localStorage.getItem("searchResults")).length : 0,
+            fullVideoList: localStorage.getItem("fullVideoList") ? "exists" : "missing",
+            fullVideoCount: localStorage.getItem("fullVideoCount"),
+            currentPageDataLength: data?.length || 0,
+            totalNumberOfRecords
+        });
 
         if (env !== "standalone") {
             const { firstName, lastName } = video?.poster?.profileData?.name || {};

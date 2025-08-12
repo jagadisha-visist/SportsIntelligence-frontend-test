@@ -21,14 +21,7 @@ import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX, COACH_NOT_ASSIGNED } from "../../..
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
 
-// Suppress videojs deprecation warning
-const originalWarn = console.warn;
-console.warn = (...args) => {
-  if (args[0] && typeof args[0] === 'string' && args[0].includes('videojs.plugin() is deprecated')) {
-    return; // Suppress this specific warning
-  }
-  originalWarn.apply(console, args);
-};
+// VideoJS deprecation warnings are suppressed globally in utils/videojsWarnings.js
 
 const extractTitle = (videoPath) => {
     if (!videoPath) return "Unknown Title";  

@@ -41,6 +41,7 @@
     align-items: center;
     gap: 1.5rem;
     margin: 0 1rem 2rem 1rem;
+    max-width: 100%;
 
     .search_videos {
         display: flex;
@@ -184,9 +185,9 @@
                     color: green;
                     cursor: pointer;
                     margin-inline: 4px;
+                    }
                 }
             }
-        }
 
         .vertical-line {
             width: 2px;
@@ -385,7 +386,7 @@
         text-align: center;
         align-items: center;
     margin-top: 3%;
-}
+    }
 
 // Media queries from Pending.module.scss (copy as needed for breakpoints)
 
@@ -445,7 +446,7 @@
         }
     }
     .wrp_video {
-        display: grid;
+            display: grid;
         grid-template-columns: repeat(2, 1fr);
         justify-items: "space-between";
         gap: 2rem;
@@ -600,6 +601,10 @@
             margin-bottom: 0rem;
         }
     }
+    .filter_search_container {
+        
+        max-width:70%;
+    }
     .video_section {
         position: relative;
         margin: 1rem;
@@ -670,7 +675,7 @@
                         border-left: 5px solid $cta_color;
                         padding-inline: 5px;
                     }
-                }
+                    }
 
                 .icons_cont {
                     display: flex;
@@ -844,7 +849,7 @@
                         border-left: 5px solid $cta_color;
                         padding-inline: 5px;
                     }
-                }
+                    }
 
                 .icons_cont {
                     display: flex;
