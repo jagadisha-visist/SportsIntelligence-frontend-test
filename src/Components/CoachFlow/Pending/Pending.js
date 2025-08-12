@@ -65,7 +65,7 @@ const Pending = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [page, setPage] = useState(1); // State to manage the current page
     const [totalPages, setTotalPages] = useState(1); // Total pages from the response
-    const [sortOption, setSortOption] = useState('newToOld'); // Fix: Change from 'default' to 'newToOld'
+    const [sortOption, setSortOption] = useState('feedbackPriority'); // Default to feedback priority sorting
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
@@ -83,21 +83,10 @@ const Pending = () => {
     let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
     let postCountData = useSelector(state => state.video.videosCount);
 
-    // Add back the missing variables after useSelector
-    const COUNT = Math.ceil(postCountData?.data?.count / limit)
-    const videocoutn = postCountData?.data?.count
-
-    console.log("🔍 data-----------",data)
 
     // Store data in localStorage for video navigation
     useEffect(() => {
         if (data && data.length > 0 && totalNumberOfRecords && env !== "standalone") {
-            console.log("📊 Storing data in localStorage for navigation:", {
-                dataLength: data.length,
-                totalNumberOfRecords,
-                page,
-                skip
-            });
             
             // Get existing data from localStorage
             const existingData = localStorage.getItem("pendingVideoData");
@@ -106,9 +95,7 @@ const Pending = () => {
             if (existingData) {
                 try {
                     allVideos = JSON.parse(existingData);
-                    console.log("📊 Found existing data in localStorage:", allVideos.length, "videos");
                 } catch (error) {
-                    console.error("Error parsing existing data:", error);
                     allVideos = [];
                 }
             }
@@ -130,35 +117,30 @@ const Pending = () => {
                 }
             });
             
-            console.log(`📊 Existing videos: ${allVideosArray.length} videos`);
-            
             // Create a Set for efficient duplicate checking
             const existingVideoIds = new Set(allVideosArray.map(v => v._id));
             
             // Then, add all new videos to the array (append to the end)
             let addedCount = 0;
-            data.forEach((video) => {
+            for (const video of data) {
                 if (video && video._id) {
                     // Check if this video already exists using Set (more efficient)
                     if (!existingVideoIds.has(video._id)) {
-                        // Check if we haven't exceeded the maximum count
+                        // CRITICAL: Check if we haven't exceeded the maximum count
                         if (allVideosArray.length < totalNumberOfRecords) {
                             allVideosArray.push(video);
                             existingVideoIds.add(video._id);
                             addedCount++;
-                            console.log(`➕ Added new video: ${video._id} (total: ${allVideosArray.length}/${totalNumberOfRecords})`);
                         } else {
-                            console.log(`🚫 Skipped video: ${video._id} (max count reached: ${totalNumberOfRecords})`);
+                            console.log(`Skipped video: ${video._id} (max count reached: ${totalNumberOfRecords})`);
+                            break; // Stop adding more videos once we reach the limit
                         }
                     } else {
-                        console.log(`⏭️ Skipped duplicate video: ${video._id} (already exists)`);
+                        console.log(`Skipped duplicate video: ${video._id} (already exists)`);
                     }
                 }
-            });
+            }
             
-            console.log(`📊 Total videos after merge: ${allVideosArray.length}/${totalNumberOfRecords} videos (added: ${addedCount})`);
-            
-            // Create final array with proper size (fill remaining slots with null if needed)
             const finalVideos = new Array(totalNumberOfRecords).fill(null);
             allVideosArray.forEach((video, index) => {
                 if (index < totalNumberOfRecords) {
@@ -170,22 +152,12 @@ const Pending = () => {
             localStorage.setItem("pendingVideoData", JSON.stringify(finalVideos));
             localStorage.setItem("pendingVideoCount", totalNumberOfRecords.toString());
             localStorage.setItem("pendingVideoLastUpdated", Date.now().toString());
-            
-            console.log("✅ Stored ALL data in localStorage:", {
-                totalVideos: finalVideos.length,
-                actualVideos: finalVideos.filter(v => v !== null).length,
-                allVideosCount: allVideosArray.length,
-                totalCount: totalNumberOfRecords,
-                page,
-                skip
-            });
-            
-
         }
     }, [data, totalNumberOfRecords, page, skip, env]);
 
     const sortOptions = [
-        { value: 'newToOld', label: 'Sort By' },
+        { value: 'feedbackPriority', label: 'Sort By' },
+        { value: 'feedbackPriority', label: 'Feedback Priority' },
         { value: 'newToOld', label: 'New to Old' },
         { value: 'oldToNew', label: 'Old to New' },
     ];
@@ -273,7 +245,22 @@ const Pending = () => {
     // Single API call to avoid duplicate requests - only after initialization
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone" && isInitialized) {
-            const sort = sortOption === 'newToOld' ? { "updatedAt": -1 } : sortOption === 'oldToNew' ? { "updatedAt": 1 } : { "updatedAt": -1 };
+            let sort;
+            
+            // Handle different sorting options
+            if (sortOption === 'feedbackPriority') {
+                // Sort by feedback priority: videos without coach feedback first, then by updatedAt
+                sort = { 
+                    "coachManualFeedback": 1,  // 1 means ascending (empty/null first)
+                    "updatedAt": -1  // Then by updatedAt descending (newest first)
+                };
+            } else if (sortOption === 'newToOld') {
+                sort = { "updatedAt": -1 };
+            } else if (sortOption === 'oldToNew') {
+                sort = { "updatedAt": 1 };
+            } else {
+                sort = { "updatedAt": -1 }; // Default fallback
+            }
             
             // CRITICAL FIX: Ensure skip value is always correct before API call
             const expectedSkip = page - 1; // Skip = previous page number
@@ -302,6 +289,7 @@ const Pending = () => {
                 sendingSkip: page - 1,
                 searchTerm,
                 sortOption,
+                sort,
                 timestamp: new Date().toISOString()
             });
             
@@ -1040,13 +1028,27 @@ const Pending = () => {
         console.log("🔍 Current page:", page, "Current skip:", skip);
         
         // Test only the current page settings
+        let sort;
+        if (sortOption === 'feedbackPriority') {
+            sort = { 
+                "coachManualFeedback": 1,
+                "updatedAt": -1
+            };
+        } else if (sortOption === 'newToOld') {
+            sort = { "updatedAt": -1 };
+        } else if (sortOption === 'oldToNew') {
+            sort = { "updatedAt": 1 };
+        } else {
+            sort = { "updatedAt": -1 };
+        }
+        
         const payload = {
             "condition": {
                 "state": ["review_requested"],
                 "searchTerm": searchTerm,
                 "poster": userId
             },
-            "sort": sortOption === 'newToOld' ? { "updatedAt": -1 } : { "updatedAt": 1 },
+            "sort": sort,
             "skip": page - 1, // Variable name is skip, value is page number minus 1
             "limit": VIDEO_SEARCH_API_LIMIT
         };
@@ -1071,7 +1073,9 @@ const Pending = () => {
                 currentPage: page,
                 currentSkip: skip,
                 expectedSkip: page - 1,
-                isSkipCorrect: skip === (page - 1)
+                isSkipCorrect: skip === (page - 1),
+                sortOption,
+                sort
             });
         } catch (error) {
             console.error(`🧪 API test failed:`, error);
@@ -1114,6 +1118,63 @@ const Pending = () => {
         }
         
         console.log(`🔍 Current state: Page ${page}, Skip ${skip}, Expected skip: ${page - 1}`);
+    };
+
+    // Function to log current sorting and feedback status
+    const logSortingAndFeedbackStatus = () => {
+        if (!data || data.length === 0) {
+            console.log("📊 No data available to analyze");
+            return;
+        }
+        
+        console.log(`📊 Current Sorting Analysis (${data.length} videos):`);
+        console.log(`🔍 Sort Option: ${sortOption}`);
+        
+        const videosWithFeedback = data.filter(video => 
+            video.coachManualFeedback && video.coachManualFeedback.trim() !== ""
+        );
+        const videosWithoutFeedback = data.filter(video => 
+            !video.coachManualFeedback || video.coachManualFeedback.trim() === ""
+        );
+        
+        console.log(`✅ Videos with feedback: ${videosWithFeedback.length}`);
+        console.log(`❌ Videos without feedback: ${videosWithoutFeedback.length}`);
+        
+        if (sortOption === 'feedbackPriority') {
+            console.log(`🎯 Feedback Priority Sorting:`);
+            console.log(`   - Videos without feedback should appear first`);
+            console.log(`   - Videos with feedback should appear last`);
+            
+            // Check if the sorting is working correctly
+            const firstVideo = data[0];
+            const lastVideo = data[data.length - 1];
+            
+            const firstHasFeedback = firstVideo?.coachManualFeedback && firstVideo.coachManualFeedback.trim() !== "";
+            const lastHasFeedback = lastVideo?.coachManualFeedback && lastVideo.coachManualFeedback.trim() !== "";
+            
+            console.log(`🔍 First video has feedback: ${firstHasFeedback}`);
+            console.log(`🔍 Last video has feedback: ${lastHasFeedback}`);
+            
+            if (!firstHasFeedback && lastHasFeedback) {
+                console.log(`✅ Sorting is working correctly!`);
+            } else {
+                console.log(`⚠️ Sorting may not be working as expected`);
+            }
+        }
+        
+        // Show first few videos and their feedback status
+        console.log(`📋 First 3 videos feedback status:`);
+        data.slice(0, 3).forEach((video, index) => {
+            const hasFeedback = video.coachManualFeedback && video.coachManualFeedback.trim() !== "";
+            console.log(`   ${index + 1}. Video ID: ${video._id} - Has feedback: ${hasFeedback}`);
+        });
+        
+        // Show last few videos and their feedback status
+        console.log(`📋 Last 3 videos feedback status:`);
+        data.slice(-3).forEach((video, index) => {
+            const hasFeedback = video.coachManualFeedback && video.coachManualFeedback.trim() !== "";
+            console.log(`   ${data.length - 2 + index}. Video ID: ${video._id} - Has feedback: ${hasFeedback}`);
+        });
     };
 
     // Function to check localStorage data status
@@ -1260,13 +1321,27 @@ const Pending = () => {
         const skip = pageNumber - 1; // Skip = previous page number
         console.log(`🧪 Testing page ${pageNumber} (skip: ${skip})`);
         
+        let sort;
+        if (sortOption === 'feedbackPriority') {
+            sort = { 
+                "coachManualFeedback": 1,
+                "updatedAt": -1
+            };
+        } else if (sortOption === 'newToOld') {
+            sort = { "updatedAt": -1 };
+        } else if (sortOption === 'oldToNew') {
+            sort = { "updatedAt": 1 };
+        } else {
+            sort = { "updatedAt": -1 };
+        }
+        
         const payload = {
             "condition": {
                 "state": ["review_requested"],
                 "searchTerm": "",
                 "poster": userId
             },
-            "sort": { "updatedAt": -1 },
+            "sort": sort,
             "skip": pageNumber - 1, // Variable name is skip, value is page number minus 1
             "limit": VIDEO_SEARCH_API_LIMIT
         };
@@ -1283,22 +1358,24 @@ const Pending = () => {
             });
             
             const data = await response.json();
-            console.log(`🧪 Page ${pageNumber} Result:`, {
+            console.log(`Page ${pageNumber} Result:`, {
                 code: data.code,
                 totalNumberOfRecords: data.data?.totalNumberOfRecords,
                 searchResultsLength: data.data?.searchResults?.length || 0,
                 message: data.message,
                 skip: skip,
-                expectedVideos: `videos ${skip * VIDEO_SEARCH_API_LIMIT + 1} to ${(skip + 1) * VIDEO_SEARCH_API_LIMIT}`
+                expectedVideos: `videos ${skip * VIDEO_SEARCH_API_LIMIT + 1} to ${(skip + 1) * VIDEO_SEARCH_API_LIMIT}`,
+                sortOption,
+                sort
             });
             
             if (data.data?.searchResults?.length > 0) {
-                console.log(`✅ Page ${pageNumber} videos:`, data.data.searchResults.map(v => v._id));
+                console.log(`Page ${pageNumber} videos:`, data.data.searchResults.map(v => v._id));
             } else {
-                console.warn(`❌ Page ${pageNumber} returned no videos`);
+                console.warn(`Page ${pageNumber} returned no videos`);
             }
         } catch (error) {
-            console.error(`🧪 Page ${pageNumber} test failed:`, error);
+            console.error(`Page ${pageNumber} test failed:`, error);
         }
     };
 
@@ -1320,6 +1397,20 @@ const Pending = () => {
                 requestCount++;
                 console.log(`📡 API Request ${requestCount}: Fetching videos ${skip + 1} to ${skip + limit} (skip: ${skip})`);
                 
+                let sort;
+                if (sortOption === 'feedbackPriority') {
+                    sort = { 
+                        "coachManualFeedback": 1,
+                        "updatedAt": -1
+                    };
+                } else if (sortOption === 'newToOld') {
+                    sort = { "updatedAt": -1 };
+                } else if (sortOption === 'oldToNew') {
+                    sort = { "updatedAt": 1 };
+                } else {
+                    sort = { "updatedAt": -1 };
+                }
+                
                 const apiUrl = new URL(POST_LIST_POST);
                 const response = await fetch(apiUrl, {
                     method: 'POST',
@@ -1333,7 +1424,7 @@ const Pending = () => {
                             "searchTerm": searchTerm,
                             "poster": userId
                         },
-                        "sort": sortOption === 'newToOld' ? { "updatedAt": -1 } : { "updatedAt": 1 },
+                        "sort": sort,
                         "skip": Math.floor(skip / limit), // Variable name is skip, value is page number minus 1
                         "limit": limit
                     })
@@ -1348,25 +1439,25 @@ const Pending = () => {
                         // Store the total count from the first response
                         if (skip === 0) {
                             totalCount = data.data.totalNumberOfRecords || 0;
-                            console.log(`📊 Total videos available: ${totalCount}`);
+                            console.log(`Total videos available: ${totalCount}`);
                         }
                         
-                        console.log(`📄 Fetched ${videos.length} videos (skip: ${skip}, total so far: ${allVideos.length}/${totalCount})`);
+                        console.log(`Fetched ${videos.length} videos (skip: ${skip}, total so far: ${allVideos.length}/${totalCount})`);
                         
                         // Check if we've fetched all videos
                         if (videos.length < limit || allVideos.length >= totalCount) {
                             hasMoreVideos = false;
-                            console.log(`✅ Completed fetching all videos: ${allVideos.length}/${totalCount}`);
+                            console.log(` Completed fetching all videos: ${allVideos.length}/${totalCount}`);
                         } else {
                             skip += limit;
                             console.log(`🔄 Continuing to next batch: skip=${skip}`);
                         }
                     } else {
-                        console.warn(`❌ API response error: ${data.message || 'Unknown error'}`);
+                        console.warn(`API response error: ${data.message || 'Unknown error'}`);
                         hasMoreVideos = false;
                     }
                 } else {
-                    console.error(`❌ HTTP error: ${response.status} ${response.statusText}`);
+                    console.error(`HTTP error: ${response.status} ${response.statusText}`);
                     hasMoreVideos = false;
                 }
             }
@@ -1394,15 +1485,7 @@ const Pending = () => {
             window.testSpecificPage = testSpecificPage;
             window.navigateToPage = navigateToPage;
             window.fetchCompleteDataset = fetchCompleteDataset;
-            
-            console.log("🔧 Debug functions added to window:");
-            console.log("- checkLocalStorageStatus() - Check localStorage data status");
-            console.log("- clearLocalStorageData() - Clear localStorage data");
-            console.log("- cleanLocalStorageData() - Clean and fix corrupted data");
-            console.log("- showExpectedSkipValues() - Show expected skip values");
-            console.log("- testSpecificPage(pageNumber) - Test specific page");
-            console.log("- navigateToPage(pageNumber) - Navigate to specific page");
-            console.log("- fetchCompleteDataset() - Fetch complete dataset");
+            window.logSortingAndFeedbackStatus = logSortingAndFeedbackStatus;
         }
     }, []);
 
