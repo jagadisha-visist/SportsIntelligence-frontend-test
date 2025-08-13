@@ -226,10 +226,10 @@ export default function UsersPostsTable() {
       return;
     }
 
-    if (selectedPosts.size < 5) {
+   /* if (selectedPosts.size < 5) {
       setError("Please select at least 5 videos for generating the report");
       return;
-    }
+    }*/
 
     const postIds = Array.from(selectedPosts);
       setIsDownloading(true); // Start downloading state

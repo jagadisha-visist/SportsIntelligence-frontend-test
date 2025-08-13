@@ -678,30 +678,44 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           return annotation;
         });
 
-        // Find the annotation that matches the current time range with tighter precision
+        // Find the annotation that matches the current time range with frame-accurate precision
         const matchingAnnotation = updatedAnnotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            !annotation.processed &&
-            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
+          (annotation) => {
+            if (!annotation?.timeRange?.startTime || annotation.processed) {
+              return false;
+            }
+            // Check if we've reached or passed the annotation time
+            return currentTime >= annotation.timeRange.startTime && 
+                   currentTime < annotation.timeRange.startTime + 0.05; // Small buffer for frame accuracy
+          }
         );
+        //Before tolerance value was 4 which 1/4th of a second i.e 0.25s
+        //Now tolerance value is 5 which 1/20th of a second i.e 0.05s and it is added for better stopping accuracy
 
         // Debug logging
         if (updatedAnnotations.length > 0) {
-          console.log(`Current time: ${currentTime.toFixed(4)}, Tolerance: ${tolerance.toFixed(4)}`);
+          console.log(`Current time: ${currentTime.toFixed(4)}`);
           console.log(`Checking ${updatedAnnotations.length} annotations for matches`);
           updatedAnnotations.forEach((annotation, index) => {
             if (annotation?.timeRange?.startTime) {
-              const diff = Math.abs(annotation.timeRange.startTime - currentTime);
-              console.log(`Annotation ${index}: time=${annotation.timeRange.startTime.toFixed(4)}, diff=${diff.toFixed(4)}, processed=${annotation.processed}`);
+              const diff = annotation.timeRange.startTime - currentTime;
+              console.log(`Annotation ${index}: time=${annotation.timeRange.startTime.toFixed(4)}, ` +
+                         `diff=${diff.toFixed(4)}s, processed=${annotation.processed}`);
             }
           });
         }
 
         if (matchingAnnotation) {
           try {
-            if (player && typeof player.pause === 'function') {
-              player.pause(); // Pause when annotation is found
+            // First seek to the exact annotation time
+            if (player && typeof player.currentTime === 'function') {
+              player.currentTime(matchingAnnotation.timeRange.startTime);
+              // Small timeout to ensure seek is complete before pausing
+              setTimeout(() => {
+                if (player && typeof player.pause === 'function') {
+                  player.pause();
+                }
+              }, 50);
             }
 
             // Update the matching annotation's processed status
@@ -712,13 +726,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               }
               return annotation;
             });
-
-            if (!isPaused) {
-              // If the player is playing, seek to the annotation time
-              if (player && typeof player.currentTime === 'function') {
-                player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
-              }
-            }
 
             console.log(
               `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
