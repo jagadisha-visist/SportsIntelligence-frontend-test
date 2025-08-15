@@ -118,6 +118,24 @@ export const videoSlice = createSlice({
                 video.state = videoState;
             }
 
+        },
+        appendVideosToList: (state, action) => {
+            const { newVideos, appendToEnd = true } = action.payload;
+            
+            if (appendToEnd) {
+                // Append videos to the end of the list
+                state.video.data = [...state.video.data, ...newVideos];
+            } else {
+                // Prepend videos to the beginning of the list
+                state.video.data = [...newVideos, ...state.video.data];
+            }
+            
+            console.log(`✅ Appended ${newVideos.length} videos to list. Total now: ${state.video.data.length}`);
+        },
+        updateVideoList: (state, action) => {
+            const { videos } = action.payload;
+            state.video.data = videos;
+            console.log(`✅ Updated video list. Total videos: ${videos.length}`);
         }
 
 
@@ -125,7 +143,7 @@ export const videoSlice = createSlice({
     }
 })
 
-export const { isStarted_GetVideo, success_GetVideo, error_GetVideo, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent, isStarted_GetVideosCount, success_GetVideosCount, error_GetVideosCount, deleteVideoPost, toggleFavVideoPost, toggleVideoSortDropdown, AddStandAloneVideo, UpdateStandAloneVideoStatus } = videoSlice.actions
+export const { isStarted_GetVideo, success_GetVideo, error_GetVideo, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent, isStarted_GetVideosCount, success_GetVideosCount, error_GetVideosCount, deleteVideoPost, toggleFavVideoPost, toggleVideoSortDropdown, AddStandAloneVideo, UpdateStandAloneVideoStatus, appendVideosToList, updateVideoList } = videoSlice.actions
 
 export default videoSlice.reducer;
 

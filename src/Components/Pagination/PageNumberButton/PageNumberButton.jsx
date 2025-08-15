@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import './PageNumberButton.scss';
+import { VIDEO_SEARCH_API_LIMIT } from "../../../constant";
 
 const PageNumberButton = ({pageNumber, skip, setSkip, onPageChange}) => {
 
     const handlePageClick = () => {
-        const newSkip = pageNumber - 1;
+        const newSkip = (pageNumber - 1) * VIDEO_SEARCH_API_LIMIT;
         console.log(`🔄 PageNumberButton: Page ${pageNumber} clicked, Skip: ${skip} → ${newSkip}`);
         
         // Update skip value
@@ -29,7 +30,9 @@ const PageNumberButton = ({pageNumber, skip, setSkip, onPageChange}) => {
         }
     };
 
-    const isSelected = pageNumber === skip + 1;
+    // Calculate current page from skip to determine if this button is selected
+    const currentPage = Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1;
+    const isSelected = pageNumber === currentPage;
 
     return(
         <button 

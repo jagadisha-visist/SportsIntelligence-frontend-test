@@ -6,7 +6,7 @@ import { Box, Button, CircularProgress } from '@mui/material';
 import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from 'react-redux';
-import { getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
+import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
 import { POST_LIST_POST } from '../../../config/endpoints';
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
@@ -80,9 +80,11 @@ const Pending = () => {
     const [isInitialized, setIsInitialized] = useState(false);
 
     // Move useSelector to the top to avoid hoisting issues
-    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
-    let postCountData = useSelector(state => state.video.videosCount);
+    let { isStarted, isError, error, data } = useSelector(state => state.video.video);
 
+    let postCountData = useSelector(state => state.video.videosCount);
+    console.log("postCountData===================", postCountData)
+    let totalNumberOfRecords = postCountData?.data
 
     // Store data in localStorage for video navigation
     useEffect(() => {
@@ -178,26 +180,14 @@ const Pending = () => {
                 const isRecent = Date.now() - paginationState.timestamp < 300000; // 5 minutes
                 
                 if (isRecent && paginationState.searchTerm === (storedSearchTerm || "")) {
-                    // Validate and correct the skip value before restoring
-                    const expectedSkip = (paginationState.currentPage - 1) * VIDEO_SEARCH_API_LIMIT;
-                    const correctedSkip = paginationState.skip !== expectedSkip ? expectedSkip : paginationState.skip;
-                    
                     console.log("🔄 Restoring pagination state:", {
                         ...paginationState,
-                        originalSkip: paginationState.skip,
-                        expectedSkip,
-                        correctedSkip
+                        currentPage: paginationState.currentPage,
+                        skip: paginationState.skip
                     });
                     
                     setPage(paginationState.currentPage);
-                    setSkip(correctedSkip);
-                    
-                    // Update the stored state with corrected values
-                    const correctedPaginationState = {
-                        ...paginationState,
-                        skip: correctedSkip
-                    };
-                    localStorage.setItem('pendingPaginationState', JSON.stringify(correctedPaginationState));
+                    setSkip(paginationState.skip);
                     
                     if (paginationState.sortOption && paginationState.sortOption !== sortOption) {
                         setSortOption(paginationState.sortOption);
@@ -262,16 +252,6 @@ const Pending = () => {
                 sort = { "updatedAt": -1 }; // Default fallback
             }
             
-            // CRITICAL FIX: Ensure skip value is always correct before API call
-            const expectedSkip = page - 1; // Skip = previous page number
-            const correctedSkip = skip !== expectedSkip ? expectedSkip : skip;
-            
-            if (skip !== correctedSkip) {
-                console.log(`🔧 Correcting skip before API call: ${skip} → ${correctedSkip} (page: ${page})`);
-                setSkip(correctedSkip);
-                return; // Skip this API call, let the corrected skip trigger the next one
-            }
-            
             const apiPayload = {
                 "condition": {
                     "state": ["review_requested"],
@@ -279,14 +259,13 @@ const Pending = () => {
                     "poster": userId
                 },
                 "sort": sort,
-                "skip": page - 1, // Variable name is skip, value is page number minus 1
+                "skip": page - 1, // Send skip as page - 1 (page 1 → skip 0, page 2 → skip 1, etc.)
                 "limit": VIDEO_SEARCH_API_LIMIT,
             };
             
-            console.log("🔍 Single API Request (skip = page - 1):", {
+            console.log("🔍 Single API Request (sending skip = page - 1):", {
                 page,
-                skip: correctedSkip,
-                sendingSkip: page - 1,
+                skip: page - 1,
                 searchTerm,
                 sortOption,
                 sort,
@@ -295,8 +274,10 @@ const Pending = () => {
             
             // Single API call for videos (which includes count data)
             dispatch(getVideos(jwtToken, apiPayload));
+            dispatch(getAllPostCounts(jwtToken, apiPayload));
+            
         }
-    }, [jwtToken, userId, searchTerm, sortOption, skip, updateTrigger, isInitialized, page]);
+    }, [jwtToken, userId, searchTerm, sortOption, page, updateTrigger, isInitialized]);
 
     // Store full dataset for navigation when data changes - single handler
     useEffect(() => {
@@ -385,27 +366,13 @@ const Pending = () => {
     }, [totalNumberOfRecords, postCountData?.data?.count]);
 
     const handleChange = (event, value) => {
-        const newSkip = value - 1; // Skip = previous page number
+        const newSkip = (value - 1) * VIDEO_SEARCH_API_LIMIT; // Keep skip for internal calculations
         console.log(`🔄 Page change: ${page} → ${value}, Skip: ${skip} → ${newSkip}`);
-        console.log(`📊 Skip calculation: ${value} - 1 = ${newSkip} (previous page number)`);
-        
-        // Validate the skip calculation
-        const expectedSkip = value - 1;
-        if (newSkip !== expectedSkip) {
-            console.warn(`⚠️ Skip calculation mismatch: ${newSkip} vs expected ${expectedSkip}`);
-        }
+        console.log(`📊 Skip calculation: API receives skip=${value - 1} (page ${value} - 1)`);
         
         setPage(value);
         setSkip(newSkip);
         window.scrollTo(0, 0);
-        
-        // Force update the skip value to ensure it's correct
-        setTimeout(() => {
-            if (skip !== newSkip) {
-                console.log(`🔧 Force updating skip: ${skip} → ${newSkip}`);
-                setSkip(newSkip);
-            }
-        }, 0);
         
         // Store pagination state immediately
         try {
@@ -425,19 +392,15 @@ const Pending = () => {
 
     // Handle page changes from pagination components
     const handlePageChange = (newPage, newSkip) => {
-        // Validate and correct the skip value
-        const expectedSkip = newPage - 1; // Skip = previous page number
-        const correctedSkip = newSkip !== expectedSkip ? expectedSkip : newSkip;
-        
-        console.log(`🔄 Pagination page change: ${page} → ${newPage}, Skip: ${skip} → ${correctedSkip} (expected: ${expectedSkip})`);
+        console.log(`🔄 Pagination page change: ${page} → ${newPage}, Skip: ${skip} → ${newSkip}`);
         setPage(newPage);
-        setSkip(correctedSkip);
+        setSkip(newSkip);
         
-        // Store pagination state in localStorage with corrected values
+        // Store pagination state in localStorage
         try {
             const paginationState = {
                 currentPage: newPage,
-                skip: correctedSkip,
+                skip: newSkip,
                 timestamp: Date.now(),
                 searchTerm: searchTerm,
                 sortOption: sortOption
@@ -448,11 +411,11 @@ const Pending = () => {
             // Also update the page context for CreateFeedback
             const pageContext = {
                 currentPage: newPage,
-                skip: correctedSkip,
+                skip: newSkip,
                 currentIndex: 0, // Will be updated when video is clicked
                 videosPerPage: VIDEO_SEARCH_API_LIMIT,
                 totalVideos: totalNumberOfRecords || 0,
-                previousPosition: correctedSkip * VIDEO_SEARCH_API_LIMIT // Calculate based on skip
+                previousPosition: newSkip
             };
             localStorage.setItem('currentPageContext', JSON.stringify(pageContext));
             console.log(`💾 Updated page context:`, pageContext);
@@ -463,7 +426,7 @@ const Pending = () => {
 
     // Sync page state with skip value when skip changes from pagination
     useEffect(() => {
-        const calculatedPage = skip + 1; // Page = skip + 1 (since skip is previous page number)
+        const calculatedPage = Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1; // Fixed: Correct page calculation
         if (calculatedPage !== page) {
             console.log(`🔄 Syncing page state: ${page} → ${calculatedPage} (skip: ${skip})`);
             setPage(calculatedPage);
@@ -473,7 +436,7 @@ const Pending = () => {
     // Force page state correction on component mount and data changes
     useEffect(() => {
         if (data && data.length > 0) {
-            const calculatedPage = skip + 1; // Page = skip + 1
+            const calculatedPage = Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1; // Fixed: Correct page calculation
             if (calculatedPage !== page) {
                 console.log(`🔧 Force correcting page state: ${page} → ${calculatedPage} (skip: ${skip}, data length: ${data.length})`);
                 setPage(calculatedPage);
@@ -483,28 +446,6 @@ const Pending = () => {
 
     // Pagination state validation and correction - simplified
     useEffect(() => {
-        // CRITICAL FIX: Always ensure skip value is correct for the current page
-        const expectedSkip = page - 1; // Skip = previous page number
-        if (skip !== expectedSkip) {
-            console.warn(`⚠️ Skip value mismatch detected: ${skip} vs expected ${expectedSkip} for page ${page}`);
-            setSkip(expectedSkip);
-            
-            // Update localStorage with corrected value
-            try {
-                const storedPaginationState = localStorage.getItem('pendingPaginationState');
-                if (storedPaginationState) {
-                    const paginationState = JSON.parse(storedPaginationState);
-                    const correctedPaginationState = {
-                        ...paginationState,
-                        skip: expectedSkip
-                    };
-                    localStorage.setItem('pendingPaginationState', JSON.stringify(correctedPaginationState));
-                }
-            } catch (error) {
-                console.error("Error updating pagination state:", error);
-            }
-        }
-        
         // Check if we're returning from CreateFeedback and need to restore page state
         const checkReturnFromCreateFeedback = () => {
             const pageContext = localStorage.getItem('currentPageContext');
@@ -516,12 +457,12 @@ const Pending = () => {
                     if (contextPage !== page) {
                         console.log(`🔄 Returning from CreateFeedback: Restoring page ${contextPage}`);
                         setPage(contextPage);
-                        setSkip(contextPage - 1); // Skip = previous page number
+                        setSkip((contextPage - 1) * VIDEO_SEARCH_API_LIMIT);
                         
                         // Update pagination state
                         const paginationState = {
                             currentPage: contextPage,
-                            skip: contextPage - 1,
+                            skip: (contextPage - 1) * VIDEO_SEARCH_API_LIMIT,
                             timestamp: Date.now(),
                             searchTerm: searchTerm,
                             sortOption: sortOption
@@ -570,19 +511,27 @@ const Pending = () => {
     // This ensures the count doesn't change when switching pages
     const storedCount = parseInt(localStorage.getItem("fullVideoCount") || "0");
     const actualTotalCount = storedCount > 0 ? storedCount : (totalNumberOfRecords || postCountData?.data?.count || 0);
-    let totalNumberOfPages = Math.ceil(actualTotalCount/VIDEO_SEARCH_API_LIMIT)
+    
+    // Calculate total pages based on total count divided by limit
+    let totalNumberOfPages = Math.ceil(actualTotalCount / VIDEO_SEARCH_API_LIMIT);
+    
+    // Ensure totalNumberOfPages is at least 1
+    if (totalNumberOfPages < 1) {
+        totalNumberOfPages = 1;
+    }
     
     console.log("📊 Pending Page Debug:", {
       dataLength: data?.length || 0,
       totalNumberOfRecords,
+      postCountData: postCountData?.data?.count,
       actualTotalCount,
       totalNumberOfPages,
       VIDEO_SEARCH_API_LIMIT,
-      postCountData: postCountData?.data?.count,
       currentPage: page,
       skip: skip,
-      calculatedPage: Math.floor(skip / limit) + 1,
-      isPageSynced: page === Math.floor(skip / limit) + 1
+      calculatedPage: Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1,
+      isPageSynced: page === Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1,
+      calculation: `${actualTotalCount} / ${VIDEO_SEARCH_API_LIMIT} = ${totalNumberOfPages} pages`
     });
     const firstname = data?.filter(n => n.poster?.profileData?.name?.firstName)
     console.log("firstname-----------", firstname)
@@ -694,6 +643,19 @@ const Pending = () => {
             VIDEO_SEARCH_API_LIMIT,
             isPageSynced: page === Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1
         });
+        
+        // Enhanced debug logging for position calculation
+        const currentIndex = data.findIndex(v => v._id === postId);
+        const expectedGlobalPosition = (page - 1) * VIDEO_SEARCH_API_LIMIT + currentIndex + 1;
+        console.log(`🔍 Position Calculation Debug:`, {
+            page,
+            currentIndex,
+            VIDEO_SEARCH_API_LIMIT,
+            expectedGlobalPosition,
+            calculation: `(${page} - 1) * ${VIDEO_SEARCH_API_LIMIT} + ${currentIndex} + 1 = ${expectedGlobalPosition}`,
+            totalNumberOfRecords
+        });
+        
         // Clear any old video data first
         const oldReviewPostId = localStorage.getItem("reviewPostId");
         if (oldReviewPostId && oldReviewPostId !== postId) {
@@ -839,40 +801,33 @@ const Pending = () => {
             // Also store the current video's position in the global list
             const currentIndex = data.findIndex(v => v._id === postId);
             if (currentIndex >= 0) {
-                // Validate and correct skip value if needed
-                const expectedSkipValue = (page - 1) * VIDEO_SEARCH_API_LIMIT;
-                const actualSkip = skip;
-                const correctedSkip = actualSkip !== expectedSkipValue ? expectedSkipValue : actualSkip;
+                // Calculate the correct global position based on current page and video index
+                const currentPage = page;
+                const previousPosition = (currentPage - 1) * VIDEO_SEARCH_API_LIMIT;
+                const globalPosition = previousPosition + currentIndex + 1; // Calculate global position correctly
                 
-                // Calculate the correct page based on corrected skip value
-                const actualPage = Math.floor(correctedSkip / VIDEO_SEARCH_API_LIMIT) + 1;
-                const previousPosition = (actualPage - 1) * VIDEO_SEARCH_API_LIMIT;
-                const globalPosition = previousPosition + currentIndex + 1; // Calculate global position using previous position
-                
-                console.log(`🔧 Skip validation:`, {
-                    storedPage: page,
-                    actualSkip,
-                    expectedSkip: expectedSkipValue,
-                    correctedSkip,
-                    actualPage,
+                console.log(`🔧 Position calculation:`, {
+                    currentPage,
                     currentIndex,
                     previousPosition,
-                    globalPosition
+                    globalPosition,
+                    totalNumberOfRecords,
+                    VIDEO_SEARCH_API_LIMIT
                 });
                 
                 localStorage.setItem("currentVideoGlobalPosition", globalPosition.toString());
-                localStorage.setItem("currentPage", actualPage.toString());
+                localStorage.setItem("currentPage", currentPage.toString());
                 localStorage.setItem("currentVideoIndex", currentIndex.toString());
                 localStorage.setItem("previousPosition", previousPosition.toString());
                 
-                console.log(`📍 Current video global position: ${globalPosition}/${totalNumberOfRecords} (actual page: ${actualPage}, index: ${currentIndex})`);
-                console.log(`📊 Page calculation: Actual Page ${actualPage}, Previous position: ${previousPosition}, Index in page: ${currentIndex}, Global position: ${globalPosition}`);
+                console.log(`📍 Current video global position: ${globalPosition}/${totalNumberOfRecords} (page: ${currentPage}, index: ${currentIndex})`);
+                console.log(`📊 Page calculation: Page ${currentPage}, Previous position: ${previousPosition}, Index in page: ${currentIndex}, Global position: ${globalPosition}`);
                 console.log(`🔢 Formula: ${previousPosition} + ${currentIndex} + 1 = ${globalPosition}`);
                 
                 // Store additional context for debugging
                 const contextToStore = {
-                    currentPage: actualPage,
-                    skip: correctedSkip,
+                    currentPage: currentPage,
+                    skip: (currentPage - 1) * VIDEO_SEARCH_API_LIMIT,
                     currentIndex: currentIndex,
                     videosPerPage: VIDEO_SEARCH_API_LIMIT,
                     totalVideos: totalNumberOfRecords,
@@ -882,30 +837,15 @@ const Pending = () => {
                 localStorage.setItem("currentPageContext", JSON.stringify(contextToStore));
                 
                 console.log(`💾 Stored page context:`, contextToStore);
-                console.log(`🔍 Context validation:`, {
-                    storedPage: page,
-                    actualPage,
-                    skip,
-                    calculatedPage: Math.floor(skip / VIDEO_SEARCH_API_LIMIT) + 1,
-                    contextPage: contextToStore.currentPage,
-                    isConsistent: actualPage === contextToStore.currentPage
-                });
                 
                 // Validate the calculation
-                const validationExpectedSkip = (actualPage - 1) * VIDEO_SEARCH_API_LIMIT;
-                const expectedPreviousPosition = (actualPage - 1) * VIDEO_SEARCH_API_LIMIT;
-                const expectedGlobalPosition = expectedPreviousPosition + currentIndex + 1;
+                const expectedGlobalPosition = (currentPage - 1) * VIDEO_SEARCH_API_LIMIT + currentIndex + 1;
                 console.log(`🔍 Validation:`, {
-                    storedPage: page,
-                    actualPage,
-                    skip,
-                    expectedSkip: validationExpectedSkip,
-                    expectedPreviousPosition,
+                    currentPage,
+                    currentIndex,
                     expectedGlobalPosition,
                     actualGlobalPosition: globalPosition,
-                    actualPreviousPosition: previousPosition,
-                    currentIndex,
-                    videosPerPage: VIDEO_SEARCH_API_LIMIT
+                    isCorrect: expectedGlobalPosition === globalPosition
                 });
             }
         }
@@ -1084,7 +1024,7 @@ const Pending = () => {
 
     // Function to manually navigate to a specific page
     const navigateToPage = (pageNumber) => {
-        const newSkip = pageNumber - 1; // Skip = previous page number
+        const newSkip = (pageNumber - 1) * VIDEO_SEARCH_API_LIMIT;
         console.log(`🔄 Manually navigating to page ${pageNumber} (skip: ${newSkip})`);
         setPage(pageNumber);
         setSkip(newSkip);
@@ -1103,21 +1043,24 @@ const Pending = () => {
 
     // Function to show expected skip values for all pages
     const showExpectedSkipValues = () => {
-        const totalVideos = totalNumberOfRecords || 23; // Use actual count or default to 23
+        const totalVideos = actualTotalCount || 0; // Use actual count
         const totalPages = Math.ceil(totalVideos / VIDEO_SEARCH_API_LIMIT);
         
         console.log(`📊 Expected Skip Values for ${totalVideos} videos (${totalPages} pages):`);
         console.log(`📄 Videos per page: ${VIDEO_SEARCH_API_LIMIT}`);
+        console.log(`🧮 Calculation: ${totalVideos} / ${VIDEO_SEARCH_API_LIMIT} = ${totalPages} pages`);
         
         for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-            const skip = pageNum - 1; // Skip = previous page number
-            const startVideo = skip * VIDEO_SEARCH_API_LIMIT + 1;
-            const endVideo = Math.min((skip + 1) * VIDEO_SEARCH_API_LIMIT, totalVideos);
+            const apiSkip = pageNum - 1; // API receives skip = page - 1
+            const internalSkip = (pageNum - 1) * VIDEO_SEARCH_API_LIMIT; // Internal skip calculation
+            const startVideo = internalSkip + 1;
+            const endVideo = Math.min(internalSkip + VIDEO_SEARCH_API_LIMIT, totalVideos);
             
-            console.log(`📄 Page ${pageNum}: skip = ${skip} (previous page: ${skip}) → Videos ${startVideo}-${endVideo}`);
+            console.log(`📄 Page ${pageNum}: API receives skip=${apiSkip}, internal skip=${internalSkip} → Videos ${startVideo}-${endVideo}`);
         }
         
-        console.log(`🔍 Current state: Page ${page}, Skip ${skip}, Expected skip: ${page - 1}`);
+        console.log(`🔍 Current state: Page ${page}, Skip ${skip}, API sends skip=${page - 1}`);
+        console.log(`📊 Total pages: ${totalNumberOfPages}, Total videos: ${actualTotalCount}`);
     };
 
     // Function to log current sorting and feedback status
@@ -1176,7 +1119,6 @@ const Pending = () => {
             console.log(`   ${data.length - 2 + index}. Video ID: ${video._id} - Has feedback: ${hasFeedback}`);
         });
     };
-
     // Function to check localStorage data status
     const checkLocalStorageStatus = () => {
         const pendingVideoData = localStorage.getItem("pendingVideoData");
@@ -1318,8 +1260,8 @@ const Pending = () => {
     const testSpecificPage = async (pageNumber) => {
         if (!jwtToken || !userId) return;
         
-        const skip = pageNumber - 1; // Skip = previous page number
-        console.log(`🧪 Testing page ${pageNumber} (skip: ${skip})`);
+        const apiSkip = pageNumber - 1; // API receives skip = page - 1
+        console.log(`🧪 Testing page ${pageNumber} (sending skip=${apiSkip} to API)`);
         
         let sort;
         if (sortOption === 'feedbackPriority') {
@@ -1342,7 +1284,7 @@ const Pending = () => {
                 "poster": userId
             },
             "sort": sort,
-            "skip": pageNumber - 1, // Variable name is skip, value is page number minus 1
+            "skip": apiSkip, // Send skip = page - 1
             "limit": VIDEO_SEARCH_API_LIMIT
         };
         
@@ -1358,13 +1300,16 @@ const Pending = () => {
             });
             
             const data = await response.json();
+            const internalSkip = (pageNumber - 1) * VIDEO_SEARCH_API_LIMIT;
             console.log(`Page ${pageNumber} Result:`, {
                 code: data.code,
                 totalNumberOfRecords: data.data?.totalNumberOfRecords,
                 searchResultsLength: data.data?.searchResults?.length || 0,
                 message: data.message,
-                skip: skip,
-                expectedVideos: `videos ${skip * VIDEO_SEARCH_API_LIMIT + 1} to ${(skip + 1) * VIDEO_SEARCH_API_LIMIT}`,
+                page: pageNumber,
+                apiSkip: apiSkip,
+                internalSkip: internalSkip,
+                expectedVideos: `videos ${internalSkip + 1} to ${internalSkip + VIDEO_SEARCH_API_LIMIT}`,
                 sortOption,
                 sort
             });
@@ -1486,8 +1431,68 @@ const Pending = () => {
             window.navigateToPage = navigateToPage;
             window.fetchCompleteDataset = fetchCompleteDataset;
             window.logSortingAndFeedbackStatus = logSortingAndFeedbackStatus;
+            window.testPaginationCalculation = testPaginationCalculation;
+            
+            // Add position calculation test function
+            window.testPositionCalculation = () => {
+                console.log("🧪 Testing Position Calculation:");
+                console.log(`📊 Current state: Page ${page}, Skip ${skip}, Total videos: ${actualTotalCount}`);
+                console.log(`📄 Videos per page: ${VIDEO_SEARCH_API_LIMIT}`);
+                
+                // Test position calculation for different scenarios
+                const testCases = [
+                    { page: 1, index: 0, expectedPosition: 1 },
+                    { page: 1, index: 8, expectedPosition: 9 },
+                    { page: 2, index: 0, expectedPosition: 10 },
+                    { page: 2, index: 8, expectedPosition: 18 },
+                    { page: 3, index: 0, expectedPosition: 19 },
+                    { page: 3, index: 8, expectedPosition: 27 }
+                ];
+                
+                testCases.forEach(({ page, index, expectedPosition }) => {
+                    const calculatedPosition = (page - 1) * VIDEO_SEARCH_API_LIMIT + index + 1;
+                    const isCorrect = calculatedPosition === expectedPosition;
+                    console.log(`📄 Page ${page}, Index ${index}: Expected ${expectedPosition}, Calculated ${calculatedPosition} ${isCorrect ? '✅' : '❌'}`);
+                });
+                
+                // Test current video position
+                if (data && data.length > 0) {
+                    const currentIndex = data.findIndex(v => v._id === localStorage.getItem("reviewPostId"));
+                    if (currentIndex >= 0) {
+                        const currentPosition = (page - 1) * VIDEO_SEARCH_API_LIMIT + currentIndex + 1;
+                        console.log(`🎯 Current video: Page ${page}, Index ${currentIndex}, Position ${currentPosition}`);
+                    }
+                }
+            };
         }
     }, []);
+
+    // Function to test pagination calculation
+    const testPaginationCalculation = () => {
+        console.log("🧪 Testing Pagination Calculation (skip = page - 1):");
+        console.log(`📊 Total videos: ${actualTotalCount}`);
+        console.log(`📄 Videos per page: ${VIDEO_SEARCH_API_LIMIT}`);
+        console.log(`📋 Total pages: ${totalNumberOfPages}`);
+        console.log(`🔢 Current page: ${page}`);
+        console.log(`⏭️ Current skip: ${skip}`);
+        console.log(`📤 API sends: skip=${page - 1}`);
+        
+        // Test all pages
+        for (let p = 1; p <= totalNumberOfPages; p++) {
+            const apiSkip = p - 1; // API receives skip = page - 1
+            const internalSkip = (p - 1) * VIDEO_SEARCH_API_LIMIT;
+            const startVideo = internalSkip + 1;
+            const endVideo = Math.min(internalSkip + VIDEO_SEARCH_API_LIMIT, actualTotalCount);
+            console.log(`📄 Page ${p}: API receives skip=${apiSkip}, internal skip=${internalSkip}, videos=${startVideo}-${endVideo}`);
+        }
+        
+        // Test data sources
+        console.log("📊 Data Sources:");
+        console.log(`   - totalNumberOfRecords: ${totalNumberOfRecords}`);
+        console.log(`   - postCountData?.data?.count: ${postCountData?.data?.count}`);
+        console.log(`   - storedCount: ${storedCount}`);
+        console.log(`   - actualTotalCount: ${actualTotalCount}`);
+    };
 
     return (
         <div>
