@@ -71,7 +71,7 @@ const FeedbackList = ({
             const commentText = annotation?.comments?.[0]?.body || "No comment";
 
             return (
-              <div key={annotation.id} className={styles.annotation_item}>
+              <div key={annotation._id || annotation.id} className={styles.annotation_item}>
                 <div
                   className={styles.annotation_header}
                   style={{
@@ -98,8 +98,9 @@ const FeedbackList = ({
                           onChange={(e) => setEditedCommentText(e.target.value)}
                           className={styles.edit_textarea}
                         />
-                        <div className={styles.edit_actions}>
+                        <div key={`edit-actions-${annotation._id}`} className={styles.edit_actions}>
                           <button
+                            key={`save-${annotation._id}`}
                             onClick={() => handleUpdateComment(annotation)}
                             className={styles.save_edit}
                             title="Save"
@@ -110,6 +111,7 @@ const FeedbackList = ({
                             />
                           </button>
                           <button
+                            key={`cancel-${annotation._id}`}
                             onClick={() => {
                               setEditingCommentId(null);
                               setEditedCommentText("");
@@ -153,6 +155,7 @@ const FeedbackList = ({
                         {commentText.length > 50 &&
                           !commentText.startsWith("data:audio") && (
                             <button
+                              key={`see-more-${annotation._id}`}
                               onClick={() => toggleComment(annotation._id)}
                               className={styles.seeMoreButton}
                             >
@@ -161,9 +164,10 @@ const FeedbackList = ({
                             )}
 
                           {handleUpdateComment && activeCommnet(annotation) &&
-                            <div className={styles.comment_actions}>
+                            <div key={`actions-${annotation._id}`} className={styles.comment_actions}>
                             {!commentText.startsWith("data:audio") && (
                               <button
+                                key={`edit-${annotation._id}`}
                               onClick={() => {
                                   setEditingCommentId(annotation._id);
                                   setEditedCommentText(
@@ -180,6 +184,7 @@ const FeedbackList = ({
                               </button>
                             )}
                             <button
+                              key={`delete-${annotation._id}`}
                               onClick={() => handleDeleteClick(annotation)}
                               className={styles.delete_button}
                               disabled={editingCommentId !== null}

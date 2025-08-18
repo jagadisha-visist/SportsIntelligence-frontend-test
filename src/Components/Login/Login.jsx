@@ -296,7 +296,7 @@ const LoginPage = ({ onCancelDialog }) => {
                       value={mobileNumber}
                       type="tel"
                       pattern="[0-9]*"
-                      inputmode="numeric"
+                      inputMode="numeric"
                       onChange={(e) => handleChangeMobileNumber(e)}
                       onKeyDown={(e) => handleOnKeyDownMobileNumber(e)}
                       inputRef={inputRef}
