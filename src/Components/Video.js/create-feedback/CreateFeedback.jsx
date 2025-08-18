@@ -13,7 +13,7 @@ import { addStandaloneFeedback } from "../../../redux/reducers/standaloneSlice";
 import { updateStandAloneVideoStatusFunction } from "../../../redux/network/standAloneApi";
 import styles from "./CreateFeedback.module.scss";
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, } from "../../../redux/reducers/videoSlice";
-import { getFetchGamePostFileThumbnail, getVideos, getAllPostCounts } from "../../../redux/network/videoApi";
+import { getFetchGamePostFileThumbnail, getVideos } from "../../../redux/network/videoApi";
 import { POST_LIST_POST } from "../../../config/endpoints";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -134,19 +134,21 @@ const CreateFeedback = () => {
   const path = location.pathname;
   const url = location.state?.videoUrl || null; // Get from navigation state
   const { postId } = useParams();
-  const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
+  // Get AI feedback state from localStorage for this specific video
+  const localStorageAiFeedbackState = localStorage.getItem(`latestAiFeedbackState_${videoId}`);
+  const effectiveAiFeedbackState = localStorageAiFeedbackState || aiFeedbackState;
+  
+  const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') || effectiveAiFeedbackState !== AI_FEEDBACK_CREATED;
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
   const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
   const intervalRef = useRef(null);
 
   // Get video data from Redux
-  const { data: videoData, isStarted: isVideoDataLoading } = useSelector(state => state.video.video);
-  const postCountData = useSelector(state => state.video.videosCount);
-  console.log("postCountData===================", postCountData);
+  const { data: videoData, isStarted: isVideoDataLoading, totalNumberOfRecords } = useSelector(state => state.video.video);
+  console.log("🔍 CreateFeedback video data:", videoData);
   
-  const totalNumberOfRecords = postCountData?.data || 0;
-  // Use API data for count - same as Pending.js
-  const actualTotalCount = totalNumberOfRecords
+  // Use totalNumberOfRecords directly from Redux state - same as Pending.js
+  const actualTotalCount = totalNumberOfRecords || 0
   
   // Calculate total pages based on total count divided by limit
   let totalNumberOfPages = Math.ceil(actualTotalCount / VIDEO_SEARCH_API_LIMIT);
@@ -159,7 +161,6 @@ const CreateFeedback = () => {
   console.log("📊 CreateFeedback Page Debug:", {
     dataLength: videoData?.length || 0,
     totalNumberOfRecords,
-    postCountData: postCountData?.data,
     actualTotalCount,
     totalNumberOfPages,
     VIDEO_SEARCH_API_LIMIT,
@@ -431,7 +432,7 @@ const CreateFeedback = () => {
           const newVideos = data.data.searchResults;
           console.log(`✅ Loaded ${newVideos.length} videos for page ${nextPage}`);
           
-          // Replace current videos with new page videos for navigation
+          // Update Redux with new videos
           dispatch(updateVideoList({ videos: newVideos }));
           
           return newVideos;
@@ -489,7 +490,7 @@ const CreateFeedback = () => {
           const newVideos = data.data.searchResults;
           console.log(`✅ Loaded ${newVideos.length} videos for page ${previousPage}`);
           
-          // Replace current videos with new page videos for navigation
+          // Update Redux with new videos
           dispatch(updateVideoList({ videos: newVideos }));
           
           return newVideos;
@@ -620,7 +621,7 @@ const CreateFeedback = () => {
     });
   }, [navigate, env]);
 
-  // Navigate to next/previous video using Redux pagination only
+  // Simplified navigation to next/previous video
   const navigateToVideo = useCallback(async (direction) => {
     if (isNavigating) {
       console.log("⚠️ Navigation already in progress, ignoring click");
@@ -808,14 +809,14 @@ const CreateFeedback = () => {
 
   // Sync Redux pagination state with current data
   useEffect(() => {
-    if (postCountData?.data && postCountData.data !== totalRecords) {
+    if (totalNumberOfRecords && totalNumberOfRecords !== totalRecords) {
       console.log("🔄 Syncing Redux pagination state with API data...");
-      console.log(`📊 API total records: ${postCountData.data}, Redux total records: ${totalRecords}`);
+      console.log(`📊 API total records: ${totalNumberOfRecords}, Redux total records: ${totalRecords}`);
       
       // The pagination state should be updated by Pending.js when it loads data
       // We just need to ensure we're using the correct state here
     }
-  }, [postCountData?.data, totalRecords]);
+  }, [totalNumberOfRecords, totalRecords]);
 
   // REMOVED: No automatic loading of missing videos on mount
   // Only load videos when user explicitly navigates
@@ -853,7 +854,6 @@ const CreateFeedback = () => {
     console.log("Video Count Debug:", {
       videoDataLength: videoData?.length || 0,
       totalNumberOfRecords,
-      postCountData: postCountData?.data?.count,
       totalVideos,
       globalPosition: calculateGlobalPosition().currentPosition,
       totalCount: calculateGlobalPosition().totalInSearch,
@@ -862,7 +862,7 @@ const CreateFeedback = () => {
       totalPages,
       totalRecords
     });
-  }, [videoData?.length, totalNumberOfRecords, postCountData?.data?.count, totalVideos, videoId, calculateGlobalPosition, currentPage, totalPages, totalRecords]);
+  }, [videoData?.length, totalNumberOfRecords, totalVideos, videoId, calculateGlobalPosition, currentPage, totalPages, totalRecords]);
 
   // Remove all localStorage monitoring since we're using Redux data only
   // Monitor Redux pagination changes and update state accordingly
@@ -911,7 +911,7 @@ const CreateFeedback = () => {
           sortOption
         });
         console.log(`📊 API data:`, {
-          postCountData: postCountData?.data,
+          totalNumberOfRecords,
           videoDataLength: videoData?.length || 0,
           actualTotalCount
         });
@@ -1057,13 +1057,13 @@ const CreateFeedback = () => {
           currentPage,
           totalPages,
           totalRecords,
-          apiTotalRecords: postCountData?.data,
+          apiTotalRecords: totalNumberOfRecords,
           actualTotalCount
         });
         
         // If we have API data but Redux state is different, we need to update it
-        if (postCountData?.data && postCountData.data !== totalRecords) {
-          console.log(`📊 Updating Redux total records from ${totalRecords} to ${postCountData.data}`);
+        if (totalNumberOfRecords && totalNumberOfRecords !== totalRecords) {
+          console.log(`📊 Updating Redux total records from ${totalRecords} to ${totalNumberOfRecords}`);
           // This should be handled by Pending.js, but we can log it here
         }
         
@@ -1103,7 +1103,7 @@ const CreateFeedback = () => {
         console.log(`  Page 2, Index 1: ${pos3}/11`);
       };
     }
-  }, [videoData, env, actualTotalCount, currentPage, currentVideoIndex, totalRecords, totalPages, isNavigating, videoId, calculateGlobalPosition, handleNextVideo, handlePreviousVideo, loadNextPageOfVideos, loadPreviousPageOfVideos, checkAndLoadMissingVideos, jwtToken, userId, dispatch, goToPage, postCountData]);
+  }, [videoData, env, actualTotalCount, currentPage, currentVideoIndex, totalRecords, totalPages, isNavigating, videoId, calculateGlobalPosition, handleNextVideo, handlePreviousVideo, loadNextPageOfVideos, loadPreviousPageOfVideos, checkAndLoadMissingVideos, jwtToken, userId, dispatch, goToPage, totalNumberOfRecords]);
 
   // Remove localStorage restoration - use Redux data only
   useEffect(() => {
@@ -1128,16 +1128,74 @@ const CreateFeedback = () => {
     }
   }, [videoData, env, actualTotalCount]);
 
-  // REMOVED: No API calls on mount - only use existing Redux data
-  // Video count and video data should already be available from Pending.js
+  // Load video data on mount if not available in Redux (for page reloads)
   useEffect(() => {
-    console.log("🚫 No API calls on mount - using existing Redux data only");
-    console.log("📊 Available data:", {
-      videoDataLength: videoData?.length || 0,
-      postCountData: postCountData?.data || 0,
-      env: env
-    });
-  }, [videoData, postCountData, env]);
+    const loadVideoDataOnMount = async () => {
+      if (!jwtToken || !userId || env === "standalone") return;
+      
+      // Check if we need to load data (either no data or different page)
+      const needsDataLoad = !videoData || videoData.length === 0;
+      
+      if (needsDataLoad) {
+        console.log("📡 Loading video data on mount (page reload)...");
+        
+        try {
+          const apiUrl = new URL(POST_LIST_POST);
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${jwtToken}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              "condition": {
+                "state": ["review_requested"],
+                "searchTerm": "",
+                "poster": userId
+              },
+              "sort": { "updatedAt": -1 },
+              "skip": currentPage - 1,
+              "limit": VIDEO_SEARCH_API_LIMIT
+            })
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.code === 200 && data.data && data.data.searchResults) {
+              const videos = data.data.searchResults;
+              console.log(`✅ Loaded ${videos.length} videos on mount for page ${currentPage}`);
+              
+              // Update Redux with the loaded data
+              dispatch(updateVideoList({ videos }));
+              
+              // Find the current video in the loaded data
+              const currentVideo = videos.find(video => video._id === videoId);
+              if (currentVideo) {
+                console.log(`✅ Found current video in loaded data: ${currentVideo._id}`);
+                setData(currentVideo);
+                
+                // Set the correct video index
+                const videoIndex = videos.findIndex(video => video._id === videoId);
+                setCurrentVideoIndex(videoIndex >= 0 ? videoIndex : 0);
+              } else {
+                console.warn(`⚠️ Current video ${videoId} not found in loaded data`);
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Error loading video data on mount:", error);
+        }
+      } else {
+        console.log("📊 Using existing Redux data:", {
+          videoDataLength: videoData?.length || 0,
+          totalNumberOfRecords: totalNumberOfRecords || 0,
+          env: env
+        });
+      }
+    };
+    
+    loadVideoDataOnMount();
+  }, [jwtToken, userId, env, videoData, currentPage, videoId, dispatch]);
 
   // Update video list when video data changes - use Redux data efficiently
   useEffect(() => {
@@ -1153,21 +1211,44 @@ const CreateFeedback = () => {
     }
   }, [videoData, videoId, env, actualTotalCount]);
 
-  // Update data state when videoId changes (for thumbnail loading)
+  // Update data state when videoId changes (for thumbnail loading and page reloads)
   useEffect(() => {
     if (videoId) {
-      const reviewPostId = localStorage.getItem('reviewPostId');
-      const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
+      // Try to get video data from Redux first
+      const currentVideos = env === "standalone" 
+        ? videoData?.filter(video => video.state === "review_requested")
+        : videoData;
       
-      if (reviewPost && reviewPost._id === videoId) {
-        console.log("🔄 Updating data state for thumbnail loading:", reviewPost._id);
-        setData(reviewPost);
+      const videoFromRedux = currentVideos?.find(video => video._id === videoId);
+      
+      if (videoFromRedux) {
+        console.log("✅ Found video in Redux data:", videoFromRedux._id);
+        setData(videoFromRedux);
+        
+        // Set the correct video index
+        const videoIndex = currentVideos.findIndex(video => video._id === videoId);
+        setCurrentVideoIndex(videoIndex >= 0 ? videoIndex : 0);
         
         // Initialize navigation state immediately
         initializeNavigationState();
+      } else {
+        // Fallback to localStorage for page reloads
+        console.log("🔄 Video not found in Redux, checking localStorage...");
+        const reviewPostId = localStorage.getItem('reviewPostId');
+        const reviewPost = JSON.parse(localStorage.getItem(`${reviewPostId}_reviewPost`));
+        
+        if (reviewPost && reviewPost._id === videoId) {
+          console.log("✅ Found video in localStorage:", reviewPost._id);
+          setData(reviewPost);
+          
+          // Initialize navigation state immediately
+          initializeNavigationState();
+        } else {
+          console.warn("⚠️ Video not found in Redux or localStorage:", videoId);
+        }
       }
     }
-  }, [videoId, initializeNavigationState]);
+  }, [videoId, videoData, env, initializeNavigationState]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -1229,13 +1310,15 @@ const CreateFeedback = () => {
     }
   }, [videoData, initializeNavigationState]);
 
-  // Ultra-fast thumbnail preloading with Redux state only
+  // Enhanced thumbnail loading with page reload support
   useEffect(() => {
     const loadThumbnail = async () => {
       if (!data?._id || !jwtToken || env === "standalone") return;
       
       const reviewPostId = data._id;
       const tnPath = data.game?.[0]?.tnPath;
+      
+      console.log("🖼️ Loading thumbnail for video:", reviewPostId, "with tnPath:", tnPath);
       
       // Strategy 1: Check Redux state cache first
       if (videoThumbnails[reviewPostId]) {
@@ -1263,7 +1346,7 @@ const CreateFeedback = () => {
           );
           
           const timeoutPromise = new Promise((_, reject) => 
-            setTimeout(() => reject(new Error('Thumbnail fetch timeout')), 3000)
+            setTimeout(() => reject(new Error('Thumbnail fetch timeout')), 5000) // Increased timeout for page reloads
           );
           
           const thumbnailUrl = await Promise.race([thumbnailPromise, timeoutPromise]);
@@ -1283,6 +1366,9 @@ const CreateFeedback = () => {
         } finally {
           setThumbnailLoading(prev => ({ ...prev, [reviewPostId]: false }));
         }
+      } else {
+        console.warn("⚠️ No tnPath available for video:", reviewPostId);
+        setThumbnailLoading(prev => ({ ...prev, [reviewPostId]: false }));
       }
     };
     
@@ -1290,39 +1376,49 @@ const CreateFeedback = () => {
     loadThumbnail();
   }, [data?._id, jwtToken, env, videoThumbnails]); // Only depend on essential values
 
-  // Video content loading using Redux state only
+  // Enhanced video content loading with page reload support
   useEffect(() => {
+    console.log("🎬 Video content loading triggered for videoId:", videoId);
     console.log("ai feedback state is", isGeneratingFeedback);
+    
     const fetchData = async () => {
       try {
         // Use video URL from Redux state or navigation state
         const videoUrl = data?.game?.[0]?.path || url;
         if (!videoUrl) {
-          console.error("No video URL available");
+          console.error("❌ No video URL available for videoId:", videoId);
+          console.log("📊 Available data:", { data: data?.game?.[0]?.path, url });
           return;
         }
         
+        console.log("🎬 Fetching video from URL:", videoUrl);
         dispatch(isStarted_GetFetchVideoContent());
     
         const response = await fetch(videoUrl);
-        if (!response.ok) throw new Error('Failed to fetch video');
+        if (!response.ok) throw new Error(`Failed to fetch video: ${response.status} ${response.statusText}`);
         const responseBlob = await response.blob();
     
         const videoUrlBlob = URL.createObjectURL(responseBlob);
-        console.log("video url x - ", videoUrlBlob);
+        console.log("✅ Video loaded successfully:", videoUrlBlob);
         dispatch(success_GetFetchVideoContent(videoUrlBlob));
         setVideoLoaded(true);
       } 
       catch (error) {
+        console.error('❌ Error fetching video:', error);
         dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
-        console.error('Error fetching video:', error);
       }
       finally {
         setLoading(false);
       }
     };
-    fetchData();
-  }, [videoId, dispatch, jwtToken, data, url]);
+    
+    // Only fetch if we have a videoId and data
+    if (videoId && (data || url)) {
+      fetchData();
+    } else {
+      console.log("⏳ Waiting for video data before loading video content...");
+    }
+  }, [videoId, dispatch, jwtToken, data, url, isGeneratingFeedback]);
 
   const handlePopUpClose = () => {
         console.log("in pop up close");
@@ -1937,7 +2033,7 @@ const getCachedFeedbacks = async() => {
 
     try 
     {
-      if(aiFeedbackState === AI_FEEDBACK_CREATED)
+      if(effectiveAiFeedbackState === AI_FEEDBACK_CREATED)
       {
           setIsGeneratingFeedback(true);
           setAiFeedbackState(AI_FEEDBACK_REVIEW_REQUESTED);
@@ -2343,13 +2439,10 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
           
           <div className={styles.sidebar}>
               <button 
-                disabled = {isGetAiFeedbackButtonDisabled}
-                key={aiFeedbackState}
-
-            
-                
+                disabled={isGetAiFeedbackButtonDisabled}
+                key={effectiveAiFeedbackState}
                 className={`
-                            ${ aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                            ${ effectiveAiFeedbackState === AI_FEEDBACK_CREATED ? 
                                 styles.generate_ai_feedback_button : 
                                 styles.generate_ai_feedback_button_clicked}
                          `}
@@ -2359,9 +2452,9 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
 
               <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} onclick={{}}/>
                            
-                        {  aiFeedbackState === AI_FEEDBACK_CREATED ? 
+                        {  effectiveAiFeedbackState === AI_FEEDBACK_CREATED ? 
                           GENERATE_AI_FEEDBACK_BUTTON_STATE[0] : 
-                          (aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED ?
+                          (effectiveAiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED ?
                                GENERATE_AI_FEEDBACK_BUTTON_STATE[1] : 
                                GENERATE_AI_FEEDBACK_BUTTON_STATE[2]
                           )  

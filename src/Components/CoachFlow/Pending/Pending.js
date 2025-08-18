@@ -6,7 +6,7 @@ import { Box, Button, CircularProgress } from '@mui/material';
 import { toast, ToastContainer } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 import { useDispatch, useSelector } from 'react-redux';
-import { getAllPostCounts, getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
+import { getFetchGamePostFileThumbnail, getVideos } from '../../../redux/network/videoApi';
 import { POST_LIST_POST } from '../../../config/endpoints';
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
@@ -62,8 +62,8 @@ const Pending = () => {
     const navigate = useNavigate();
     
     // Redux selectors
-    const { isStarted, isError, error, data } = useSelector(state => state.video.video);
-    const postCountData = useSelector(state => state.video.videosCount);
+    const { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    console.log("🔍 Pending video data:", data);
     
     // Custom pagination hook
     const {
@@ -83,6 +83,7 @@ const Pending = () => {
     
     // Debug tracking
     const prevApiPayload = useRef(null);
+    const thumbnailsLoadedRef = useRef(false);
     
     // Derived state
     const jwtToken = localStorage.getItem("BQS_TOKEN");
@@ -131,7 +132,7 @@ const Pending = () => {
         };
     }, [jwtToken, userId, searchTerm, sortConfig, currentPage, env]);
 
-    // Fetch videos and count - only when apiPayload changes
+    // Fetch videos - only when apiPayload changes
     useEffect(() => {
         if (apiPayload) {
             // Only log if payload actually changed
@@ -151,14 +152,13 @@ const Pending = () => {
             }
             
             dispatch(getVideos(jwtToken, apiPayload));
-            dispatch(getAllPostCounts(jwtToken, apiPayload));
         }
     }, [apiPayload, jwtToken, dispatch]);
 
-    // Update pagination state when postCountData changes - optimized
+    // Update pagination state when video data changes - optimized
     useEffect(() => {
-        if (postCountData?.data) {
-            const totalRecords = postCountData.data;
+        if (totalNumberOfRecords !== undefined) {
+            const totalRecords = totalNumberOfRecords;
             const totalPages = Math.ceil(totalRecords / VIDEO_SEARCH_API_LIMIT);
             
             console.log("📊 Pagination Update:", {
@@ -182,44 +182,62 @@ const Pending = () => {
                 }
             });
         }
-    }, [postCountData?.data, currentPage, searchTerm, sortOption, dispatch]);
+    }, [totalNumberOfRecords, currentPage, searchTerm, sortOption, dispatch]);
 
     // Scroll to top when page changes
     useEffect(() => {
         window.scrollTo(0, 0);
     }, [currentPage]);
 
-    // Load thumbnails
+    // Load thumbnails - optimized to prevent infinite loops
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+            // Check if we've already loaded thumbnails for this data
+            const dataHash = JSON.stringify(data.map(v => v._id));
+            if (thumbnailsLoadedRef.current === dataHash) {
+                console.log("🖼️ Thumbnails already loaded for this data, skipping...");
+                return;
+            }
+            
+            console.log("🖼️ Starting thumbnail loading for", data.length, "videos");
+            
             const loadThumbnails = async () => {
-                const newThumbnails = { ...videoThumbnails };
-                const loadingStates = {};
+                // Only load thumbnails for videos that don't already have them
+                const videosNeedingThumbnails = data.filter(video => !videoThumbnails[video._id]);
                 
-                // Set loading states
-                data.forEach(video => {
-                    if (!videoThumbnails[video._id]) {
-                        loadingStates[video._id] = true;
-                    }
+                if (videosNeedingThumbnails.length === 0) {
+                    console.log("🖼️ All thumbnails already loaded, skipping...");
+                    thumbnailsLoadedRef.current = dataHash;
+                    return;
+                }
+                
+                console.log("🖼️ Videos needing thumbnails:", videosNeedingThumbnails.length);
+                
+                const loadingStates = {};
+                const newThumbnails = { ...videoThumbnails };
+                
+                // Set loading states for videos that need thumbnails
+                videosNeedingThumbnails.forEach(video => {
+                    loadingStates[video._id] = true;
                 });
                 setThumbnailLoading(prev => ({ ...prev, ...loadingStates }));
                 
                 // Fetch thumbnails in parallel
-                const thumbnailPromises = data
-                    .filter(video => !videoThumbnails[video._id])
-                    .map(async (video) => {
-                        try {
-                            const thumbnailUrl = await getFetchGamePostFileThumbnail(
-                                jwtToken, 
-                                video._id, 
-                                video.game[0]?.tnPath
-                            );
-                            return { id: video._id, url: thumbnailUrl };
-                        } catch (error) {
-                            console.error('Error fetching thumbnail:', error);
-                            return { id: video._id, url: null };
-                        }
-                    });
+                const thumbnailPromises = videosNeedingThumbnails.map(async (video) => {
+                    try {
+                        console.log("🖼️ Fetching thumbnail for video:", video._id);
+                        const thumbnailUrl = await getFetchGamePostFileThumbnail(
+                            jwtToken, 
+                            video._id, 
+                            video.game[0]?.tnPath
+                        );
+                        console.log("🖼️ Successfully fetched thumbnail for:", video._id);
+                        return { id: video._id, url: thumbnailUrl };
+                    } catch (error) {
+                        console.error('❌ Error fetching thumbnail for video:', video._id, error);
+                        return { id: video._id, url: null };
+                    }
+                });
                 
                 const results = await Promise.all(thumbnailPromises);
                 
@@ -231,6 +249,10 @@ const Pending = () => {
                 });
                 
                 setVideoThumbnails(newThumbnails);
+                console.log("🖼️ Updated thumbnails for", results.filter(r => r.url).length, "videos");
+                
+                // Mark as loaded for this data
+                thumbnailsLoadedRef.current = dataHash;
                 
                 // Clear loading states
                 const clearLoadingStates = {};
@@ -241,8 +263,15 @@ const Pending = () => {
             };
             
             loadThumbnails();
+        } else {
+            console.log("🖼️ Thumbnail loading skipped:", {
+                hasData: !!data?.length,
+                hasJwtToken: !!jwtToken,
+                env,
+                dataLength: data?.length || 0
+            });
         }
-    }, [data, jwtToken, env, videoThumbnails]);
+    }, [data, jwtToken, env]); // Removed videoThumbnails from dependencies to prevent infinite loop
 
     // Handle video click - memoized to prevent unnecessary re-renders
     const handlePlayClick = useCallback((video) => {
@@ -278,17 +307,17 @@ const Pending = () => {
 
     // Calculate dynamic video count for display
     const calculateDynamicCount = useMemo(() => {
-        if (!totalRecords || !currentPage || !filteredVideos.length) {
+        if (!totalNumberOfRecords || !currentPage || !filteredVideos.length) {
             return { startCount: 0, endCount: 0, totalCount: 0 };
         }
         
         const startCount = (currentPage - 1) * VIDEO_SEARCH_API_LIMIT + 1;
-        const endCount = Math.min(startCount + filteredVideos.length - 1, totalRecords);
+        const endCount = Math.min(startCount + filteredVideos.length - 1, totalNumberOfRecords);
         
         console.log("🎯 Dynamic Count Calculation:", {
             currentPage,
             filteredVideosLength: filteredVideos.length,
-            totalRecords,
+            totalNumberOfRecords,
             startCount,
             endCount,
             calculation: `(${currentPage} - 1) * ${VIDEO_SEARCH_API_LIMIT} + 1 = ${startCount}`
@@ -297,9 +326,9 @@ const Pending = () => {
         return {
             startCount,
             endCount,
-            totalCount: totalRecords
+            totalCount: totalNumberOfRecords
         };
-    }, [currentPage, filteredVideos.length, totalRecords]);
+    }, [currentPage, filteredVideos.length, totalNumberOfRecords]);
 
     // Debug: Check for videos with missing data
     if (data && data.length > 0) {
@@ -349,7 +378,7 @@ const Pending = () => {
     useEffect(() => {
         if (data && data.length > 0) {
             console.log("📊 API Response Debug:", {
-                postCountData: postCountData?.data,
+                totalNumberOfRecords,
                 totalRecords,
                 totalPages,
                 currentPage,
@@ -357,7 +386,7 @@ const Pending = () => {
                 actualVideosReceived: data.length
             });
         }
-    }, [data, postCountData?.data, totalRecords, totalPages, currentPage]);
+    }, [data, totalNumberOfRecords, totalRecords, totalPages, currentPage]);
 
     // Debug: Log when data changes
     useEffect(() => {
@@ -365,10 +394,10 @@ const Pending = () => {
             console.log("🔄 Video Data Changed:", {
                 dataLength: data.length,
                 currentPage,
-                totalRecords
+                totalNumberOfRecords
             });
         }
-    }, [data, currentPage, totalRecords]);
+    }, [data, currentPage, totalNumberOfRecords]);
 
     return (
         <div>
