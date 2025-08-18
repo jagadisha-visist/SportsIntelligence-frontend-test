@@ -24,6 +24,7 @@ import SearchVideos from "../../SearchBoxes/SearchVideos";
 import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX , COACH_NOT_ASSIGNED} from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
+import { usePagination } from '../../../hooks/usePagination';
 
 // Suppress videojs deprecation warning
 const originalWarn = console.warn;
@@ -123,10 +124,21 @@ const GameVideos = () => {
     const [open, setOpen] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
     const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
-    const [page, setPage] = useState(1);
-    const [skip, setSkip] = useState(0);
-    const COUNT = Math.ceil(postCountData?.data?.count / limit)
-    const [sortOption, setSortOption] = useState(dropdownOptions[0].value);
+    
+    // Use Redux pagination instead of local state
+    const {
+        currentPage,
+        totalPages,
+        totalRecords,
+        searchTerm,
+        sortOption,
+        goToPage,
+        goToNextPage,
+        goToPreviousPage,
+        updateSearchTerm,
+        updateSortOption
+    } = usePagination('gameVideos');
+    
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [selectedVideo, setSelectedVideo] = useState(null)
@@ -134,14 +146,13 @@ const GameVideos = () => {
     const env = process.env.REACT_APP_ENV;
     const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
     const [selectedPost, setSelectedPost] = useState(null);
-    const [searchTerm, setSearchTerm] = useState("");
     const searchTermKey = "searchText_GameVideos";
     const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
     const [paginationKey, setPaginationKey] = useState(0);
 
 
     useEffect(() => {
-        setSortOption(dropdownOptions[0].value);
+        updateSortOption(dropdownOptions[0].value);
     }, [resetToDefault])
 
     useEffect(() => {
@@ -154,24 +165,22 @@ const GameVideos = () => {
     useEffect(() => {
         switch (sortOption) {
             case 'oldToNew':
-                setSkip(0)
-                setPage(1)
+                goToPage(1);
                 break;
             case 'newToOld':
-                setSkip(0)
-                setPage(1)
+                goToPage(1);
                 break;
             case 'created':
-                setSkip(0)
+                goToPage(1);
                 break;
             case 'reviewRequested':
-                setSkip(0)
+                goToPage(1);
                 break;
             case 'reviewed':
-                setSkip(0)
+                goToPage(1);
                 break;
             case 'favourites':
-                setSkip(0)
+                goToPage(1);
                 break;
             default:
         }
@@ -185,8 +194,7 @@ const GameVideos = () => {
 
 
     const handleChange = (event, value) => {
-        setPage(value);
-        setSkip((value - 1) * limit);
+        goToPage(value);
         window.scrollTo(0, 0);
     };
 
@@ -218,32 +226,45 @@ const GameVideos = () => {
     //All Posts Count
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
+            console.log("📡 GameVideos API Call - Count:", {
+                currentPage,
+                sortOption,
+                searchTerm,
+                skip: currentPage - 1  // Use page - 1 for skip
+            });
+            
             const conditions = constructConditions();
             dispatch(getAllPostCounts(jwtToken, {
                 "condition": conditions,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault]);
+    }, [jwtToken, userId, currentPage, sortOption, updateTrigger, avoidUpdateTrigger, searchTerm]);
 
     //All Posts Details
     useEffect(() => {
         if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
+            console.log("📡 GameVideos API Call - Videos:", {
+                currentPage,
+                sortOption,
+                searchTerm,
+                skip: currentPage - 1,  // Use page - 1 for skip
+                limit: VIDEO_SEARCH_API_LIMIT
+            });
 
-            if (localStorage.getItem(searchTermKey))
-                {
-                    setSearchText(localStorage.getItem(searchTermKey));
-                }
+            if (localStorage.getItem(searchTermKey)) {
+                updateSearchTerm(localStorage.getItem(searchTermKey));
+            }
             const conditions = constructConditions();
             dispatch(getVideos(jwtToken, {
                 "condition": conditions,
                 "sort": {
                     "updatedAt": -1
                 },
-                "skip": skip,
+                "skip": currentPage - 1,  // Use page - 1 for skip
                 "limit": VIDEO_SEARCH_API_LIMIT,
             }));
         }
-    }, [jwtToken, userId, page, sortOption, updateTrigger, skip, limit, resetToDefault,searchTerm]);
+    }, [jwtToken, userId, currentPage, sortOption, updateTrigger, avoidUpdateTrigger, searchTerm]);
 
 
     useEffect(() => {
@@ -451,10 +472,9 @@ const GameVideos = () => {
                 dispatch(deleteVideoPost(selectedPost._id));
                 setDeletedPostId(null);
 
-                if (data.length === 1 && page > 1) {
+                if (data.length === 1 && currentPage > 1) {
                     setAvoidUpdateTrigger(false);
-                    setPage(prevPage => prevPage - 1);
-                    setSkip(prevSkip => prevSkip - limit);
+                    goToPreviousPage();
                 }
 
                 setUpdateTrigger(prev => !prev);
@@ -467,9 +487,8 @@ const GameVideos = () => {
 
     const handleSortChange = (newSortOption) => {
         if (dropdownOptions.some(option => option.value === newSortOption)) {
-            setSortOption(newSortOption);
-            setPage(1);
-            setSkip(0);
+            updateSortOption(newSortOption);
+            goToPage(1);
             setUpdateTrigger(prev => !prev);
         }
     };
@@ -527,41 +546,126 @@ const GameVideos = () => {
             .catch((error) => console.error('Error fetching the JSON:', error));
     }, []);
 
-    const videocoutn = typeof postCountData?.data === "number" ? postCountData.data : postCountData?.data?.count;
+    const videocoutn = typeof postCountData?.data === "number" ? postCountData.data : postCountData.data.count;
 
+    // Debug pagination state
+    console.log("🎮 GameVideos Component State:", {
+        currentPage,
+        totalPages,
+        totalRecords,
+        searchTerm,
+        sortOption,
+        dataLength: data?.length || 0,
+        postCountData: postCountData?.data,
+        totalNumberOfPages,
+        totalNumberOfRecords,
+        videocoutn
+    });
 
-    const setSearchText = (searchText) => {
-         
-        if(searchTerm !== searchText) {
-        console.log("setting searchterm", searchText);
-        
-        //  Save current pagination state before searching
-        if (searchText && searchText.trim() !== "" && !searchTerm) {
-            setPreSearchPaginationState({
-                skip: skip,
-                page: page
+    // Remove the old setSearchText function since we're using Redux pagination now
+    
+    // Update Redux pagination state when API responses are received
+    useEffect(() => {
+        if (postCountData?.data) {
+            const totalCount = typeof postCountData.data === "number" ? postCountData.data : postCountData.data.count;
+            console.log("🔄 Updating GameVideos Redux pagination:", {
+                totalCount,
+                currentPage,
+                searchTerm,
+                sortOption
+            });
+            
+            dispatch({
+                type: 'pagination/updatePaginationFromResponse',
+                payload: {
+                    totalRecords: totalCount,
+                    currentPage: currentPage,
+                    searchTerm: searchTerm,
+                    sortOption: sortOption,
+                    component: 'gameVideos'
+                }
             });
         }
+    }, [postCountData, currentPage, searchTerm, sortOption, dispatch]);
+
+    // Scroll to top when page changes
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [currentPage]);
+
+    // Add debug functions for testing
+    useEffect(() => {
+        // Add function to test GameVideos pagination
+        window.testGameVideosPagination = () => {
+            console.log("🧪 Testing GameVideos Pagination (Redux-based):");
+            console.log(`📊 Current state:`, {
+                currentPage,
+                totalPages,
+                totalRecords,
+                searchTerm,
+                sortOption,
+                dataLength: data?.length || 0,
+                postCountData: postCountData?.data,
+                totalNumberOfPages,
+                totalNumberOfRecords
+            });
+            
+            console.log(`🎯 Navigation state:`, {
+                canGoPrevious: currentPage > 1,
+                canGoNext: currentPage < totalPages,
+                isFirstPage: currentPage === 1,
+                isLastPage: currentPage === totalPages
+            });
+            
+            console.log(`📄 Pagination calculation:`, {
+                totalRecords,
+                VIDEO_SEARCH_API_LIMIT,
+                calculatedTotalPages: Math.ceil(totalRecords / VIDEO_SEARCH_API_LIMIT),
+                currentSkip: currentPage - 1  // Use page - 1 for skip
+            });
+        };
         
-        //  Restore pagination state when clearing search
-        if ((!searchText || searchText.trim() === "") && preSearchPaginationState) {
-            setSkip(preSearchPaginationState.skip);
-            setPage(preSearchPaginationState.page);
-            setPreSearchPaginationState(null);
-        } else {
-            // Normal search - reset to first page
-            setSkip(0);
-            setPage(1); 
-        }
+        // Add function to manually test navigation
+        window.testGameVideosNavigation = (direction) => {
+            console.log(`🧪 Testing ${direction} navigation...`);
+            if (direction === 'next') {
+                goToNextPage();
+            } else if (direction === 'previous') {
+                goToPreviousPage();
+            }
+        };
         
-        setSearchTerm(searchText);
-        localStorage.setItem(searchTermKey, searchText);
+        // Add function to test search
+        window.testGameVideosSearch = (searchText) => {
+            console.log(`🧪 Testing search with: "${searchText}"`);
+            updateSearchTerm(searchText);
+        };
         
-        //  pagination component re-render
-        setPaginationKey(prev => prev + 1);
-    }
-    };
-    
+        // Add function to test sort
+        window.testGameVideosSort = (sortValue) => {
+            console.log(`🧪 Testing sort with: "${sortValue}"`);
+            updateSortOption(sortValue);
+        };
+        
+        // Add function to manually update pagination
+        window.updateGameVideosPagination = () => {
+            if (postCountData?.data) {
+                const totalCount = typeof postCountData.data === "number" ? postCountData.data : postCountData.data.count;
+                console.log("🔄 Manually updating pagination with:", totalCount);
+                dispatch({
+                    type: 'pagination/updatePaginationFromResponse',
+                    payload: {
+                        totalRecords: totalCount,
+                        currentPage: currentPage,
+                        searchTerm: searchTerm,
+                        sortOption: sortOption,
+                        component: 'gameVideos'
+                    }
+                });
+            }
+        };
+    }, [currentPage, totalPages, totalRecords, searchTerm, sortOption, data, postCountData, goToNextPage, goToPreviousPage, updateSearchTerm, updateSortOption, dispatch]);
+
 
     return (
         <>
@@ -589,9 +693,9 @@ const GameVideos = () => {
                <div className={styles.filter_search_container}>
   <div className={styles.search_group}>
     <SearchVideos
-      setSearchText={setSearchText}
-      existingSearchText={localStorage.getItem(searchTermKey)}
-      placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}
+      setSearchText={updateSearchTerm}
+      existingSearchText={searchTerm}
+      placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PLACEHOLDER_TEXT}
       className={styles.search_videos}
     />
   </div>
@@ -603,7 +707,7 @@ const GameVideos = () => {
       onChange={handleSortChange}
     />
     <div className={styles.counts}>
-      Total Videos <span>{videocoutn || 0}</span>
+      Total Videos <span>{totalRecords || 0}</span>
     </div>
   </div>
 </div>
@@ -707,12 +811,36 @@ const GameVideos = () => {
                 )}
                 {!jwtToken && <RenderNoVideosView />}
                 
-                { totalNumberOfPages > 0 && <SearchUploadedVideoPagination  key={paginationKey} totalNumberofPages={totalNumberOfPages} skip={skip} setSkip={setSkip} /> }
+                { (totalPages > 0 || totalNumberOfPages > 0) && data?.length > 0 && (
+                    <SearchUploadedVideoPagination  
+                        key={paginationKey} 
+                        currentPage={currentPage || 1}
+                        onPageChange={goToPage}
+                        totalNumberofPages={totalPages || totalNumberOfPages} 
+                    />
+                ) }
 
                 
                 <div className={styles.add_video_icon} onClick={handleClickUploadVideo}>
                     <i className="fa-solid fa-plus"></i>
                 </div>
+
+                {/* Temporary debug button */}
+                {process.env.NODE_ENV === 'development' && (
+                    <div style={{ 
+                        position: 'fixed', 
+                        bottom: '100px', 
+                        right: '20px', 
+                        zIndex: 1000,
+                        background: '#007bff',
+                        color: 'white',
+                        padding: '10px',
+                        borderRadius: '5px',
+                        cursor: 'pointer'
+                    }} onClick={() => window.testGameVideosPagination()}>
+                        Debug Pagination
+                    </div>
+                )}
 
      
                 <UploadVideoModel/> 

@@ -32,7 +32,7 @@ export const GET_A_POST = `${BORQS_URL}/assetmgmt/post/?postId=`
 export const GET_POST_CONTENT = `${BORQS_URL}/assetmgmt/post` //NEED TO ADD ?postId=662d04c9089ef49fcb4b39e0
 export const POST_ALL_POST_COUNT = `${BORQS_URL}/assetmgmt/post/searchCount`// NEED TO PASS BODY
 export const GET_VIDEO_UPLOAD_QUOTA = `${BORQS_URL}/assetmgmt/user/{userId}/video-upload-quota?state=`// NEED TO PASS BODY 
-export const POST_LIST_POST = `${BORQS_URL}/assetmgmt/post/search`// NEED TO PASS BODY 
+export const POST_LIST_POST = `${BORQS_URL}/assetmgmt/post/search-improved`// NEED TO PASS BODY 
 export const POST_CALENDAR_CSV_EP = `${BORQS_URL}/data/configure/calendar`;
 export const GET_STORE_MASTER_EP = `${BORQS_URL}/admin/store/master`;
 export const BUY_CREDIT = `${BORQS_URL}/assetmgmt/user/buy-credit`;

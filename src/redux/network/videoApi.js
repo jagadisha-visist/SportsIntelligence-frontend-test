@@ -26,7 +26,13 @@ export const getAllPostCounts = (jwtToken, formData) => {
             }
             // Extract the count
             const count = response.data.count;
-            console.log("count===================", count)
+            console.log("🔢 Count API Response:", {
+                code: response.code,
+                message: response.message,
+                count: count,
+                responseData: response.data,
+                formData: formData
+            });
             dispatch(success_GetVideosCount(count));
         })
         .catch(error => {

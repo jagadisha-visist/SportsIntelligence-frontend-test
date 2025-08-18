@@ -45,6 +45,77 @@
         transition: transform 0.2s cubic-bezier(0.4,1.4,0.6,1);
         animation: popBadge 0.5s cubic-bezier(0.4,1.4,0.6,1);
     }
+    
+    .total_info {
+        font-size: 0.8rem !important;
+        color: $white_text_color !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        margin-left: 0.5rem;
+        padding: 0 !important;
+    }
+}
+
+.video_count_display {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, rgba(36, 126, 69, 0.1) 0%, rgba(2, 107, 51, 0.1) 100%);
+    border: 1px solid rgba(36, 126, 69, 0.2);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: $primary_color;
+    box-shadow: 0 2px 8px rgba(36, 126, 69, 0.08);
+    transition: all 0.2s ease;
+    
+    &:hover {
+        box-shadow: 0 4px 12px rgba(36, 126, 69, 0.12);
+        transform: translateY(-1px);
+    }
+    
+    .current_count {
+        background: $primary_color;
+        color: $white_text_color;
+        font-size: 1.1rem;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 0.25rem 0.5rem;
+        min-width: 2rem;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(36, 126, 69, 0.2);
+    }
+    
+    .separator {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: $primary_color;
+    }
+    
+    .total_count {
+        background: $cta_color;
+        color: $white_text_color;
+        font-size: 1.1rem;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 0.25rem 0.5rem;
+        min-width: 2rem;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(2, 107, 51, 0.2);
+    }
+    
+    .videos_text {
+        color: $primary_color;
+        font-weight: 600;
+    }
+    
+    .page_info {
+        color: rgba(36, 126, 69, 0.7);
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-left: 0.5rem;
+    }
 }
 
 @keyframes popBadge {
