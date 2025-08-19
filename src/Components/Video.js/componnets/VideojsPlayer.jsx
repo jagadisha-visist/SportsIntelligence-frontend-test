@@ -392,6 +392,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               'playbackRateMenuButton',
               'progressControl',
               'ScreenshotButton',
+              'KeyboardHelpButton',
               'PictureInPictureToggle',
               'fullscreenToggle',
             ]
@@ -404,6 +405,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               'progressControl',
               'ModesButton',
               'ScreenshotButton',
+              'KeyboardHelpButton',
               'PictureInPictureToggle',
               'fullscreenToggle',
             ];
@@ -602,6 +604,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       const player = playerRef.current;
       const checkInterval = 1; // Time interval in milliseconds
       const stopAtAnnotation = () => {
+
         // Safe currentTime retrieval with null checks
         let currentTime = 0;
         try {
@@ -615,7 +618,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           console.warn("⚠️ Error getting current time in stopAtAnnotation:", error);
           return;
         }
-
         const frameRates = frameRate || 30; // Default to 30 FPS
         const frameDuration = 1 / frameRates; // Time per frame
         const tolerance = frameDuration; // Use one frame duration for better detection
@@ -636,27 +638,43 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           return annotation;
         });
 
-        // Find the annotation that matches the current time range with tighter precision
+        // Find the annotation that matches the current time range with frame-accurate precision
         const matchingAnnotation = updatedAnnotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            !annotation.processed &&
-            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
+          (annotation) => {
+            if (!annotation?.timeRange?.startTime || annotation.processed) {
+              return false;
+            }
+            // Check if we've reached or passed the annotation time
+            return currentTime >= annotation.timeRange.startTime && 
+                   currentTime < annotation.timeRange.startTime + 0.05; // Small buffer for frame accuracy
+          }
         );
+        //Before tolerance value was 4 which 1/4th of a second i.e 0.25s
+        //Now tolerance value is 5 which 1/20th of a second i.e 0.05s and it is added for better stopping accuracy
 
         // Debug logging
         if (updatedAnnotations.length > 0) {
           updatedAnnotations.forEach((annotation, index) => {
             if (annotation?.timeRange?.startTime) {
               const diff = Math.abs(annotation.timeRange.startTime - currentTime);
+
             }
           });
         }
 
         if (matchingAnnotation) {
           try {
-            if (player && typeof player.pause === 'function') {
-              player.pause(); // Pause when annotation is found
+
+            // First seek to the exact annotation time
+            if (player && typeof player.currentTime === 'function') {
+              player.currentTime(matchingAnnotation.timeRange.startTime);
+              // Small timeout to ensure seek is complete before pausing
+              setTimeout(() => {
+                if (player && typeof player.pause === 'function') {
+                  player.pause();
+                }
+              }, 50);
+
             }
 
             // Update the matching annotation's processed status
@@ -668,12 +686,14 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               return annotation;
             });
 
+
             if (!isPaused) {
               // If the player is playing, seek to the annotation time
               if (player && typeof player.currentTime === 'function') {
                 player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
               }
             }
+
           } catch (error) {
             console.warn("⚠️ Error in annotation processing:", error);
           }
@@ -853,6 +873,59 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     document.dispatchEvent(event);
   }
 
+  // Add keyboard shortcuts help
+  const showKeyboardShortcuts = () => {
+    const shortcuts = [
+      'Spacebar: Play/Pause',
+      '← → Arrow Keys: Seek 5 seconds',
+      '↑ ↓ Arrow Keys: Volume up/down',
+      'Page Up/Down: Seek 10 seconds',
+      'Home/End: Seek to beginning/end',
+      '0-9 Keys: Seek to percentage (10%-90%)',
+      'Ctrl+F: Fullscreen toggle',
+      'Ctrl+P: Picture-in-Picture',
+      'Ctrl+S: Take screenshot',
+      'Ctrl+M: Modes button',
+      'F1 or Ctrl+H: Show this help'
+    ];
+    
+    const message = '🎮 Keyboard Shortcuts:\n\n' + shortcuts.join('\n');
+    alert(message);
+  };
+
+  // Add keyboard shortcuts help button
+  if (!videojs.getComponent('KeyboardHelpButton')) {
+    const Button = videojs.getComponent('Button');
+    class KeyboardHelpButton extends Button {
+      constructor(player, options) {
+        super(player, options);
+        this.controlText("Keyboard Shortcuts");
+        this.addClass('vjs-keyboard-help');
+        this.el().innerHTML = `
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="16" height="12" rx="2" stroke="white" stroke-width="2" fill="none"/>
+            <rect x="4" y="6" width="2" height="2" fill="white"/>
+            <rect x="7" y="6" width="2" height="2" fill="white"/>
+            <rect x="10" y="6" width="2" height="2" fill="white"/>
+            <rect x="13" y="6" width="2" height="2" fill="white"/>
+            <rect x="4" y="9" width="2" height="2" fill="white"/>
+            <rect x="7" y="9" width="2" height="2" fill="white"/>
+            <rect x="10" y="9" width="2" height="2" fill="white"/>
+            <rect x="13" y="9" width="2" height="2" fill="white"/>
+            <rect x="4" y="12" width="2" height="2" fill="white"/>
+            <rect x="7" y="12" width="2" height="2" fill="white"/>
+            <rect x="10" y="12" width="2" height="2" fill="white"/>
+            <rect x="13" y="12" width="2" height="2" fill="white"/>
+          </svg>
+        `;
+      }
+      handleClick() {
+        showKeyboardShortcuts();
+      }
+    }
+    videojs.registerComponent('KeyboardHelpButton', KeyboardHelpButton);
+  }
+
   // Ref to always have the latest player instance
   const latestPlayerRef = useRef();
   useEffect(() => {
@@ -866,7 +939,13 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       const playerEl = player && player.el && player.el();
       if (!playerEl) return;
 
-      switch (e.key) { // Use 'e.key' here
+
+      // Don't handle keyboard events when typing in input fields
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+        return;
+      }
+
+      switch (e.key) {
         case 'ArrowRight': // Forward seek
           if (player) {
             player.currentTime(Math.min(player.duration(), player.currentTime() + 5));
@@ -874,6 +953,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           break;
         case 'ArrowLeft': // Backward seek
           if (player) {
+
             player.currentTime(Math.max(0, player.currentTime() - 5));
           }
           break;
@@ -912,30 +992,108 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
                 }
                 // IMPORTANT: Prevent the browser's default "Print" action for Ctrl/Cmd + P
                 e.preventDefault();
+
               }
-              break;
-        
+            }
+          }
+          break;
         case 's':
-        case 'S': // Screenshot with Alt + S
-          // FIX: Changed 'event.altKey' to 'e.altKey' and added 'e.preventDefault()'
+        case 'S': // Screenshot with Ctrl + S
           if (e.ctrlKey && player) {
             handleScreenshot(player);
-            e.preventDefault(); // Prevent browser default "Save page as" if it applies to Alt+S
           }
-          break; // This break belongs to the 's' and 'S' case
-
-
+          break;
         case 'm':
-        case 'M': // Modes button
-        if (e.ctrlKey && player) {
-          handleModesButton(player);
-          e.preventDefault();
-        }
+        case 'M': // Modes button with Ctrl + M
+          if (e.ctrlKey && player) {
+            e.preventDefault();
+            console.log('Triggering ModesButton (ctrl+M)');
+            handleModesButton(player);
+          }
+          break;
+        case 'ArrowUp': // Volume up
+          if (player) {
+            e.preventDefault();
+            const currentVolume = player.volume();
+            const newVolume = Math.min(1, currentVolume + 0.1);
+            player.volume(newVolume);
+            console.log('Volume up:', newVolume);
+          }
+          break;
+        case 'ArrowDown': // Volume down
+          if (player) {
+            e.preventDefault();
+            const currentVolume = player.volume();
+            const newVolume = Math.max(0, currentVolume - 0.1);
+            player.volume(newVolume);
+            console.log('Volume down:', newVolume);
+          }
+          break;
+        case '0': // Seek to beginning
+          if (player) {
+            e.preventDefault();
+            player.currentTime(0);
+            console.log('Seeking to beginning');
+          }
+          break;
+        case '1':
+        case '2':
+        case '3':
+        case '4':
+        case '5':
+        case '6':
+        case '7':
+        case '8':
+        case '9': // Seek to percentage (10% to 90%)
+          if (player) {
+            e.preventDefault();
+            const percentage = parseInt(e.key) * 10;
+            const seekTime = (player.duration() * percentage) / 100;
+            player.currentTime(seekTime);
+            console.log(`Seeking to ${percentage}%`);
+          }
+          break;
+        case 'Home': // Seek to beginning
+          if (player) {
+            e.preventDefault();
+            player.currentTime(0);
+            console.log('Seeking to beginning (Home)');
+          }
+          break;
+        case 'End': // Seek to end
+          if (player) {
+            e.preventDefault();
+            player.currentTime(player.duration());
+            console.log('Seeking to end (End)');
+          }
+          break;
+        case 'PageUp': // Seek forward 10 seconds
+          if (player) {
+            e.preventDefault();
+            player.currentTime(Math.min(player.duration(), player.currentTime() + 10));
+            console.log('Seeking forward 10 seconds');
+          }
+          break;
+        case 'PageDown': // Seek backward 10 seconds
+          if (player) {
+            e.preventDefault();
+            player.currentTime(Math.max(0, player.currentTime() - 10));
+            console.log('Seeking backward 10 seconds');
+          }
+          break;
+        case 'F1': // Show keyboard shortcuts help
+        case 'h':
+        case 'H': // Show keyboard shortcuts help with Ctrl+H
+          if (e.key === 'F1' || (e.ctrlKey && (e.key === 'h' || e.key === 'H'))) {
+            e.preventDefault();
+            showKeyboardShortcuts();
+          }
           break;
         default:
           break;
       }
     };
+    
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);

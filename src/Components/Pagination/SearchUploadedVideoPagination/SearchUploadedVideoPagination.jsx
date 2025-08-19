@@ -3,8 +3,10 @@ import PageNumberButton from '../PageNumberButton/PageNumberButton';
 import './SearchUploadedVideoPagination.scss';
 import { VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY, VIDEO_SEARCH_API_LIMIT } from "../../../constant"
 
+
 const SearchUploadedVideoPagination = ({ totalNumberofPages, currentPage, onPageChange }) => {
     const [startPageNo, setStartPageNo] = useState(0);
+
 
     // Calculate skip value for internal use
     const skip = (currentPage - 1) * VIDEO_SEARCH_API_LIMIT;
@@ -30,6 +32,7 @@ const SearchUploadedVideoPagination = ({ totalNumberofPages, currentPage, onPage
             
             console.log(`⬅️ Previous page: ${currentPage} → ${newPage}`);
             onPageChange(newPage);
+
         }
     };
 
@@ -127,6 +130,7 @@ const SearchUploadedVideoPagination = ({ totalNumberofPages, currentPage, onPage
             </button>
         </div>
     );
+
 };
 
 export default SearchUploadedVideoPagination;

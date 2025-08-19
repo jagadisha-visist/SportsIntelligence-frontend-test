@@ -13,6 +13,7 @@ import { addStandaloneFeedback } from "../../../redux/reducers/standaloneSlice";
 import { updateStandAloneVideoStatusFunction } from "../../../redux/network/standAloneApi";
 import styles from "./CreateFeedback.module.scss";
 import { error_GetFetchVideoContent, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, } from "../../../redux/reducers/videoSlice";
+
 import { getFetchGamePostFileThumbnail, getVideos } from "../../../redux/network/videoApi";
 import { POST_LIST_POST } from "../../../config/endpoints";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -49,6 +50,7 @@ import {
 import TagHelper from '../../../helpers/PostHelpers/TagHelper';
 import { FlashOnRounded } from "@mui/icons-material";
 import { GET_INDIVIDUAL_REPORT } from '../../../config/endpoints';
+
 import { NEW_FEEDBACKS_NOTIFICATION, VIDEO_SEARCH_API_LIMIT } from "../../../constant";
 import FetchLatestAiFeedbackPopUp from "./FechLatestAiFeedbackPopUp/FetchLatestAiFeedbackPopUp";
 import { appendVideosToList, updateVideoList } from "../../../redux/reducers/videoSlice";
@@ -73,7 +75,6 @@ const CreateFeedback = () => {
   });
   const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
-
   // Video navigation states - using Redux pagination system only
   const [videoList, setVideoList] = useState([]);
   const [totalVideos, setTotalVideos] = useState(0);
@@ -102,6 +103,7 @@ const CreateFeedback = () => {
   // Remove all localStorage dependencies
   const [positionUpdateTrigger, setPositionUpdateTrigger] = useState(0);
 
+
   const [onceTimeAnnotaions, setOnceTimeAnnotaions] = useState([]);
   const [audioComment, setAudioComment] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -125,13 +127,14 @@ const CreateFeedback = () => {
   const [videoLoaded, setVideoLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showVideoLoader, setShowVideoLoader] = useState(true);
-
   // Use Redux data instead of localStorage
   const [data, setData] = useState(null);
+
   const [frameRate, setFrameRate] = useState(30);
   const [videoThumbnails, setVideoThumbnails] = useState({});
   const [thumbnailLoading, setThumbnailLoading] = useState({});
   const thumbnailUrl = videoThumbnails[videoId] || "https://www.fisu.net/app/uploads/2023/09/badminton.jpg";
+
   const [videoKey, setVideoKey] = useState(Date.now()); // Force re-render video element
   const [isLoading, setIsLoading] = useState(false); // State for the loader
   const [isDownloading, setIsDownloading] = useState(false);
@@ -145,11 +148,13 @@ const CreateFeedback = () => {
   const intervalRef = useRef(null);
   const [contentRect, setContentRect] = useState({ width: 0, height: 0 });
 
+
   // Add ref to track if polling is already active
   const isPollingActiveRef = useRef(false);
 
   // Add ref to track if AI feedback has been fetched
   const aiFeedbackFetchedRef = useRef(false);
+
 
   // Get video data from Redux
   const { data: videoData, isStarted: isVideoDataLoading, totalNumberOfRecords } = useSelector(state => state.video.video);
@@ -230,6 +235,7 @@ const CreateFeedback = () => {
     return url.split("/").pop().split(".")[0]; // Extract filename without extension
   };
 
+
   // Get video title from data or URL
   const getVideoTitle = () => {
     if (data?.game?.[0]?.path) {
@@ -243,6 +249,7 @@ const CreateFeedback = () => {
   const videoTitle = getVideoTitle();
   // Remove localStorage storage - use component state instead
 
+
   // Video loading state management
   useEffect(() => {
     // Always show loader initially
@@ -253,6 +260,7 @@ const CreateFeedback = () => {
       const timer = setTimeout(() => {
         setShowVideoLoader(false);
       }, 500); // Small delay to show "Video ready!" message
+
 
       return () => clearTimeout(timer);
     }
@@ -701,11 +709,13 @@ const CreateFeedback = () => {
       getAiFeedbackState();
     }
 
+
     return (() => {
+
       clearInterval(intervalRef.current);
     });
-
   }, []);
+
 
   // Initialize navigation state when component mounts or video data changes
   useEffect(() => {
@@ -907,6 +917,7 @@ const CreateFeedback = () => {
         return;
       }
 
+
       // Strategy 2: Set loading state and fallback immediately
       setThumbnailLoading(prev => ({ ...prev, [reviewPostId]: true }));
       setVideoThumbnails((prev) => ({
@@ -914,9 +925,11 @@ const CreateFeedback = () => {
         [reviewPostId]: "https://www.fisu.net/app/uploads/2023/09/badminton.jpg",
       }));
 
+
       // Strategy 3: Fetch actual thumbnail with timeout
       if (tnPath) {
         try {
+
           // Create a promise with timeout
           const thumbnailPromise = getFetchGamePostFileThumbnail(
             jwtToken,
@@ -930,11 +943,12 @@ const CreateFeedback = () => {
 
           const thumbnailUrl = await Promise.race([thumbnailPromise, timeoutPromise]);
 
-          // Store in Redux state
+
           setVideoThumbnails((prev) => ({
             ...prev,
             [reviewPostId]: thumbnailUrl,
           }));
+
 
           setVideoKey(`video-${new Date().getTime()}`);
         } catch (error) {} finally {
@@ -1106,8 +1120,10 @@ const CreateFeedback = () => {
       try {
         if (playerRef?.current && typeof playerRef.current.currentTime === 'function') {
           currentTimes = playerRef.current.currentTime();
+
         } else {}
       } catch (error) {
+
         currentTimes = 0;
       }
 
@@ -1163,7 +1179,9 @@ const CreateFeedback = () => {
           }));
           playerRef.current.markers.add(markers); // Add updated markers
         }
+
       } catch (error) {}
+
     } catch (error) {
       toast.error("Failed to save annotation. Please try again.");
     } finally {
@@ -1217,6 +1235,13 @@ const CreateFeedback = () => {
   };
 
   const backNavigation = () => {
+    // Clear stored position when going back to ensure fresh calculation
+    localStorage.removeItem("currentVideoGlobalPosition");
+    localStorage.removeItem("currentPageContext");
+    localStorage.removeItem("currentPage");
+    localStorage.removeItem("currentVideoIndex");
+    localStorage.removeItem("previousPosition");
+    console.log("🧹 Cleared stored position data for fresh calculation");
     navigate("/coach_flow/pending-video");
   };
 
@@ -1261,8 +1286,10 @@ const CreateFeedback = () => {
       } else if (videoRef?.current) {
         videoRef.current.pause();
         setIsPaused(true);
+
       } else {}
     } catch (error) {}
+
   };
 
   const handlePlayVideo = () => {
@@ -1274,10 +1301,12 @@ const CreateFeedback = () => {
 
     try {
       if (playerRef?.current && typeof playerRef.current.play === 'function') {
+
         playerRef.current.play().catch((error) => {});
         setIsPaused(false);
       } else {}
     } catch (error) {}
+
   };
 
   const handleVideoEnd = () => {
@@ -1405,7 +1434,9 @@ const CreateFeedback = () => {
             }
           }
         }
+
       } catch (error) {}
+
 
       // Save to backend
       await saveFeedback(updatedAnnotations);
@@ -1787,6 +1818,7 @@ const CreateFeedback = () => {
     ? videoData.filter(video => video.state === "review_requested")
     : videoData;
 
+
   // Additional debug logging for position validation
   useEffect(() => {
     const testCases = [
@@ -1806,6 +1838,7 @@ const CreateFeedback = () => {
       const isCorrect = calculatedGlobalPosition === expectedGlobalPosition;
     });
   }, [videoId, currentPage, currentVideoIndex, totalRecords, actualTotalCount]);
+
 
   // Function to handle video click from Pending.js - Redux only
   const handleVideoClickFromPending = useCallback((clickedVideo, pageContext) => {
@@ -2054,7 +2087,6 @@ const CreateFeedback = () => {
             <span> @{dataFormatter(data?.updatedAt)}</span>
           </h1>
 
-
         </div>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
@@ -2076,12 +2108,12 @@ const CreateFeedback = () => {
                     className={`${styles.macos_nav_button} ${currentVideoIndex === 0 && currentPage === 1 || isVideoDataLoading ? styles.disabled : ''}`}
                     onClick={handlePreviousVideo}
                     disabled={currentVideoIndex === 0 && currentPage === 1 || isNavigating || isVideoDataLoading}
+
                     title="Previous Video (←)"
                   >
                     <FontAwesomeIcon icon={faChevronLeft} />
                   </button>
-
-                  <div className={styles.macos_video_counter}>
+              <div className={styles.macos_video_counter}>
                     {isNavigating || isVideoDataLoading ? (
                       <div className={styles.macos_spinner}></div>
                     ) : (
@@ -2089,6 +2121,7 @@ const CreateFeedback = () => {
                         <span>{calculateGlobalPosition().currentPosition}</span>
                         <span className={styles.macos_separator}>/</span>
                         <span>{calculateGlobalPosition().totalInSearch}</span>
+
                         <span className={styles.macos_page_info}>
                         </span>
                       </>
@@ -2099,6 +2132,7 @@ const CreateFeedback = () => {
                     className={`${styles.macos_nav_button} ${currentVideoIndex === (videoData?.length - 1) && currentPage === totalPages || isVideoDataLoading ? styles.disabled : ''}`}
                     onClick={handleNextVideo}
                     disabled={currentVideoIndex === (videoData?.length - 1) && currentPage === totalPages || isNavigating || isVideoDataLoading}
+
                     title="Next Video (→)"
                   >
                     <FontAwesomeIcon icon={faChevronRight} />
@@ -2107,10 +2141,12 @@ const CreateFeedback = () => {
               </div>
             )}
 
+
             {showVideoLoader && (
               <div className={styles.video_loader_with_thumbnail}>
                 {thumbnailUrl ? (
                   <div
+
                     className={styles.thumbnail_background}
                     style={{ backgroundImage: `url(${thumbnailUrl})` }}
                   />
@@ -2284,11 +2320,13 @@ const CreateFeedback = () => {
           </div>
         </div>
 
+
         {videoTagList.length > 0 && <GameVideoDetails videoTagList={videoTagList} />}
 
         <CoachClosingFeedback
           key={videoId} // Force re-render when video changes
           coachManualFeedback={data?.coachManualFeedback}
+
           readOnly={false}
         />
 

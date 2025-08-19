@@ -1,6 +1,5 @@
 import React from 'react';
 import './PageNumberButton.scss';
-
 const PageNumberButton = ({ pageNumber, isSelected, onClick }) => {
     const handleClick = () => {
         console.log(`📄 PageNumberButton clicked: ${pageNumber}`);
@@ -14,6 +13,7 @@ const PageNumberButton = ({ pageNumber, isSelected, onClick }) => {
             onClick={handleClick}
             title={`Go to page ${pageNumber}`}
             disabled={isSelected}
+
         >
             {pageNumber}
         </button>

@@ -112,12 +112,14 @@ const AnnotationStage = ({
     // Safe currentTime retrieval with null checks
     let currentTime = 0;
     try {
+
       // Add null check for playerRef
       if (!playerRef) {
         console.warn("AnnotationStage: playerRef is not provided");
         return false;
       }
       
+
       if (playerRef?.current && typeof playerRef.current.currentTime === 'function') {
         currentTime = playerRef.current.currentTime();
       } else {
@@ -144,7 +146,7 @@ const AnnotationStage = ({
     return currentTime >= startTime && currentTime <= endTime;
   });
 
-  // All early returns moved to the end, after all hooks
+
   if (!videoRef) {
     console.warn("AnnotationStage: videoRef is not provided");
     return null;
