@@ -1,3 +1,4 @@
+
 # Video Navigation Feature
 
 ## Overview
@@ -68,3 +69,4 @@ The feature is automatically enabled when there are multiple videos in the pendi
 - Redux for video data management
 - React Router for navigation
 - Existing video player and annotation systems 
+

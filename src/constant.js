@@ -1,4 +1,4 @@
-export const VIDEO_SEARCH_API_LIMIT = 9;
+export const VIDEO_SEARCH_API_LIMIT = 12;
 export const SEARCH_BOX = 
     {
         VIDEO_SEARCH : 

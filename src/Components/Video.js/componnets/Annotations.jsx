@@ -24,6 +24,9 @@ const AnnotationStage = ({
 
   // Calculate the actual video content area (excluding letterboxing)
   const updateContentRect = () => {
+    // Add null check for videoRef
+    if (!videoRef || !videoRef.current) return;
+    
     const video = videoRef.current;
     if (!video) return;
     const videoWidth = video.videoWidth;
@@ -54,19 +57,26 @@ const AnnotationStage = ({
   };
 
   useEffect(() => {
+    // Only run if videoRef exists
+    if (!videoRef) return;
+    
     updateContentRect();
     window.addEventListener("resize", updateContentRect);
+    
+    // Add null check before accessing videoRef.current
     if (videoRef.current) {
       videoRef.current.addEventListener("loadedmetadata", updateContentRect);
     }
+    
     return () => {
       window.removeEventListener("resize", updateContentRect);
-      if (videoRef.current) {
+      // Add null check before accessing videoRef.current
+      if (videoRef && videoRef.current) {
         videoRef.current.removeEventListener("loadedmetadata", updateContentRect);
       }
     };
-    // eslint-disable-next-line
-  }, [videoRef.current]);
+    // Remove videoRef.current from dependency array and use videoRef instead
+  }, [videoRef, onContentRectChange]);
 
   // Use Konva's pointer position, but adjust for offset
   const getPointer = (e) => {
@@ -102,6 +112,14 @@ const AnnotationStage = ({
     // Safe currentTime retrieval with null checks
     let currentTime = 0;
     try {
+
+      // Add null check for playerRef
+      if (!playerRef) {
+        console.warn("AnnotationStage: playerRef is not provided");
+        return false;
+      }
+      
+
       if (playerRef?.current && typeof playerRef.current.currentTime === 'function') {
         currentTime = playerRef.current.currentTime();
       } else {
@@ -127,6 +145,17 @@ const AnnotationStage = ({
     
     return currentTime >= startTime && currentTime <= endTime;
   });
+
+
+  if (!videoRef) {
+    console.warn("AnnotationStage: videoRef is not provided");
+    return null;
+  }
+
+  if (!playerRef) {
+    console.warn("AnnotationStage: playerRef is not provided");
+    return null;
+  }
 
   // Add null check for videoDimensions
   if (!videoDimensions || !videoDimensions.width || !videoDimensions.height) {

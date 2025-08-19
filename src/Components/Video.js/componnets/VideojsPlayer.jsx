@@ -169,22 +169,16 @@ console.warn = (...args) => {
 };
 
 const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions: parentSetVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key, isPlayerSide, showAnnotations }) => {
-  console.log('VideoPlayer isPlayerSide:', isPlayerSide);
   const [isPlayerActive, setIsPlayerActive] = useState(false);
   const [annotationsLoaded, setAnnotationsLoaded] = useState(false);
-  
-  useEffect(() => {
 
-             console.log("vidssssssssssssssssssss", videoLoaded, videoContent,playerRef , videoRef,videoKey);
+  useEffect(() => {}, []);
 
-  }, []);
-  
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
-  
+
 
   const playerMarkers = (annotations) => {
-    console.log("playerMakers-----------------", annotations);
     if (!playerRef.current) {
       console.error("Player instance is not available.");
       return;
@@ -194,9 +188,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     if (typeof playerRef.current.markers !== 'function') {
       console.warn("VideoJS markers plugin is not available. Skipping marker initialization.");
       // Try to initialize markers manually if plugin is not available
-      if (playerRef.current.markers && typeof playerRef.current.markers === 'object') {
-        console.log("Attempting to use markers object directly");
-      } else {
+      if (playerRef.current.markers && typeof playerRef.current.markers === 'object') {} else {
         return;
       }
     }
@@ -235,8 +227,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         };
       });
 
-    console.log("Markers to add:", markersToAdd);
-    
     // Add custom CSS for the marker classes only once
     const existingStyle = document.getElementById('marker-styles');
     if (!existingStyle) {
@@ -252,7 +242,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       `;
       document.head.appendChild(style);
     }
-    
+
     try {
       // Clear existing markers first
       playerRef.current.markers({
@@ -269,8 +259,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           bottom: "-8px",
         },
         onMarkerClick: (marker) => {
-          // Seek to the marker's time when clicked
-          console.log("Marker clicked at time:", marker.time, currentTime);
           if (playerRef.current) {
             playerRef.current.currentTime(marker.time);
             playerRef.current.play();
@@ -278,7 +266,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         },
         onMarkerReached: (marker) => {
           const time = playerRef.current.currentTime();
-          console.log(`Reached marker at time: ${marker.time} with text: ${time}`);
           // Pause the video when marker is reached
           if (playerRef.current && !playerRef.current.paused()) {
             playerRef.current.pause();
@@ -301,8 +288,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           bottom: "-8px",
         },
         onMarkerClick: (marker) => {
-          // Seek to the marker's time when clicked
-          console.log("Marker clicked at time:", marker.time, currentTime);
           if (playerRef.current) {
             playerRef.current.currentTime(marker.time);
             playerRef.current.play();
@@ -310,9 +295,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         },
         onMarkerReached: (marker) => {
           const time = playerRef.current.currentTime();
-          console.log(
-            `Reached marker at time: ${marker.time} with text: ${time}`
-          );
         },
       });
     } catch (error) {
@@ -327,11 +309,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       if (playerRef.current) {
 
         if (annotations?.length > 0) {
-
-          console.log("Initializing markers with annotations:", annotations);
-
           playerMarkers(annotations); // Initialize markers with annotations
-
         } else {
 
           // playerMarkers(annotations);
@@ -397,9 +375,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   };
 
   const loadVideo = useCallback(() => {
-    // Check if the video reference, videoLoaded, and annotations are ready
-
-    console.log("loadVideo" , videoLoaded, "annotationsLoaded:", annotationsLoaded);
     if (videoRef.current && !playerRef.current && videoLoaded && annotationsLoaded) {
       try {
         const videoUrl =
@@ -483,12 +458,9 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               borderRadius: "1px",
               bottom: "-8px",
             },
-            onMarkerClick: marker => {
-              console.log("Marker clicked at time:", marker.time, currentTime);
-            },
+            onMarkerClick: marker => {},
             onMarkerReached: marker => {
               const time = player.currentTime();
-              console.log(`Reached marker at time: ${marker.time} with text: ${time}`);
               // Pause the video when marker is reached
               if (player && !player.paused()) {
                 player.pause();
@@ -500,7 +472,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           const videoWidth = player.videoWidth();
           const videoHeight = player.videoHeight();
           const videoRatio = videoWidth / videoHeight;
-          console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
           if (typeof setFrameRate === 'function') {
           setFrameRate(videoRatio);
           }
@@ -520,9 +491,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               error
             );
           }
-
-          // Update state with the detected frame rate
-          console.log(`Frame rate set to: ${detectedFps} FPS`);
         });
 
         player.on("timeupdate", () => {
@@ -532,16 +500,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           }
         });
 
-        player.on("play", () => {
-          console.log("Video is play");
-        });
-        player.on("pause", () => {
-          console.log("Video is pause");
-          console.log(
-            "currentTimeRef.current===",
-            playerRef.current.currentTime()
-          );
-        });
+        player.on("play", () => {});
+        player.on("pause", () => {});
 
         player.on("canplay", () => {
           setLoading(false);
@@ -694,19 +654,17 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
         // Debug logging
         if (updatedAnnotations.length > 0) {
-          console.log(`Current time: ${currentTime.toFixed(4)}`);
-          console.log(`Checking ${updatedAnnotations.length} annotations for matches`);
           updatedAnnotations.forEach((annotation, index) => {
             if (annotation?.timeRange?.startTime) {
-              const diff = annotation.timeRange.startTime - currentTime;
-              console.log(`Annotation ${index}: time=${annotation.timeRange.startTime.toFixed(4)}, ` +
-                         `diff=${diff.toFixed(4)}s, processed=${annotation.processed}`);
+              const diff = Math.abs(annotation.timeRange.startTime - currentTime);
+
             }
           });
         }
 
         if (matchingAnnotation) {
           try {
+
             // First seek to the exact annotation time
             if (player && typeof player.currentTime === 'function') {
               player.currentTime(matchingAnnotation.timeRange.startTime);
@@ -716,6 +674,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
                   player.pause();
                 }
               }, 50);
+
             }
 
             // Update the matching annotation's processed status
@@ -727,11 +686,14 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               return annotation;
             });
 
-            console.log(
-              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
-                4
-              )}, currentTime: ${currentTime.toFixed(4)}`
-            );
+
+            if (!isPaused) {
+              // If the player is playing, seek to the annotation time
+              if (player && typeof player.currentTime === 'function') {
+                player.currentTime(matchingAnnotation.timeRange.startTime); // Seek accurately
+              }
+            }
+
           } catch (error) {
             console.warn("⚠️ Error in annotation processing:", error);
           }
@@ -754,14 +716,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
       // Set an interval to check every millisecond
       intervalId = setInterval(stopAtAnnotation, checkInterval);
-      console.log("✅ Annotation interval started");
     }
 
     // Cleanup the interval when the component unmounts or dependencies change
     return () => {
       if (intervalId) {
         clearInterval(intervalId);
-        console.log("✅ Annotation interval cleared");
       }
     };
   }, [annotations, frameRate, isPaused, env, videoId]);
@@ -772,13 +732,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       try {
         const response = await getCoachFeedback(jwtToken, videoId);
         const data = response.data.feedbacks;
-        
+
 
         if (!Array.isArray(data)) {
           throw new Error("Invalid data format received from the server.");
         }
 
-        console.log("Fetched annotation data:", data,response?.data?.areNewAiFeedbacksPresent);
         setAnnotations(data);
         setAnnotationsLoaded(true);
         if (setDisplayDialogBoxForNewAIFeedbacks && typeof setDisplayDialogBoxForNewAIFeedbacks === 'function') {
@@ -890,7 +849,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       }
     };
   }, []);
-;
 
   // Extract screenshot logic
   function handleScreenshot(player) {
@@ -977,13 +935,10 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   useEffect(() => {
     // Keyboard shortcuts integration (robust global listener)
     const handleKeyDown = (e) => {
-      console.log('Global keydown event:', e.key);
       const player = latestPlayerRef.current;
       const playerEl = player && player.el && player.el();
       if (!playerEl) return;
-      
-      // Debug log
-      console.log('Keydown event:', e.key, 'Player element:', playerEl);
+
 
       // Don't handle keyboard events when typing in input fields
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
@@ -993,53 +948,51 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       switch (e.key) {
         case 'ArrowRight': // Forward seek
           if (player) {
-            e.preventDefault();
-            console.log('Seeking forward');
             player.currentTime(Math.min(player.duration(), player.currentTime() + 5));
           }
           break;
         case 'ArrowLeft': // Backward seek
           if (player) {
-            e.preventDefault();
-            console.log('Seeking backward');
+
             player.currentTime(Math.max(0, player.currentTime() - 5));
           }
           break;
         case ' ': // Spacebar: Play/Pause
-          e.preventDefault();
-          if (player && player.paused()) {
-            console.log('Triggering Play');
+          e.preventDefault(); // Use 'e.preventDefault()'
+          if (player.paused()) {
             player.play();
-          } else if (player) {
-            console.log('Triggering Pause');
+          } else {
             player.pause();
           }
           break;
-        case 'f':
-        case 'F': // Fullscreen with Ctrl + F (Cmd + F on Mac)
-          if ((e.ctrlKey || e.metaKey) && player) {
-            e.preventDefault();
-            if (!player.isFullscreen()) {
-              console.log('Requesting Fullscreen');
-              player.requestFullscreen();
-            } else {
-              console.log('Exiting Fullscreen');
-              player.exitFullscreen();
-            }
-          }
-          break;
-        case 'p':
-        case 'P': // Picture-in-Picture with Ctrl + P (Cmd + P on Mac)
-          if ((e.ctrlKey || e.metaKey) && player) {
-            e.preventDefault();
-            const videoEl = player.el().querySelector('video');
-            if (videoEl && document.pictureInPictureEnabled) {
-              if (document.pictureInPictureElement) {
-                console.log('Exiting PiP');
-                document.exitPictureInPicture();
-              } else {
-                console.log('Requesting PiP');
-                videoEl.requestPictureInPicture();
+          case 'f':
+            case 'F': // Fullscreen with Ctrl + F (Cmd + F on Mac)
+              // Check for Ctrl (Windows) or Cmd (Mac) being pressed
+              if ((e.ctrlKey || e.metaKey) && player) {
+                if (!player.isFullscreen()) {
+                  player.requestFullscreen();
+                } else {
+                  player.exitFullscreen();
+                }
+                // IMPORTANT: Prevent the browser's default "Find" action for Ctrl/Cmd + F
+                e.preventDefault();
+              }
+              break;
+          case 'p':
+            case 'P': // Picture-in-Picture with Ctrl + P (Cmd + P on Mac)
+              // Check for Ctrl (Windows) or Cmd (Mac) being pressed
+              if ((e.ctrlKey || e.metaKey) && player) {
+                const videoEl = player.el().querySelector('video');
+                if (videoEl && document.pictureInPictureEnabled) {
+                  if (document.pictureInPictureElement) {
+                    document.exitPictureInPicture();
+                  } else {
+                    videoEl.requestPictureInPicture();
+                  }
+                }
+                // IMPORTANT: Prevent the browser's default "Print" action for Ctrl/Cmd + P
+                e.preventDefault();
+
               }
             }
           }
@@ -1047,8 +1000,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         case 's':
         case 'S': // Screenshot with Ctrl + S
           if (e.ctrlKey && player) {
-            e.preventDefault();
-            console.log('Taking Screenshot (ctrl + S)');
             handleScreenshot(player);
           }
           break;

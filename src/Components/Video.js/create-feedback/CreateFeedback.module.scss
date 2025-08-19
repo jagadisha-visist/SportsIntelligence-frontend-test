@@ -238,6 +238,23 @@
       animation: spin 1s linear infinite;
     }
   }
+  .cache_stats {
+    position: absolute;
+    top: 60px;
+    right: 16px;
+    background: rgba(0, 0, 0, 0.8);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-family: 'SF Mono', 'Monaco', 'Inconsolata', monospace;
+    pointer-events: none;
+    opacity: 0.8;
+    
+    small {
+      color: #ccc;
+    }
+  }
 
   .macos_separator {
     margin: 0 2px;
@@ -422,6 +439,86 @@
       margin: 0;
       flex: 1;
     }
+
+    
+    .video_count_display {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: linear-gradient(135deg, rgba(36, 126, 69, 0.1) 0%, rgba(2, 107, 51, 0.1) 100%);
+      border: 1px solid rgba(36, 126, 69, 0.2);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: $primary_color;
+      box-shadow: 0 2px 8px rgba(36, 126, 69, 0.08);
+      transition: all 0.2s ease;
+      
+      &:hover {
+        box-shadow: 0 4px 12px rgba(36, 126, 69, 0.12);
+        transform: translateY(-1px);
+      }
+      
+      .current_count {
+        background: $primary_color;
+        color: $white_text_color;
+        font-size: 1.1rem;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 0.25rem 0.5rem;
+        min-width: 2rem;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(36, 126, 69, 0.2);
+      }
+      
+      .separator {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: $primary_color;
+      }
+      
+      .total_count {
+        background: $cta_color;
+        color: $white_text_color;
+        font-size: 1.1rem;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 0.25rem 0.5rem;
+        min-width: 2rem;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(2, 107, 51, 0.2);
+      }
+      
+      .videos_text {
+        color: $primary_color;
+        font-weight: 600;
+      }
+      
+      .page_info {
+        color: rgba(36, 126, 69, 0.7);
+        font-size: 0.85rem;
+        font-weight: 500;
+        margin-left: 0.5rem;
+      }
+      
+      @media (max-width: 768px) {
+        font-size: 0.85rem;
+        padding: 0.5rem 0.75rem;
+        
+        .current_count,
+        .total_count {
+          font-size: 1rem;
+          padding: 0.2rem 0.4rem;
+          min-width: 1.5rem;
+        }
+        
+        .page_info {
+          font-size: 0.75rem;
+        }
+      }
+    }
+
   }
 
   .video_section {

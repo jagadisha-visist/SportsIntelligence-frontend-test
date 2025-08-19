@@ -1,32 +1,29 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import './SearchVideos.scss';
 
 const SearchVideos = ({ setSearchText, existingSearchText, placeholderText }) => {
   const [searchTerm, setSearchTerm] = useState(existingSearchText || "");
+  const prevExistingSearchText = useRef(existingSearchText);
 
-  // Log props and state for debugging
+  // Update local state when prop changes
   useEffect(() => {
-    console.log("SearchVideos: existingSearchText =", existingSearchText);
-    console.log("SearchVideos: searchTerm =", searchTerm);
-    setSearchTerm(existingSearchText || "");
+    if (prevExistingSearchText.current !== existingSearchText) {
+      setSearchTerm(existingSearchText || "");
+      prevExistingSearchText.current = existingSearchText;
+    }
   }, [existingSearchText]);
 
   const handleInputChange = (e) => {
     const value = e.target.value;
-    console.log("SearchVideos: Input changed, value =", value);
     setSearchTerm(value);
     if (value.trim() === "") {
-      console.log("SearchVideos: Clearing search text");
       setSearchText("");
     }
   };
 
   const handleSearch = () => {
-    console.log("SearchVideos: Search triggered, searchTerm =", searchTerm);
     setSearchText(searchTerm.trim());
   };
-
-  console.log("SearchVideos: Rendering, searchTerm =", searchTerm);
 
   return (
     <div className="search-container">
@@ -37,7 +34,6 @@ const SearchVideos = ({ setSearchText, existingSearchText, placeholderText }) =>
         onChange={handleInputChange}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
-            console.log("SearchVideos: Enter pressed, searchTerm =", searchTerm);
             handleSearch();
           }
         }}
