@@ -938,113 +938,115 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       const player = latestPlayerRef.current;
       const playerEl = player && player.el && player.el();
       if (!playerEl) return;
-
-
+  
       // Don't handle keyboard events when typing in input fields
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") {
         return;
       }
-
+  
       switch (e.key) {
-        case 'ArrowRight': // Forward seek
+        case "ArrowRight": // Forward seek
           if (player) {
             player.currentTime(Math.min(player.duration(), player.currentTime() + 5));
           }
           break;
-        case 'ArrowLeft': // Backward seek
+  
+        case "ArrowLeft": // Backward seek
           if (player) {
-
             player.currentTime(Math.max(0, player.currentTime() - 5));
           }
           break;
-        case ' ': // Spacebar: Play/Pause
-          e.preventDefault(); // Use 'e.preventDefault()'
+  
+        case " ": // Spacebar: Play/Pause
+          e.preventDefault();
           if (player.paused()) {
             player.play();
           } else {
             player.pause();
           }
           break;
-          case 'f':
-            case 'F': // Fullscreen with Ctrl + F (Cmd + F on Mac)
-              // Check for Ctrl (Windows) or Cmd (Mac) being pressed
-              if ((e.ctrlKey || e.metaKey) && player) {
-                if (!player.isFullscreen()) {
-                  player.requestFullscreen();
-                } else {
-                  player.exitFullscreen();
-                }
-                // IMPORTANT: Prevent the browser's default "Find" action for Ctrl/Cmd + F
-                e.preventDefault();
-              }
-              break;
-          case 'p':
-            case 'P': // Picture-in-Picture with Ctrl + P (Cmd + P on Mac)
-              // Check for Ctrl (Windows) or Cmd (Mac) being pressed
-              if ((e.ctrlKey || e.metaKey) && player) {
-                const videoEl = player.el().querySelector('video');
-                if (videoEl && document.pictureInPictureEnabled) {
-                  if (document.pictureInPictureElement) {
-                    document.exitPictureInPicture();
-                  } else {
-                    videoEl.requestPictureInPicture();
-                  }
-                }
-                // IMPORTANT: Prevent the browser's default "Print" action for Ctrl/Cmd + P
-                e.preventDefault();
-
-              }
+  
+        case "f":
+        case "F": // Fullscreen with Ctrl + F (Cmd + F on Mac)
+          if ((e.ctrlKey || e.metaKey) && player) {
+            if (!player.isFullscreen()) {
+              player.requestFullscreen();
+            } else {
+              player.exitFullscreen();
             }
+            e.preventDefault(); // Prevent browser Find action
           }
           break;
-        case 's':
-        case 'S': // Screenshot with Ctrl + S
+  
+        case "p":
+        case "P": // Picture-in-Picture with Ctrl + P (Cmd + P on Mac)
+          if ((e.ctrlKey || e.metaKey) && player) {
+            const videoEl = player.el().querySelector("video");
+            if (videoEl && document.pictureInPictureEnabled) {
+              if (document.pictureInPictureElement) {
+                document.exitPictureInPicture();
+              } else {
+                videoEl.requestPictureInPicture();
+              }
+            }
+            e.preventDefault(); // Prevent browser Print action
+          }
+          break;
+  
+        case "s":
+        case "S": // Screenshot with Ctrl + S
           if (e.ctrlKey && player) {
+            e.preventDefault();
             handleScreenshot(player);
           }
           break;
-        case 'm':
-        case 'M': // Modes button with Ctrl + M
+  
+        case "m":
+        case "M": // Modes button with Ctrl + M
           if (e.ctrlKey && player) {
             e.preventDefault();
-            console.log('Triggering ModesButton (ctrl+M)');
+            console.log("Triggering ModesButton (ctrl+M)");
             handleModesButton(player);
           }
           break;
-        case 'ArrowUp': // Volume up
+  
+        case "ArrowUp": // Volume up
           if (player) {
             e.preventDefault();
             const currentVolume = player.volume();
             const newVolume = Math.min(1, currentVolume + 0.1);
             player.volume(newVolume);
-            console.log('Volume up:', newVolume);
+            console.log("Volume up:", newVolume);
           }
           break;
-        case 'ArrowDown': // Volume down
+  
+        case "ArrowDown": // Volume down
           if (player) {
             e.preventDefault();
             const currentVolume = player.volume();
             const newVolume = Math.max(0, currentVolume - 0.1);
             player.volume(newVolume);
-            console.log('Volume down:', newVolume);
+            console.log("Volume down:", newVolume);
           }
           break;
-        case '0': // Seek to beginning
+  
+        case "0": // Seek to beginning
           if (player) {
             e.preventDefault();
             player.currentTime(0);
-            console.log('Seeking to beginning');
+            console.log("Seeking to beginning");
           }
           break;
-        case '1':
-        case '2':
-        case '3':
-        case '4':
-        case '5':
-        case '6':
-        case '7':
-        case '8':
-        case '9': // Seek to percentage (10% to 90%)
+  
+        case "1":
+        case "2":
+        case "3":
+        case "4":
+        case "5":
+        case "6":
+        case "7":
+        case "8":
+        case "9": // Seek to percentage (10% to 90%)
           if (player) {
             e.preventDefault();
             const percentage = parseInt(e.key) * 10;
@@ -1053,52 +1055,59 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             console.log(`Seeking to ${percentage}%`);
           }
           break;
-        case 'Home': // Seek to beginning
+  
+        case "Home": // Seek to beginning
           if (player) {
             e.preventDefault();
             player.currentTime(0);
-            console.log('Seeking to beginning (Home)');
+            console.log("Seeking to beginning (Home)");
           }
           break;
-        case 'End': // Seek to end
+  
+        case "End": // Seek to end
           if (player) {
             e.preventDefault();
             player.currentTime(player.duration());
-            console.log('Seeking to end (End)');
+            console.log("Seeking to end (End)");
           }
           break;
-        case 'PageUp': // Seek forward 10 seconds
+  
+        case "PageUp": // Seek forward 10 seconds
           if (player) {
             e.preventDefault();
             player.currentTime(Math.min(player.duration(), player.currentTime() + 10));
-            console.log('Seeking forward 10 seconds');
+            console.log("Seeking forward 10 seconds");
           }
           break;
-        case 'PageDown': // Seek backward 10 seconds
+  
+        case "PageDown": // Seek backward 10 seconds
           if (player) {
             e.preventDefault();
             player.currentTime(Math.max(0, player.currentTime() - 10));
-            console.log('Seeking backward 10 seconds');
+            console.log("Seeking backward 10 seconds");
           }
           break;
-        case 'F1': // Show keyboard shortcuts help
-        case 'h':
-        case 'H': // Show keyboard shortcuts help with Ctrl+H
-          if (e.key === 'F1' || (e.ctrlKey && (e.key === 'h' || e.key === 'H'))) {
+  
+        case "F1": // Show keyboard shortcuts help
+        case "h":
+        case "H": // Show keyboard shortcuts help with Ctrl+H
+          if (e.key === "F1" || (e.ctrlKey && (e.key === "h" || e.key === "H"))) {
             e.preventDefault();
             showKeyboardShortcuts();
           }
           break;
+  
         default:
           break;
       }
     };
-    
-    window.addEventListener('keydown', handleKeyDown);
+  
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);  // Always declare annotation-related state (hooks must not be conditional)
+  }, []);
+   // Always declare annotation-related state (hooks must not be conditional)
   const [videoDimensions, setVideoDimensions] = React.useState({ width: 0, height: 0, top: 0, left: 0 });
   const [newAnnotation, setNewAnnotation] = React.useState(null);
   const [drawing, setDrawing] = React.useState(false);

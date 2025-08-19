@@ -90,34 +90,8 @@ const Pending = () => {
     // Derived state
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
-
-    const [videos, setVideos] = useState([]);
-    const [selectedVideo, setSelectedVideo] = useState(null);
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [page, setPage] = useState(1); // State to manage the current page
-    const [totalPages, setTotalPages] = useState(1); // Total pages from the response
-    const [sortOption, setSortOption] = useState('newToOld'); // Fix: Change from 'default' to 'newToOld'
-    const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
-    const [updateTrigger, setUpdateTrigger] = useState(false);
-    const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [thumbnailLoading, setThumbnailLoading] = useState({});
-    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);   
-    const [skip, setSkip] = useState(0);
-
-    const [searchTerm, setSearchTerm] = useState("");
-    const searchTermKey = "searchText_Pending";
-    const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
-    const [paginationKey, setPaginationKey] = useState(0);
-    const [isInitialized, setIsInitialized] = useState(false);
-
-    // Move useSelector to the top to avoid hoisting issues
-    let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
-    let postCountData = useSelector(state => state.video.videosCount);
-
-    // Add back the missing variables after useSelector
-    const COUNT = Math.ceil(postCountData?.data?.count / limit)
-    const videocoutn = postCountData?.data?.count
-
+    
+    // Sort options
     const sortOptions = [
         { value: 'feedbackPriority', label: 'Sort By' },
         { value: 'feedbackPriority', label: 'Feedback Priority' },
@@ -186,11 +160,9 @@ const Pending = () => {
                     sortOption,
                     component: 'pending'
                 }
-
             });
         }
     }, [totalNumberOfRecords, currentPage, searchTerm, sortOption, dispatch]);
-
 
     // Scroll to top when page changes
     useEffect(() => {
@@ -206,7 +178,6 @@ const Pending = () => {
                 return;
             }
             
-
             const loadThumbnails = async () => {
                 // Only load thumbnails for videos that don't already have them
                 const videosNeedingThumbnails = data.filter(video => !videoThumbnails[video._id]);
@@ -273,34 +244,10 @@ const Pending = () => {
         localStorage.setItem("videoLinkInObjectStore", video.game[0].path);
         
         // Store user data
-
         if (env !== "standalone") {
             const { firstName, lastName } = video?.poster?.profileData?.name || {};
             localStorage.setItem("firstname", firstName || "");
             localStorage.setItem("lastname", lastName || "");
-
-            console.log("First Name:", firstName, "Last Name:", lastName);
-        }
-        if (env === "standalone") {
-            return null;
-        }
-    }
-
-    const setSearchText = (searchText) => {
-    if(searchTerm !== searchText) {
-        console.log("setting searchterm", searchText);
-        
-        // Clear pagination state when search term changes
-        localStorage.removeItem('pendingPaginationState');
-        console.log("🧹 Cleared pagination state due to search term change");
-        
-        //  Save current pagination state before searching
-        if (searchText && searchText.trim() !== "" && !searchTerm) {
-            setPreSearchPaginationState({
-                skip: skip,
-                page: page
-            });
-
         }
         
         // Navigate to CreateFeedback
@@ -349,240 +296,6 @@ const Pending = () => {
 
 
 
-    // Function to clear thumbnail cache (useful for debugging or when thumbnails are corrupted)
-    const clearThumbnailCache = () => {
-        localStorage.removeItem('videoThumbnails');
-        setVideoThumbnails({});
-        setThumbnailLoading({});
-        console.log('🗑️ Thumbnail cache cleared');
-    };
-
-    // Function to reset pagination state
-    const resetPaginationState = () => {
-        console.log("🔄 Resetting pagination state to page 1, skip 0");
-        setPage(1);
-        setSkip(0);
-        localStorage.removeItem('pendingPaginationState');
-        localStorage.removeItem('currentPageContext');
-        console.log("🧹 Cleared pagination state from localStorage");
-    };
-
-    // Debug function to test API directly - single call only
-    const testApiDirectly = async () => {
-        if (!jwtToken || !userId) return;
-        
-        console.log("🧪 Testing API directly with current page settings...");
-        console.log("🔍 Current user ID:", userId);
-        console.log("🔍 Current page:", page, "Current skip:", skip);
-        
-        // Test only the current page settings
-        const payload = {
-            "condition": {
-                "state": ["review_requested"],
-                "searchTerm": searchTerm,
-                "poster": userId
-            },
-            "sort": sortOption === 'newToOld' ? { "updatedAt": -1 } : { "updatedAt": 1 },
-            "skip": skip,
-            "limit": VIDEO_SEARCH_API_LIMIT
-        };
-        
-        try {
-            const apiUrl = new URL(POST_LIST_POST);
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            });
-            
-            const data = await response.json();
-            console.log(`🧪 API Test Result:`, {
-                code: data.code,
-                totalNumberOfRecords: data.data?.totalNumberOfRecords,
-                searchResultsLength: data.data?.searchResults?.length || 0,
-                message: data.message,
-                currentPage: page,
-                currentSkip: skip,
-                expectedSkip: page - 1,
-                isSkipCorrect: skip === (page - 1)
-            });
-        } catch (error) {
-            console.error(`🧪 API test failed:`, error);
-        }
-    };
-
-    // Function to manually navigate to a specific page
-    const navigateToPage = (pageNumber) => {
-        const newSkip = pageNumber - 1; // Skip = previous page number
-        console.log(`🔄 Manually navigating to page ${pageNumber} (skip: ${newSkip})`);
-        setPage(pageNumber);
-        setSkip(newSkip);
-        
-        // Update pagination state
-        const paginationState = {
-            currentPage: pageNumber,
-            skip: newSkip,
-            timestamp: Date.now(),
-            searchTerm: searchTerm,
-            sortOption: sortOption
-        };
-        localStorage.setItem('pendingPaginationState', JSON.stringify(paginationState));
-        console.log(`💾 Updated pagination state for page ${pageNumber}`);
-    };
-
-    // Function to show expected skip values for all pages
-    const showExpectedSkipValues = () => {
-        const totalVideos = totalNumberOfRecords || 23; // Use actual count or default to 23
-        const totalPages = Math.ceil(totalVideos / VIDEO_SEARCH_API_LIMIT);
-        
-        console.log(`📊 Expected Skip Values for ${totalVideos} videos (${totalPages} pages):`);
-        console.log(`📄 Videos per page: ${VIDEO_SEARCH_API_LIMIT}`);
-        
-        for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
-            const skip = pageNum - 1; // Skip = previous page number
-            const startVideo = skip * VIDEO_SEARCH_API_LIMIT + 1;
-            const endVideo = Math.min((skip + 1) * VIDEO_SEARCH_API_LIMIT, totalVideos);
-            
-            console.log(`📄 Page ${pageNum}: skip = ${skip} (previous page: ${skip}) → Videos ${startVideo}-${endVideo}`);
-        }
-        
-        console.log(`🔍 Current state: Page ${page}, Skip ${skip}, Expected skip: ${page - 1}`);
-    };
-
-    // Function to test specific page
-    const testSpecificPage = async (pageNumber) => {
-        if (!jwtToken || !userId) return;
-        
-        const skip = pageNumber - 1; // Skip = previous page number
-        console.log(`🧪 Testing page ${pageNumber} (skip: ${skip})`);
-        
-        const payload = {
-            "condition": {
-                "state": ["review_requested"],
-                "searchTerm": "",
-                "poster": userId
-            },
-            "sort": { "updatedAt": -1 },
-            "skip": skip,
-            "limit": VIDEO_SEARCH_API_LIMIT
-        };
-        
-        try {
-            const apiUrl = new URL(POST_LIST_POST);
-            const response = await fetch(apiUrl, {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${jwtToken}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(payload)
-            });
-            
-            const data = await response.json();
-            console.log(`🧪 Page ${pageNumber} Result:`, {
-                code: data.code,
-                totalNumberOfRecords: data.data?.totalNumberOfRecords,
-                searchResultsLength: data.data?.searchResults?.length || 0,
-                message: data.message,
-                skip: skip,
-                expectedVideos: `videos ${skip * VIDEO_SEARCH_API_LIMIT + 1} to ${(skip + 1) * VIDEO_SEARCH_API_LIMIT}`
-            });
-            
-            if (data.data?.searchResults?.length > 0) {
-                console.log(`✅ Page ${pageNumber} videos:`, data.data.searchResults.map(v => v._id));
-            } else {
-                console.warn(`❌ Page ${pageNumber} returned no videos`);
-            }
-        } catch (error) {
-            console.error(`🧪 Page ${pageNumber} test failed:`, error);
-        }
-    };
-
-    // Function to fetch complete dataset for navigation - using 9 videos per page
-    const fetchCompleteDataset = async () => {
-        if (!jwtToken || !userId || env === "standalone") return;
-        
-        console.log("🚀 Fetching complete dataset for navigation using 9 videos per page...");
-        
-        try {
-            const allVideos = [];
-            let skip = 0;
-            const limit = VIDEO_SEARCH_API_LIMIT; // Use 9 videos per request (same as pagination)
-            let hasMoreVideos = true;
-            let totalCount = 0;
-            let requestCount = 0;
-            
-            while (hasMoreVideos) {
-                requestCount++;
-                console.log(`📡 API Request ${requestCount}: Fetching videos ${skip + 1} to ${skip + limit} (skip: ${skip})`);
-                
-                const apiUrl = new URL(POST_LIST_POST);
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${jwtToken}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        "condition": {
-                            "state": ["review_requested"],
-                            "searchTerm": searchTerm,
-                            "poster": userId
-                        },
-                        "sort": sortOption === 'newToOld' ? { "updatedAt": -1 } : { "updatedAt": 1 },
-                        "skip": skip,
-                        "limit": limit
-                    })
-                });
-
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data.code === 200 && data.data && data.data.searchResults) {
-                        const videos = data.data.searchResults;
-                        allVideos.push(...videos);
-                        
-                        // Store the total count from the first response
-                        if (skip === 0) {
-                            totalCount = data.data.totalNumberOfRecords || 0;
-                            console.log(`📊 Total videos available: ${totalCount}`);
-                        }
-                        
-                        console.log(`📄 Fetched ${videos.length} videos (skip: ${skip}, total so far: ${allVideos.length}/${totalCount})`);
-                        
-                        // Check if we've fetched all videos
-                        if (videos.length < limit || allVideos.length >= totalCount) {
-                            hasMoreVideos = false;
-                            console.log(`✅ Completed fetching all videos: ${allVideos.length}/${totalCount}`);
-                        } else {
-                            skip += limit;
-                            console.log(`🔄 Continuing to next batch: skip=${skip}`);
-                        }
-                    } else {
-                        console.warn(`❌ API response error: ${data.message || 'Unknown error'}`);
-                        hasMoreVideos = false;
-                    }
-                } else {
-                    console.error(`❌ HTTP error: ${response.status} ${response.statusText}`);
-                    hasMoreVideos = false;
-                }
-            }
-            
-            if (allVideos.length > 0) {
-                // Store complete dataset in localStorage
-                localStorage.setItem("fullVideoList", JSON.stringify(allVideos));
-                localStorage.setItem("fullVideoCount", totalCount.toString());
-                
-                console.log(`🎉 Successfully fetched complete dataset: ${allVideos.length}/${totalCount} videos`);
-                console.log(`💾 Stored complete dataset in localStorage for navigation`);
-            }
-        } catch (error) {
-            console.error("Error fetching complete dataset:", error);
-        }
-    };
-
     return (
         <div>
             <div className={styles.filters}>
@@ -603,7 +316,6 @@ const Pending = () => {
                         label=""
                     />
                 </div>
-             
             </div>
 
             <div className={styles.video_section}>
@@ -617,6 +329,12 @@ const Pending = () => {
                             filteredVideos.map((video) => {
                                 const thumbnailUrl = videoThumbnails[video._id] || thumbnail;
                                 const isLoading = thumbnailLoading[video._id];
+                                
+                                // Check if video has all required data for rendering
+                                if (!video.game || !video.game[0] || !video.game[0].path) {
+                                    // Video missing required data
+                                }
+                                
                                 return (
                                     <div className={styles.video_wrapper} key={video._id} onClick={() => handlePlayClick(video)}>
                                         <div className={styles.data_icons_container}>
@@ -679,7 +397,6 @@ const Pending = () => {
                         onPageChange={goToPage} 
                     />
                 )}
-
             </div>
 
             <ToastContainer
