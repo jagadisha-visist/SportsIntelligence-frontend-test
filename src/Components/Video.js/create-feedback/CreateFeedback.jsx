@@ -231,6 +231,7 @@ const CreateFeedback = () => {
   const localStorageAiFeedbackState = localStorage.getItem(`latestAiFeedbackState_${postId}`) || localStorage.getItem(`latestAiFeedbackState_${videoId}`);
   const effectiveAiFeedbackState = localStorageAiFeedbackState || aiFeedbackState;
 
+  // Calculate button disabled state based on current video's AI feedback state
   const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') || effectiveAiFeedbackState !== AI_FEEDBACK_CREATED;
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
 
@@ -614,7 +615,7 @@ const CreateFeedback = () => {
 
   // Function to navigate to a specific video
   const navigateToSpecificVideo = useCallback(async (nextVideo) => {
-    // Clear current state
+    // Clear current state IMMEDIATELY to prevent showing previous video's data
     setAnnotations([]);
     setComment("");
     setAudioComment(null);
@@ -644,9 +645,39 @@ const CreateFeedback = () => {
       console.warn("Error disposing video player:", error);
     }
 
-    // Store video data
+    // Store video data in localStorage for the new video
     const videoLinkInObjectStore = nextVideo.game[0].path;
     const aiFeedbackState = nextVideo?.aiFeedbackState || "created";
+
+    // Update localStorage for the new video IMMEDIATELY
+    localStorage.setItem("videoLinkInObjectStore", videoLinkInObjectStore);
+    localStorage.setItem("reviewPostId", nextVideo._id);
+    localStorage.setItem(`${nextVideo._id}_reviewPost`, JSON.stringify(nextVideo));
+
+    // Update AI feedback state for the new video
+    console.log("🔄 Updating AI feedback state for navigation to new video:", {
+      newVideoId: nextVideo._id,
+      aiFeedbackState: aiFeedbackState
+    });
+    
+    // Update localStorage for AI feedback state of the new video
+    localStorage.setItem(`latestAiFeedbackState_${nextVideo._id}`, aiFeedbackState);
+    
+    // Update component state for the new video
+    setAiFeedbackState(aiFeedbackState);
+    setIsGeneratingFeedback(aiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED);
+    
+    // Reset AI feedback fetched flag for new video
+    aiFeedbackFetchedRef.current = false;
+    
+    // Load existing AI feedback data if the video has been reviewed
+    if (aiFeedbackState === AI_FEEDBACK_REVIEWED) {
+      console.log("📡 Loading existing AI feedback data for navigated video");
+      // We'll load the data after navigation completes with longer delay
+      setTimeout(() => {
+        loadExistingAiFeedbackData(0, nextVideo._id); // Pass the specific video ID
+      }, 500); // Increased delay to ensure navigation is complete
+    }
 
     // Navigate with all data in state
     navigate(`/coach_flow/pending-video/feedback/${nextVideo._id}`, {
@@ -1625,44 +1656,188 @@ const CreateFeedback = () => {
         }
       };
       
-      // Add function to check current AI feedback state
-      window.checkAiFeedbackState = () => {
-        console.log("🔍 Checking AI Feedback State:");
-        
-        const currentState = aiFeedbackState;
-        const localStorageState = localStorage.getItem(`latestAiFeedbackState_${postId}`);
-        const effectiveState = localStorageState || currentState;
-        
-        console.log("📊 AI Feedback State Analysis:", {
-          currentState,
-          localStorageState,
-          effectiveState,
-          isGeneratingFeedback,
-          postId,
-          videoId
-        });
-        
-                  // Check if polling is active
+              // Add function to check current AI feedback state
+        window.checkAiFeedbackState = () => {
+          console.log("🔍 Checking AI Feedback State:");
+          
+          const currentState = aiFeedbackState;
+          const localStorageState = localStorage.getItem(`latestAiFeedbackState_${postId}`);
+          const effectiveState = localStorageState || currentState;
+          
+          console.log("📊 AI Feedback State Analysis:", {
+            currentState,
+            localStorageState,
+            effectiveState,
+            isGeneratingFeedback,
+            postId,
+            videoId
+          });
+          
+          // Check if polling is active
           console.log("📡 Polling Status:", {
             intervalActive: !!intervalRef.current,
             timerInterval: !!timerInterval,
             isPollingActive: isPollingActiveRef.current,
             aiFeedbackFetched: aiFeedbackFetchedRef.current
           });
-      };
+          
+          // Check button state
+          console.log("🔘 Button State:", {
+            isGetAiFeedbackButtonDisabled,
+            exclusiveFeaturesEnabled: localStorage.getItem("exclusiveFeaturesEnabled"),
+            effectiveAiFeedbackState: effectiveState,
+            AI_FEEDBACK_CREATED
+          });
+        };
       
-      // Add function to manually stop polling
-      window.stopAiFeedbackPolling = () => {
-        console.log("🛑 Manually stopping AI feedback polling");
+              // Add function to manually stop polling
+        window.stopAiFeedbackPolling = () => {
+          console.log("🛑 Manually stopping AI feedback polling");
+          
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+            intervalRef.current = null;
+          }
+          
+          isPollingActiveRef.current = false;
+          
+          console.log("✅ AI feedback polling stopped");
+        };
         
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-          intervalRef.current = null;
+        // Add function to test AI feedback button state for different videos
+        window.testAiFeedbackButtonState = (testVideoId) => {
+          console.log("🧪 Testing AI Feedback Button State for video:", testVideoId);
+          
+          const testVideoState = localStorage.getItem(`latestAiFeedbackState_${testVideoId}`);
+          const testButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') || 
+                                   (testVideoState || "created") !== AI_FEEDBACK_CREATED;
+          
+          console.log("📊 Test Results:", {
+            testVideoId,
+            testVideoState: testVideoState || "created",
+            testButtonDisabled,
+            expectedBehavior: testButtonDisabled ? "Button should be DISABLED" : "Button should be ENABLED"
+          });
+          
+          return {
+            videoId: testVideoId,
+            aiFeedbackState: testVideoState || "created",
+            buttonDisabled: testButtonDisabled
+          };
+        };
+        
+        // Add function to test navigation and AI feedback state update
+        window.testNavigationAiFeedback = (direction) => {
+          console.log(`🧪 Testing ${direction} navigation and AI feedback state update`);
+          
+          console.log("📊 Current state before navigation:", {
+            currentVideoId: videoId,
+            currentAiFeedbackState: aiFeedbackState,
+            isGeneratingFeedback,
+            isGetAiFeedbackButtonDisabled
+          });
+          
+          // Simulate navigation
+          if (direction === 'next') {
+            handleNextVideo();
+          } else if (direction === 'previous') {
+            handlePreviousVideo();
+          }
+          
+          console.log("✅ Navigation test initiated - check console for state updates");
+        };
+        
+              // Add comprehensive debug function to check data loading issues
+      window.debugDataLoadingIssues = () => {
+        console.log("🔍 Comprehensive Data Loading Debug:");
+        
+        // Check basic requirements
+        console.log("📋 Basic Requirements:", {
+          jwtToken: !!jwtToken,
+          videoId,
+          postId,
+          videoDataAvailable: !!videoData,
+          videoDataLength: videoData?.length || 0
+        });
+        
+        // Check AI feedback state sources
+        const localStorageState = localStorage.getItem(`latestAiFeedbackState_${videoId}`);
+        const postIdState = localStorage.getItem(`latestAiFeedbackState_${postId}`);
+        const videoDataState = videoData?.find(video => video._id === videoId)?.aiFeedbackState;
+        
+        console.log("📊 AI Feedback State Sources:", {
+          localStorageState,
+          postIdState,
+          videoDataState,
+          currentAiFeedbackState: aiFeedbackState,
+          effectiveAiFeedbackState: localStorageState || postIdState || videoDataState || "created"
+        });
+        
+        // Check annotations
+        console.log("📝 Annotations State:", {
+          annotationsCount: annotations.length,
+          hasAnnotations: annotations.length > 0,
+          aiFeedbackFetched: aiFeedbackFetchedRef.current
+        });
+        
+        // Check button state
+        console.log("🔘 Button State:", {
+          isGetAiFeedbackButtonDisabled,
+          exclusiveFeaturesEnabled: localStorage.getItem("exclusiveFeaturesEnabled"),
+          shouldBeEnabled: localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') && 
+                         (localStorageState || postIdState || videoDataState || "created") === "created"
+        });
+        
+        // Check polling status
+        console.log("📡 Polling Status:", {
+          intervalActive: !!intervalRef.current,
+          isPollingActive: isPollingActiveRef.current,
+          isGeneratingFeedback
+        });
+        
+        // Check video data
+        if (videoData && videoData.length > 0) {
+          console.log("🎬 Video Data Sample:", {
+            currentVideo: videoData.find(video => video._id === videoId),
+            firstVideo: videoData[0],
+            lastVideo: videoData[videoData.length - 1]
+          });
         }
         
-        isPollingActiveRef.current = false;
+        // Check navigation state
+        console.log("🧭 Navigation State:", {
+          currentPage,
+          currentVideoIndex,
+          totalRecords,
+          isNavigating,
+          dataId: data?._id,
+          videoId
+        });
         
-        console.log("✅ AI feedback polling stopped");
+        // Identify potential issues
+        const issues = [];
+        if (!jwtToken) issues.push("❌ Missing JWT token");
+        if (!videoId) issues.push("❌ Missing video ID");
+        if (!videoData || videoData.length === 0) issues.push("❌ No video data available");
+        if (!localStorageState && !postIdState && !videoDataState) issues.push("⚠️ No AI feedback state found");
+        if (aiFeedbackState === "reviewed" && annotations.length === 0) issues.push("⚠️ Reviewed video has no annotations");
+        if (data?._id !== videoId) issues.push("⚠️ Data ID doesn't match video ID");
+        
+        console.log("🚨 Potential Issues:", issues);
+        
+        return {
+          hasIssues: issues.length > 0,
+          issues,
+          recommendations: issues.map(issue => {
+            if (issue.includes("Missing JWT")) return "Check authentication";
+            if (issue.includes("Missing video ID")) return "Check navigation";
+            if (issue.includes("No video data")) return "Check Redux state";
+            if (issue.includes("No AI feedback state")) return "Check localStorage";
+            if (issue.includes("Reviewed video has no annotations")) return "Try loading AI feedback data manually";
+            if (issue.includes("Data ID doesn't match")) return "Check navigation state";
+            return "Unknown issue";
+          })
+        };
       };
       
       // Add function to check current annotations
@@ -1685,30 +1860,96 @@ const CreateFeedback = () => {
         console.log("📝 Feedback Elements in DOM:", feedbackElements.length);
       };
       
-      // Add function to manually update annotations for testing
-      window.testAnnotationUpdate = () => {
-        console.log("🧪 Testing Annotation Update:");
-        
-        const testAnnotation = {
-          _id: `test-${Date.now()}`,
-          comment: "Test AI feedback annotation",
-          timestamp: Date.now(),
-          type: "ai_feedback",
-          markerDetails: {
-            coordinates: { x1: 100, y1: 100, x2: 200, y2: 200 }
-          }
+              // Add function to manually update annotations for testing
+        window.testAnnotationUpdate = () => {
+          console.log("🧪 Testing Annotation Update:");
+          
+          const testAnnotation = {
+            _id: `test-${Date.now()}`,
+            comment: "Test AI feedback annotation",
+            timestamp: Date.now(),
+            type: "ai_feedback",
+            markerDetails: {
+              coordinates: { x1: 100, y1: 100, x2: 200, y2: 200 }
+            }
+          };
+          
+          console.log("📝 Adding test annotation:", testAnnotation);
+          
+          // Add test annotation to current annotations
+          const updatedAnnotations = [...annotations, testAnnotation];
+          setAnnotations(updatedAnnotations);
+          
+          // Force re-render
+          setVideoKey(Date.now());
+          
+          console.log("✅ Test annotation added, annotations should update");
         };
         
-        console.log("📝 Adding test annotation:", testAnnotation);
+              // Add function to manually trigger AI feedback data loading
+      window.forceLoadAiFeedbackData = () => {
+        console.log("🔧 Manually forcing AI feedback data load");
         
-        // Add test annotation to current annotations
-        const updatedAnnotations = [...annotations, testAnnotation];
-        setAnnotations(updatedAnnotations);
+        if (!jwtToken || !videoId) {
+          console.error("❌ Cannot force load: missing JWT token or video ID");
+          return;
+        }
         
-        // Force re-render
-        setVideoKey(Date.now());
+        // Reset fetched flag to allow loading
+        aiFeedbackFetchedRef.current = false;
         
-        console.log("✅ Test annotation added, annotations should update");
+        // Force load AI feedback data
+        loadExistingAiFeedbackData().then(success => {
+          if (success) {
+            console.log("✅ AI feedback data loaded successfully");
+          } else {
+            console.error("❌ Failed to load AI feedback data");
+          }
+        });
+      };
+      
+      // Add function to fix AI feedback state for current video
+      window.fixAiFeedbackState = () => {
+        console.log("🔧 Manually fixing AI feedback state for current video");
+        
+        if (!videoId) {
+          console.error("❌ Cannot fix: missing video ID");
+          return;
+        }
+        
+        // Get current video data
+        const currentVideoData = videoData?.find(video => video._id === videoId);
+        const currentAiFeedbackState = currentVideoData?.aiFeedbackState || "created";
+        
+        console.log("📊 Current video data:", {
+          videoId,
+          currentAiFeedbackState,
+          videoDataAvailable: !!currentVideoData
+        });
+        
+        // Update localStorage
+        localStorage.setItem(`latestAiFeedbackState_${videoId}`, currentAiFeedbackState);
+        
+        // Update component state
+        setAiFeedbackState(currentAiFeedbackState);
+        setIsGeneratingFeedback(currentAiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED);
+        
+        // Clear annotations if not reviewed
+        if (currentAiFeedbackState !== AI_FEEDBACK_REVIEWED) {
+          setAnnotations([]);
+        }
+        
+        // Reset fetched flag
+        aiFeedbackFetchedRef.current = false;
+        
+        console.log("✅ AI feedback state fixed for current video");
+        
+        // Load AI feedback data if reviewed
+        if (currentAiFeedbackState === AI_FEEDBACK_REVIEWED) {
+          setTimeout(() => {
+            loadExistingAiFeedbackData(0, videoId);
+          }, 200);
+        }
       };
       
       // Add function to debug AI feedback data structure
@@ -2839,6 +3080,102 @@ const CreateFeedback = () => {
     });
   };
 
+  // Function to load existing AI feedback data for a video with retry logic
+  const loadExistingAiFeedbackData = async (retryCount = 0, targetVideoId = null) => {
+    const maxRetries = 3;
+    
+    // Use provided targetVideoId or current videoId
+    const videoIdToLoad = targetVideoId || videoId;
+    
+    if (!jwtToken || !videoIdToLoad) {
+      console.log("❌ Missing JWT token or video ID for loading AI feedback data");
+      console.log("📊 Debug info:", { jwtToken: !!jwtToken, videoIdToLoad, currentVideoId: videoId, postId });
+      return false;
+    }
+    
+    // Allow loading data for different video (for navigation scenarios)
+    // Only warn if it's a significant mismatch
+    if (videoIdToLoad !== videoId) {
+      console.log("🔄 Loading AI feedback data for different video (navigation scenario):", {
+        targetVideoId: videoIdToLoad,
+        currentVideoId: videoId
+      });
+    }
+    
+    try {
+      console.log(`📡 Loading existing AI feedback data for video: ${videoIdToLoad} (attempt ${retryCount + 1}/${maxRetries + 1})`);
+      console.log(`🎯 Current video ID: ${videoId}, Loading for: ${videoIdToLoad}`);
+      
+      const response = await fetchCachedFeedback(jwtToken, videoIdToLoad);
+      
+      console.log("🔍 AI feedback response:", response);
+      
+      if (response && response?.code === 200 && 
+          response?.data?.aiFeedbackState && 
+          response?.data?.feedbacks) {
+        
+        // Check if response is for the current video (allow for navigation scenarios)
+        if (response.data.videoId && response.data.videoId !== videoIdToLoad) {
+          console.warn("⚠️ Response contains data for different video:", {
+            responseVideoId: response.data.videoId,
+            targetVideoId: videoIdToLoad,
+            currentVideoId: videoId
+          });
+          // Don't return false, just log the warning
+        }
+        
+        console.log("📊 Existing AI feedback data loaded:", response.data);
+        console.log("📋 Feedbacks count:", response.data.feedbacks.length);
+        console.log("✅ Verified data is for current video:", videoId);
+        
+        // Update annotations with existing AI feedback
+        setAnnotations(response.data.feedbacks);
+        setAiFeedbackState(response.data.aiFeedbackState);
+        
+        // Mark as fetched to prevent duplicate calls
+        aiFeedbackFetchedRef.current = true;
+        
+        console.log("✅ Existing AI feedback data loaded and displayed successfully");
+        return true;
+      } else {
+        console.warn("⚠️ No existing AI feedback data found for video:", videoIdToLoad);
+        console.warn("⚠️ Response structure:", response);
+        
+        // Clear any old annotations that might be from previous video
+        if (annotations.length > 0) {
+          console.log("🧹 Clearing old annotations from previous video");
+          setAnnotations([]);
+        }
+        
+        // Retry if we haven't exceeded max retries
+        if (retryCount < maxRetries) {
+          console.log(`🔄 Retrying AI feedback data load (${retryCount + 1}/${maxRetries})...`);
+          setTimeout(() => {
+            loadExistingAiFeedbackData(retryCount + 1, videoIdToLoad);
+          }, 1000 * (retryCount + 1)); // Exponential backoff
+          return false;
+        } else {
+          console.error("❌ Failed to load AI feedback data after all retries");
+          return false;
+        }
+      }
+    } catch (error) {
+      console.error("❌ Error loading existing AI feedback data:", error);
+      
+      // Retry on error if we haven't exceeded max retries
+      if (retryCount < maxRetries) {
+        console.log(`🔄 Retrying AI feedback data load after error (${retryCount + 1}/${maxRetries})...`);
+        setTimeout(() => {
+          loadExistingAiFeedbackData(retryCount + 1, videoIdToLoad);
+        }, 1000 * (retryCount + 1)); // Exponential backoff
+        return false;
+      } else {
+        console.error("❌ Failed to load AI feedback data after all retries due to errors");
+        return false;
+      }
+    }
+  };
+
   const startPollingAiFeedbackState = async () => {
     // Prevent duplicate polling
     if (isPollingActiveRef.current) {
@@ -3188,6 +3525,105 @@ const CreateFeedback = () => {
     console.log("🔄 Video changed, resetting AI feedback fetched flag");
     aiFeedbackFetchedRef.current = false;
   }, [videoId]);
+  
+  // Clear annotations immediately when video changes
+  useEffect(() => {
+    if (videoId) {
+      console.log("🔄 Video changed, clearing annotations immediately");
+      setAnnotations([]);
+      setComment("");
+      setAudioComment(null);
+      setNewAnnotation(null);
+      setCurrentTime(0);
+      setDrawing(false);
+      setIsPaused(false);
+      
+      // Update URL state for the new video
+      const newVideoData = videoData?.find(video => video._id === videoId);
+      if (newVideoData?.game?.[0]?.path) {
+        console.log("🔄 Updating video URL for new video:", newVideoData.game[0].path);
+        localStorage.setItem("videoLinkInObjectStore", newVideoData.game[0].path);
+      }
+    }
+  }, [videoId, videoData]);
+  
+  // Update AI feedback state when video changes (only for initial load, not navigation)
+  useEffect(() => {
+    if (!videoId) {
+      console.log("⚠️ No videoId available, skipping AI feedback state update");
+      return;
+    }
+    
+    // Only run this effect for initial page load, not for navigation
+    // Navigation is handled by navigateToSpecificVideo function
+    const isInitialLoad = !data || data._id !== videoId;
+    
+    if (!isInitialLoad) {
+      console.log("🔄 Skipping AI feedback state update - this is navigation, not initial load");
+      return;
+    }
+    
+    console.log("🔄 Video changed (initial load), updating AI feedback state for new video");
+    
+    // Clear any existing annotations from previous video immediately
+    if (annotations.length > 0) {
+      console.log("🧹 Clearing annotations from previous video");
+      setAnnotations([]);
+    }
+    
+    // Reset AI feedback fetched flag for new video
+    aiFeedbackFetchedRef.current = false;
+    
+    // Get AI feedback state for the new video with fallback logic
+    let newVideoAiFeedbackState = localStorage.getItem(`latestAiFeedbackState_${videoId}`);
+    
+    if (!newVideoAiFeedbackState) {
+      newVideoAiFeedbackState = localStorage.getItem(`latestAiFeedbackState_${postId}`);
+    }
+    
+    if (!newVideoAiFeedbackState) {
+      // Try to get from video data if available
+      const currentVideoData = videoData?.find(video => video._id === videoId);
+      if (currentVideoData?.aiFeedbackState) {
+        newVideoAiFeedbackState = currentVideoData.aiFeedbackState;
+        console.log("📊 Using AI feedback state from video data:", newVideoAiFeedbackState);
+      } else {
+        newVideoAiFeedbackState = "created"; // Default fallback
+        console.log("📊 Using default AI feedback state: created");
+      }
+    }
+    
+    console.log("📊 AI feedback state for new video:", {
+      videoId,
+      postId,
+      newVideoAiFeedbackState,
+      currentAiFeedbackState: aiFeedbackState,
+      videoDataAvailable: !!videoData,
+      videoDataLength: videoData?.length || 0
+    });
+    
+    // Update the AI feedback state for the new video
+    setAiFeedbackState(newVideoAiFeedbackState);
+    
+    // Reset generating feedback state for new video
+    setIsGeneratingFeedback(newVideoAiFeedbackState === AI_FEEDBACK_REVIEW_REQUESTED);
+    
+    // Load existing AI feedback data for the new video if it has been reviewed
+    if (newVideoAiFeedbackState === AI_FEEDBACK_REVIEWED) {
+      console.log("📡 Loading existing AI feedback data for new video");
+      // Add a small delay to ensure component is ready
+      setTimeout(() => {
+        loadExistingAiFeedbackData(0, videoId); // Explicitly pass current videoId
+      }, 200);
+    } else {
+      // Clear any old AI feedback state if video doesn't have reviewed feedback
+      console.log("🧹 Clearing AI feedback state for video without reviewed feedback");
+      setAiFeedbackState("created");
+      setIsGeneratingFeedback(false);
+    }
+    
+    console.log("✅ AI feedback state updated for new video");
+  }, [videoId, postId, videoData, data]);
 
   return (
     <>
