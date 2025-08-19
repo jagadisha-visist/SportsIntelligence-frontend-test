@@ -10,6 +10,24 @@ const initialState = {
     isLoading: false,
     error: null
   },
+  reviewed: {
+    currentPage: 1,
+    totalPages: 1,
+    totalRecords: 0,
+    searchTerm: '',
+    sortOption: 'feedbackPriority',
+    isLoading: false,
+    error: null
+  },
+  gameReports: {
+    currentPage: 1,
+    totalPages: 1,
+    totalRecords: 0,
+    searchTerm: '',
+    sortOption: 'feedbackPriority',
+    isLoading: false,
+    error: null
+  },
   gameVideos: {
     currentPage: 1,
     totalPages: 1,
@@ -97,7 +115,7 @@ const paginationSlice = createSlice({
         component = 'pending' 
       } = action.payload;
       
-      const totalPages = Math.ceil(totalRecords / 9); // VIDEO_SEARCH_API_LIMIT = 9
+      const totalPages = Math.ceil(totalRecords / 12); // VIDEO_SEARCH_API_LIMIT = 12
       const defaultSortOption = component === 'gameVideos' ? 'default' : 'feedbackPriority';
       
       state[component] = {

@@ -76,7 +76,9 @@ const CreateFeedback = () => {
   const [videoList, setVideoList] = useState([]);
   const [totalVideos, setTotalVideos] = useState(0);
   const [isNavigating, setIsNavigating] = useState(false);
-  
+  const AI_FEEDBACK_CREATED = "created";
+  const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
+  const AI_FEEDBACK_REVIEWED = "reviewed";
   // Use Redux pagination instead of localStorage
   const {
     currentPage,
@@ -218,9 +220,7 @@ const CreateFeedback = () => {
   const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') || effectiveAiFeedbackState !== AI_FEEDBACK_CREATED;
   const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
   
-  const AI_FEEDBACK_CREATED = "created";
-  const AI_FEEDBACK_REVIEW_REQUESTED = "review_requested";
-  const AI_FEEDBACK_REVIEWED = "reviewed";
+  
   const POLLING_INTERVAL_IN_SECS = 10000;
   const STOP_POLLING_AFTER_SECS = 18000;
   const RELOADED_PAGE_STR = "reload";
@@ -1196,7 +1196,7 @@ const CreateFeedback = () => {
     };
     
     loadVideoDataOnMount();
-  }, [jwtToken, userId, env, videoData, currentPage, videoId, dispatch]);
+  }, [jwtToken, userId, env, videoData, currentPage, videoId, dispatch]); 
 
   // Update video list when video data changes - use Redux data efficiently
   useEffect(() => {
@@ -2420,22 +2420,25 @@ const fullVideoCount = localStorage.getItem("fullVideoCount");
                 getCoachFeedback={getCoachFeedback}
                 videoKey={videoKey}
                 env={env}
+                showAnnotations={false}
               />
             </div>
 
-            <AnnotationStage
-              videoRef={videoRef}
-              annotations={annotations}
-              newAnnotation={newAnnotation}
-              setNewAnnotation={setNewAnnotation}
-              drawing={drawing}
-              setDrawing={setDrawing}
-              playerRef={playerRef}
-              isPaused={isPaused}
-              key={videoKey}
-              onContentRectChange={setContentRect}
-              videoDimensions={videoDimensions}
-            />
+            {videoRef && playerRef && (
+              <AnnotationStage
+                videoRef={videoRef}
+                annotations={annotations}
+                newAnnotation={newAnnotation}
+                setNewAnnotation={setNewAnnotation}
+                drawing={drawing}
+                setDrawing={setDrawing}
+                playerRef={playerRef}
+                isPaused={isPaused}
+                key={videoKey}
+                onContentRectChange={setContentRect}
+                videoDimensions={videoDimensions}
+              />
+            )}
           </div>
 
           

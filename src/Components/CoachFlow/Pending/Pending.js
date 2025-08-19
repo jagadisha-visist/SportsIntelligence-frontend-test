@@ -11,10 +11,13 @@ import { POST_LIST_POST } from '../../../config/endpoints';
 import thumbnail from './thumbnail.jpg';
 import { useNavigate } from 'react-router-dom';
 import SearchVideos from "../../SearchBoxes/SearchVideos";
-import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX, VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY } from "../../../constant"
+import { SEARCH_BOX, VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY } from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import { usePagination } from '../../../hooks/usePagination';
+
+// Set limit to 12
+const VIDEO_SEARCH_API_LIMIT = 12;
 
 const dataFormatter = (dateString) => {
     const inputDate = new Date(dateString);
@@ -63,7 +66,6 @@ const Pending = () => {
     
     // Redux selectors
     const { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
-    console.log("🔍 Pending video data:", data);
     
     // Custom pagination hook
     const {
@@ -102,7 +104,7 @@ const Pending = () => {
         switch (sortOption) {
             case 'feedbackPriority':
                 return { 
-                    // "coachManualFeedback": 1, // Commented out as requested
+                    "coachManualFeedback": 1, // Empty feedback first (1 = ascending, empty strings come first)
                     "updatedAt": -1
                 };
             case 'newToOld':
@@ -110,7 +112,10 @@ const Pending = () => {
             case 'oldToNew':
                 return { "updatedAt": 1 };
             default:
-                return { "updatedAt": -1 };
+                return { 
+                    "coachManualFeedback": 1, // Default: Empty feedback first
+                    "updatedAt": -1 
+                };
         }
     }, [sortOption]);
 
@@ -135,22 +140,6 @@ const Pending = () => {
     // Fetch videos - only when apiPayload changes
     useEffect(() => {
         if (apiPayload) {
-            // Only log if payload actually changed
-            const payloadString = JSON.stringify(apiPayload);
-            if (prevApiPayload.current !== payloadString) {
-                console.log("📡 API Call Triggered:", {
-                    currentPage,
-                    skip: currentPage - 1,
-                    searchTerm,
-                    sortOption,
-                    limit: VIDEO_SEARCH_API_LIMIT,
-                    expectedVideos: VIDEO_SEARCH_API_LIMIT,
-                    timestamp: new Date().toISOString()
-                });
-                console.log("📡 API Payload:", apiPayload);
-                prevApiPayload.current = payloadString;
-            }
-            
             dispatch(getVideos(jwtToken, apiPayload));
         }
     }, [apiPayload, jwtToken, dispatch]);
@@ -160,15 +149,6 @@ const Pending = () => {
         if (totalNumberOfRecords !== undefined) {
             const totalRecords = totalNumberOfRecords;
             const totalPages = Math.ceil(totalRecords / VIDEO_SEARCH_API_LIMIT);
-            
-            console.log("📊 Pagination Update:", {
-                totalRecords,
-                totalPages,
-                currentPage,
-                searchTerm,
-                sortOption,
-                calculation: `${totalRecords} / ${VIDEO_SEARCH_API_LIMIT} = ${totalPages} pages`
-            });
             
             // Update Redux state directly without using the hook function
             dispatch({
@@ -195,23 +175,17 @@ const Pending = () => {
             // Check if we've already loaded thumbnails for this data
             const dataHash = JSON.stringify(data.map(v => v._id));
             if (thumbnailsLoadedRef.current === dataHash) {
-                console.log("🖼️ Thumbnails already loaded for this data, skipping...");
                 return;
             }
-            
-            console.log("🖼️ Starting thumbnail loading for", data.length, "videos");
             
             const loadThumbnails = async () => {
                 // Only load thumbnails for videos that don't already have them
                 const videosNeedingThumbnails = data.filter(video => !videoThumbnails[video._id]);
                 
                 if (videosNeedingThumbnails.length === 0) {
-                    console.log("🖼️ All thumbnails already loaded, skipping...");
                     thumbnailsLoadedRef.current = dataHash;
                     return;
                 }
-                
-                console.log("🖼️ Videos needing thumbnails:", videosNeedingThumbnails.length);
                 
                 const loadingStates = {};
                 const newThumbnails = { ...videoThumbnails };
@@ -225,16 +199,13 @@ const Pending = () => {
                 // Fetch thumbnails in parallel
                 const thumbnailPromises = videosNeedingThumbnails.map(async (video) => {
                     try {
-                        console.log("🖼️ Fetching thumbnail for video:", video._id);
                         const thumbnailUrl = await getFetchGamePostFileThumbnail(
                             jwtToken, 
                             video._id, 
                             video.game[0]?.tnPath
                         );
-                        console.log("🖼️ Successfully fetched thumbnail for:", video._id);
                         return { id: video._id, url: thumbnailUrl };
                     } catch (error) {
-                        console.error('❌ Error fetching thumbnail for video:', video._id, error);
                         return { id: video._id, url: null };
                     }
                 });
@@ -249,7 +220,6 @@ const Pending = () => {
                 });
                 
                 setVideoThumbnails(newThumbnails);
-                console.log("🖼️ Updated thumbnails for", results.filter(r => r.url).length, "videos");
                 
                 // Mark as loaded for this data
                 thumbnailsLoadedRef.current = dataHash;
@@ -263,20 +233,11 @@ const Pending = () => {
             };
             
             loadThumbnails();
-        } else {
-            console.log("🖼️ Thumbnail loading skipped:", {
-                hasData: !!data?.length,
-                hasJwtToken: !!jwtToken,
-                env,
-                dataLength: data?.length || 0
-            });
         }
     }, [data, jwtToken, env]); // Removed videoThumbnails from dependencies to prevent infinite loop
 
     // Handle video click - memoized to prevent unnecessary re-renders
     const handlePlayClick = useCallback((video) => {
-        console.log("🎯 Video clicked:", video._id);
-        
         // Store essential video data for CreateFeedback
         localStorage.setItem("reviewPostId", video._id);
         localStorage.setItem(`${video._id}_reviewPost`, JSON.stringify(video));
@@ -314,15 +275,6 @@ const Pending = () => {
         const startCount = (currentPage - 1) * VIDEO_SEARCH_API_LIMIT + 1;
         const endCount = Math.min(startCount + filteredVideos.length - 1, totalNumberOfRecords);
         
-        console.log("🎯 Dynamic Count Calculation:", {
-            currentPage,
-            filteredVideosLength: filteredVideos.length,
-            totalNumberOfRecords,
-            startCount,
-            endCount,
-            calculation: `(${currentPage} - 1) * ${VIDEO_SEARCH_API_LIMIT} + 1 = ${startCount}`
-        });
-        
         return {
             startCount,
             endCount,
@@ -330,18 +282,8 @@ const Pending = () => {
         };
     }, [currentPage, filteredVideos.length, totalNumberOfRecords]);
 
-    // Debug: Check for videos with missing data
+    // Check for videos with missing data
     if (data && data.length > 0) {
-        // Only log once when data changes, not on every render
-        const dataHash = JSON.stringify(data.map(v => v._id));
-        if (prevApiPayload.current !== dataHash) {
-            console.log("🔍 Video Data Updated:", {
-                totalVideos: data.length,
-                videoIds: data.map(v => v._id)
-            });
-            prevApiPayload.current = dataHash;
-        }
-        
         const videosWithIssues = data.filter(video => {
             const hasGame = !!video.game && Array.isArray(video.game) && video.game.length > 0;
             const hasGamePath = hasGame && !!video.game[0]?.path;
@@ -350,60 +292,14 @@ const Pending = () => {
             
             return !hasGame || !hasGamePath || !hasValidState || !hasValidId;
         });
-        
-        if (videosWithIssues.length > 0) {
-            console.warn("⚠️ Videos with missing data:", videosWithIssues.map(video => ({
-                id: video._id,
-                hasGame: !!video.game && Array.isArray(video.game) && video.game.length > 0,
-                hasGamePath: !!video.game?.[0]?.path,
-                state: video.state,
-                gameLength: video.game?.length || 0
-            })));
-        }
     }
 
-    // Debug: Log the filtering results - only when data changes
-    useEffect(() => {
-        if (data && data.length > 0) {
-            console.log("🔍 Video Filtering Debug:", {
-                env,
-                searchTerm,
-                totalDataLength: data.length,
-                filteredVideosLength: filteredVideos.length
-            });
-        }
-    }, [data, env, searchTerm, filteredVideos.length]);
 
-    // Debug: Log API response data - only when data changes
-    useEffect(() => {
-        if (data && data.length > 0) {
-            console.log("📊 API Response Debug:", {
-                totalNumberOfRecords,
-                totalRecords,
-                totalPages,
-                currentPage,
-                expectedVideosPerPage: VIDEO_SEARCH_API_LIMIT,
-                actualVideosReceived: data.length
-            });
-        }
-    }, [data, totalNumberOfRecords, totalRecords, totalPages, currentPage]);
-
-    // Debug: Log when data changes
-    useEffect(() => {
-        if (data && data.length > 0) {
-            console.log("🔄 Video Data Changed:", {
-                dataLength: data.length,
-                currentPage,
-                totalNumberOfRecords
-            });
-        }
-    }, [data, currentPage, totalNumberOfRecords]);
 
     return (
         <div>
             <div className={styles.filters}>
-                <h1>Video Queue</h1>
-                
+                <h1>Video Queue</h1> 
             </div>
 
             <div className={styles.filter_search_container}>
@@ -436,12 +332,7 @@ const Pending = () => {
                                 
                                 // Check if video has all required data for rendering
                                 if (!video.game || !video.game[0] || !video.game[0].path) {
-                                    console.error("❌ Video missing required data:", {
-                                        id: video._id,
-                                        hasGame: !!video.game,
-                                        hasGameData: !!video.game?.[0],
-                                        hasGamePath: !!video.game?.[0]?.path
-                                    });
+                                    // Video missing required data
                                 }
                                 
                                 return (

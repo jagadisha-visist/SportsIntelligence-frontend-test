@@ -19,9 +19,9 @@ import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import CoachFeedback from '../../CoachFlow/CoachFeedback';
 import CloseIcon from '@mui/icons-material/Close';
 import { addStandAloneVideoFunction } from '../../../redux/network/standAloneApi';
-import {  } from "@mui/material";
+import { } from "@mui/material";
 import SearchVideos from "../../SearchBoxes/SearchVideos";
-import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX , COACH_NOT_ASSIGNED} from "../../../constant"
+import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX, COACH_NOT_ASSIGNED } from "../../../constant"
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
 import { usePagination } from '../../../hooks/usePagination';
@@ -40,8 +40,8 @@ const dropdownOptions = [
     { value: 'unbookmarked', label: 'Unbookmarked' },
 ];*/
 const extractTitle = (videoPath) => {
-    if (!videoPath) return "Unknown Title";  
-    const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, ""); 
+    if (!videoPath) return "Unknown Title";
+    const filename = videoPath.split('/').pop().replace(/\.[^/.]+$/, "");
     return filename;
 };
 
@@ -103,7 +103,7 @@ const GameVideos = () => {
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
     let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
-    let totalNumberOfPages = Math.ceil(totalNumberOfRecords/VIDEO_SEARCH_API_LIMIT);
+    let totalNumberOfPages = Math.ceil(totalNumberOfRecords / VIDEO_SEARCH_API_LIMIT);
 
     console.log("standalone video---->", data)
 
@@ -117,7 +117,7 @@ const GameVideos = () => {
     const [open, setOpen] = useState(false);
     const [videoThumbnails, setVideoThumbnails] = useState({});
     const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
-    
+
     // Use Redux pagination instead of local state
     const {
         currentPage,
@@ -131,7 +131,7 @@ const GameVideos = () => {
         updateSearchTerm,
         updateSortOption
     } = usePagination('gameVideos');
-    
+
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
     const [selectedVideo, setSelectedVideo] = useState(null)
@@ -152,7 +152,7 @@ const GameVideos = () => {
 
         setCoachName(userData?.value?.roleAssociation?.associates[0]?.profileData?.name ?? COACH_NOT_ASSIGNED);
 
-        setCoachNameKey((prev) => {return  prev + 1});
+        setCoachNameKey((prev) => { return prev + 1 });
     }, [userData])
 
     useEffect(() => {
@@ -225,7 +225,7 @@ const GameVideos = () => {
                 searchTerm,
                 skip: currentPage - 1  // Use page - 1 for skip
             });
-            
+
             const conditions = constructConditions();
             dispatch(getAllPostCounts(jwtToken, {
                 "condition": conditions,
@@ -287,10 +287,10 @@ const GameVideos = () => {
         localStorage.setItem("reviewPostId", postId);
         localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
-        
+
 
         if (video.state === "reviewed") {
-           
+
             console.log("Player Portal Video:", video);
             navigate(`feedback/${postId}`, { state: { videoTags: video.tags, } })
         } else {
@@ -505,14 +505,14 @@ const GameVideos = () => {
         // Disable body scroll
         document.body.classList.remove("modal-open");
 
-    
+
         if (env === "standalone") {
             dispatch(addStandAloneVideoFunction());
         } else {
             dispatch(setVideoUploadDialogOpen(true));
         }
     };
-    
+
 
     function handleClickViewReport(postData) {
         localStorage.setItem("reviewPostData", JSON.stringify(postData));
@@ -556,7 +556,7 @@ const GameVideos = () => {
     });
 
     // Remove the old setSearchText function since we're using Redux pagination now
-    
+
     // Update Redux pagination state when API responses are received
     useEffect(() => {
         if (postCountData?.data) {
@@ -567,7 +567,7 @@ const GameVideos = () => {
                 searchTerm,
                 sortOption
             });
-            
+
             dispatch({
                 type: 'pagination/updatePaginationFromResponse',
                 payload: {
@@ -602,14 +602,14 @@ const GameVideos = () => {
                 totalNumberOfPages,
                 totalNumberOfRecords
             });
-            
+
             console.log(`🎯 Navigation state:`, {
                 canGoPrevious: currentPage > 1,
                 canGoNext: currentPage < totalPages,
                 isFirstPage: currentPage === 1,
                 isLastPage: currentPage === totalPages
             });
-            
+
             console.log(`📄 Pagination calculation:`, {
                 totalRecords,
                 VIDEO_SEARCH_API_LIMIT,
@@ -617,7 +617,7 @@ const GameVideos = () => {
                 currentSkip: currentPage - 1  // Use page - 1 for skip
             });
         };
-        
+
         // Add function to manually test navigation
         window.testGameVideosNavigation = (direction) => {
             console.log(`🧪 Testing ${direction} navigation...`);
@@ -627,19 +627,19 @@ const GameVideos = () => {
                 goToPreviousPage();
             }
         };
-        
+
         // Add function to test search
         window.testGameVideosSearch = (searchText) => {
             console.log(`🧪 Testing search with: "${searchText}"`);
             updateSearchTerm(searchText);
         };
-        
+
         // Add function to test sort
         window.testGameVideosSort = (sortValue) => {
             console.log(`🧪 Testing sort with: "${sortValue}"`);
             updateSortOption(sortValue);
         };
-        
+
         // Add function to manually update pagination
         window.updateGameVideosPagination = () => {
             if (postCountData?.data) {
@@ -674,7 +674,7 @@ const GameVideos = () => {
                 </div> */}
                     <h1>My Videos</h1>
                     {/* {JSON.stringify(userData?.value?.roleAssociation?.associates[0]?.profileData?.name)} */}
-                    { coachName && coachNameKey > 0 && <CoachName coachName={coachName} setCoachNameKey={coachNameKey}/>}
+                    {coachName && coachNameKey > 0 && <CoachName coachName={coachName} setCoachNameKey={coachNameKey} />}
 
 
                     {/* <div className={styles.counts}>
@@ -683,28 +683,28 @@ const GameVideos = () => {
                 </div>
 
 
-               <div className={styles.filter_search_container}>
-  <div className={styles.search_group}>
-    <SearchVideos
-      setSearchText={updateSearchTerm}
-      existingSearchText={searchTerm}
-      placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PLACEHOLDER_TEXT}
-      className={styles.search_videos}
-    />
-  </div>
-  <div className={styles.dropdown_group}>
-   
-    <CustomDropdown
-      options={dropdownOptions}
-      selectedValue={sortOption}
-      onChange={handleSortChange}
-    />
-    <div className={styles.counts}>
-      Total Videos <span>{totalRecords || 0}</span>
-    </div>
-  </div>
-</div>
-                
+                <div className={styles.filter_search_container}>
+                    <div className={styles.search_group}>
+                        <SearchVideos
+                            setSearchText={updateSearchTerm}
+                            existingSearchText={searchTerm}
+                            placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PLACEHOLDER_TEXT}
+                            className={styles.search_videos}
+                        />
+                    </div>
+                    <div className={styles.dropdown_group}>
+
+                        <CustomDropdown
+                            options={dropdownOptions}
+                            selectedValue={sortOption}
+                            onChange={handleSortChange}
+                        />
+                        <div className={styles.counts}>
+                            Total Videos <span>{totalRecords || 0}</span>
+                        </div>
+                    </div>
+                </div>
+
 
 
                 {jwtToken && (
@@ -738,8 +738,8 @@ const GameVideos = () => {
                                                         <p>{dataFormatter(ele.updatedAt)}</p>
                                                         <p className={styles.videoTitle}>
                                                             {truncateTitle(extractTitle(ele.game[0]?.path))}
-                                                         </p>
-                                                        
+                                                        </p>
+
 
                                                     </div>
 
@@ -786,7 +786,7 @@ const GameVideos = () => {
                                     })}
                                 </div>
 
-                                <div>{data.length > 0 && data?.length === 0 &&  <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                <div>{data.length > 0 && data?.length === 0 && <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 </div>
                                 {/* {env !== "standalone" &&
                                     <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>
@@ -796,47 +796,32 @@ const GameVideos = () => {
                                 } */}
                             </div>
                         ) : (
-                            sortOption == "favourites" || sortOption == "created" || sortOption == "reviewRequested" || sortOption == "reviewed" ? 
-                                <RenderNoVideosWithSearchCondition sortOption={sortOption} /> : 
+                            sortOption == "favourites" || sortOption == "created" || sortOption == "reviewRequested" || sortOption == "reviewed" ?
+                                <RenderNoVideosWithSearchCondition sortOption={sortOption} /> :
                                 <RenderNoVideosView />
                         )}
                     </>
                 )}
                 {!jwtToken && <RenderNoVideosView />}
-                
-                { (totalPages > 0 || totalNumberOfPages > 0) && data?.length > 0 && (
-                    <SearchUploadedVideoPagination  
-                        key={paginationKey} 
+
+                {(totalPages > 0 || totalNumberOfPages > 0) && data?.length > 0 && (
+                    <SearchUploadedVideoPagination
+                        key={paginationKey}
                         currentPage={currentPage || 1}
                         onPageChange={goToPage}
-                        totalNumberofPages={totalPages || totalNumberOfPages} 
+                        totalNumberofPages={totalPages || totalNumberOfPages}
                     />
-                ) }
+                )}
 
-                
+
                 <div className={styles.add_video_icon} onClick={handleClickUploadVideo}>
                     <i className="fa-solid fa-plus"></i>
                 </div>
 
-                {/* Temporary debug button */}
-                {process.env.NODE_ENV === 'development' && (
-                    <div style={{ 
-                        position: 'fixed', 
-                        bottom: '100px', 
-                        right: '20px', 
-                        zIndex: 1000,
-                        background: '#007bff',
-                        color: 'white',
-                        padding: '10px',
-                        borderRadius: '5px',
-                        cursor: 'pointer'
-                    }} onClick={() => window.testGameVideosPagination()}>
-                        Debug Pagination
-                    </div>
-                )}
 
-     
-                <UploadVideoModel/> 
+
+
+                <UploadVideoModel />
 
 
                 {selectedVideo && (
