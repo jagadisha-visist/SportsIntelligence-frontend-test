@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import styles from './GameVideos.module.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCirclePlay } from '@fortawesome/free-regular-svg-icons';
@@ -110,15 +110,8 @@ const GameVideos = () => {
     const { resetToDefault } = useSelector(state => state.video.videoSortDropdown);
     const postCountData = useSelector(state => state.video.videosCount);
     const userData = useSelector((state) => state.user.profile);
-    const [coachName, setCoachName] = useState(null);
-    const [coachNameKey, setCoachNameKey] = useState(0);
-    const [animatedFavs, setAnimatedFavs] = useState({});
-    const [deletedPostId, setDeletedPostId] = useState(null);
-    const [open, setOpen] = useState(false);
-    const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
 
-    // Use Redux pagination instead of local state
+    // Custom pagination hook
     const {
         currentPage,
         totalPages,
@@ -126,11 +119,19 @@ const GameVideos = () => {
         searchTerm,
         sortOption,
         goToPage,
-        goToNextPage,
-        goToPreviousPage,
         updateSearchTerm,
         updateSortOption
     } = usePagination('gameVideos');
+
+    // Local state
+    const [coachName, setCoachName] = useState(null);
+    const [coachNameKey, setCoachNameKey] = useState(0);
+    const [animatedFavs, setAnimatedFavs] = useState({});
+    const [deletedPostId, setDeletedPostId] = useState(null);
+    const [open, setOpen] = useState(false);
+    const [videoThumbnails, setVideoThumbnails] = useState({});
+    const [thumbnailLoading, setThumbnailLoading] = useState({});
+    const [limit] = useState(VIDEO_SEARCH_API_LIMIT);
 
     const [updateTrigger, setUpdateTrigger] = useState(false);
     const [avoidUpdateTrigger, setAvoidUpdateTrigger] = useState(false);
@@ -143,10 +144,24 @@ const GameVideos = () => {
     const [preSearchPaginationState, setPreSearchPaginationState] = useState(null);
     const [paginationKey, setPaginationKey] = useState(0);
 
+    // Debug tracking
+    const prevApiPayload = useRef(null);
+    const thumbnailsLoadedRef = useRef(false);
+
+    // Derived state
+    const remainingReview = userData?.value?.profileData?.membershipProfile?.remainingReviews || 0;
 
     useEffect(() => {
         updateSortOption(dropdownOptions[0].value);
     }, [resetToDefault])
+
+    // Load search term from localStorage on component mount
+    useEffect(() => {
+        const savedSearchTerm = localStorage.getItem(searchTermKey);
+        if (savedSearchTerm) {
+            updateSearchTerm(savedSearchTerm);
+        }
+    }, []);
 
     useEffect(() => {
 
@@ -191,8 +206,8 @@ const GameVideos = () => {
         window.scrollTo(0, 0);
     };
 
-    // Function to construct the conditions
-    const constructConditions = () => {
+    // Function to construct the conditions - memoized to prevent unnecessary recalculations
+    const constructConditions = useMemo(() => {
         const { start, end } = getTimeRange(sortOption);
         let conditions = { "poster": userId };
 
@@ -214,7 +229,23 @@ const GameVideos = () => {
         conditions.searchTerm = searchTerm;
 
         return conditions;
-    }
+    }, [userId, sortOption, searchTerm]);
+
+    // Memoize API payload to prevent unnecessary API calls
+    const apiPayload = useMemo(() => {
+        if (!jwtToken || !userId || env === "standalone") {
+            return null;
+        }
+
+        return {
+            "condition": constructConditions,
+            "sort": {
+                "updatedAt": -1
+            },
+            "skip": currentPage - 1,
+            "limit": VIDEO_SEARCH_API_LIMIT,
+        };
+    }, [jwtToken, userId, constructConditions, currentPage, env]);
 
     //All Posts Count
     useEffect(() => {
@@ -226,57 +257,128 @@ const GameVideos = () => {
                 skip: currentPage - 1  // Use page - 1 for skip
             });
 
-            const conditions = constructConditions();
             dispatch(getAllPostCounts(jwtToken, {
-                "condition": conditions,
+                "condition": constructConditions,
             }));
         }
-    }, [jwtToken, userId, currentPage, sortOption, updateTrigger, avoidUpdateTrigger, searchTerm]);
+    }, [jwtToken, userId, currentPage, sortOption, updateTrigger, avoidUpdateTrigger, searchTerm, constructConditions]);
 
-    //All Posts Details
+    //All Posts Details - only when apiPayload changes
     useEffect(() => {
-        if (jwtToken && userId && !avoidUpdateTrigger && env !== "standalone") {
-            console.log("📡 GameVideos API Call - Videos:", {
+        if (apiPayload) {
+            console.log("📡 GameVideos API Call - Videos:", apiPayload);
+            dispatch(getVideos(jwtToken, apiPayload));
+        }
+    }, [apiPayload, jwtToken, dispatch]);
+
+    // Update pagination state when video data changes - optimized
+    useEffect(() => {
+        if (totalNumberOfRecords !== undefined) {
+            const totalRecords = totalNumberOfRecords;
+            const totalPages = Math.ceil(totalRecords / VIDEO_SEARCH_API_LIMIT);
+
+            console.log('🔄 GameVideos updating pagination:', {
+                totalRecords,
+                totalPages,
                 currentPage,
-                sortOption,
                 searchTerm,
-                skip: currentPage - 1,  // Use page - 1 for skip
-                limit: VIDEO_SEARCH_API_LIMIT
+                sortOption,
+                component: 'gameVideos'
             });
 
-            if (localStorage.getItem(searchTermKey)) {
-                updateSearchTerm(localStorage.getItem(searchTermKey));
-            }
-            const conditions = constructConditions();
-            dispatch(getVideos(jwtToken, {
-                "condition": conditions,
-                "sort": {
-                    "updatedAt": -1
-                },
-                "skip": currentPage - 1,  // Use page - 1 for skip
-                "limit": VIDEO_SEARCH_API_LIMIT,
-            }));
+            // Update Redux state directly without using the hook function
+            dispatch({
+                type: 'pagination/updatePaginationFromResponse',
+                payload: {
+                    totalRecords,
+                    currentPage,
+                    searchTerm,
+                    sortOption,
+                    component: 'gameVideos'
+                }
+            });
         }
-    }, [jwtToken, userId, currentPage, sortOption, updateTrigger, avoidUpdateTrigger, searchTerm]);
+    }, [totalNumberOfRecords, currentPage, searchTerm, sortOption, dispatch]);
 
+    // Scroll to top when page changes
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [currentPage]);
 
+    // Load thumbnails - optimized to prevent infinite loops
     useEffect(() => {
         if (data?.length > 0 && jwtToken && env !== "standalone") {
+            // Check if we've already loaded thumbnails for this data
+            const dataHash = JSON.stringify(data.map(v => v._id));
+            if (thumbnailsLoadedRef.current === dataHash) {
+                return;
+            }
 
-            const fetchThumbnail = async (reviewPostId, tnPath) => {
-                try {
-                    const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, tnPath);
-                    setVideoThumbnails(prev => ({ ...prev, [reviewPostId]: thumbnailUrl }));
-                    console.error("Game Videos");
-                } catch (error) {
-                    console.error('Error fetching thumbnail:', error);
+            const loadThumbnails = async () => {
+                // Only load thumbnails for videos that don't already have them
+                const videosNeedingThumbnails = data.filter(video => !videoThumbnails[video._id]);
+
+                if (videosNeedingThumbnails.length === 0) {
+                    thumbnailsLoadedRef.current = dataHash;
+                    return;
                 }
+
+                const loadingStates = {};
+                const newThumbnails = { ...videoThumbnails };
+
+                // Set loading states for videos that need thumbnails
+                videosNeedingThumbnails.forEach(video => {
+                    loadingStates[video._id] = true;
+                });
+                setThumbnailLoading(prev => ({ ...prev, ...loadingStates }));
+
+                // Fetch thumbnails in parallel
+                const thumbnailPromises = videosNeedingThumbnails.map(async (video) => {
+                    try {
+                        const thumbnailUrl = await getFetchGamePostFileThumbnail(
+                            jwtToken,
+                            video._id,
+                            video.game[0]?.tnPath
+                        );
+                        return { id: video._id, url: thumbnailUrl };
+                    } catch (error) {
+                        return { id: video._id, url: null };
+                    }
+                });
+
+                const results = await Promise.all(thumbnailPromises);
+
+                // Update thumbnails
+                results.forEach(({ id, url }) => {
+                    if (url) {
+                        newThumbnails[id] = url;
+                    }
+                });
+
+                setVideoThumbnails(newThumbnails);
+
+                // Mark as loaded for this data
+                thumbnailsLoadedRef.current = dataHash;
+
+                // Clear loading states
+                const clearLoadingStates = {};
+                Object.keys(loadingStates).forEach(id => {
+                    clearLoadingStates[id] = false;
+                });
+                setThumbnailLoading(prev => ({ ...prev, ...clearLoadingStates }));
             };
-            data?.forEach((item) => {
-                fetchThumbnail(item._id, item.game[0]?.tnPath);
-            });
+
+            loadThumbnails();
         }
-    }, [data, jwtToken, userId]);
+    }, [data, jwtToken, env]); // Removed videoThumbnails from dependencies to prevent infinite loop
+
+    // Filter videos for standalone mode - memoized to prevent unnecessary recalculations
+    const filteredVideos = useMemo(() => {
+        return env === "standalone"
+            ? data?.filter(video => video.state === "reviewed") || []
+            : data || [];
+    }, [env, data]);
+
 
     async function handlePlayClick(video,) {
         setSelectedVideo(video)
@@ -425,7 +527,7 @@ const GameVideos = () => {
             dispatch(toggleFavVideoPost(postId));
 
             setTimeout(() => {
-                if (data.length === 0) {
+                if (filteredVideos.length === 0) {
                     dispatch(toggleVideoSortDropdown())
                 }
                 setAnimatedFavs(prev => ({ ...prev, [postId]: false }));
@@ -465,9 +567,10 @@ const GameVideos = () => {
                 dispatch(deleteVideoPost(selectedPost._id));
                 setDeletedPostId(null);
 
-                if (data.length === 1 && currentPage > 1) {
+                // If we're on a page with only one video and it's not the first page, go to previous page
+                if (filteredVideos.length === 1 && currentPage > 1) {
                     setAvoidUpdateTrigger(false);
-                    goToPreviousPage();
+                    goToPage(currentPage - 1);
                 }
 
                 setUpdateTrigger(prev => !prev);
@@ -548,38 +651,14 @@ const GameVideos = () => {
         totalRecords,
         searchTerm,
         sortOption,
-        dataLength: data?.length || 0,
+        dataLength: filteredVideos?.length || 0,
         postCountData: postCountData?.data,
         totalNumberOfPages,
         totalNumberOfRecords,
         videocoutn
     });
 
-    // Remove the old setSearchText function since we're using Redux pagination now
-
-    // Update Redux pagination state when API responses are received
-    useEffect(() => {
-        if (postCountData?.data) {
-            const totalCount = typeof postCountData.data === "number" ? postCountData.data : postCountData.data.count;
-            console.log("🔄 Updating GameVideos Redux pagination:", {
-                totalCount,
-                currentPage,
-                searchTerm,
-                sortOption
-            });
-
-            dispatch({
-                type: 'pagination/updatePaginationFromResponse',
-                payload: {
-                    totalRecords: totalCount,
-                    currentPage: currentPage,
-                    searchTerm: searchTerm,
-                    sortOption: sortOption,
-                    component: 'gameVideos'
-                }
-            });
-        }
-    }, [postCountData, currentPage, searchTerm, sortOption, dispatch]);
+    // Remove the old setSearchText function since we're using local state pagination now
 
     // Scroll to top when page changes
     useEffect(() => {
@@ -590,14 +669,14 @@ const GameVideos = () => {
     useEffect(() => {
         // Add function to test GameVideos pagination
         window.testGameVideosPagination = () => {
-            console.log("🧪 Testing GameVideos Pagination (Redux-based):");
+            console.log("🧪 Testing GameVideos Pagination (usePagination hook-based):");
             console.log(`📊 Current state:`, {
                 currentPage,
                 totalPages,
                 totalRecords,
                 searchTerm,
                 sortOption,
-                dataLength: data?.length || 0,
+                dataLength: filteredVideos?.length || 0,
                 postCountData: postCountData?.data,
                 totalNumberOfPages,
                 totalNumberOfRecords
@@ -622,9 +701,9 @@ const GameVideos = () => {
         window.testGameVideosNavigation = (direction) => {
             console.log(`🧪 Testing ${direction} navigation...`);
             if (direction === 'next') {
-                goToNextPage();
+                goToPage(currentPage + 1);
             } else if (direction === 'previous') {
-                goToPreviousPage();
+                goToPage(currentPage - 1);
             }
         };
 
@@ -639,25 +718,7 @@ const GameVideos = () => {
             console.log(`🧪 Testing sort with: "${sortValue}"`);
             updateSortOption(sortValue);
         };
-
-        // Add function to manually update pagination
-        window.updateGameVideosPagination = () => {
-            if (postCountData?.data) {
-                const totalCount = typeof postCountData.data === "number" ? postCountData.data : postCountData.data.count;
-                console.log("🔄 Manually updating pagination with:", totalCount);
-                dispatch({
-                    type: 'pagination/updatePaginationFromResponse',
-                    payload: {
-                        totalRecords: totalCount,
-                        currentPage: currentPage,
-                        searchTerm: searchTerm,
-                        sortOption: sortOption,
-                        component: 'gameVideos'
-                    }
-                });
-            }
-        };
-    }, [currentPage, totalPages, totalRecords, searchTerm, sortOption, data, postCountData, goToNextPage, goToPreviousPage, updateSearchTerm, updateSortOption, dispatch]);
+    }, [currentPage, totalPages, totalRecords, searchTerm, sortOption, data, postCountData, goToPage, updateSearchTerm, updateSortOption]);
 
 
     return (
@@ -724,10 +785,11 @@ const GameVideos = () => {
                             <div>
 
                                 <div className={styles.wrp}>
-                                    {data?.map((ele, index) => {
+                                    {filteredVideos.map((ele, index) => {
                                         console.log(`Video ${index}`, ele);
                                         const thumbnailUrl = videoThumbnails[ele._id] || thumbnail;
                                         const isFavAnimated = animatedFavs[ele._id];
+                                        const isLoading = thumbnailLoading[ele._id];
 
                                         return (
                                             <div className={`${styles.video_wrapper} ${deletedPostId === ele._id ? styles.deleting : ''}`}
@@ -768,7 +830,17 @@ const GameVideos = () => {
                                                 </div>
                                                 {/* <p></p> */}
                                                 <div className={styles.video_box} onClick={() => handlePlayClick(ele)}>
-                                                    <div className={styles.video_cont} style={{ backgroundImage: `url(${thumbnailUrl})` }}>
+                                                    <div className={styles.video_cont} style={{ 
+                                                        backgroundImage: `url(${thumbnailUrl})`,
+                                                        backgroundSize: 'cover',
+                                                        backgroundPosition: 'center',
+                                                        backgroundRepeat: 'no-repeat'
+                                                    }}>
+                                                        {isLoading && (
+                                                            <div className={styles.thumbnail_loading}>
+                                                                <CircularProgress size={20} />
+                                                            </div>
+                                                        )}
                                                         {
                                                             ele.state === "created" ? <Button onClick={() => handlePlayClick(ele)}>Ready to Submit</Button> : ele.state === "reviewed" ? <Button onClick={() => handlePlayClick(ele)}>View report</Button> : <Button style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled={true}>Waiting for Feedback</Button>
                                                         }
@@ -786,7 +858,7 @@ const GameVideos = () => {
                                     })}
                                 </div>
 
-                                <div>{data.length > 0 && data?.length === 0 && <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
+                                <div>{filteredVideos.length === 0 && searchTerm && <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 </div>
                                 {/* {env !== "standalone" &&
                                     <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>
@@ -804,12 +876,12 @@ const GameVideos = () => {
                 )}
                 {!jwtToken && <RenderNoVideosView />}
 
-                {(totalPages > 0 || totalNumberOfPages > 0) && data?.length > 0 && (
+                {totalPages > 1 && filteredVideos.length > 0 && (
                     <SearchUploadedVideoPagination
                         key={paginationKey}
                         currentPage={currentPage || 1}
                         onPageChange={goToPage}
-                        totalNumberofPages={totalPages || totalNumberOfPages}
+                        totalNumberofPages={totalPages}
                     />
                 )}
 
