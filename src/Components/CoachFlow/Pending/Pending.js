@@ -64,25 +64,6 @@ const Pending = () => {
     const dispatch = useDispatch();
     const navigate = useNavigate();
     
-    // Redux selectors
-    const { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
-    
-    // Custom pagination hook
-    const {
-        currentPage,
-        totalPages,
-        totalRecords,
-        searchTerm,
-        sortOption,
-        goToPage,
-        updateSearchTerm,
-        updateSortOption
-    } = usePagination('pending');
-    
-    // Local state
-    const [videoThumbnails, setVideoThumbnails] = useState({});
-    const [thumbnailLoading, setThumbnailLoading] = useState({});
-    
     // Debug tracking
     const prevApiPayload = useRef(null);
     const thumbnailsLoadedRef = useRef(false);
@@ -267,50 +248,47 @@ const Pending = () => {
 
     // Handle video click - memoized to prevent unnecessary re-renders
     const handlePlayClick = useCallback((video) => {
-        // Store essential video data for CreateFeedback
         localStorage.setItem("reviewPostId", video._id);
         localStorage.setItem(`${video._id}_reviewPost`, JSON.stringify(video));
         localStorage.setItem("videoLinkInObjectStore", video.game[0].path);
-        
-        // Store user data
-
+      
         if (env !== "standalone") {
-            const { firstName, lastName } = video?.poster?.profileData?.name || {};
-            localStorage.setItem("firstname", firstName || "");
-            localStorage.setItem("lastname", lastName || "");
-
-            console.log("First Name:", firstName, "Last Name:", lastName);
-        }
-        if (env === "standalone") {
-            return null;
-        }
-    }
-
-    const setSearchText = (searchText) => {
-    if(searchTerm !== searchText) {
-        console.log("setting searchterm", searchText);
-        
-        // Clear pagination state when search term changes
-        localStorage.removeItem('pendingPaginationState');
-        console.log("🧹 Cleared pagination state due to search term change");
-        
-        //  Save current pagination state before searching
-        if (searchText && searchText.trim() !== "" && !searchTerm) {
-            setPreSearchPaginationState({
-                skip: skip,
-                page: page
-            });
-
-        }
-        
-        // Navigate to CreateFeedback
-        navigate(`/coach_flow/pending-video/feedback/${video._id}`, { 
+          const { firstName, lastName } = video?.poster?.profileData?.name || {};
+          localStorage.setItem("firstname", firstName || "");
+          localStorage.setItem("lastname", lastName || "");
+      
+          navigate(`/coach_flow/pending-video/feedback/${video._id}`, { 
             state: { 
-                videoTags: video.tags,
-                aiFeedbackState: video?.aiFeedbackState || "created"
+              videoTags: video.tags,
+              aiFeedbackState: video?.aiFeedbackState || "created"
             } 
+          });
+        }
+      }, [env, navigate]);
+      
+
+    // ✅ Corrected setSearchText
+const setSearchText = useCallback((searchText) => {
+    if (searchTerm !== searchText) {
+      console.log("setting searchterm", searchText);
+  
+      // Clear pagination state when search term changes
+      localStorage.removeItem('pendingPaginationState');
+      console.log("🧹 Cleared pagination state due to search term change");
+  
+      // Save current pagination state before searching
+      if (searchText && searchText.trim() !== "" && !searchTerm) {
+        setPreSearchPaginationState({
+          skip,
+          page
         });
-    }, [env, navigate]);
+      }
+  
+      // ✅ Only update search term here, no navigation
+      updateSearchTerm(searchText);
+    }
+  }, [searchTerm, skip, page, updateSearchTerm]);
+  
 
     // Filter videos for standalone mode - memoized to prevent unnecessary recalculations
     const filteredVideos = useMemo(() => {
