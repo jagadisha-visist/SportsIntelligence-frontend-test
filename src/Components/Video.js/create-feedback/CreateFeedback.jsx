@@ -223,7 +223,7 @@ const CreateFeedback = () => {
 
   // Calculate button disabled state based on current video's AI feedback state
   const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') || effectiveAiFeedbackState !== AI_FEEDBACK_CREATED;
-  const isDownloadReportButtonDisabled = isGetAiFeedbackButtonDisabled;
+  const isDownloadReportButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
 
 
   const POLLING_INTERVAL_IN_SECS = 10000;
