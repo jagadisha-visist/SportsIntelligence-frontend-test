@@ -67,7 +67,10 @@ const CreateFeedback = () => {
   const [currentTime, setCurrentTime] = useState(0);
   const [drawing, setDrawing] = useState(false);
   const navigate = useNavigate();
-  const videoContent = useSelector((state) => state.video.videoContent);
+  const videoContent = useSelector((state) => {
+    console.log('🔄 Redux videoContent:', state.video.videoContent);
+    return state.video.videoContent;
+  });
   const dispatch = useDispatch();
   const [videoDimensions, setVideoDimensions] = useState({
     width: 0,
@@ -250,27 +253,43 @@ const CreateFeedback = () => {
   // Remove localStorage storage - use component state instead
 
 
-  // Video loading state management
+  // Single video loading state management
   useEffect(() => {
-    // Always show loader initially
-    setShowVideoLoader(true);
+    // Show loader initially when video changes
+    if (!videoLoaded) {
+      setShowVideoLoader(true);
+      setLoading(true);
+    }
 
-    // Hide loader after video is loaded and a small delay for smooth transition
-    if (videoLoaded) {
+    // Hide loader when video is fully loaded and ready
+    if (videoLoaded && !loading) {
+      console.log('✅ Video loaded, hiding loader');
       const timer = setTimeout(() => {
         setShowVideoLoader(false);
-      }, 500); // Small delay to show "Video ready!" message
-
+      }, 300); // Smooth transition delay
 
       return () => clearTimeout(timer);
     }
-  }, [videoLoaded]);
+  }, [videoLoaded, loading]);
 
-  // Show immediate loader on component mount and clear old thumbnails
+  // Initialize loader on component mount
   useEffect(() => {
     setShowVideoLoader(true);
-    // Remove localStorage thumbnail clearing - use Redux state instead
+    setLoading(true);
   }, []);
+
+  // Safety mechanism: Hide loader if video content is available but loading is stuck
+  useEffect(() => {
+    if (videoContent?.videoContentUrl && loading) {
+      const safetyTimer = setTimeout(() => {
+        console.log('🛡️ Safety mechanism: Hiding loader after 3 seconds');
+        setLoading(false);
+        setShowVideoLoader(false);
+      }, 3000); // Hide loader after 3 seconds as safety
+
+      return () => clearTimeout(safetyTimer);
+    }
+  }, [videoContent, loading]);
 
   // Clear old thumbnails from Redux state (keep only last 50)
   const clearOldThumbnails = () => {};
@@ -969,7 +988,11 @@ const CreateFeedback = () => {
       try {
         // Use video URL from Redux state or navigation state
         const videoUrl = data?.game?.[0]?.path || url;
+        console.log('🎥 Fetching video:', { videoUrl, data: data?.game?.[0]?.path, url });
+        
         if (!videoUrl) {
+          console.log('❌ No video URL available');
+          setLoading(false);
           return;
         }
 
@@ -980,21 +1003,31 @@ const CreateFeedback = () => {
         const responseBlob = await response.blob();
 
         const videoUrlBlob = URL.createObjectURL(responseBlob);
+        console.log('✅ Video blob created:', videoUrlBlob);
         dispatch(success_GetFetchVideoContent(videoUrlBlob));
         setVideoLoaded(true);
+        
+        // Video content is loaded, but we still need to wait for video player to be ready
+        // The actual loading state will be managed by the video player events
       }
       catch (error) {
+        console.error('❌ Video fetch error:', error);
         dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
-      }
-      finally {
+        setVideoLoaded(false);
         setLoading(false);
+        setShowVideoLoader(false);
       }
     };
 
     // Only fetch if we have a videoId and data
     if (videoId && (data || url)) {
+      console.log('🚀 Starting video fetch for:', videoId);
       fetchData();
-    } else {}
+    } else {
+      console.log('❌ Cannot fetch video:', { videoId, hasData: !!data, hasUrl: !!url });
+      // If no video data, set loading to false
+      setLoading(false);
+    }
   }, [videoId, dispatch, jwtToken, data, url, isGeneratingFeedback]);
 
   const handlePopUpClose = () => {
@@ -2090,15 +2123,7 @@ const CreateFeedback = () => {
         </div>
         <div className={styles.video_section}>
           <div className={styles.video_container}>
-            {/* Initial loading state - shows immediately */}
-            {loading && !data && (
-              <div className={styles.initial_loader}>
-                <div className={styles.initial_loader_content}>
-                  <div className={styles.spinner}></div>
-                  <p>Loading video data...</p>
-                </div>
-              </div>
-            )}
+
 
             {/* macOS-style Navigation Buttons */}
             {(actualTotalCount > 1 || videoData?.length > 1) && (
@@ -2142,34 +2167,9 @@ const CreateFeedback = () => {
             )}
 
 
-            {showVideoLoader && (
-              <div className={styles.video_loader_with_thumbnail}>
-                {thumbnailUrl ? (
-                  <div
 
-                    className={styles.thumbnail_background}
-                    style={{ backgroundImage: `url(${thumbnailUrl})` }}
-                  />
-                ) : (
-                  <div className={styles.no_thumbnail_background} />
-                )}
-                <div className={styles.loader_overlay}>
-                  <div className={styles.spinner}></div>
-                  <p>{videoLoaded ? 'Video ready!' : 'Loading video...'}</p>
-                </div>
-              </div>
-            )}
-
-            {/* Immediate fallback loader to prevent black screen */}
-            {!showVideoLoader && !videoLoaded && (
-              <div className={styles.immediate_loader}>
-                <div className={styles.immediate_loader_content}>
-                  <div className={styles.spinner}></div>
-                  <p>Preparing video...</p>
-                </div>
-              </div>
-            )}
             <div className={styles.video_controls}>
+              {console.log('🎬 Rendering VideoPlayer:', { videoContent, videoLoaded, videoId })}
               <VideoPlayer
                 key={`${videoId}-${videoKey}`}
                 videoId={videoId}
@@ -2202,6 +2202,7 @@ const CreateFeedback = () => {
                 videoKey={videoKey}
                 env={env}
                 showAnnotations={false}
+                fallbackVideoUrl={data?.game?.[0]?.path}
               />
             </div>
 
