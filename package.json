@@ -27,6 +27,7 @@
     "emailjs-com": "^3.2.0",
     "env-cmd": "^10.1.0",
     "fabric": "^6.4.3",
+    "flag-icons": "^7.5.0",
     "fs": "^0.0.1-security",
     "fs-extra": "^11.2.0",
     "interactjs": "^1.10.27",
@@ -42,6 +43,7 @@
     "react-icons": "^5.1.0",
     "react-konva": "^18.2.10",
     "react-phone-input-2": "^2.15.1",
+    "react-phone-number-input": "^3.4.12",
     "react-player": "^2.16.0",
     "react-redux": "^9.1.0",
     "react-resizable": "^3.0.5",
@@ -70,22 +72,14 @@
   "scripts": {
     "start:standalone": "env-cmd -f .env.standalone react-scripts start",
     "build:standalone": "env-cmd -f .env.standalone react-scripts build",
-    
     "start:local": "env-cmd -f .env.local react-scripts start",
     "build:local": "env-cmd -f .env.local react-scripts build",
-
-    
     "start:poc": "env-cmd -f .env.poc react-scripts start",
     "build:poc": "env-cmd -f .env.poc react-scripts build",
-
-    
     "start:staging": "env-cmd -f .env.staging react-scripts start",
     "build:staging": "env-cmd -f .env.staging react-scripts build",
-
-    
     "start:production": "env-cmd -f .env.production react-scripts start",
     "build:production": "env-cmd -f .env.production react-scripts build"
-
   },
   "eslintConfig": {
     "extends": [

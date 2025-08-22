@@ -14,6 +14,8 @@ import validator from "email-validator";
 import { toast, ToastContainer } from "react-toastify";
 import emailjs from "emailjs-com";
 import "react-toastify/dist/ReactToastify.css";
+import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
+import 'flag-icons/css/flag-icons.min.css';
 
 const SignupPage = () => {
 
@@ -28,7 +30,7 @@ const SignupPage = () => {
     email: '',
     coach: '',
     phone: '',
-    countryCode: '+1', // default country code
+    countryCode: '+91', // default to India
   });
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const playerRole = 'player';
@@ -154,6 +156,148 @@ const handleResendOTP = async (e) => {
   let [otp, setOtp] = useState(['', '', '', '']);
   var enteredOTP=otp.join(' ')
 
+  // Custom dropdown states
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [filteredCountries, setFilteredCountries] = useState([]);
+
+  // Get countries from library
+  const getCountriesData = () => {
+    const countryList = getCountries();
+    const preferredCountries = ['US', 'GB', 'IN', 'CA', 'AU', 'DE', 'FR', 'JP', 'SG', 'NL'];
+    
+    const sortedCountries = countryList.sort((a, b) => {
+      const aPreferred = preferredCountries.includes(a);
+      const bPreferred = preferredCountries.includes(b);
+      
+      if (aPreferred && !bPreferred) return -1;
+      if (!aPreferred && bPreferred) return 1;
+      
+      return a.localeCompare(b);
+    });
+    
+    return sortedCountries.map(country => ({
+      code: country,
+      name: new Intl.DisplayNames(['en'], { type: 'region' }).of(country) || country,
+      dialCode: `+${getCountryCallingCode(country)}`,
+      isPreferred: preferredCountries.includes(country)
+    }));
+  };
+
+
+
+  // Alternative flag display using CSS classes
+  const getCountryFlagClass = (countryCode) => {
+    return `fi fi-${countryCode.toLowerCase()}`;
+  };
+
+  const getCountryCodeFromDialCode = (dialCode) => {
+    // Find country by dial code and return its country code
+    const country = filteredCountries.find(c => c.dialCode === dialCode);
+    if (country) {
+      return country.code;
+    }
+    
+    // If not found in filtered countries, try to find in all countries
+    const allCountries = getCountriesData();
+    const foundCountry = allCountries.find(c => c.dialCode === dialCode);
+    
+    return foundCountry ? foundCountry.code : 'US'; // Default to US
+  };
+
+  // Filter countries based on search
+  useEffect(() => {
+    if (countrySearch.trim() === "") {
+      setFilteredCountries(getCountriesData());
+    } else {
+      const allCountries = getCountriesData();
+      const filtered = allCountries.filter(country =>
+        country.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
+        country.code.toLowerCase().includes(countrySearch.toLowerCase()) ||
+        country.dialCode.includes(countrySearch)
+      );
+      setFilteredCountries(filtered);
+    }
+  }, [countrySearch]);
+
+  // Initialize with default country data
+  useEffect(() => {
+    const initialCountries = getCountriesData();
+    setFilteredCountries(initialCountries);
+    
+    // Set default country code to India (+91)
+    if (!countryCode || countryCode === '+1') {
+      const defaultCountry = initialCountries.find(c => c.code === 'IN');
+      if (defaultCountry) {
+        setData(prev => ({ ...prev, countryCode: defaultCountry.dialCode }));
+      }
+    }
+    
+    console.log('Initial countries loaded:', initialCountries.length);
+    console.log('Default country set to India (+91)');
+  }, []);
+
+  // Debug dropdown state changes
+  useEffect(() => {
+    console.log('Dropdown state changed:', showCountryDropdown);
+  }, [showCountryDropdown]);
+
+  const selectCountry = (code) => {
+    const country = filteredCountries.find(c => c.code === code);
+    if (country) {
+      setData(prev => ({ ...prev, countryCode: country.dialCode }));
+      
+      // Clear phone validation error when country changes
+      if (error.phone) {
+        setError(prev => ({ ...prev, phone: '' }));
+      }
+      
+      // Revalidate current phone number with new country rules
+      if (phone) {
+        const rules = getPhoneValidationRules(country.dialCode);
+        if (phone.length < rules.minLength || phone.length > rules.maxLength || !rules.pattern.test(phone)) {
+          setError(prev => ({ ...prev, phone: rules.message }));
+        }
+      }
+    }
+    setShowCountryDropdown(false);
+    setCountrySearch("");
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      // Check if the click is outside the country selector
+      const countrySelector = event.target.closest('.country-selector');
+      if (showCountryDropdown && !countrySelector) {
+        setShowCountryDropdown(false);
+        setCountrySearch("");
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showCountryDropdown]);
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (showCountryDropdown) {
+        if (event.key === 'Escape') {
+          setShowCountryDropdown(false);
+          setCountrySearch("");
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showCountryDropdown]);
+
   let handleChange = (e) => {
     setErrorMsg("")
     const { name, value } = e.target;
@@ -176,15 +320,24 @@ const handleResendOTP = async (e) => {
     }
   
     if (name === 'phone') {
+      // Only allow numeric input
       if (!/^\d*$/.test(value)) {
         setError({ ...error, phone: 'Only numeric values are allowed' });
-        
-      } else if (value.length !== 0 && value.length !== 10) {
-        setError({ ...error, phone: 'Mobile number must be 10 digits' });
-   
       } else {
-        setError({ ...error, phone: '' });
-      
+        // Get validation rules for current country
+        const rules = getPhoneValidationRules(countryCode);
+        
+        if (value.length === 0) {
+          setError({ ...error, phone: '' });
+        } else if (value.length < rules.minLength) {
+          setError({ ...error, phone: rules.message });
+        } else if (value.length > rules.maxLength) {
+          setError({ ...error, phone: rules.message });
+        } else if (!rules.pattern.test(value)) {
+          setError({ ...error, phone: rules.message });
+        } else {
+          setError({ ...error, phone: '' });
+        }
       }
     }
 
@@ -324,6 +477,9 @@ function checkIfItValidWeight(weight) {
       }
 
   if (!phone) formErrors.phone = "Phone number is required.";
+  else if (phone.length < 7 || phone.length > 15) {
+    formErrors.phone = "Phone number must be between 7-15 digits";
+  }
 
 
   // Email Validation
@@ -481,6 +637,77 @@ function checkIfItValidWeight(weight) {
     return `${day}-${month}-${year}`;
   };
 
+  // Country-specific phone number validation rules
+  const getPhoneValidationRules = (countryCode) => {
+    const rules = {
+      '+91': { // India
+        minLength: 10,
+        maxLength: 10,
+        pattern: /^\d{10}$/,
+        message: 'Indian phone number must be exactly 10 digits'
+      },
+      '+1': { // US/Canada
+        minLength: 10,
+        maxLength: 10,
+        pattern: /^\d{10}$/,
+        message: 'US/Canada phone number must be exactly 10 digits'
+      },
+      '+44': { // UK
+        minLength: 10,
+        maxLength: 11,
+        pattern: /^\d{10,11}$/,
+        message: 'UK phone number must be 10-11 digits'
+      },
+      '+61': { // Australia
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'Australian phone number must be exactly 9 digits'
+      },
+      '+49': { // Germany
+        minLength: 10,
+        maxLength: 12,
+        pattern: /^\d{10,12}$/,
+        message: 'German phone number must be 10-12 digits'
+      },
+      '+33': { // France
+        minLength: 9,
+        maxLength: 10,
+        pattern: /^\d{9,10}$/,
+        message: 'French phone number must be 9-10 digits'
+      },
+      '+81': { // Japan
+        minLength: 10,
+        maxLength: 11,
+        pattern: /^\d{10,11}$/,
+        message: 'Japanese phone number must be 10-11 digits'
+      },
+      '+65': { // Singapore
+        minLength: 8,
+        maxLength: 8,
+        pattern: /^\d{8}$/,
+        message: 'Singapore phone number must be exactly 8 digits'
+      },
+      '+31': { // Netherlands
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'Dutch phone number must be exactly 9 digits'
+      }
+    };
+    
+    // Default rule for other countries
+    return rules[countryCode] || {
+      minLength: 7,
+      maxLength: 15,
+      pattern: /^\d{7,15}$/,
+      message: `Phone number must be 7-15 digits for ${countryCode}`
+    };
+  };
+
+  // Get current validation rules based on selected country
+  const currentValidationRules = getPhoneValidationRules(countryCode);
+
   return (
     <>
       <ToastContainer
@@ -593,27 +820,141 @@ function checkIfItValidWeight(weight) {
                 <div className="input-field-cont">
                   <label htmlFor="phone">Phone number</label>
                   <div className="mobile-number-field-con">
-                    <select
-                      name="countryCode"
-                      id="countryCode"
-                      value={countryCode}
-                      onChange={handleChange}
-                    >
-                      <option value="+91">+91 (India)</option>
-                      <option value="+1">+1 (USA)</option>
-                      <option value="+44">+44 (UK)</option>
-                      <option value="+61">+61 (Australia)</option>
-                    </select>
-                    <input
-                      type="tel"
-                      name="phone"
-                      id="phone"
-                      value={phone}
-                      onChange={handleChange}
-                    />
+                    <div className="custom-phone-input">
+                      <div 
+                        className={`country-selector ${error.phone ? 'error' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          const newState = !showCountryDropdown;
+                          console.log('Toggle dropdown:', { current: showCountryDropdown, new: newState });
+                          setShowCountryDropdown(newState);
+                          // Force focus to prevent any blur issues
+                          if (newState) {
+                            setTimeout(() => {
+                              const searchInput = document.querySelector('.country-dropdown .search-input');
+                              if (searchInput) {
+                                searchInput.focus();
+                              }
+                            }, 100);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            const newState = !showCountryDropdown;
+                            setShowCountryDropdown(newState);
+                          }
+                        }}
+                        tabIndex={0}
+                        role="button"
+                        aria-haspopup="listbox"
+                        aria-expanded={showCountryDropdown}
+                        aria-label="Select country"
+                      >
+                        <div className="selected-country">
+                          <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}>
+                          </span>
+                          <span className="country-code">
+                            {countryCode || "+91"}
+                          </span>
+                          <span className="dropdown-arrow">▼</span>
+                        </div>
+                        
+                        {showCountryDropdown && (
+                          <div className="country-dropdown" onClick={(e) => e.stopPropagation()}>
+                            <div className="dropdown-search">
+                              <input
+                                type="text"
+                                placeholder="Search countries..."
+                                value={countrySearch}
+                                onChange={(e) => {
+                                  console.log('Search input change:', e.target.value);
+                                  setCountrySearch(e.target.value);
+                                }}
+                                onClick={(e) => {
+                                  console.log('Search input clicked');
+                                  e.stopPropagation();
+                                }}
+                                onFocus={(e) => {
+                                  console.log('Search input focused');
+                                  e.stopPropagation();
+                                }}
+                                onBlur={(e) => {
+                                  console.log('Search input blurred');
+                                  // Don't close dropdown on blur
+                                  e.stopPropagation();
+                                }}
+                                className="search-input"
+                                aria-label="Search countries"
+                                autoComplete="off"
+                              />
+                            </div>
+                            <div className="countries-list" role="listbox" aria-label="Countries">
+                              {filteredCountries.length === 0 ? (
+                                <div className="country-option no-results">
+                                  <span className="no-results-text">No countries found</span>
+                                </div>
+                              ) : (
+                                filteredCountries.map((country, index) => {
+                                  // Add section divider after preferred countries
+                                  const showDivider = index > 0 && 
+                                    !filteredCountries[index - 1].isPreferred && 
+                                    country.isPreferred;
+                                  
+                                  return (
+                                    <React.Fragment key={country.code}>
+                                      {showDivider && (
+                                        <div className="country-option section-divider">
+                                          <span className="divider-text">All Countries</span>
+                                        </div>
+                                      )}
+                                      <div
+                                        className={`country-option ${countryCode === country.dialCode ? 'selected' : ''} ${country.isPreferred ? 'preferred' : ''}`}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          selectCountry(country.code);
+                                        }}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            selectCountry(country.code);
+                                          }
+                                        }}
+                                        role="option"
+                                        aria-selected={countryCode === country.dialCode}
+                                        tabIndex={0}
+                                      >
+                                        <span className={`country-flag ${getCountryFlagClass(country.code)}`}></span>
+                                        <span className="country-name">{country.name}</span>
+                                        <span className="country-code">{country.dialCode}</span>
+                                        {countryCode === country.dialCode && (
+                                          <span className="selected-indicator">✓</span>
+                                        )}
+                                      </div>
+                                    </React.Fragment>
+                                  );
+                                })
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      
+                      <input
+                        type="tel"
+                        name="phone"
+                        value={phone}
+                        onChange={handleChange}
+                        placeholder="Enter phone number"
+                        className="phone-input"
+                        maxLength={currentValidationRules.maxLength}
+                      />
+                    </div>
                   </div>
+                
                   {error.phone && (
-                    <p className="error-message">{error.phone}</p>
+                    <p className="error-message" role="alert" aria-live="polite">{error.phone}</p>
                   )}
                 </div>
                 
@@ -677,7 +1018,7 @@ function checkIfItValidWeight(weight) {
               />
             ))}
           </div>
-          <p>Enter the OTP sent to +91{phone}</p>
+          <p>Enter the OTP sent to {countryCode}{phone}</p>
           <p
             style={{
               color: `${isError ? 'red' : 'green'}`,
