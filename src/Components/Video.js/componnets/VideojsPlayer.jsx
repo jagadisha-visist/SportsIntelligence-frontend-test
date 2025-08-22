@@ -169,22 +169,16 @@ console.warn = (...args) => {
 };
 
 const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions: parentSetVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key, isPlayerSide, showAnnotations }) => {
-  console.log('VideoPlayer isPlayerSide:', isPlayerSide);
   const [isPlayerActive, setIsPlayerActive] = useState(false);
   const [annotationsLoaded, setAnnotationsLoaded] = useState(false);
-  
-  useEffect(() => {
 
-             console.log("vidssssssssssssssssssss", videoLoaded, videoContent,playerRef , videoRef,videoKey);
+  useEffect(() => {}, []);
 
-  }, []);
-  
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
-  
+
 
   const playerMarkers = (annotations) => {
-    console.log("playerMakers-----------------", annotations);
     if (!playerRef.current) {
       console.error("Player instance is not available.");
       return;
@@ -194,9 +188,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     if (typeof playerRef.current.markers !== 'function') {
       console.warn("VideoJS markers plugin is not available. Skipping marker initialization.");
       // Try to initialize markers manually if plugin is not available
-      if (playerRef.current.markers && typeof playerRef.current.markers === 'object') {
-        console.log("Attempting to use markers object directly");
-      } else {
+      if (playerRef.current.markers && typeof playerRef.current.markers === 'object') {} else {
         return;
       }
     }
@@ -235,8 +227,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         };
       });
 
-    console.log("Markers to add:", markersToAdd);
-    
     // Add custom CSS for the marker classes only once
     const existingStyle = document.getElementById('marker-styles');
     if (!existingStyle) {
@@ -252,7 +242,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       `;
       document.head.appendChild(style);
     }
-    
+
     try {
       // Clear existing markers first
       playerRef.current.markers({
@@ -269,8 +259,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           bottom: "-8px",
         },
         onMarkerClick: (marker) => {
-          // Seek to the marker's time when clicked
-          console.log("Marker clicked at time:", marker.time, currentTime);
           if (playerRef.current) {
             playerRef.current.currentTime(marker.time);
             playerRef.current.play();
@@ -278,9 +266,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         },
         onMarkerReached: (marker) => {
           const time = playerRef.current.currentTime();
-          console.log(`Reached marker at time: ${marker.time} with text: ${time}`);
-          // Avoid pausing at start (t≈0) which prevents starting from the beginning
-          if (marker.time <= 0.05) return;
           // Pause the video when marker is reached
           if (playerRef.current && !playerRef.current.paused()) {
             playerRef.current.pause();
@@ -303,8 +288,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           bottom: "-8px",
         },
         onMarkerClick: (marker) => {
-          // Seek to the marker's time when clicked
-          console.log("Marker clicked at time:", marker.time, currentTime);
           if (playerRef.current) {
             playerRef.current.currentTime(marker.time);
             playerRef.current.play();
@@ -312,19 +295,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         },
         onMarkerReached: (marker) => {
           const time = playerRef.current.currentTime();
-          console.log(
-            `Reached marker at time: ${marker.time} with text: ${time}`
-          );
-          // Do not act on t≈0 marker
-          if (marker.time <= 0.05) return;
         },
       });
     } catch (error) {
       console.error("Error initializing markers:", error);
     }
   };
-
-
   const updateDimensions = () => {
     if (videoRef.current) {
       const video = videoRef.current;
@@ -364,9 +340,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   };
 
   const loadVideo = useCallback(() => {
-    // Check if the video reference, videoLoaded, and annotations are ready
-
-    console.log("loadVideo" , videoLoaded, "annotationsLoaded:", annotationsLoaded);
     if (videoRef.current && !playerRef.current && videoLoaded && annotationsLoaded) {
       try {
         const videoUrl =
@@ -450,12 +423,9 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               borderRadius: "1px",
               bottom: "-8px",
             },
-            onMarkerClick: marker => {
-              console.log("Marker clicked at time:", marker.time, currentTime);
-            },
+            onMarkerClick: marker => {},
             onMarkerReached: marker => {
               const time = player.currentTime();
-              console.log(`Reached marker at time: ${marker.time} with text: ${time}`);
               // Pause the video when marker is reached
               if (player && !player.paused()) {
                 player.pause();
@@ -482,7 +452,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           const videoWidth = player.videoWidth();
           const videoHeight = player.videoHeight();
           const videoRatio = videoWidth / videoHeight;
-          console.log(`Video Ratio: ${videoRatio.toFixed(2)}`);
           if (typeof setFrameRate === 'function') {
           setFrameRate(videoRatio);
           }
@@ -502,9 +471,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               error
             );
           }
-
-          // Update state with the detected frame rate
-          console.log(`Frame rate set to: ${detectedFps} FPS`);
         });
 
         player.on("timeupdate", () => {
@@ -514,16 +480,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           }
         });
 
-        player.on("play", () => {
-          console.log("Video is play");
-        });
-        player.on("pause", () => {
-          console.log("Video is pause");
-          console.log(
-            "currentTimeRef.current===",
-            playerRef.current.currentTime()
-          );
-        });
+        player.on("play", () => {});
+        player.on("pause", () => {});
 
         player.on("canplay", () => {
           setLoading(false);
@@ -660,22 +618,26 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           return annotation;
         });
 
-        // Find the annotation that matches the current time range with tighter precision
+        // Find the annotation that matches the current time range with frame-accurate precision
         const matchingAnnotation = updatedAnnotations.find(
-          (annotation) =>
-            annotation?.timeRange?.startTime &&
-            !annotation.processed &&
-            Math.abs(annotation.timeRange.startTime - currentTime) <= tolerance
+          (annotation) => {
+            if (!annotation?.timeRange?.startTime || annotation.processed) {
+              return false;
+            }
+            // Check if we've reached or passed the annotation time
+            return currentTime >= annotation.timeRange.startTime && 
+                   currentTime < annotation.timeRange.startTime + 0.05; // Small buffer for frame accuracy
+          }
         );
+        //Before tolerance value was 4 which 1/4th of a second i.e 0.25s
+        //Now tolerance value is 5 which 1/20th of a second i.e 0.05s and it is added for better stopping accuracy
 
         // Debug logging
         if (updatedAnnotations.length > 0) {
-          console.log(`Current time: ${currentTime.toFixed(4)}, Tolerance: ${tolerance.toFixed(4)}`);
-          console.log(`Checking ${updatedAnnotations.length} annotations for matches`);
           updatedAnnotations.forEach((annotation, index) => {
             if (annotation?.timeRange?.startTime) {
               const diff = Math.abs(annotation.timeRange.startTime - currentTime);
-              console.log(`Annotation ${index}: time=${annotation.timeRange.startTime.toFixed(4)}, diff=${diff.toFixed(4)}, processed=${annotation.processed}`);
+
             }
           });
         }
@@ -690,8 +652,17 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             return;
           }
           try {
-            if (player && typeof player.pause === 'function') {
-              player.pause(); // Pause when annotation is found
+
+            // First seek to the exact annotation time
+            if (player && typeof player.currentTime === 'function') {
+              player.currentTime(matchingAnnotation.timeRange.startTime);
+              // Small timeout to ensure seek is complete before pausing
+              setTimeout(() => {
+                if (player && typeof player.pause === 'function') {
+                  player.pause();
+                }
+              }, 50);
+
             }
 
             // Update the matching annotation's processed status
@@ -703,6 +674,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               return annotation;
             });
 
+
             if (!isPaused) {
               // If the player is playing, seek to the annotation time
               if (player && typeof player.currentTime === 'function') {
@@ -710,11 +682,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
               }
             }
 
-            console.log(
-              `Paused accurately at annotation startTime: ${matchingAnnotation.timeRange.startTime.toFixed(
-                4
-              )}, currentTime: ${currentTime.toFixed(4)}`
-            );
           } catch (error) {
             console.warn("⚠️ Error in annotation processing:", error);
           }
@@ -737,14 +704,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
 
       // Set an interval to check every millisecond
       intervalId = setInterval(stopAtAnnotation, checkInterval);
-      console.log("✅ Annotation interval started");
     }
 
     // Cleanup the interval when the component unmounts or dependencies change
     return () => {
       if (intervalId) {
         clearInterval(intervalId);
-        console.log("✅ Annotation interval cleared");
       }
     };
   }, [annotations, frameRate, isPaused, env, videoId]);
@@ -755,13 +720,12 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       try {
         const response = await getCoachFeedback(jwtToken, videoId);
         const data = response.data.feedbacks;
-        
+
 
         if (!Array.isArray(data)) {
           throw new Error("Invalid data format received from the server.");
         }
 
-        console.log("Fetched annotation data:", data,response?.data?.areNewAiFeedbacksPresent);
         setAnnotations(data);
         setAnnotationsLoaded(true);
         if (setDisplayDialogBoxForNewAIFeedbacks && typeof setDisplayDialogBoxForNewAIFeedbacks === 'function') {
@@ -873,7 +837,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       }
     };
   }, []);
-;
 
   // Extract screenshot logic
   function handleScreenshot(player) {
@@ -960,123 +923,118 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
   useEffect(() => {
     // Keyboard shortcuts integration (robust global listener)
     const handleKeyDown = (e) => {
-      console.log('Global keydown event:', e.key);
       const player = latestPlayerRef.current;
       const playerEl = player && player.el && player.el();
       if (!playerEl) return;
-      
-      // Debug log
-      console.log('Keydown event:', e.key, 'Player element:', playerEl);
-
+  
       // Don't handle keyboard events when typing in input fields
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") {
         return;
       }
-
+  
       switch (e.key) {
-        case 'ArrowRight': // Forward seek
+        case "ArrowRight": // Forward seek
           if (player) {
-            e.preventDefault();
-            console.log('Seeking forward');
             player.currentTime(Math.min(player.duration(), player.currentTime() + 5));
           }
           break;
-        case 'ArrowLeft': // Backward seek
+  
+        case "ArrowLeft": // Backward seek
           if (player) {
-            e.preventDefault();
-            console.log('Seeking backward');
             player.currentTime(Math.max(0, player.currentTime() - 5));
           }
           break;
-        case ' ': // Spacebar: Play/Pause
+  
+        case " ": // Spacebar: Play/Pause
           e.preventDefault();
-          if (player && player.paused()) {
-            console.log('Triggering Play');
+          if (player.paused()) {
             player.play();
-          } else if (player) {
-            console.log('Triggering Pause');
+          } else {
             player.pause();
           }
           break;
-        case 'f':
-        case 'F': // Fullscreen with Ctrl + F (Cmd + F on Mac)
+  
+        case "f":
+        case "F": // Fullscreen with Ctrl + F (Cmd + F on Mac)
           if ((e.ctrlKey || e.metaKey) && player) {
-            e.preventDefault();
             if (!player.isFullscreen()) {
-              console.log('Requesting Fullscreen');
               player.requestFullscreen();
             } else {
-              console.log('Exiting Fullscreen');
               player.exitFullscreen();
             }
+            e.preventDefault(); // Prevent browser Find action
           }
           break;
-        case 'p':
-        case 'P': // Picture-in-Picture with Ctrl + P (Cmd + P on Mac)
+  
+        case "p":
+        case "P": // Picture-in-Picture with Ctrl + P (Cmd + P on Mac)
           if ((e.ctrlKey || e.metaKey) && player) {
-            e.preventDefault();
-            const videoEl = player.el().querySelector('video');
+            const videoEl = player.el().querySelector("video");
             if (videoEl && document.pictureInPictureEnabled) {
               if (document.pictureInPictureElement) {
-                console.log('Exiting PiP');
                 document.exitPictureInPicture();
               } else {
-                console.log('Requesting PiP');
                 videoEl.requestPictureInPicture();
               }
             }
+            e.preventDefault(); // Prevent browser Print action
           }
           break;
-        case 's':
-        case 'S': // Screenshot with Ctrl + S
+  
+        case "s":
+        case "S": // Screenshot with Ctrl + S
           if (e.ctrlKey && player) {
             e.preventDefault();
-            console.log('Taking Screenshot (ctrl + S)');
             handleScreenshot(player);
           }
           break;
-        case 'm':
-        case 'M': // Modes button with Ctrl + M
+  
+        case "m":
+        case "M": // Modes button with Ctrl + M
           if (e.ctrlKey && player) {
             e.preventDefault();
-            console.log('Triggering ModesButton (ctrl+M)');
+            console.log("Triggering ModesButton (ctrl+M)");
             handleModesButton(player);
           }
           break;
-        case 'ArrowUp': // Volume up
+  
+        case "ArrowUp": // Volume up
           if (player) {
             e.preventDefault();
             const currentVolume = player.volume();
             const newVolume = Math.min(1, currentVolume + 0.1);
             player.volume(newVolume);
-            console.log('Volume up:', newVolume);
+            console.log("Volume up:", newVolume);
           }
           break;
-        case 'ArrowDown': // Volume down
+  
+        case "ArrowDown": // Volume down
           if (player) {
             e.preventDefault();
             const currentVolume = player.volume();
             const newVolume = Math.max(0, currentVolume - 0.1);
             player.volume(newVolume);
-            console.log('Volume down:', newVolume);
+            console.log("Volume down:", newVolume);
           }
           break;
-        case '0': // Seek to beginning
+  
+        case "0": // Seek to beginning
           if (player) {
             e.preventDefault();
             player.currentTime(0);
-            console.log('Seeking to beginning');
+            console.log("Seeking to beginning");
           }
           break;
-        case '1':
-        case '2':
-        case '3':
-        case '4':
-        case '5':
-        case '6':
-        case '7':
-        case '8':
-        case '9': // Seek to percentage (10% to 90%)
+  
+        case "1":
+        case "2":
+        case "3":
+        case "4":
+        case "5":
+        case "6":
+        case "7":
+        case "8":
+        case "9": // Seek to percentage (10% to 90%)
           if (player) {
             e.preventDefault();
             const percentage = parseInt(e.key) * 10;
@@ -1085,52 +1043,59 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             console.log(`Seeking to ${percentage}%`);
           }
           break;
-        case 'Home': // Seek to beginning
+  
+        case "Home": // Seek to beginning
           if (player) {
             e.preventDefault();
             player.currentTime(0);
-            console.log('Seeking to beginning (Home)');
+            console.log("Seeking to beginning (Home)");
           }
           break;
-        case 'End': // Seek to end
+  
+        case "End": // Seek to end
           if (player) {
             e.preventDefault();
             player.currentTime(player.duration());
-            console.log('Seeking to end (End)');
+            console.log("Seeking to end (End)");
           }
           break;
-        case 'PageUp': // Seek forward 10 seconds
+  
+        case "PageUp": // Seek forward 10 seconds
           if (player) {
             e.preventDefault();
             player.currentTime(Math.min(player.duration(), player.currentTime() + 10));
-            console.log('Seeking forward 10 seconds');
+            console.log("Seeking forward 10 seconds");
           }
           break;
-        case 'PageDown': // Seek backward 10 seconds
+  
+        case "PageDown": // Seek backward 10 seconds
           if (player) {
             e.preventDefault();
             player.currentTime(Math.max(0, player.currentTime() - 10));
-            console.log('Seeking backward 10 seconds');
+            console.log("Seeking backward 10 seconds");
           }
           break;
-        case 'F1': // Show keyboard shortcuts help
-        case 'h':
-        case 'H': // Show keyboard shortcuts help with Ctrl+H
-          if (e.key === 'F1' || (e.ctrlKey && (e.key === 'h' || e.key === 'H'))) {
+  
+        case "F1": // Show keyboard shortcuts help
+        case "h":
+        case "H": // Show keyboard shortcuts help with Ctrl+H
+          if (e.key === "F1" || (e.ctrlKey && (e.key === "h" || e.key === "H"))) {
             e.preventDefault();
             showKeyboardShortcuts();
           }
           break;
+  
         default:
           break;
       }
     };
-    
-    window.addEventListener('keydown', handleKeyDown);
+  
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, []);  // Always declare annotation-related state (hooks must not be conditional)
+  }, []);
+   // Always declare annotation-related state (hooks must not be conditional)
   const [videoDimensions, setVideoDimensions] = React.useState({ width: 0, height: 0, top: 0, left: 0 });
   const [newAnnotation, setNewAnnotation] = React.useState(null);
   const [drawing, setDrawing] = React.useState(false);
