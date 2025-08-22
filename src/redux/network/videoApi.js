@@ -1,3 +1,4 @@
+import { classRegistry } from "fabric";
 import { DELETE_GAME_POST, GET_VIDEO_UPLOAD_QUOTA, GET_FETCH_GAME_POST_FILE, GET_FETCH_REVIEW_POST_FILE, GET_POST_CONTENT, GET_VIDEO_STANDALONE, LOGIN_REDIRECT, MARK_FAV_GAME_POST, POST_ALL_POST_COUNT, POST_LIST_POST } from "../../config/endpoints";
 
 import { setIsLoginDialog } from "../reducers/loginSlice";
@@ -7,7 +8,7 @@ const env = process.env.REACT_APP_ENV;
 export const getAllPostCounts = (jwtToken, formData) => {
     return dispatch => {
         dispatch(isStarted_GetVideosCount());
-        let apiUrl = new URL(POST_LIST_POST); // Use the same endpoint as getVideos
+        let apiUrl = new URL(POST_ALL_POST_COUNT); // Use the same endpoint as getVideos
 
         fetch(apiUrl, {
             method: "POST",
@@ -18,12 +19,20 @@ export const getAllPostCounts = (jwtToken, formData) => {
             body: JSON.stringify(formData)
         })
         .then(res => res.json())
+
         .then(response => {
             if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
                 throw new Error('Server error: ' + response.message);
             }
             // Extract the count
-            const count = response.data.totalNumberOfRecords;
+            const count = response.data.count;
+            console.log("🔢 Count API Response:", {
+                code: response.code,
+                message: response.message,
+                count: count,
+                responseData: response.data,
+                formData: formData
+            });
             dispatch(success_GetVideosCount(count));
         })
         .catch(error => {
