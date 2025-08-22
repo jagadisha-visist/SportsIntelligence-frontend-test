@@ -362,11 +362,6 @@ const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoK
           setLoading(false);
         });
 
-        player.on("loadeddata", () => {
-          console.log('SimpleVideoPlayer: Video data loaded');
-          setLoading(false);
-        });
-
         player.on("error", () => {
           const error = player.error();
           console.error('SimpleVideoPlayer: Video error:', error);

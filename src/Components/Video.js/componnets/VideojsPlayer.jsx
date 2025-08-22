@@ -279,6 +279,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         onMarkerReached: (marker) => {
           const time = playerRef.current.currentTime();
           console.log(`Reached marker at time: ${marker.time} with text: ${time}`);
+          // Avoid pausing at start (t≈0) which prevents starting from the beginning
+          if (marker.time <= 0.05) return;
           // Pause the video when marker is reached
           if (playerRef.current && !playerRef.current.paused()) {
             playerRef.current.pause();
@@ -313,6 +315,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
           console.log(
             `Reached marker at time: ${marker.time} with text: ${time}`
           );
+          // Do not act on t≈0 marker
+          if (marker.time <= 0.05) return;
         },
       });
     } catch (error) {
@@ -320,43 +324,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     }
   };
 
-  useEffect(() => {
-
-    try {
-
-      if (playerRef.current) {
-
-        if (annotations?.length > 0) {
-
-          console.log("Initializing markers with annotations:", annotations);
-
-          playerMarkers(annotations); // Initialize markers with annotations
-
-        } else {
-
-          // playerMarkers(annotations);
-
-          console.warn("anotations--------play", annotations);
-
-
-
-          playerMarkers([]);
-
-        }
-
-      } else {
-
-        console.warn("Player instance is not available.");
-
-      }
-
-    } catch (error) {
-
-      console.error("Error while initializing markers:", error.message);
-
-    }
-
-  }, [annotations, playerRef.current]);
 
   const updateDimensions = () => {
     if (videoRef.current) {
@@ -496,7 +463,22 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             },
           });
         }
-        player.on("loadeddata", () => {
+        player.on("loadedmetadata", () => {
+          console.log("loadedmetadata event triggered. Initializing markers and forcing start at 0.");
+          // Force start at 0 to avoid browsers resuming at a non-zero offset on large files
+          try {
+            if (typeof player.currentTime === 'function') {
+              player.currentTime(0);
+            }
+          } catch (e) {
+            console.warn('Unable to set currentTime(0) on loadedmetadata:', e);
+          }
+
+          if (annotations?.length > 0) {
+            playerMarkers(annotations);
+          } else {
+            playerMarkers([]);
+          }
           const videoWidth = player.videoWidth();
           const videoHeight = player.videoHeight();
           const videoRatio = videoWidth / videoHeight;
@@ -699,6 +681,14 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         }
 
         if (matchingAnnotation) {
+          // Ignore annotations at or near t=0 to allow clean start
+          if (
+            matchingAnnotation?.timeRange?.startTime !== undefined &&
+            matchingAnnotation.timeRange.startTime <= 0.05 &&
+            currentTime <= 0.1
+          ) {
+            return;
+          }
           try {
             if (player && typeof player.pause === 'function') {
               player.pause(); // Pause when annotation is found
