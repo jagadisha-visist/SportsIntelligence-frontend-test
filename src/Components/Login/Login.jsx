@@ -254,7 +254,7 @@ const LoginPage = ({ onCancelDialog }) => {
     setLoading(true);
     var obj = {
       "phone": {
-        "cc": "+91",
+        "cc": countryCode,
         "number": mobileNumber
       },
       "otp": optInString,
