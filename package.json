@@ -19,6 +19,7 @@
     "@testing-library/react": "^13.4.0",
     "@testing-library/user-event": "^13.5.0",
     "annotator": "^1.2.2",
+    "antd": "^5.27.1",
     "axios": "^1.6.8",
     "badhmintonweb": "file:",
     "dexie": "^4.0.4",
