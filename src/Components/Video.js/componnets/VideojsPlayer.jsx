@@ -301,41 +301,6 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
       console.error("Error initializing markers:", error);
     }
   };
-
-  useEffect(() => {
-
-    try {
-
-      if (playerRef.current) {
-
-        if (annotations?.length > 0) {
-          playerMarkers(annotations); // Initialize markers with annotations
-        } else {
-
-          // playerMarkers(annotations);
-
-          console.warn("anotations--------play", annotations);
-
-
-
-          playerMarkers([]);
-
-        }
-
-      } else {
-
-        console.warn("Player instance is not available.");
-
-      }
-
-    } catch (error) {
-
-      console.error("Error while initializing markers:", error.message);
-
-    }
-
-  }, [annotations, playerRef.current]);
-
   const updateDimensions = () => {
     if (videoRef.current) {
       const video = videoRef.current;
@@ -468,7 +433,22 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
             },
           });
         }
-        player.on("loadeddata", () => {
+        player.on("loadedmetadata", () => {
+          console.log("loadedmetadata event triggered. Initializing markers and forcing start at 0.");
+          // Force start at 0 to avoid browsers resuming at a non-zero offset on large files
+          try {
+            if (typeof player.currentTime === 'function') {
+              player.currentTime(0);
+            }
+          } catch (e) {
+            console.warn('Unable to set currentTime(0) on loadedmetadata:', e);
+          }
+
+          if (annotations?.length > 0) {
+            playerMarkers(annotations);
+          } else {
+            playerMarkers([]);
+          }
           const videoWidth = player.videoWidth();
           const videoHeight = player.videoHeight();
           const videoRatio = videoWidth / videoHeight;
@@ -663,6 +643,14 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         }
 
         if (matchingAnnotation) {
+          // Ignore annotations at or near t=0 to allow clean start
+          if (
+            matchingAnnotation?.timeRange?.startTime !== undefined &&
+            matchingAnnotation.timeRange.startTime <= 0.05 &&
+            currentTime <= 0.1
+          ) {
+            return;
+          }
           try {
 
             // First seek to the exact annotation time
