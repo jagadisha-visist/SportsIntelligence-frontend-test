@@ -97,6 +97,7 @@ if (!videojs.getComponent('ScreenshotButton')) {
 
 // Simple Video Player Component for RequestFeedback
 const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoKey, setLoading }) => {
+  const initializingRef = useRef(false);
   // Add keyboard shortcuts help
   const showKeyboardShortcuts = () => {
     const shortcuts = [
@@ -152,16 +153,27 @@ const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoK
   useEffect(() => {
     console.log('SimpleVideoPlayer: Initializing with URL:', videoUrl);
     
-    if (videoRef.current && !playerRef.current && videoUrl) {
+    // Define here so cleanup can always reference it
+    let handleKeyDown;
+    let rafId;
+
+    if (videoRef.current && !playerRef.current && videoUrl && !initializingRef.current) {
       try {
-        const fileType = videoUrl.split(".").pop().toLowerCase();
-        const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
+        // Defer init to ensure element is attached to DOM
+        rafId = window.requestAnimationFrame(() => {
+          if (!videoRef.current || !videoRef.current.isConnected) {
+            console.warn('SimpleVideoPlayer: Video element not connected to DOM yet');
+            return;
+          }
+          initializingRef.current = true;
+          // Use a broadly compatible MIME type to avoid Chrome issues with video/quicktime
+          const mimeType = "video/mp4";
         
         console.log('SimpleVideoPlayer: Creating video player with MIME type:', mimeType);
         
         const player = videojs(videoRef.current, {
           controls: true,
-          preload: "auto",
+          preload: "metadata",
           playbackRates: [0.1, 0.2, 0.5, 1, 2, 3, 5],
           poster: thumbnailUrl,
           sources: [{ src: videoUrl, type: mimeType }],
@@ -191,7 +203,7 @@ const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoK
         console.log('SimpleVideoPlayer: Video player created successfully');
 
         // Add keyboard shortcuts
-        const handleKeyDown = (e) => {
+        handleKeyDown = (e) => {
           console.log('SimpleVideoPlayer: Global keydown event:', e.key);
           
           // Don't handle keyboard events when typing in input fields
@@ -357,6 +369,11 @@ const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoK
         
         window.addEventListener('keydown', handleKeyDown);
 
+        player.on("loadedmetadata", () => {
+          console.log('SimpleVideoPlayer: Metadata loaded');
+          setLoading(false);
+        });
+
         player.on("canplay", () => {
           console.log('SimpleVideoPlayer: Video can play');
           setLoading(false);
@@ -370,7 +387,12 @@ const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoK
 
         // Cleanup function
         return () => {
-          window.removeEventListener('keydown', handleKeyDown);
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+          }
+          if (handleKeyDown) {
+            window.removeEventListener('keydown', handleKeyDown);
+          }
           try {
             if (playerRef.current) {
               playerRef.current.dispose();
@@ -379,7 +401,9 @@ const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoK
           } catch (error) {
             console.warn("SimpleVideoPlayer: Error disposing video player:", error);
           }
+          initializingRef.current = false;
         };
+        });
 
       } catch (initializationError) {
         console.error("SimpleVideoPlayer: Error initializing Video.js player:", initializationError);
@@ -469,57 +493,22 @@ export default function Requestfeedback() {
     }
   }, []);
 
-  // Fetch video content and set loaded state
+  // Fetch video content and set loaded state (stream directly from URL)
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const url = localStorage.getItem("videoLinkInObjectStore");
-        console.log('RequestFeedback: Fetching video from URL:', url);
-        
-        if (!url) {
-          throw new Error('No video URL found');
-        }
-        
-        dispatch(isStarted_GetFetchVideoContent());
-        const response = await fetch(url, { method: 'GET' });
-        if (!response.ok) {
-          throw new Error('Failed to fetch video');
-        }
-        
-        const reader = response.body.getReader();
-        const stream = new ReadableStream({
-          start(controller) {
-            return pump();
-            function pump() {
-              return reader.read().then(({ done, value }) => {
-                if (done) {
-                  controller.close();
-                  return;
-                }
-                controller.enqueue(value);
-                return pump();
-              });
-            }
-          },
-        });
-        const responseBlob = await new Response(stream).blob();
-        const file = new File([responseBlob], 'video.mp4', { type: 'video/mp4' });
-        const fr = new FileReader();
-        fr.readAsDataURL(file);
-        fr.addEventListener('load', () => {
-          const res = fr.result;
-          console.log('RequestFeedback: Video content loaded successfully');
-          dispatch(success_GetFetchVideoContent(res));
-          setVideoLoaded(true);
-          setVideoKey(Date.now());
-        });
-      } catch (error) {
-        console.error('RequestFeedback: Error fetching video:', error);
-        dispatch(error_GetFetchVideoContent(error.message || 'Error while fetching video'));
-      }
-    };
-    fetchData();
-  }, [reviewPostId, dispatch, jwtToken]);
+    const url = localStorage.getItem("videoLinkInObjectStore");
+    console.log('RequestFeedback: Using direct video URL:', url);
+
+    dispatch(isStarted_GetFetchVideoContent());
+
+    if (url) {
+      // Stream directly via Video.js; avoid base64 conversion
+      dispatch(success_GetFetchVideoContent(url));
+      setVideoLoaded(true);
+    } else {
+      console.error('RequestFeedback: No video URL found in localStorage');
+      dispatch(error_GetFetchVideoContent('No video URL found'));
+    }
+  }, [reviewPostId, dispatch]);
 
   const changeVideoStatus = async () => {
     if (env === 'standalone') {
