@@ -422,7 +422,7 @@ const SimpleVideoPlayer = ({ videoUrl, thumbnailUrl, playerRef, videoRef, videoK
           width: '100%',
           height: '100%',
           objectFit: 'contain',
-          backgroundColor: 'transparent'
+          backgroundColor: '#000'
         }}
         poster={thumbnailUrl}
       />
