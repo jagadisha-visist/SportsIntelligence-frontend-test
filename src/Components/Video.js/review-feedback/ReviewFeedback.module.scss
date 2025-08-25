@@ -1,0 +1,105 @@
+@import '../../SCSS/variables';
+
+.coach_feedback_container {
+  margin-bottom: 2rem;
+  h1 {
+    font-size: 2.2rem;
+    font-weight: 600;
+    margin-bottom: 2rem;
+  }
+
+  .date {
+    border-left: 5px solid $cta_color;
+    padding-left: 6px;
+    font-weight: 500;
+  }
+
+  .coach_feedback {
+    width: 100%;
+    display: flex;
+    gap: 1rem;
+
+    .loader {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 40dvh;
+    }
+
+
+    .video_container {
+      position: relative;
+    }
+
+    .active_comment {
+      background-color: #026b3330; /* Highlight with a yellow tint */
+      border-left: 4px solid #026B33; 
+      padding: 0.5rem;/* Add an orange border */
+      color: #026B33;
+      .comment_text{
+        color: #026B33;
+      }
+    }
+    .comments_container {
+      flex-grow: 1;
+      padding: 10px;
+      background-color: #D9F0DE;
+      padding: 1rem;
+      overflow-y: auto;
+      height: 350px;
+
+      .comment_box {
+        margin-bottom: 10px;
+        border-bottom: 1.2px solid $cta_color;
+        padding-bottom: 10px;
+
+        .comment_header {
+          display: flex;
+          align-items: center;
+          margin-top: 5px;
+          gap: 10px;
+          justify-content: space-between;
+          .head{
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            
+          }
+          .avatar{
+            background: #000;
+          }
+          span {
+            font-weight: 600;
+            color: $cta_color;
+            text-transform: capitalize;
+          }
+          .comment_time {
+            margin-left: 10px;
+            font-size: 12px;
+            color: gray;
+            text-align: end;
+            font-weight: 500;
+           
+          }
+
+        }
+
+        .comment_text {
+          background: rgba(0, 0, 0, 0.1);
+          color: #333;
+          padding: 10px;
+          border-radius: 5px;
+          font-size: 14px;
+          font-weight: 500;
+          margin-block: 10px;
+        }
+
+        
+      }
+    }
+
+
+  }
+}
+
+

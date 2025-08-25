@@ -1,0 +1,25 @@
+{
+    "code": 200,
+    "message": "posts retrieved successfully",
+    "data": [
+        {
+            "_id": "6750490098337a0d2b6fa491",
+            "poster": "6729ec64a91f389eb07af287",
+            "type": "game-review",
+            "game": [
+                {
+                    "path": "staging/6729ec64a91f389eb07af287/game-review/sample-video14.mp4",
+                    "tnPath": "staging/6729ec64a91f389eb07af287/game-review/sample-video14.jpeg",
+                    "_id": "6750490098337a0d2b6fa492"
+                }
+            ],
+            "state": "created",
+            "fav": false,
+            "updatedBy": "6729ec64a91f389eb07af287",
+            "feedbacks": [],
+            "createdAt": "2024-12-04T12:20:16.945Z",
+            "updatedAt": "2024-12-04T12:20:16.945Z",
+            "__v": 0
+        }
+    ]
+}
