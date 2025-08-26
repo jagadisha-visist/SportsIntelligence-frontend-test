@@ -8,13 +8,84 @@ import { loadCSV } from './csvUtils';
 import { analyzeRally } from '../../redux/network/bffApi';
 import styles from './Playground.module.scss';
 
+// Convert a structured plain-text response into semantic JSX with headings and bullets
+// Supports lines starting with:
+// - '### ' => small section title
+// - '## '  => section title
+// - '- '   => bullet item (groups consecutive bullets into a single list)
+// - other  => paragraph
+const renderStructuredMessage = (text) => {
+  try {
+    const lines = String(text || '')
+      .replace(/\r\n?/g, '\n')
+      .split('\n');
+    const blocks = [];
+    let listBuffer = [];
+
+    const flushList = () => {
+      if (listBuffer.length) {
+        blocks.push(
+          <ul key={`ul-${blocks.length}`} className={styles.botList}>
+            {listBuffer.map((item, idx) => (
+              <li key={`li-${blocks.length}-${idx}`}>{item}</li>
+            ))}
+          </ul>
+        );
+        listBuffer = [];
+      }
+    };
+
+    for (let i = 0; i < lines.length; i += 1) {
+      const raw = lines[i].trimEnd();
+      if (!raw.trim()) {
+        // Blank line separates paragraphs/lists
+        flushList();
+        continue;
+      }
+      if (raw.startsWith('### ')) {
+        flushList();
+        blocks.push(
+          <h5 key={`h5-${blocks.length}`} className={styles.botSubheading}>
+            {raw.slice(4)}
+          </h5>
+        );
+        continue;
+      }
+      if (raw.startsWith('## ')) {
+        flushList();
+        blocks.push(
+          <h4 key={`h4-${blocks.length}`} className={styles.botHeading}>
+            {raw.slice(3)}
+          </h4>
+        );
+        continue;
+      }
+      if (raw.startsWith('- ')) {
+        listBuffer.push(raw.slice(2));
+        continue;
+      }
+      // Default paragraph
+      flushList();
+      blocks.push(
+        <p key={`p-${blocks.length}`} className={styles.botParagraph}>
+          {raw}
+        </p>
+      );
+    }
+    flushList();
+    return blocks;
+  } catch {
+    return <p className={styles.botParagraph}>{String(text || '')}</p>;
+  }
+};
+
 const PREDEFINED_QUESTIONS = [
   'What is the average rally duration?',
   'Show me player tracking data',
   'Show me cumulative stats',
   'Show me player movement heatmap',
   'What is the win percentage in each phase?',
-  'Show me rally intensity over time',
+  /*'Show me rally intensity over time'*/,
   'Which was the longest rally',
   'Which was the shortest rally',
   'Which player won the match?',
@@ -24,6 +95,118 @@ const PREDEFINED_QUESTIONS = [
 ];
 
 // RALLY_OPTIONS will be generated dynamically from the fetched data
+
+// Format the API/LLM response into a structured, easy-to-read chat message
+const formatResponseMessage = (response, rawText, helpers) => {
+  try {
+    const { rallies, matchStats, getPlayerNames } = helpers || {};
+    const { p1, p2 } = (typeof getPlayerNames === 'function' ? getPlayerNames() : { p1: 'Player A', p2: 'Player B' });
+
+    const extractRallyIdsFromText = (text) => {
+      if (!text) return [];
+      try {
+        const matches = [...String(text).matchAll(/rally\s*(\d+)/ig)];
+        const ids = matches.map(m => Number(m[1])).filter(n => Number.isFinite(n));
+        return [...new Set(ids)];
+      } catch { return []; }
+    };
+
+    const apiIds = Array.isArray(response?.search_results?.rally_ids)
+      ? response.search_results.rally_ids.map(Number).filter(Number.isFinite)
+      : [];
+    const textIds = extractRallyIdsFromText(rawText);
+    const rallyIds = Array.from(new Set([...(apiIds || []), ...(textIds || [])]));
+
+    const findRally = (rid) => {
+      const arr = (Array.isArray(rallies) && rallies.length)
+        ? rallies
+        : (Array.isArray(matchStats?.rallies) ? matchStats.rallies : []);
+      if (!Array.isArray(arr)) return null;
+      return arr.find(r => String(r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo) === String(rid)) || null;
+    };
+
+    const getWinner = (r) => {
+      const s = String((r?.winner ?? r?.winner_player ?? r?.rally_winner) ?? '').toUpperCase();
+      if (s === 'A') return p1;
+      if (s === 'B') return p2;
+      return '-';
+    };
+    const getDuration = (r) => {
+      const direct = Number(r?.duration_s ?? r?.duration);
+      if (Number.isFinite(direct) && direct > 0) return direct;
+      const s = Number(r?.stitched_time?.stitched_start_s);
+      const e = Number(r?.stitched_time?.stitched_end_s);
+      if (Number.isFinite(s) && Number.isFinite(e)) return Math.max(0, e - s);
+      return null;
+    };
+    const getScoreA = (r) => {
+  // Prefer nested score object if present
+  const nested = r?.score?.A ?? r?.score?.a ?? r?.score?.player_1 ?? r?.score?.p1;
+  if (nested != null && nested !== '' && Number.isFinite(Number(nested))) return Number(nested);
+  // Fallback to legacy flat keys
+  const keys = ['score_A','scoreA','score_player_1','score_p1','p1_score','A_score','scoreBeforeA','score_before_A'];
+  for (const k of keys) { const v = Number(r?.[k]); if (Number.isFinite(v)) return v; }
+  return null;
+};
+    const getScoreB = (r) => {
+  // Prefer nested score object if present
+  const nested = r?.score?.B ?? r?.score?.b ?? r?.score?.player_2 ?? r?.score?.p2;
+  if (nested != null && nested !== '' && Number.isFinite(Number(nested))) return Number(nested);
+  // Fallback to legacy flat keys
+  const keys = ['score_B','scoreB','score_player_2','score_p2','p2_score','B_score','scoreBeforeB','score_before_B'];
+  for (const k of keys) { const v = Number(r?.[k]); if (Number.isFinite(v)) return v; }
+  return null;
+};
+
+    const lines = [];
+
+    // Section: Rally details if we can resolve rally objects
+    if (rallyIds.length) {
+      lines.push('Rallies:');
+      for (const id of rallyIds) {
+        const r = findRally(id);
+        if (!r) {
+          lines.push(`- Rally ${id}: Not found in summary data`);
+          continue;
+        }
+        const winner = getWinner(r);
+        const dur = getDuration(r);
+        const a = getScoreA(r);
+        const b = getScoreB(r);
+        const durStr = Number.isFinite(dur) ? `${dur.toFixed(2)}s` : '-';
+        const scoreStr = (Number.isFinite(a) || Number.isFinite(b)) ? `${a ?? '-'}-${b ?? '-'}` : '-';
+        lines.push(`- Rally ${id} — Winner: ${winner} | Duration: ${durStr} | Score: ${scoreStr}`);
+      }
+    }
+
+    // Section: Phase win percentages if present
+    const phases = (
+      response?.search_results?.win_percentage_phases ||
+      response?.win_percentage_phases ||
+      response?.search_results?.analytics?.win_percentage_phases ||
+      response?.analytics?.win_percentage_phases ||
+      null
+    );
+    if (phases && typeof phases === 'object') {
+      lines.push('', 'Win Percentage by Phase:');
+      const pretty = (v) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? `${Math.max(0, Math.min(100, n)).toFixed(0)}%` : '-';
+      };
+      for (const [key, val] of Object.entries(phases)) {
+        const A = val?.A ?? val?.a ?? val?.p1 ?? val?.player_1 ?? val?.pctA ?? val?.pct_a ?? val?.playerA;
+        const B = val?.B ?? val?.b ?? val?.p2 ?? val?.player_2 ?? val?.pctB ?? val?.pct_b ?? val?.playerB;
+        lines.push(`- ${key}: ${p1} ${pretty(A)} | ${p2} ${pretty(B)}`);
+      }
+    }
+
+    // Fallback: if nothing was structured, return the raw text
+    if (!lines.length) return String(rawText || '');
+    return lines.join('\n');
+  } catch {
+    return String(rawText || '');
+  }
+};
 
 // Shuttlecock animation component
 const ShuttlecockAnimation = () => {
@@ -64,6 +247,10 @@ export default function Playground() {
   // Snapshot of checkboxes captured on last Fetch; visuals render based on this
   const [fetchedCheckboxes, setFetchedCheckboxes] = useState({ occupancy: false, tracking: false, cumulative: false, heatmap: false, coach: false });
   const [chat, setChat] = useState([]);
+  // Landing-only: select video dialog visibility
+  const [showSelectVideoDialog, setShowSelectVideoDialog] = useState(false);
+  // Track explicit user interactions (Fetch/Compare/Search) after video selection
+  const [hasUserAction, setHasUserAction] = useState(false);
   // Dialog: prompt user to select two rallies for cumulative mode
   const [showCumDialog, setShowCumDialog] = useState(false);
   // Persist the last fetched rally IDs so UI doesn't change until the user clicks Fetch again
@@ -84,7 +271,7 @@ export default function Playground() {
   // Chat loading state
   const [chatLoading, setChatLoading] = useState(false);
   // Tracking visualization UI controls
-  const [legendVisible, setLegendVisible] = useState(true);
+  const [legendVisible, setLegendVisible] = useState(false);
   const [strokeWidth, setStrokeWidth] = useState(4);
   const [firstRally, setFirstRally] = useState('none');
   const [secondRally, setSecondRally] = useState('none');
@@ -101,6 +288,8 @@ export default function Playground() {
   const [compareClicked, setCompareClicked] = useState(false);
   const [videoSeekTime, setVideoSeekTime] = useState(0);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  // Auto-init right panel (heatmap + occupancy cumulative) after selecting a video
+  const [autoInitRightPanel, setAutoInitRightPanel] = useState(false);
 
   // Fallback dummy analytics and simple BarChart placeholder
   const DUMMY_ANALYTICS = {
@@ -134,7 +323,7 @@ export default function Playground() {
         null
       );
       const scalePct = (v) => {
-        const num = Number(v ?? 0);
+        const num = Number(v);
         if (!Number.isFinite(num)) return 0;
         // If value is in [0,1], interpret as ratio and scale to percent
         return num <= 1 ? num * 100 : num;
@@ -333,7 +522,7 @@ export default function Playground() {
     { value: 'none', label: 'Select a match' },
     { 
       value: 'video1',
-      label: 'Match 1',
+      label: 'Video 1',
       videoPath: '/playground/video1/video/video1.mp4',
       basePath: '/playground/video1/',
       summaryPath: '/playground/video1/summary/video1.json',
@@ -342,7 +531,7 @@ export default function Playground() {
     },
     { 
       value: 'video3',
-      label: 'Match 2',
+      label: 'Video 3',
       videoPath: '/playground/video3/video/video3.mp4',
       basePath: '/playground/video3/',
       summaryPath: '/playground/video3/summary/video3.json',
@@ -351,7 +540,7 @@ export default function Playground() {
     },
     { 
       value: 'video5',
-      label: 'Match 3',
+      label: 'Video 5',
       videoPath: '/playground/video5/video/video5.mp4',
       basePath: '/playground/video5/',
       summaryPath: '/playground/video5/summary/video5.json',
@@ -360,7 +549,7 @@ export default function Playground() {
     },
     { 
       value: 'video11',
-      label: 'Match 4',
+      label: 'Video 11',
       videoPath: '/playground/video11/video/video11.mp4',
       basePath: '/playground/video11/',
       summaryPath: '/playground/video11/summary/video11.json',
@@ -510,7 +699,40 @@ export default function Playground() {
           if (isMounted) {
             // 2. Process rallies from summary data
             if (summaryData.rallies?.length > 0) {
-              setRallies(summaryData.rallies);
+              // Normalize rally IDs and sort by stitched start time when available
+              const normalized = [...summaryData.rallies]
+                .map((r, idx) => {
+                  const ridRaw = (r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo ?? (idx + 1));
+                  const rally_id = Number.isFinite(Number(ridRaw)) ? Number(ridRaw) : (idx + 1);
+                  return { ...r, rally_id };
+                })
+                .sort((a, b) => {
+                  const as = Number(a?.stitched_time?.stitched_start_s);
+                  const bs = Number(b?.stitched_time?.stitched_start_s);
+                  const aF = Number.isFinite(as);
+                  const bF = Number.isFinite(bs);
+                  if (aF && bF) return as - bs;
+                  if (aF && !bF) return -1;
+                  if (!aF && bF) return 1;
+                  // Secondary stable ordering by rally_id when stitched times are non-finite
+                  const aid = Number(a?.rally_id);
+                  const bid = Number(b?.rally_id);
+                  if (Number.isFinite(aid) && Number.isFinite(bid)) return aid - bid;
+                  return 0;
+                });
+
+              // Debug info to verify last rally presence
+              try {
+                const last = normalized[normalized.length - 1];
+                const lastId = last?.rally_id ?? last?.RallyID ?? last?.id ?? last?.number ?? last?.rallyNo;
+                console.debug('[Playground] Rallies loaded:', normalized.length, 'Last rally ID:', lastId);
+              } catch {}
+
+              setRallies(normalized);
+              try {
+                const ids = normalized.map(r => (r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo)).filter(v => v != null);
+                console.debug('[Playground] Rally IDs loaded:', `[${ids.join(',')}]`);
+              } catch {}
               // Do not auto-select rallies; default to 'None' per requirement
               setFirstRally('none');
               setSecondRally('none');
@@ -556,6 +778,63 @@ export default function Playground() {
     setLlmPhaseStats(null);
   }, [selectedVideo]);
 
+  // When rallies are loaded for a selected video, auto-show cumulative Heatmap and Occupancy (first..last rally by ID)
+  useEffect(() => {
+    try {
+      if (!selectedVideo || selectedVideo === 'none') return;
+      if (autoInitRightPanel) return;
+      if (!Array.isArray(rallies) || rallies.length === 0) return;
+
+      const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+      const ids = rallies.map(r => Number(getId(r))).filter(Number.isFinite);
+      if (!ids.length) return;
+      let first = Math.min(...ids);
+      let last = Math.max(...ids);
+      // If trackingData is already available, merge its RallyIDs as well
+      try {
+        if (Array.isArray(trackingData) && trackingData.length) {
+          const csvIds = trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite);
+          if (csvIds.length) {
+            first = Math.min(first, ...csvIds);
+            last = Math.max(last, ...csvIds);
+          }
+        }
+      } catch {}
+      // Debug: confirm auto-init selection
+      try { console.log('[AutoInit] Selected video:', selectedVideo, 'first/last rally IDs:', first, last); } catch {}
+
+      setFetchedRallyIds([first, last]);
+      setFetchedCheckboxes(prev => ({
+        ...prev,
+        heatmap: true,
+        occupancy: true,
+        cumulative: true,
+      }));
+      setCompareClicked(true);
+      setAutoInitRightPanel(true);
+    } catch {}
+  }, [selectedVideo, rallies, autoInitRightPanel]);
+
+  // If trackingData arrives later, adjust first/last rally IDs to include CSV range as well (only if user hasn't changed selection)
+  useEffect(() => {
+    try {
+      if (!selectedVideo || selectedVideo === 'none') return;
+      if (!Array.isArray(fetchedRallyIds) || fetchedRallyIds.length < 2) return;
+      if (!Array.isArray(trackingData) || trackingData.length === 0) return;
+      if (hasUserAction) return; // don't override user's manual selection
+
+      const [curFirst, curLast] = fetchedRallyIds;
+      const csvIds = trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite);
+      if (!csvIds.length) return;
+      const newFirst = Math.min(curFirst, ...csvIds);
+      const newLast = Math.max(curLast, ...csvIds);
+      if (newFirst !== curFirst || newLast !== curLast) {
+        try { console.log('[AutoInit CSV merge] Adjusted first/last rally IDs:', newFirst, newLast); } catch {}
+        setFetchedRallyIds([newFirst, newLast]);
+      }
+    } catch {}
+  }, [selectedVideo, trackingData]);
+
   // Ensure default playback speed is 0.5x when the video is (re)loaded
   useEffect(() => {
     const el = videoRef?.current;
@@ -587,7 +866,8 @@ export default function Playground() {
     setFirstRally('none');
     setSecondRally('none');
     setCurrentRallyId(null);
-    setLegendVisible(true);
+    setHasUserAction(false);
+    setLegendVisible(false);
     setStrokeWidth(4);
     setChat([]);
     setInput('');
@@ -600,6 +880,7 @@ export default function Playground() {
     setTrackingLoading(false);
     setTrackingError(null);
     setVideoSeekTime(0);
+    setAutoInitRightPanel(false);
 
     // Reset video position if possible
     try {
@@ -724,6 +1005,7 @@ export default function Playground() {
             console.error('video.js seek failed:', e);
           }
         };
+
         if (typeof player.readyState === 'function' ? player.readyState() >= 1 : true) doSeek();
         else if (typeof player.one === 'function') player.one('loadedmetadata', doSeek);
         else setTimeout(doSeek, 100);
@@ -732,6 +1014,77 @@ export default function Playground() {
       console.error('seekToRally error:', error);
     }
   };
+
+  // Find a rally object by an arbitrary ID across known key variants
+  const findRallyDetails = (id) => {
+    if (id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '') return null;
+    // Prefer normalized rallies from state; fallback to matchStats.rallies
+    const arr = (Array.isArray(rallies) && rallies.length)
+      ? rallies
+      : (Array.isArray(matchStats?.rallies) ? matchStats.rallies : []);
+    if (!Array.isArray(arr)) return null;
+    const target = String(id);
+    return arr.find(r => {
+      const rid = r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+      return String(rid) === target;
+    }) || null;
+  };
+
+  // Pause video when the selected rally ends
+  useEffect(() => {
+    const selected = findRallyDetails(currentRallyId);
+    const endTime = Number(selected?.stitched_time?.stitched_end_s);
+    const epsilon = 0.05; // small buffer to avoid overshoot issues
+
+    // If no rally is selected or end time is invalid, do nothing
+    if (!currentRallyId || !Number.isFinite(endTime)) {
+      return;
+    }
+
+    const el = videoRef?.current;
+    const player = playerRef?.current;
+    let disposed = false;
+
+    const pauseNativeIfEnded = () => {
+      try {
+        if (!el || disposed) return;
+        if (typeof el.currentTime === 'number' && el.currentTime >= endTime - epsilon) {
+          try { el.pause(); } catch {}
+          try { el.currentTime = endTime; } catch {}
+        }
+      } catch {}
+    };
+
+    const pauseVideoJsIfEnded = () => {
+      try {
+        if (!player || disposed) return;
+        const t = typeof player.currentTime === 'function' ? Number(player.currentTime()) : NaN;
+        if (Number.isFinite(t) && t >= endTime - epsilon) {
+          try { player.pause(); } catch {}
+          try { if (typeof player.currentTime === 'function') player.currentTime(endTime); } catch {}
+        }
+      } catch {}
+    };
+
+    // Attach listeners
+    if (el && typeof el.addEventListener === 'function') {
+      try { el.addEventListener('timeupdate', pauseNativeIfEnded); } catch {}
+    }
+    if (player && typeof player.on === 'function') {
+      try { player.on('timeupdate', pauseVideoJsIfEnded); } catch {}
+    }
+
+    // Immediate check in case we're already past the end
+    pauseNativeIfEnded();
+    pauseVideoJsIfEnded();
+
+    // Cleanup listeners
+    return () => {
+      disposed = true;
+      try { if (el && typeof el.removeEventListener === 'function') el.removeEventListener('timeupdate', pauseNativeIfEnded); } catch {}
+      try { if (player && typeof player.off === 'function') player.off('timeupdate', pauseVideoJsIfEnded); } catch {}
+    };
+  }, [currentRallyId, rallies, matchStats]);
 
   // Extract rally IDs from a freeform text, e.g., "rally 12"
   const extractRallyIdsFromText = (text) => {
@@ -745,20 +1098,7 @@ export default function Playground() {
     }
   };
 
-  // Find a rally object by an arbitrary ID across known key variants
-  const findRallyDetails = (id) => {
-    if (!id) return null;
-    const arr = Array.isArray(matchStats?.rallies) ? matchStats.rallies : rallies;
-    if (!Array.isArray(arr)) return null;
-    const target = String(id);
-    return arr.find(r => {
-      const rid = r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
-      return String(rid) === target;
-    }) || null;
-  };
-
- 
-
+  // Handle chat question
   const handleQuestion = async (q) => {
     // Check if video is selected
     if (selectedVideo === 'none') {
@@ -768,23 +1108,28 @@ export default function Playground() {
       return;
     }
 
+    setHasUserAction(true);
     setChat((prev) => [...prev, { sender: 'user', text: q }]);
-  // If the question itself includes phase percentages, parse and display immediately
-  let hadFromUser = false;
-  try {
-    const fromUser = parsePhaseWinPercentages(null, q);
-    if (fromUser && fromUser.length) {
-      hadFromUser = true;
-      setAnalyticsView('win_percentage');
-      setCurrentRallyId(null);
-      setWinPhaseStats(null);
-      setLlmPhaseStats(fromUser);
-    }
-  } catch {}
-    // Analytics rendering is query-driven; do not toggle any generic analytics further
+    // Detect intents from quick tags or free-form queries
+    const isTrackingIntent = /\b(player\s*tracking|tracking data|movement\s*(?:trail|path)|trajectory)\b/i.test(q);
+    const isHeatmapIntent = /\b(heat\s*map|heatmap|player\s*moving\s*heat\s*map|occupancy\s*heat\s*map)\b/i.test(q);
+    const isCumulativeStatsIntent = /\b(cumulative\s*stats?|show\s*me\s*cumulative\s*stats?)\b/i.test(q);
+    // If the question itself includes phase percentages, parse and display immediately
+    let hadFromUser = false;
+    try {
+      const fromUser = parsePhaseWinPercentages(null, q);
+      if (fromUser && fromUser.length) {
+        hadFromUser = true;
+        setAnalyticsView('win_percentage');
+        setCurrentRallyId(null);
+        setWinPhaseStats(null);
+        setLlmPhaseStats(fromUser);
+      }
+    } catch {}
     setInput('');
     setChatLoading(true);
 
+    // Continue to request/handle response
     try {
       // Prepare request data
       const requestData = {
@@ -841,19 +1186,75 @@ export default function Playground() {
             setLlmPhaseStats(null);
           }
         }
-        // Add bot message after any normalization
-        setChat(prev => [...prev, { sender: 'bot', text: responseText }]);
+        // Add bot message after any normalization, formatted for readability
+        const formatted = formatResponseMessage(response, responseText, { rallies, matchStats, getPlayerNames });
+        setChat(prev => [...prev, { sender: 'bot', text: formatted }]);
+        // Collect rally IDs from both API response and the answer text, then merge/unique
         let foundIds = [];
-        if (Array.isArray(response.search_results?.rally_ids) && response.search_results.rally_ids.length) {
-          foundIds = response.search_results.rally_ids.map(Number).filter(Number.isFinite);
-        }
-        if (!foundIds.length) {
-          foundIds = extractRallyIdsFromText(responseText);
-        }
+        const apiIds = Array.isArray(response.search_results?.rally_ids)
+          ? response.search_results.rally_ids.map(Number).filter(Number.isFinite)
+          : [];
+        const textIds = extractRallyIdsFromText(responseText);
+        foundIds = Array.from(new Set([...(apiIds || []), ...(textIds || [])]));
+        try { console.log('[Chat] Parsed rally IDs (api+text):', foundIds); } catch {}
         if (foundIds.length) {
           if (!askedWinPct) {
             const normalized = foundIds.map(Number).filter(Number.isFinite);
             const unique = Array.from(new Set(normalized));
+            // If user asked for Cumulative Stats, force ENTIRE match range and enable ALL cumulative visuals
+            if (isCumulativeStatsIntent) {
+              const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+              const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+              const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+              const all = Array.from(new Set([...jsonIds, ...csvIds])).sort((a,b) => a-b);
+              if (all.length >= 1) {
+                const first = all[0];
+                const last = all[all.length - 1];
+                setCompareClicked(true);
+                setFetchedRallyIds([first, last]);
+                // Enable all visuals cumulatively; data table section (already present) will use this range
+                setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
+                setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
+                try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+                return; // handled cumulative stats intent
+              }
+            }
+            // If the user asked for Heatmap, show ENTIRE rallies (full match range) regardless of returned IDs
+            if (isHeatmapIntent) {
+              const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+              const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+              const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+              const all = Array.from(new Set([...jsonIds, ...csvIds])).sort((a,b) => a-b);
+              if (all.length >= 1) {
+                const first = all[0];
+                const last = all[all.length - 1];
+                setCompareClicked(true);
+                setFetchedRallyIds([first, last]);
+                // Only Heatmap + Cumulative
+                setFetchedCheckboxes(prev => ({ ...prev, heatmap: true, tracking: false, occupancy: false, cumulative: true }));
+                setCheckboxes(prev => ({ ...prev, heatmap: true, tracking: false, occupancy: false, cumulative: true }));
+                try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+                return; // early exit; we handled heatmap intent fully
+              }
+            }
+            // If the user asked for Tracking, show ENTIRE rallies cumulative trail
+            if (isTrackingIntent) {
+              const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+              const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+              const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+              const all = Array.from(new Set([...jsonIds, ...csvIds])).sort((a,b) => a-b);
+              if (all.length >= 1) {
+                const first = all[0];
+                const last = all[all.length - 1];
+                setCompareClicked(true);
+                setFetchedRallyIds([first, last]);
+                // Only Tracking + Cumulative
+                setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: false, occupancy: false, cumulative: true }));
+                setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: false, occupancy: false, cumulative: true }));
+                try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+                return; // early exit; handled tracking cumulative intent
+              }
+            }
             const least = unique.reduce((min, v) => (min == null || v < min ? v : min), null);
             // Seek to the least rally ID
             if (least != null) {
@@ -862,11 +1263,88 @@ export default function Playground() {
             }
             // Reflect selection(s) on the right immediately
             setCompareClicked(true);
-            setFetchedRallyIds(unique.slice(0, 2));
+            // Allow up to 4 rallies from chat results (e.g., best/worst for both players)
+            const finalIds = unique.slice(0, 4);
+            try { console.log('[Chat] Setting fetchedRallyIds:', finalIds); } catch {}
+            setFetchedRallyIds(finalIds);
             // Preserve current visualization selections so visuals can render after chat
-            setFetchedCheckboxes(prev => ({ ...prev, ...checkboxes }));
+            setFetchedCheckboxes(prev => ({
+              ...prev,
+              ...checkboxes,
+              ...(isTrackingIntent ? { tracking: true } : {}),
+              ...(isHeatmapIntent ? { heatmap: true } : {}),
+              // Ensure cumulative is OFF for non-cumulative chat multi-card display
+              ...(isCumulativeStatsIntent ? {} : { cumulative: false })
+            }));
+            if (isTrackingIntent) {
+              // Also mirror the live checkbox so UI shows it toggled on
+              setCheckboxes(prev => ({ ...prev, tracking: true }));
+            }
+            if (isHeatmapIntent) {
+              setCheckboxes(prev => ({ ...prev, heatmap: true }));
+            }
             // Bring the right panel into view for the user
             try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+          }
+        } else if (isTrackingIntent || isHeatmapIntent || isCumulativeStatsIntent) {
+          // If no rally IDs were returned but user asked for tracking, show something sensible
+          // Prefer currentRallyId; else pick the smallest available from JSON/CSV
+          const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+          const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+          const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+          const all = Array.from(new Set([...jsonIds, ...csvIds])).sort((a,b) => a-b);
+          if (isCumulativeStatsIntent && all.length >= 1) {
+            // Show ENTIRE match range with ALL visuals cumulative
+            const first = all[0];
+            const last = all[all.length - 1];
+            setCompareClicked(true);
+            setFetchedRallyIds([first, last]);
+            setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
+            setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
+            try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+            return;
+          }
+          if (isHeatmapIntent && all.length >= 1) {
+            // Show entire rallies heatmap over full match range [first..last]
+            const first = all[0];
+            const last = all[all.length - 1];
+            setCompareClicked(true);
+            setFetchedRallyIds([first, last]);
+            // Only Heatmap + Cumulative
+            setFetchedCheckboxes(prev => ({ ...prev, heatmap: true, tracking: false, occupancy: false, cumulative: true }));
+            setCheckboxes(prev => ({ ...prev, heatmap: true, tracking: false, occupancy: false, cumulative: true }));
+            try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+          } else if (isTrackingIntent && all.length >= 1) {
+            // Show entire rallies tracking trail over full match range [first..last]
+            const first = all[0];
+            const last = all[all.length - 1];
+            setCompareClicked(true);
+            setFetchedRallyIds([first, last]);
+            // Only Tracking + Cumulative
+            setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: false, occupancy: false, cumulative: true }));
+            setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: false, occupancy: false, cumulative: true }));
+            try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+          } else {
+            const fallback = (currentRallyId != null && String(currentRallyId).trim() !== '' && currentRallyId !== 'none')
+              ? Number(currentRallyId) : (all[0] ?? null);
+            if (Number.isFinite(fallback)) {
+              setCompareClicked(true);
+              setFetchedRallyIds([fallback]);
+              if (isCumulativeStatsIntent) {
+                // Single rally fallback, still enable all visuals cumulatively
+                setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
+                setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
+              } else if (isHeatmapIntent) {
+                // Only Heatmap (single rally fallback) + Cumulative still ON
+                setFetchedCheckboxes(prev => ({ ...prev, heatmap: true, tracking: false, occupancy: false, cumulative: true }));
+                setCheckboxes(prev => ({ ...prev, heatmap: true, tracking: false, occupancy: false, cumulative: true }));
+              } else if (isTrackingIntent) {
+                // Only Tracking (single rally fallback) + Cumulative
+                setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: false, occupancy: false, cumulative: true }));
+                setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: false, occupancy: false, cumulative: true }));
+              }
+              try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+            }
           }
         }
       } else {
@@ -890,8 +1368,9 @@ export default function Playground() {
 
   const handleCompare = () => {
     // Do nothing if no rally is selected in either dropdown and no currentRallyId is detected
-    const dropdownCount = [firstRally, secondRally].filter(id => id && id !== 'none').length;
-    const hasAny = dropdownCount > 0 || !!currentRallyId;
+    const isValidId = (id) => !(id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '');
+    const dropdownCount = [firstRally, secondRally].filter(isValidId).length;
+    const hasAny = dropdownCount > 0 || isValidId(currentRallyId);
     if (!hasAny) return;
 
     // If cumulative is enabled but only one rally is selected, show dialog and abort
@@ -901,19 +1380,32 @@ export default function Playground() {
     }
 
     setCompareClicked(true);
+    setHasUserAction(true);
     // Capture current selections as the fetched set so further dropdown changes won't auto-update UI
-    const ids = [firstRally, secondRally].filter(id => id && id !== 'none');
-    if (ids.length === 0 && currentRallyId) ids.push(currentRallyId);
+    const ids = [firstRally, secondRally].filter(isValidId);
+    if (ids.length === 0 && isValidId(currentRallyId)) ids.push(currentRallyId);
     setFetchedRallyIds(ids.slice(0, 2));
     // Capture current checkbox choices for visuals
     setFetchedCheckboxes(prev => ({ ...prev, ...checkboxes }));
-    handleQuestion(`Compare Rally ${firstRally} and Rally ${secondRally}`);
+    // Build query per selection rules
+    let qText = '';
+    if (ids.length === 1) {
+      qText = `Describe the details of Rally ${ids[0]}`;
+    } else if (ids.length === 2) {
+      const [a, b] = ids;
+      if (checkboxes.cumulative) {
+        qText = `Describe the Details from Rally ${a} to Rally ${b}`;
+      } else {
+        qText = `Compare Rally ${a} and Rally ${b}`;
+      }
+    }
+    if (qText) handleQuestion(qText);
     // Decide which rally to use for seeking: prefer firstRally, else secondRally
-    const chosenRallyId = (firstRally && firstRally !== 'none')
+    const chosenRallyId = (isValidId(firstRally))
       ? firstRally
-      : ((secondRally && secondRally !== 'none') ? secondRally : null);
+      : (isValidId(secondRally) ? secondRally : null);
 
-    if (!chosenRallyId) return; // Nothing to seek to
+    if (!isValidId(chosenRallyId)) return; // Nothing to seek to
 
     // Find the chosen rally and get its start time
     const selectedRally = rallies.find(rally => {
@@ -1008,6 +1500,51 @@ export default function Playground() {
     }
   }, [chat]);
 
+  // Compute cumulative stats for a rally range [r1..r2] using JSON rally summary data
+  const computeCumulativeStats = (r1, r2) => {
+    if (!Array.isArray(rallies) || rallies.length === 0) return null;
+    const lo = Math.min(Number(r1), Number(r2));
+    const hi = Math.max(Number(r1), Number(r2));
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
+
+    const inRange = rallies.filter(r => {
+      const rid = Number(r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo);
+      return Number.isFinite(rid) && rid >= lo && rid <= hi;
+    });
+    if (inRange.length === 0) return { empty: true };
+
+    const sum = {
+      totalRallies: inRange.length,
+      wins: { A: 0, B: 0 },
+      duration: 0,
+      score: { A: 0, B: 0 },
+      distance: { A: 0, B: 0 },
+      hits: { A: 0, B: 0 },
+      missingCount: (hi - lo + 1) - inRange.length,
+    };
+
+    inRange.forEach(r => {
+      const winner = r?.winner;
+      if (winner === 'A') { sum.wins.A += 1; sum.score.A += 1; }
+      else if (winner === 'B') { sum.wins.B += 1; sum.score.B += 1; }
+
+      const dur = Number(r?.duration_s);
+      if (Number.isFinite(dur)) sum.duration += dur;
+
+      const dA = Number(r?.dist_A_m);
+      const dB = Number(r?.dist_B_m);
+      if (Number.isFinite(dA)) sum.distance.A += dA;
+      if (Number.isFinite(dB)) sum.distance.B += dB;
+
+      const hA = Number(r?.hits_count?.A);
+      const hB = Number(r?.hits_count?.B);
+      if (Number.isFinite(hA)) sum.hits.A += hA;
+      if (Number.isFinite(hB)) sum.hits.B += hB;
+    });
+
+    return sum;
+  };
+
   return (
     <div className={styles.playgroundContainer}>
       {/* Background Court */}
@@ -1025,7 +1562,7 @@ export default function Playground() {
         {/* Left Section */}
         <div className={styles.leftSection}>
           {/* Heading */}
-          <h1 className={styles.playgroundHeading}>PLAYGROUND</h1>
+          <h1 className={styles.playgroundHeading}>SMART JOURNAL - PLAYGROUND</h1>
           
           {/* Video and Controls Container */}
           <div className={styles.videoControlsContainer}>
@@ -1059,8 +1596,7 @@ export default function Playground() {
               
               <div className={styles.rallyCompare}>
                 <div className={styles.rallySelector}>
-                 
-                  
+                 {(() => { return null })()}
                   <select 
                     value={firstRally || 'none'}
                     onChange={(e) => handleRallyChange('first', e.target.value)}
@@ -1068,21 +1604,21 @@ export default function Playground() {
                     disabled={!rallies.length}
                   >
                     <option value="none">None</option>
-                    {rallies.map((rally, index) => {
-                      const rallyId = (
-                        rally?.rally_id ?? rally?.RallyID ?? rally?.id ?? rally?.number ?? rally?.rallyNo ?? (index + 1)
-                      );
-                      const labelNum = index + 1;
-                      return (
-                        <option 
-                          key={`first-${labelNum}`} 
+                    {(() => {
+                      const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+                      const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+                      const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+                      const availableRallyIds = Array.from(new Set([...jsonIds, ...csvIds])).sort((a, b) => a - b);
+                      return availableRallyIds.map((rallyId) => (
+                        <option
+                          key={`first-${rallyId}`}
                           value={rallyId}
                           disabled={String(secondRally) === String(rallyId)}
                         >
-                          Rally {labelNum}
+                          Rally {rallyId}
                         </option>
-                      );
-                    })}
+                      ));
+                    })()}
                   </select>
                 </div>
                 
@@ -1095,38 +1631,38 @@ export default function Playground() {
                     disabled={!rallies.length}
                   >
                     <option value="none">None</option>
-                    {rallies.map((rally, index) => {
-                      const rallyId = (
-                        rally?.rally_id ?? rally?.RallyID ?? rally?.id ?? rally?.number ?? rally?.rallyNo ?? (index + 1)
-                      );
-                      const labelNum = index + 1;
-                      return (
-                        <option 
-                          key={`second-${labelNum}`} 
+                    {(() => {
+                      const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+                      const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+                      const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+                      const availableRallyIds = Array.from(new Set([...jsonIds, ...csvIds])).sort((a, b) => a - b);
+                      return availableRallyIds.map((rallyId) => (
+                        <option
+                          key={`second-${rallyId}`}
                           value={rallyId}
                           disabled={String(firstRally) === String(rallyId)}
                         >
-                          Rally {labelNum}
+                          Rally {rallyId}
                         </option>
-                      );
-                    })}
+                      ));
+                    })()}
                   </select>
                 </div>
                 <div className={styles.checkboxes}>
-                  <label><input type="checkbox" checked={checkboxes.cumulative} onChange={() => handleCheckbox('cumulative')} /> Cumulative</label>
+                  <label><input type="checkbox" checked={checkboxes.cumulative} onChange={() => handleCheckbox('cumulative')} /> Range</label>
                   </div>
                 
                 <button
                   type="button"
                   onClick={handleCompare}
                   className={styles.compareBtn}
-                  disabled={([firstRally, secondRally].filter(v => v && v !== 'none').length === 0)}
+                  disabled={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0)}
                   style={{
-                    opacity: ([firstRally, secondRally].filter(v => v && v !== 'none').length === 0) ? 0.5 : 1,
-                    cursor: ([firstRally, secondRally].filter(v => v && v !== 'none').length === 0) ? 'not-allowed' : 'pointer'
+                    opacity: ([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 0.5 : 1,
+                    cursor: ([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 'not-allowed' : 'pointer'
                   }}
-                  aria-disabled={([firstRally, secondRally].filter(v => v && v !== 'none').length === 0)}
-                  title={([firstRally, secondRally].filter(v => v && v !== 'none').length === 0) ? 'Select at least one rally to fetch' : undefined}
+                  aria-disabled={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0)}
+                  title={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 'Select at least one rally to fetch' : undefined}
                 >
                   {checkboxes.cumulative
                     ? 'Fetch'
@@ -1181,15 +1717,34 @@ export default function Playground() {
                    <div className={styles.emptyWrapper}>
                      <div className={styles.emptyState}>
                        <div className={styles.emptyBadge}>Match Stats</div>
-                       <h3 className={styles.emptyTitle}>View important statistics of your Match</h3>
+                       <p className={styles.emptySubtext}>Explore rallies, wins, distances, and more — beautifully summarized with AI.</p>
                        <div className={styles.emptyHints}>
-                         <span className={styles.hint}>Select a video</span>
-                         <span className={styles.hint}>or ask a question above</span>
-                         <span className={styles.hint}>or enable an option</span>
+                         <button
+                           type="button"
+                           className={styles.hint}
+                           onClick={() => setShowSelectVideoDialog(true)}
+                         >
+                           Select a video
+                         </button>
+                         <button
+                           type="button"
+                           className={styles.hint}
+                           onClick={() => setShowSelectVideoDialog(true)}
+                         >
+                           Or choose from samples
+                         </button>
+                         <button
+                           type="button"
+                           className={styles.hint}
+                           onClick={() => setShowSelectVideoDialog(true)}
+                         >
+                           Get started →
+                         </button>
                        </div>
                      </div>
                    </div>
                  )}
+
                  {matchStats && (() => {
                     // Winner logic
                     let winner = 'N/A';
@@ -1324,7 +1879,15 @@ export default function Playground() {
               </div>
               <div className={styles.responseChatBox} ref={chatBoxRef}>
                 {[...chat].reverse().map((msg, i) => (
-                  <div key={i} className={msg.sender === 'user' ? styles.userMsg : styles.botMsg}>{msg.text}</div>
+                  msg.sender === 'user' ? (
+                    <div key={i} className={styles.userMsg}>{msg.text}</div>
+                  ) : (
+                    <div key={i} className={styles.botMsg}>
+                      <div className={styles.botMsgContent}>
+                        {renderStructuredMessage(msg.text)}
+                      </div>
+                    </div>
+                  )
                 ))}
                 {chatLoading && (
                   <div className={styles.botMsg}>
@@ -1376,17 +1939,76 @@ export default function Playground() {
             {(!selectedVideo || selectedVideo === 'none') && !analyticsView && chat.length === 0 && (
               <div className={styles.emptyWrapper}>
                 <div className={styles.emptyState}>
-                  <div className={styles.emptyBadge}>Match Stats</div>
-                  <h3 className={styles.emptyTitle}>View important statistics of your Match</h3>
+                  <div className={styles.emptyBadge}>WELCOME TO OUR PLAYGROUND!</div>
                   <p className={styles.emptySubtext}>
                     Smart Journal is an AI-powered, cloud-based personal journal designed for athletes. It helps you record, organize, analyze, and improve your performance through video, feedback, and intelligent interaction.
                   </p>
                   <div className={styles.emptyHints}>
-                    <span className={styles.hint}>Select a video</span>
-                    <span className={styles.hint}>or ask a question above</span>
-                    <span className={styles.hint}>or enable an option</span>
+                    <button
+                      type="button"
+                      className={styles.hint}
+                      onClick={() => setShowSelectVideoDialog(true)}
+                    >
+                      Select a video
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.hint}
+                      onClick={() => setShowSelectVideoDialog(true)}
+                    >
+                      Or choose from samples
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.hint}
+                      onClick={() => setShowSelectVideoDialog(true)}
+                    >
+                      Get started →
+                    </button>
                   </div>
                 </div>
+                {/* Landing-only Select Video Modal (duplicate here so it renders when triggered from right-section) */}
+                {showSelectVideoDialog && (!selectedVideo || selectedVideo === 'none') && (
+                  <div className={styles.dialogOverlay} onClick={() => setShowSelectVideoDialog(false)}>
+                    <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
+                      <div className={styles.dialogIcon} aria-hidden>
+                        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <circle className="dialogIconCircle" cx="24" cy="24" r="22" />
+                          <path className="dialogIconLine" d="M16 24h16" strokeWidth="3" strokeLinecap="round" />
+                          <circle className="dialogIconDot" cx="24" cy="24" r="2" />
+                        </svg>
+                      </div>
+                      <div className={styles.dialogTitle}>Select a Video</div>
+                      <div className={styles.dialogMessage}>Pick a sample match to explore analytics, or add your own.</div>
+                      <div style={{maxHeight: '40vh', overflowY: 'auto', width: '100%', marginBottom: 12}}>
+                        {Array.isArray(VIDEO_OPTIONS) && VIDEO_OPTIONS.length > 0 ? (
+                          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12}}>
+                            {VIDEO_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => { try { setSelectedVideo(opt.value); } finally { setShowSelectVideoDialog(false); } }}
+                                style={{
+                                  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6,
+                                  background: '#f7f8fa', border: '1px solid #e2e4ea', borderRadius: 12, padding: 12,
+                                  textAlign: 'left', cursor: 'pointer'
+                                }}
+                              >
+                                <div style={{fontWeight: 700, color: '#111827'}}>{opt.label || opt.value}</div>
+                                <div style={{fontSize: 12, color: '#4b5563'}}>{opt.summaryPath ? 'Has summary data' : 'No summary found'}</div>
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{textAlign: 'center', color: '#6b7280'}}>No sample videos configured.</div>
+                        )}
+                      </div>
+                      <div className={styles.dialogActions}>
+                        <button className={styles.dialogCancelBtn} type="button" onClick={() => setShowSelectVideoDialog(false)}>Close</button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1492,132 +2114,350 @@ export default function Playground() {
             );
           })()}
 
-          {/* Rally Data Card(s) */}
-          {analyticsView !== 'win_percentage' && (() => {
-            // Only show rally data after user clicks Fetch
-            if (!compareClicked) return null;
-            // Use the last fetched rally IDs; do not auto-update on dropdown changes
-            const selectedIds = Array.isArray(fetchedRallyIds) ? fetchedRallyIds.filter(Boolean) : [];
-            if (selectedIds.length === 0) return null;
-
-            const { p1, p2 } = getPlayerNames();
-
-            const renderCard = (rallyId) => {
-              const rd = findRallyDetails(rallyId);
-              if (!rd) return null;
-              // Prefer API rally if it matches this rallyId; otherwise use summary rally
-              const apiMatches = (() => {
+          {/* Match Metrics (visible only right after selecting a video; hidden after Fetch/Compare/Search) */}
+          {(() => {
+            const showMetrics = selectedVideo !== 'none' && Array.isArray(rallies) && rallies.length > 0 && !hasUserAction;
+            if (!showMetrics) return null;
+            return (
+              (() => {
+                const n = rallies.length;
+                // Total rallies should reflect the union of JSON summary and CSV tracking RallyIDs
+                const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+                const jsonIds = Array.isArray(rallies)
+                  ? rallies.map(r => Number(getId(r))).filter(Number.isFinite)
+                  : [];
+                let csvIds = [];
                 try {
-                  const apiId = rallyApiData?.rally_id ?? rallyApiData?.RallyID ?? rallyApiData?.id ?? rallyApiData?.number ?? rallyApiData?.rallyNo;
-                  return apiId != null && String(apiId) === String(rallyId);
-                } catch { return false; }
-              })();
-              const src = apiMatches ? rallyApiData : rd;
-              const rid = src?.rally_id ?? src?.RallyID ?? src?.id ?? src?.number ?? src?.rallyNo ?? rallyId;
-              const indexInList = Array.isArray(rallies)
-                ? rallies.findIndex(r => String(r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo) === String(rid))
-                : -1;
-              const rallyLabel = indexInList >= 0 ? `Rally ${indexInList + 1}` : `Rally ${rid}`;
-
-              const duration = src?.duration_s ?? (
-                (src?.stitched_time?.stitched_end_s != null && src?.stitched_time?.stitched_start_s != null)
-                  ? (src.stitched_time.stitched_end_s - src.stitched_time.stitched_start_s)
-                  : null
-              );
-
-              const scoreObj = src?.score ?? src?.score_at_rally ?? null;
-              let scoreText = null;
-              if (scoreObj) {
-                if (scoreObj.p1 != null || scoreObj.player_1 != null) {
-                  scoreText = `${scoreObj.p1 ?? scoreObj.player_1}-${scoreObj.p2 ?? scoreObj.player_2}`;
-                } else if (scoreObj.A != null || scoreObj.B != null) {
-                  scoreText = `${scoreObj.A ?? '-'}-${scoreObj.B ?? '-'}`;
+                  if (Array.isArray(trackingData) && trackingData.length) {
+                    csvIds = trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite);
+                  }
+                } catch {}
+                const totalRallies = (() => {
+                  try {
+                    const uniq = new Set([...jsonIds, ...csvIds]);
+                    return uniq.size || n;
+                  } catch { return n; }
+                })();
+                const num = (v) => {
+                  const x = Number(v);
+                  return Number.isFinite(x) ? x : 0;
+                };
+              const pickNum = (obj, keys) => {
+                for (const k of keys) {
+                  const v = obj?.[k];
+                  if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
                 }
-              }
-              if (!scoreText) scoreText = src?.score_str ?? null;
+                return 0;
+              };
+              const durOf = (r) => {
+                const direct = pickNum(r, ['duration_s', 'duration']);
+                if (direct) return direct;
+                const s = r?.stitched_time?.stitched_start_s;
+                const e = r?.stitched_time?.stitched_end_s;
+                return (Number.isFinite(Number(e)) && Number.isFinite(Number(s))) ? (Number(e) - Number(s)) : 0;
+              };
+              const distAOf = (r) => pickNum(r, ['dist_A_m','distance_A_m','distance_player_1_m','distance_p1_m']);
+              const distBOf = (r) => pickNum(r, ['dist_B_m','distance_B_m','distance_player_2_m','distance_p2_m']);
+              const shotsAOf = (r) => {
+                const fromObj = r?.hits_count?.A ?? r?.shots?.A ?? r?.shots_player_1 ?? r?.hits_player_1 ?? r?.strokes_p1;
+                return num(fromObj);
+              };
+              const shotsBOf = (r) => {
+                const fromObj = r?.hits_count?.B ?? r?.shots?.B ?? r?.shots_player_2 ?? r?.hits_player_2 ?? r?.strokes_p2;
+                return num(fromObj);
+              };
 
-              const winner = src?.winner ?? src?.winner_player ?? src?.rally_winner ?? null;
+              const totalDistA = rallies.reduce((acc, r) => acc + num(distAOf(r)), 0);
+              const totalDistB = rallies.reduce((acc, r) => acc + num(distBOf(r)), 0);
+              const totalShotsA = rallies.reduce((acc, r) => acc + num(shotsAOf(r)), 0);
+              const totalShotsB = rallies.reduce((acc, r) => acc + num(shotsBOf(r)), 0);
+              const avgDur = (() => {
+                const sumDur = rallies.reduce((acc, r) => acc + num(durOf(r)), 0);
+                return n ? (sumDur / n) : 0;
+              })();
 
-              const distA = src?.distance_player_1_m ?? src?.distance_p1_m ?? src?.distance_A_m ?? src?.dist_A_m ?? null;
-              const distB = src?.distance_player_2_m ?? src?.distance_p2_m ?? src?.distance_B_m ?? src?.dist_B_m ?? null;
+              const { p1, p2 } = getPlayerNames();
+              const distSum = totalDistA + totalDistB || 0;
+              const shotsSum = totalShotsA + totalShotsB || 0;
+              const distPctA = distSum ? Math.round((totalDistA / distSum) * 100) : 0;
+              const shotsPctA = shotsSum ? Math.round((totalShotsA / shotsSum) * 100) : 0;
 
-              const hitsA = src?.hits_player_1 ?? src?.shots_player_1 ?? src?.strokes_p1 ?? src?.hits_count?.A ?? null;
-              const hitsB = src?.hits_player_2 ?? src?.shots_player_2 ?? src?.strokes_p2 ?? src?.hits_count?.B ?? null;
+              const currentVideoLabel = (() => {
+                try {
+                  const opt = Array.isArray(VIDEO_OPTIONS)
+                    ? VIDEO_OPTIONS.find(o => o.value === selectedVideo)
+                    : null;
+                  return (opt && (opt.label || opt.value)) || (selectedVideo || 'n');
+                } catch {
+                  return selectedVideo || 'n';
+                }
+              })();
 
               return (
-                <div key={String(rallyId)} className={styles.rallyDataSection}>
-                  <h3>Rally Data</h3>
-                  {apiMatches && rallyApiLoading && (
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>Loading</span>
-                      <span className={styles.statValue}>Fetching rally data…</span>
+                <>
+                  <div className={styles.videoSummaryHeading}>{currentVideoLabel} Summary</div>
+                  <div className={styles.metricsGrid}>
+                    <div className={styles.metricCard}>
+                      <div className={styles.headerRow}>
+                        <div className={styles.iconCircle}>📏</div>
+                        <div className={styles.metricTitle}>Distance covered</div>
+                      </div>
+                      <div className={styles.metricRow}>
+                        <span className={styles.pill}>{p1}</span>
+                        <span className={styles.valueLarge}>{totalDistA.toFixed(1)} m</span>
+                      </div>
+                      <div className={styles.metricRow}>
+                        <span className={styles.pill}>{p2}</span>
+                        <span className={styles.valueLarge}>{totalDistB.toFixed(1)} m</span>
+                      </div>
+                      <div className={styles.percentRow}>
+                        <span>{p1} {distPctA}%</span>
+                        <span>{100 - distPctA}% {p2}</span>
+                      </div>
+                      <div className={styles.progressTrack}>
+                        <div className={styles.progressFillA} style={{ width: `${distPctA}%` }} />
+                        <div className={styles.progressFillB} style={{ left: `${distPctA}%`, width: `${100 - distPctA}%` }} />
+                      </div>
                     </div>
-                  )}
-                  {apiMatches && rallyApiError && (
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel} style={{color:'#a33'}}>API Error</span>
-                      <span className={styles.statValue}>{rallyApiError}</span>
+                    <div className={styles.metricCard}>
+                      <div className={styles.headerRow}>
+                        <div className={styles.iconCircle}>🎯</div>
+                        <div className={styles.metricTitle}>Total shots</div>
+                      </div>
+                      <div className={styles.metricRow}>
+                        <span className={styles.pill}>{p1}</span>
+                        <span className={styles.valueLarge}>{totalShotsA}</span>
+                      </div>
+                      <div className={styles.metricRow}>
+                        <span className={styles.pill}>{p2}</span>
+                        <span className={styles.valueLarge}>{totalShotsB}</span>
+                      </div>
+                      <div className={styles.percentRow}>
+                        <span>{p1} {shotsPctA}%</span>
+                        <span>{100 - shotsPctA}% {p2}</span>
+                      </div>  
+                      <div className={styles.progressTrack}>
+                        <div className={styles.progressFillA} style={{ width: `${shotsPctA}%` }} />
+                        <div className={styles.progressFillB} style={{ left: `${shotsPctA}%`, width: `${100 - shotsPctA}%` }} />
+                      </div>
                     </div>
-                  )}
-
-                  <div className={styles.statGroup}>
-                    <h4>{rallyLabel}</h4>
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>Winner</span>
-                      <span className={styles.statValue}>{winner ? String(winner) : '-'}</span>
+                    <div className={styles.metricCard}>
+                      <div className={styles.headerRow}>
+                        <div className={styles.iconCircle}>📊</div>
+                        <div className={styles.metricTitle}>Total rallies</div>
+                      </div>
+                      <div className={styles.valueLarge} style={{ textAlign: 'center' }}>{totalRallies}</div>
+                      <div className={styles.footerHint}>across selected match</div>
                     </div>
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>Duration</span>
-                      <span className={styles.statValue}>{duration != null ? `${Number(duration).toFixed(1)}s` : '-'}</span>
+                  <div className={styles.metricCard}>
+                    <div className={styles.headerRow}>
+                      <div className={styles.iconCircle}>⏱️</div>
+                      <div className={styles.metricTitle}>Average rally length</div>
                     </div>
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>Score (as of this rally)</span>
-                      <span className={styles.statValue}>{scoreText ?? '-'}</span>
-                    </div>
+                    <div className={styles.valueLarge} style={{ textAlign: 'center' }}>{avgDur.toFixed(1)} s</div>
+                    <div className={styles.footerHint}>across all rallies</div>
                   </div>
-
-                  <div className={styles.statGroup}>
-                    <h4>Distance Covered</h4>
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>{p1}</span>
-                      <span className={styles.statValue}>{fmt(distA, 'm')}</span>
-                    </div>
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>{p2}</span>
-                      <span className={styles.statValue}>{fmt(distB, 'm')}</span>
-                    </div>
                   </div>
-
-                  <div className={styles.statGroup}>
-                    <h4>Hits Made</h4>
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>{p1}</span>
-                      <span className={styles.statValue}>{hitsA ?? '-'}</span>
-                    </div>
-                    <div className={styles.statRow}>
-                      <span className={styles.statLabel}>{p2}</span>
-                      <span className={styles.statValue}>{hitsB ?? '-'}</span>
-                    </div>
-                  </div>
-                </div>
+                </>
               );
-            };
-
-            // Single card
-            if (selectedIds.length === 1) {
-              return renderCard(selectedIds[0]);
-            }
-
-            // Two cards side-by-side
-            return (
-              <div className={styles.rallyDataCompare}>
-                {selectedIds.slice(0, 2).map(id => renderCard(id))}
-              </div>
+            })()
             );
           })()}
 
-          
+          {/* Cumulative Rally Range Analysis Table (shown right after metrics when range is active) */}
+          {fetchedCheckboxes.cumulative && compareClicked && (() => {
+    try {
+      const r1 = fetchedRallyIds?.[0];
+      const r2 = fetchedRallyIds?.[1];
+      const isValidId = (id) => !(id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '');
+      if (!isValidId(r1) || !isValidId(r2)) return null;
+      const stats = computeCumulativeStats(r1, r2);
+      if (!stats) return null;
+      if (stats.empty) {
+        return (
+          <div className={styles.rallyDataSection}>
+            <h3>Rally Range Analysis</h3>
+            <div className={styles.statRow}><span className={styles.statLabel}>Info</span><span className={styles.statValue}>No rallies found in the selected range.</span></div>
+          </div>
+        );
+      }
+      const { p1, p2 } = getPlayerNames();
+      const rangeLabel = `${r1} – ${r2}`;
+      return (
+        <div className={styles.rallyDataSection}>
+          <h3>Rally Range Analysis</h3>
+          <div className={styles.statGroup}>
+            <div className={styles.statRow}>
+              <span className={styles.statLabel}>Range</span>
+              <span className={styles.statValue}>{rangeLabel}</span>
+            </div>
+            <div className={styles.statRow}>
+              <span className={styles.statLabel}>Total Rallies</span>
+              <span className={styles.statValue}>{stats.totalRallies}</span>
+            </div>
+            <div className={styles.statRow}>
+              <span className={styles.statLabel}>Total Wins</span>
+              <span className={styles.statValue}>{p1}: {stats.wins?.A ?? 0} | {p2}: {stats.wins?.B ?? 0}</span>
+            </div>
+            <div className={styles.statRow}>
+              <span className={styles.statLabel}>Total Duration</span>
+              <span className={styles.statValue}>{Number(stats.duration || 0).toFixed(1)} s</span>
+            </div>
+            <div className={styles.statRow}>
+              <span className={styles.statLabel}>Total Score</span>
+              <span className={styles.statValue}>{p1}: {stats.score?.A ?? 0} | {p2}: {stats.score?.B ?? 0}</span>
+            </div>
+            <div className={styles.statRow}>
+              <span className={styles.statLabel}>Distance Covered</span>
+              <span className={styles.statValue}>{p1}: {(stats.distance?.A ?? 0).toFixed(1)} m | {p2}: {(stats.distance?.B ?? 0).toFixed(1)} m</span>
+            </div>
+            <div className={styles.statRow}>
+              <span className={styles.statLabel}>Total Hits</span>
+              <span className={styles.statValue}>{p1}: {stats.hits?.A ?? 0} | {p2}: {stats.hits?.B ?? 0}</span>
+            </div>
+            {Number(stats.missingCount || 0) > 0 && (
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>Note</span>
+                <span className={styles.statValue}>{stats.missingCount} rally(ies) in the range were not found in summary data.</span>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    } catch (e) {
+      return null;
+    }
+  })()}
 
+          {/* Single/Multi Rally Analysis Cards (when not cumulative). Renders 1..N cards for all valid fetched IDs */}
+          {!fetchedCheckboxes.cumulative && compareClicked && (() => {
+    try {
+      const isValidId = (id) => !(id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '');
+      const validIds = Array.isArray(fetchedRallyIds) ? fetchedRallyIds.filter(isValidId) : [];
+      if (validIds.length === 0) return null;
+
+      const findRally = (rid) => {
+        const arr = (Array.isArray(rallies) && rallies.length)
+          ? rallies
+          : (Array.isArray(matchStats?.rallies) ? matchStats.rallies : []);
+        if (!Array.isArray(arr)) return null;
+        return arr.find(r => String(r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo) === String(rid)) || null;
+      };
+
+      const num = (v) => {
+        const x = Number(v);
+        return Number.isFinite(x) ? x : 0;
+      };
+      const pickNum = (obj, keys) => {
+        for (const k of keys) {
+          const v = obj?.[k];
+          if (v != null && v !== '' && Number.isFinite(Number(v))) return Number(v);
+        }
+        return 0;
+      };
+      const durOf = (r) => {
+        const direct = pickNum(r, ['duration_s', 'duration']);
+        if (direct) return direct;
+        const s = r?.stitched_time?.stitched_start_s;
+        const e = r?.stitched_time?.stitched_end_s;
+        return (Number.isFinite(Number(e)) && Number.isFinite(Number(s))) ? (Number(e) - Number(s)) : 0;
+      };
+      const distAOf = (r) => pickNum(r, ['dist_A_m','distance_A_m','distance_player_1_m','distance_p1_m']);
+      const distBOf = (r) => pickNum(r, ['dist_B_m','distance_B_m','distance_player_2_m','distance_p2_m']);
+      const hitsAOf = (r) => num(r?.hits_count?.A ?? r?.shots?.A ?? r?.shots_player_1 ?? r?.hits_player_1 ?? r?.strokes_p1);
+      const hitsBOf = (r) => num(r?.hits_count?.B ?? r?.shots?.B ?? r?.shots_player_2 ?? r?.hits_player_2 ?? r?.strokes_p2);
+      const scoreAOf = (r) => {
+  const nested = r?.score?.A ?? r?.score?.a ?? r?.score?.player_1 ?? r?.score?.p1;
+  if (nested != null && nested !== '' && Number.isFinite(Number(nested))) return Number(nested);
+  return pickNum(r, ['score_A', 'scoreA', 'score_player_1', 'score_p1', 'p1_score', 'A_score', 'scoreBeforeA', 'score_before_A']);
+};
+      const scoreBOf = (r) => {
+  const nested = r?.score?.B ?? r?.score?.b ?? r?.score?.player_2 ?? r?.score?.p2;
+  if (nested != null && nested !== '' && Number.isFinite(Number(nested))) return Number(nested);
+  return pickNum(r, ['score_B', 'scoreB', 'score_player_2', 'score_p2', 'p2_score', 'B_score', 'scoreBeforeB', 'score_before_B']);
+};
+      const { p1, p2 } = getPlayerNames();
+
+      const renderCard = (rid) => {
+        const rally = findRally(rid);
+        if (!rally) {
+          return (
+            <div key={`rally-card-${rid}`} className={styles.rallyDataSection}>
+              <h3>Rally Data</h3>
+              <div className={styles.statGroup}>
+                <h4>Rally {rid}</h4>
+                <div className={styles.statRow}><span className={styles.statLabel}>Info</span><span className={styles.statValue}>Rally not found in summary data.</span></div>
+              </div>
+            </div>
+          );
+        }
+
+        const winner = (() => {
+          const w = rally?.winner ?? rally?.winner_player ?? rally?.rally_winner;
+          const s = String(w || '').toUpperCase();
+          if (s === 'A') return 'A';
+          if (s === 'B') return 'B';
+          return '-';
+        })();
+        const scoreA = scoreAOf(rally);
+        const scoreB = scoreBOf(rally);
+
+        return (
+          <div key={`rally-card-${rid}`} className={styles.rallyDataSection}>
+            <h3>Rally Data</h3>
+
+            <div className={styles.statGroup}>
+              <h4>Rally {rid}</h4>
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>Winner</span>
+                <span className={styles.statValue}>{winner === 'A' ? p1 : winner === 'B' ? p2 : '-'}</span>
+              </div>
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>Duration</span>
+                <span className={styles.statValue}>{durOf(rally).toFixed(1)}s</span>
+              </div>
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>Score (as of this rally)</span>
+                <span className={styles.statValue}>{Number.isFinite(scoreA) || Number.isFinite(scoreB) ? `${scoreA}-${scoreB}` : '-'}</span>
+              </div>
+            </div>
+
+            <div className={styles.statGroup}>
+              <h4>Distance Covered</h4>
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>{p1}</span>
+                <span className={styles.statValue}>{distAOf(rally).toFixed(1)}m</span>
+              </div>
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>{p2}</span>
+                <span className={styles.statValue}>{distBOf(rally).toFixed(1)}m</span>
+              </div>
+            </div>
+
+            <div className={styles.statGroup}>
+              <h4>Hits Made</h4>
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>{p1}</span>
+                <span className={styles.statValue}>{hitsAOf(rally)}</span>
+              </div>
+              <div className={styles.statRow}>
+                <span className={styles.statLabel}>{p2}</span>
+                <span className={styles.statValue}>{hitsBOf(rally)}</span>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      return (
+        <div className={styles.rallyDataCompare}>
+          {validIds.map((rid) => renderCard(rid))}
+        </div>
+      );
+    } catch (e) {
+      return null;
+    }
+  })()}
 
           {/* Player Tracking Visualization just below the heading */}
           {fetchedCheckboxes.tracking && compareClicked && (
@@ -1628,11 +2468,11 @@ export default function Playground() {
                 // Filter data based on last fetched rallies
                 const r1 = fetchedRallyIds?.[0];
                 const r2 = fetchedRallyIds?.[1];
-                const hasR1 = r1 && r1 !== 'none' && r1 !== 'undefined';
-                const hasR2 = r2 && r2 !== 'none' && r2 !== 'undefined';
+                const isValidId = (id) => !(id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '');
+                const hasR2 = isValidId(r2);
                 
                 // If no rallies are selected, don't show anything
-                if (!hasR1 && !hasR2) {
+                if (!isValidId(r1) && !hasR2) {
                   return null;
                 }
                 
@@ -1647,22 +2487,22 @@ export default function Playground() {
                   .filter(it => Number.isFinite(it.frame) && Number.isFinite(it.mid_x) && Number.isFinite(it.mid_y));
                 // Build data for the two selected rallies (single rally paths handled below)
                 // Non-cumulative default filters (single rally each)
-                let filteredData1 = hasR1 ? clean(trackingData.filter(item => String(item.RallyID) === String(r1))) : [];
+                let filteredData1 = isValidId(r1) ? clean(trackingData.filter(item => String(item.RallyID) === String(r1))) : [];
                 let filteredData2 = hasR2 ? clean(trackingData.filter(item => String(item.RallyID) === String(r2))) : [];
-                let filteredHits1 = hasR1 && Array.isArray(hitsData) ? hitsData.filter(h => String(h.RallyID) === String(r1)) : [];
+                let filteredHits1 = isValidId(r1) && Array.isArray(hitsData) ? hitsData.filter(h => String(h.RallyID) === String(r1)) : [];
                 let filteredHits2 = hasR2 && Array.isArray(hitsData) ? hitsData.filter(h => String(h.RallyID) === String(r2)) : [];
-                let title1 = hasR1 ? `TRAIL OF RALLY ${r1}` : '';
+                let title1 = isValidId(r1) ? `TRAIL OF RALLY ${r1}` : '';
                 let title2 = hasR2 ? `TRAIL OF RALLY ${r2}` : '';
                 
                 // If only one rally is selected, show a single canvas
-                if ((hasR1 && !hasR2) || (!hasR1 && hasR2)) {
-                  const dataToShow = hasR1 ? filteredData1 : filteredData2;
-                  const hitsToShow = hasR1 ? filteredHits1 : filteredHits2;
+                if ((isValidId(r1) && !hasR2) || (!isValidId(r1) && hasR2)) {
+                  const dataToShow = isValidId(r1) ? filteredData1 : filteredData2;
+                  const hitsToShow = isValidId(r1) ? filteredHits1 : filteredHits2;
                   return (
                     <div className={`${styles.trackingRow} ${styles.centerRow}`}>
                       <div className={styles.trackingCanvasWrapper}>
                         <div className={styles.rallyHeader} style={{ width: '100%', maxWidth: '320px', margin: '0 auto 6px' }}>
-                          <h4>{hasR1 ? title1 : title2}</h4>
+                          <h4>{isValidId(r1) ? title1 : title2}</h4>
                           <button
                             type="button"
                             className={`${styles.legendToggleBtn} ${legendVisible ? styles.legendOn : styles.legendOff}`}
@@ -1681,7 +2521,7 @@ export default function Playground() {
                           style={{ width: '100%', maxWidth: '320px', margin: '8px auto 16px' }}
                           showLegend={legendVisible}
                           showTitle={true}
-                          pathColors={{ A: '#60A5FA', B: '#F59E0B' }}
+                          pathColors={{ A: '#ef4444', B: '#60A5FA' }}
                           pathStrokeWidth={strokeWidth}
                           endpointStrokeWidth={5}
                           netColor="#4A5568"
@@ -1739,7 +2579,7 @@ export default function Playground() {
                           style={{ width: '100%', maxWidth: '320px', margin: '8px auto 16px' }}
                           showLegend={legendVisible}
                           showTitle={true}
-                          pathColors={{ A: '#60A5FA', B: '#F59E0B' }}
+                          pathColors={{ A: '#ef4444', B: '#60A5FA' }}
                           pathStrokeWidth={strokeWidth}
                           endpointStrokeWidth={5}
                           netColor="#4A5568"
@@ -1775,7 +2615,7 @@ export default function Playground() {
                         style={{ width: '100%', margin: '8px 0 12px' }}
                         showLegend={legendVisible}
                         showTitle={true}
-                        pathColors={{ A: '#60A5FA', B: '#F59E0B' }}
+                        pathColors={{ A: '#ef4444', B: '#60A5FA' }}
                         pathStrokeWidth={strokeWidth}
                         endpointStrokeWidth={5}
                         netColor="#4A5568"
@@ -1804,7 +2644,7 @@ export default function Playground() {
                         style={{ width: '100%', margin: '8px 0 12px' }}
                         showLegend={legendVisible}
                         showTitle={true}
-                        pathColors={{ A: '#60A5FA', B: '#F59E0B' }}
+                        pathColors={{ A: '#ef4444', B: '#60A5FA' }}
                         pathStrokeWidth={strokeWidth}
                         endpointStrokeWidth={5}
                         netColor="#4A5568"
@@ -2187,6 +3027,8 @@ export default function Playground() {
             </div>
           )}
           {/* Removed old tracking customization controls: Legend is now toggled per-visualization with an overlay button */}
+
+          
 
           {/* Analytics Section (only show if showAnalytics) */}
           {showAnalytics && (

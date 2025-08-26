@@ -15,8 +15,8 @@ export default function PlayerTrackingCanvas({
   height = 800,
   showLegend = true,
   showTitle = true,
-  // Default: Player 1 (A) light blue, Player 2 (B) orange
-  pathColors = { A: '#60A5FA', B: '#F59E0B' },
+  // Default colors: Player 1 (A) Red, Player 2 (B) Light Blue
+  pathColors = { A: '#ef4444', B: '#60A5FA' },
   pathStrokeWidth = 2,
   endpointStrokeWidth = 2.5,
   netColor = '#4A5568',
@@ -427,7 +427,7 @@ export default function PlayerTrackingCanvas({
           const x = scaleToCourt(Number(d.mid_x), true);
           const y = scaleToCourt(Number(d.mid_y), false);
           ctx.save();
-          ctx.strokeStyle = '#ef4444';
+          ctx.strokeStyle = '#000000';
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.moveTo(x - 7, y - 7);
@@ -522,7 +522,7 @@ export default function PlayerTrackingCanvas({
       ctx.fillText('Player B', xT, y);
       y += 20;
       ctx.beginPath();
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = '#000000';
       ctx.lineWidth = 2;
       ctx.moveTo(xL + 2, y - 5);
       ctx.lineTo(xL + 14, y + 7);
