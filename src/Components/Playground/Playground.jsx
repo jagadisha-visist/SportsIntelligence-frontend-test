@@ -242,6 +242,9 @@ export default function Playground() {
   // Define refs at the top level to comply with React Hooks rules
   const playerRef = useRef(null);
   const videoRef = useRef(null);
+  // Cleanup and sequencing refs for rally segment playback
+  const endGuardCleanupRef = useRef(null);
+  const chainingRef = useRef(false);
   const rightScrollRef = useRef(null);
   const [checkboxes, setCheckboxes] = useState({ occupancy: false, tracking: false, cumulative: false, heatmap: false, coach: false });
   // Snapshot of checkboxes captured on last Fetch; visuals render based on this
@@ -1015,6 +1018,288 @@ export default function Playground() {
     }
   };
 
+  // Seek to rally start, briefly play, then pause (for dual selection UX)
+  const seekAndPauseAtRallyStart = (rallyId) => {
+    try {
+      if (!rallyId) return;
+      const selectedRally = rallies?.find(rally => {
+        const rid = rally?.rally_id ?? rally?.RallyID ?? rally?.id ?? rally?.number ?? rally?.rallyNo;
+        return String(rid) === String(rallyId);
+      });
+      if (!selectedRally) return;
+
+      const rawStartTime = (
+        selectedRally?.stitched_time?.stitched_start_s ??
+        selectedRally?.start_time_s ??
+        selectedRally?.start ??
+        selectedRally?.start_s
+      );
+      const startTime = Math.max(0, (Number(rawStartTime) || 0));
+
+      // Native video element path
+      const el = videoRef?.current;
+      if (el && typeof el.currentTime === 'number') {
+        const doSeekEl = () => {
+          try {
+            try { el.pause(); } catch {}
+            el.currentTime = startTime;
+            try {
+              el.play().catch(() => {});
+            } catch {}
+            // Pause on next tick to satisfy autoplay policies yet end up paused
+            setTimeout(() => { try { el.pause(); } catch {} }, 80);
+          } catch (e) {
+            console.error('Native seek/play/pause failed:', e);
+          }
+        };
+        if (el.readyState >= 1) doSeekEl(); else el.addEventListener('loadedmetadata', doSeekEl, { once: true });
+      }
+
+      // video.js player path
+      const player = playerRef?.current;
+      if (player && typeof player.currentTime === 'function') {
+        const doSeek = () => {
+          try {
+            try { player.pause(); } catch {}
+            player.currentTime(startTime);
+            try { player.play(); } catch {}
+            setTimeout(() => { try { player.pause(); } catch {} }, 80);
+          } catch (e) {
+            console.error('video.js seek/play/pause failed:', e);
+          }
+        };
+        if (typeof player.readyState === 'function' ? player.readyState() >= 1 : true) doSeek();
+        else if (typeof player.one === 'function') player.one('loadedmetadata', doSeek);
+        else setTimeout(doSeek, 100);
+      }
+    } catch (error) {
+      console.error('seekAndPauseAtRallyStart error:', error);
+    }
+  };
+
+  // Compute start/end times for a rally ID
+  const getRallyTimes = (id) => {
+    // Prefer canonical JSON (`matchStats.rallies`) for accurate start/end, then fallback to `rallies`
+    const jsonArr = Array.isArray(matchStats?.rallies) ? matchStats.rallies : [];
+    const stateArr = Array.isArray(rallies) ? rallies : [];
+    const arr = jsonArr.length ? jsonArr : stateArr;
+    const idOf = (x) => x?.rally_id ?? x?.RallyID ?? x?.id ?? x?.number ?? x?.rallyNo;
+    let r = Array.isArray(arr)
+      ? arr.find(x => String(idOf(x)) === String(id))
+      : null;
+    if (!r && Array.isArray(arr)) {
+      // Fallback: if id looks like a number and within range, pick nth rally (1-indexed common in UIs)
+      const n = Number(id);
+      if (Number.isInteger(n) && n >= 1 && n <= arr.length) {
+        r = arr[n - 1];
+        try { console.debug('[Rally] getRallyTimes: using index fallback', { id, chosenIndex: n - 1, chosenId: idOf(r) }); } catch {}
+      }
+    }
+    if (!r) {
+      try { console.debug('[Rally] getRallyTimes: rally not found in JSON/state', { id }); } catch {}
+      return null;
+    }
+    const start = (
+      r?.stitched_time?.stitched_start_s ?? r?.stitched_start_s ??
+      r?.start_time_s ?? r?.start ?? r?.start_s ?? r?.rally_start_s ?? 0
+    );
+    let end = (
+      r?.stitched_time?.stitched_end_s ?? r?.stitched_end_s ??
+      r?.end_time_s ?? r?.end ?? r?.end_s ?? r?.rally_end_s
+    );
+    if (end == null) {
+      const dur = r?.duration ?? r?.duration_s ?? r?.rally_duration_s ?? r?.duration_secs ?? r?.duration_sec;
+      if (dur != null) end = Number(start) + Number(dur);
+    }
+    // Final fallback: if still missing or equal, assume a short 3s clip
+    if (end == null || Number(end) === Number(start)) {
+      try { console.debug('[Rally] getRallyTimes: missing or zero duration, applying fallback', { id, start, end }); } catch {}
+      end = Number(start) + 3;
+    }
+    const s = Math.max(0, Number(start) || 0);
+    const e = Math.max(s, Number(end) || s);
+    return { start: s, end: e };
+  };
+
+  // Clear any previous end guard listeners
+  const clearEndGuard = () => {
+    try { if (typeof endGuardCleanupRef.current === 'function') endGuardCleanupRef.current(); } catch {}
+    endGuardCleanupRef.current = null;
+  };
+
+  // Play a single rally segment and pause exactly at its end
+  const playRallySegment = (rallyId, onEnded) => {
+    const times = getRallyTimes(rallyId);
+    if (!times) return;
+    const { start, end } = times;
+    const epsilon = 0.02; // precise end guard
+
+    clearEndGuard();
+
+    // Choose active player path: prefer video.js if present; else native <video>
+    const player = playerRef?.current;
+    const useVideoJs = player && typeof player.currentTime === 'function';
+    if (useVideoJs) {
+      const doStart = () => {
+        try {
+          try { player.pause(); } catch {}
+          player.currentTime(start);
+          const startPlay = () => { try { player.play(); } catch {} };
+          try {
+            if (typeof player.one === 'function') player.one('seeked', startPlay);
+            else setTimeout(startPlay, 50);
+          } catch { setTimeout(startPlay, 50); }
+          try { console.debug('[Rally] play start (video.js):', { rallyId, start, end }); } catch {}
+        } catch {}
+      };
+      if (typeof player.readyState === 'function' ? player.readyState() >= 1 : true) doStart();
+      else if (typeof player.one === 'function') player.one('loadedmetadata', doStart);
+      else setTimeout(doStart, 100);
+
+      const onTime = () => {
+        try {
+          const t = Number(typeof player.currentTime === 'function' ? player.currentTime() : NaN);
+          if (Number.isFinite(t) && t >= end - epsilon) {
+            try { player.pause(); } catch {}
+            try { if (typeof player.currentTime === 'function') player.currentTime(end); } catch {}
+            clearEndGuard();
+            try { console.debug('[Rally] end detected by timeupdate (video.js):', { rallyId, t, end }); } catch {}
+            if (typeof onEnded === 'function') onEnded();
+          }
+        } catch {}
+      };
+      const onEndedEvt = () => {
+        try { player.pause(); } catch {}
+        try { if (typeof player.currentTime === 'function') player.currentTime(end); } catch {}
+        clearEndGuard();
+        try { console.debug('[Rally] end detected by ended event (video.js):', { rallyId, end }); } catch {}
+        if (typeof onEnded === 'function') onEnded();
+      };
+      // rAF fallback for precise boundary
+      let rafId = null;
+      const tick = () => {
+        try {
+          const t = Number(typeof player.currentTime === 'function' ? player.currentTime() : NaN);
+          if (Number.isFinite(t) && t >= end - epsilon) {
+            try { player.pause(); } catch {}
+            try { if (typeof player.currentTime === 'function') player.currentTime(end); } catch {}
+            clearEndGuard();
+            if (typeof onEnded === 'function') onEnded();
+            return;
+          }
+        } catch {}
+        rafId = window.requestAnimationFrame(tick);
+      };
+      try { player.on('timeupdate', onTime); } catch {}
+      try { player.on('ended', onEndedEvt); } catch {}
+      rafId = window.requestAnimationFrame(tick);
+      endGuardCleanupRef.current = () => {
+        try { player.off('timeupdate', onTime); } catch {}
+        try { player.off('ended', onEndedEvt); } catch {}
+        try { if (rafId) window.cancelAnimationFrame(rafId); } catch {}
+      };
+      return;
+    }
+
+    const el = videoRef?.current;
+    if (el && typeof el.currentTime === 'number') {
+      const doStart = () => {
+        try {
+          try { el.pause(); } catch {}
+          el.currentTime = start;
+          const startPlay = () => { try { el.play().catch(() => {}); } catch {} };
+          try { el.addEventListener('seeked', startPlay, { once: true }); } catch { setTimeout(startPlay, 50); }
+          try { console.debug('[Rally] play start (native):', { rallyId, start, end }); } catch {}
+        } catch {}
+      };
+      if (el.readyState >= 1) doStart(); else el.addEventListener('loadedmetadata', doStart, { once: true });
+
+      const onTime = () => {
+        try {
+          if (el.currentTime >= end - epsilon) {
+            try { el.pause(); } catch {}
+            try { el.currentTime = end; } catch {}
+            clearEndGuard();
+            try { console.debug('[Rally] end detected by timeupdate (native):', { rallyId, t: el.currentTime, end }); } catch {}
+            if (typeof onEnded === 'function') onEnded();
+          }
+        } catch {}
+      };
+      const onEndedEvt = () => {
+        try { el.pause(); } catch {}
+        try { el.currentTime = end; } catch {}
+        clearEndGuard();
+        try { console.debug('[Rally] end detected by ended event (native):', { rallyId, end }); } catch {}
+        if (typeof onEnded === 'function') onEnded();
+      };
+      // rAF fallback for precise boundary
+      let rafId = null;
+      const tick = () => {
+        try {
+          if (el.currentTime >= end - epsilon) {
+            try { el.pause(); } catch {}
+            try { el.currentTime = end; } catch {}
+            clearEndGuard();
+            if (typeof onEnded === 'function') onEnded();
+            return;
+          }
+        } catch {}
+        rafId = window.requestAnimationFrame(tick);
+      };
+      el.addEventListener('timeupdate', onTime);
+      el.addEventListener('ended', onEndedEvt);
+      rafId = window.requestAnimationFrame(tick);
+      endGuardCleanupRef.current = () => {
+        try { el.removeEventListener('timeupdate', onTime); } catch {}
+        try { el.removeEventListener('ended', onEndedEvt); } catch {}
+        try { if (rafId) window.cancelAnimationFrame(rafId); } catch {}
+      };
+    }
+  };
+
+  // Play both selected rallies back-to-back and pause after the second ends
+  const playSelectedRalliesSequentially = () => {
+    const isValidId = (id) => !(id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '');
+    if (!isValidId(firstRally) || !isValidId(secondRally)) return;
+    const t1 = getRallyTimes(firstRally);
+    const t2 = getRallyTimes(secondRally);
+    if (!t1 || !t2) {
+      try { console.debug('[Rally] Cannot start sequence; missing times', { firstRally, t1, secondRally, t2, jsonCount: Array.isArray(matchStats?.rallies) ? matchStats.rallies.length : 0 }); } catch {}
+      return;
+    }
+    try { console.debug('[Rally] Starting sequence with times', { firstRally, t1, secondRally, t2 }); } catch {}
+    chainingRef.current = true;
+    playRallySegment(firstRally, () => {
+      // slight delay to allow player state to settle
+      setTimeout(() => {
+        // If both selections are the same, just stop after the first
+        if (String(firstRally) === String(secondRally)) {
+          chainingRef.current = false;
+          return;
+        }
+        playRallySegment(secondRally, () => {
+          chainingRef.current = false;
+        });
+      }, 120);
+    });
+  };
+
+  // Trigger when both rally selections are valid
+  useEffect(() => {
+    const isValidId = (id) => !(id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '');
+    const jsonReady = Array.isArray(matchStats?.rallies) && matchStats.rallies.length > 0;
+    if (isValidId(firstRally) && isValidId(secondRally) && jsonReady) {
+      if (chainingRef.current) return; // avoid re-entry while a sequence is running
+      playSelectedRalliesSequentially();
+    } else {
+      clearEndGuard();
+    }
+    return () => {
+      clearEndGuard();
+      chainingRef.current = false;
+    };
+  }, [firstRally, secondRally, matchStats?.rallies]);
+
   // Find a rally object by an arbitrary ID across known key variants
   const findRallyDetails = (id) => {
     if (id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '') return null;
@@ -1255,6 +1540,21 @@ export default function Playground() {
                 return; // early exit; handled tracking cumulative intent
               }
             }
+            // If two or more rallies are present, wire them to selections and let the sequence effect handle playback
+            if (unique.length >= 2) {
+              const seqIds = unique.slice(0, 2);
+              try { console.log('[Chat] Wiring parsed rally IDs to selections for sequential playback:', seqIds); } catch {}
+              setFirstRally(seqIds[0]);
+              setSecondRally(seqIds[1]);
+              setCompareClicked(true);
+              setFetchedRallyIds(seqIds);
+              // Preserve current visualization choices but ensure non-cumulative for pair comparison display
+              setFetchedCheckboxes(prev => ({ ...prev, ...checkboxes, cumulative: false }));
+              try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+              // Early return to avoid extra seeks; existing effect will start the sequence
+              return;
+            }
+
             const least = unique.reduce((min, v) => (min == null || v < min ? v : min), null);
             // Seek to the least rally ID
             if (least != null) {
@@ -2450,7 +2750,7 @@ export default function Playground() {
       };
 
       return (
-        <div className={styles.rallyDataCompare}>
+        <div className={`${styles.rallyDataCompare} ${validIds.length === 1 ? styles.rallyDataCompareSingle : ''}`}>
           {validIds.map((rid) => renderCard(rid))}
         </div>
       );

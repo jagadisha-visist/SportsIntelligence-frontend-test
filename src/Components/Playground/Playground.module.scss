@@ -37,6 +37,12 @@
   justify-items: center; /* prevent stretching; center fixed-width cards */
 }
 
+/* Modifier: when only one rally card is rendered, center it */
+.rallyDataCompare.rallyDataCompareSingle {
+  grid-template-columns: 1fr;
+  justify-items: center;
+}
+
 /* 2x2 Metrics grid shown above rally data */
 .metricsGrid {
   display: grid;
