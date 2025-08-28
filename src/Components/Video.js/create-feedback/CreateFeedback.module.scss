@@ -575,8 +575,13 @@
     
     :global(.video-js video) {
       width: 100% !important;
-      height: 100% !important;
+      height: 90% !important;
       object-fit: contain !important;
+    }
+
+    // Ensure control bar appears above Konva overlays
+    :global(.video-js .vjs-control-bar) {
+      z-index: 2;
     }
   }
 

@@ -14,7 +14,7 @@ import validator from "email-validator";
 import { toast, ToastContainer } from "react-toastify";
 import emailjs from "emailjs-com";
 import "react-toastify/dist/ReactToastify.css";
-import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
+import { getCountries, getCountryCallingCode } from 'libphonenumber-js';
 import 'flag-icons/css/flag-icons.min.css';
 
 const SignupPage = () => {

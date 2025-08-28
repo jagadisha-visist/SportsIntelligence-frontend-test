@@ -76,6 +76,30 @@ const CreateFeedback = () => {
     width: 0,
     height: 0,
   });
+  
+  // Keep videoDimensions in sync with the actual rendered video size
+  useEffect(() => {
+    if (!videoRef.current) return;
+
+    const updateDimensions = () => {
+      setVideoDimensions({
+        width: videoRef.current.clientWidth,
+        height: videoRef.current.clientHeight,
+      });
+    };
+
+    // Initial set
+    updateDimensions();
+
+    // Responsive observer
+    const resizeObserver = new ResizeObserver(updateDimensions);
+    resizeObserver.observe(videoRef.current);
+
+    return () => {
+      resizeObserver.disconnect();
+    };
+  }, [videoRef]);
+
   const standAloneFeedbacks = useSelector((state) => state.standAlone.feedbacks.feedbackData);
   const [annotations, setAnnotations] = useState([]);
   // Video navigation states - using Redux pagination system only
@@ -2167,7 +2191,6 @@ const CreateFeedback = () => {
             )}
 
 
-
             <div className={styles.video_controls}>
               {console.log('🎬 Rendering VideoPlayer:', { videoContent, videoLoaded, videoId })}
               <VideoPlayer
@@ -2204,23 +2227,22 @@ const CreateFeedback = () => {
                 showAnnotations={false}
                 fallbackVideoUrl={data?.game?.[0]?.path}
               />
+              {videoRef && playerRef && (
+                <AnnotationStage
+                  videoRef={videoRef}
+                  annotations={annotations}
+                  newAnnotation={newAnnotation}
+                  setNewAnnotation={setNewAnnotation}
+                  drawing={drawing}
+                  setDrawing={setDrawing}
+                  playerRef={playerRef}
+                  isPaused={isPaused}
+                  key={videoKey}
+                  onContentRectChange={setContentRect}
+                  videoDimensions={videoDimensions}
+                />
+              )}
             </div>
-
-            {videoRef && playerRef && (
-              <AnnotationStage
-                videoRef={videoRef}
-                annotations={annotations}
-                newAnnotation={newAnnotation}
-                setNewAnnotation={setNewAnnotation}
-                drawing={drawing}
-                setDrawing={setDrawing}
-                playerRef={playerRef}
-                isPaused={isPaused}
-                key={videoKey}
-                onContentRectChange={setContentRect}
-                videoDimensions={videoDimensions}
-              />
-            )}
           </div>
 
 

@@ -103,6 +103,7 @@ const GameVideos = () => {
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
     let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
+    const needsRefreshToken = useSelector(state => state.video.needsRefreshToken);
     let totalNumberOfPages = Math.ceil(totalNumberOfRecords / VIDEO_SEARCH_API_LIMIT);
 
     console.log("standalone video---->", data)
@@ -270,6 +271,21 @@ const GameVideos = () => {
             dispatch(getVideos(jwtToken, apiPayload));
         }
     }, [apiPayload, jwtToken, dispatch]);
+
+    // Force refetch on external refresh token (e.g., after successful upload)
+    useEffect(() => {
+        if (!jwtToken || !userId || env === "standalone") return;
+        // Refetch counts and videos with current filters/pagination
+        dispatch(getAllPostCounts(jwtToken, {
+            "condition": constructConditions,
+        }));
+        dispatch(getVideos(jwtToken, {
+            "condition": constructConditions,
+            "sort": { "updatedAt": -1 },
+            "skip": currentPage - 1,
+            "limit": VIDEO_SEARCH_API_LIMIT,
+        }));
+    }, [needsRefreshToken]);
 
     // Update pagination state when video data changes - optimized
     useEffect(() => {

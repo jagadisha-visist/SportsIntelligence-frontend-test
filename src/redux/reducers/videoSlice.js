@@ -23,7 +23,9 @@ export const videoSlice = createSlice({
         },
         videoSortDropdown: {
             resetToDefault: false
-        }
+        },
+        // Token to force consumers (e.g., GameVideos) to refetch when toggled
+        needsRefreshToken: 0
     },
     reducers: {
         isStarted_GetVideo: (state) => {
@@ -131,6 +133,10 @@ export const videoSlice = createSlice({
             if (typeof totalNumberOfRecords === 'number') {
                 state.video.totalNumberOfRecords = totalNumberOfRecords;
             }
+        },
+        // Toggle this token to force consumers to refetch current listing
+        setNeedsRefreshToken: (state) => {
+            state.needsRefreshToken = Date.now();
         }
 
 
@@ -138,7 +144,8 @@ export const videoSlice = createSlice({
     }
 })
 
-export const { isStarted_GetVideo, success_GetVideo, error_GetVideo, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent, isStarted_GetVideosCount, success_GetVideosCount, error_GetVideosCount, deleteVideoPost, toggleFavVideoPost, toggleVideoSortDropdown, AddStandAloneVideo, UpdateStandAloneVideoStatus, appendVideosToList, updateVideoList } = videoSlice.actions
+export const { isStarted_GetVideo, success_GetVideo, error_GetVideo, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent, isStarted_GetVideosCount, success_GetVideosCount, error_GetVideosCount, deleteVideoPost, toggleFavVideoPost, toggleVideoSortDropdown, AddStandAloneVideo, UpdateStandAloneVideoStatus, appendVideosToList, updateVideoList, setNeedsRefreshToken } = videoSlice.actions
 
 export default videoSlice.reducer;
+
 

@@ -14,7 +14,7 @@ import styles from "./UploadVideoModel.module.scss";
 import { setAlertMessage, setAlertType } from "../../redux/reducers/alertSlice";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { getAllPostCounts, getVideos } from "../../redux/network/videoApi";
-import { toggleVideoSortDropdown } from "../../redux/reducers/videoSlice";
+import { toggleVideoSortDropdown, setNeedsRefreshToken } from "../../redux/reducers/videoSlice";
 import VideoTagsSelectContainer from "../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer";
 import RecordRTC from "recordrtc";
 
@@ -358,6 +358,8 @@ const UploadVideoModel = () => {
         setUploadResponse("");
 
         dispatch(toggleVideoSortDropdown());
+        // Trigger list refresh for GameVideos
+        dispatch(setNeedsRefreshToken());
 
         // dispatch(getVideos(jwtToken, {
         //     "condition": {
