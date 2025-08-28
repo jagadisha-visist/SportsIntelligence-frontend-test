@@ -103,7 +103,6 @@ const GameVideos = () => {
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
     let { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
-    const needsRefreshToken = useSelector(state => state.video.needsRefreshToken);
     let totalNumberOfPages = Math.ceil(totalNumberOfRecords / VIDEO_SEARCH_API_LIMIT);
 
     console.log("standalone video---->", data)
@@ -111,6 +110,7 @@ const GameVideos = () => {
     const { resetToDefault } = useSelector(state => state.video.videoSortDropdown);
     const postCountData = useSelector(state => state.video.videosCount);
     const userData = useSelector((state) => state.user.profile);
+    const isUploadDialogOpen = useSelector((state) => state.login.isVideoUploadDialogOpen);
 
     // Custom pagination hook
     const {
@@ -148,6 +148,7 @@ const GameVideos = () => {
     // Debug tracking
     const prevApiPayload = useRef(null);
     const thumbnailsLoadedRef = useRef(false);
+    const prevUploadDialogOpenRef = useRef(false);
 
     // Derived state
     const remainingReview = userData?.value?.profileData?.membershipProfile?.remainingReviews || 0;
@@ -272,20 +273,20 @@ const GameVideos = () => {
         }
     }, [apiPayload, jwtToken, dispatch]);
 
-    // Force refetch on external refresh token (e.g., after successful upload)
+    // Refresh list when upload dialog closes (after an upload completes)
     useEffect(() => {
-        if (!jwtToken || !userId || env === "standalone") return;
-        // Refetch counts and videos with current filters/pagination
-        dispatch(getAllPostCounts(jwtToken, {
-            "condition": constructConditions,
-        }));
-        dispatch(getVideos(jwtToken, {
-            "condition": constructConditions,
-            "sort": { "updatedAt": -1 },
-            "skip": currentPage - 1,
-            "limit": VIDEO_SEARCH_API_LIMIT,
-        }));
-    }, [needsRefreshToken]);
+        const wasOpen = prevUploadDialogOpenRef.current;
+        if (wasOpen && !isUploadDialogOpen) {
+            // Dialog just closed -> refresh counts and videos
+            if (jwtToken && userId) {
+                dispatch(getAllPostCounts(jwtToken, { condition: constructConditions }));
+                if (apiPayload) {
+                    dispatch(getVideos(jwtToken, apiPayload));
+                }
+            }
+        }
+        prevUploadDialogOpenRef.current = isUploadDialogOpen;
+    }, [isUploadDialogOpen, jwtToken, userId, apiPayload, constructConditions, dispatch]);
 
     // Update pagination state when video data changes - optimized
     useEffect(() => {
