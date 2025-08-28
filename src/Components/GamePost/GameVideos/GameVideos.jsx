@@ -110,6 +110,7 @@ const GameVideos = () => {
     const { resetToDefault } = useSelector(state => state.video.videoSortDropdown);
     const postCountData = useSelector(state => state.video.videosCount);
     const userData = useSelector((state) => state.user.profile);
+    const isUploadDialogOpen = useSelector((state) => state.login.isVideoUploadDialogOpen);
 
     // Custom pagination hook
     const {
@@ -147,6 +148,7 @@ const GameVideos = () => {
     // Debug tracking
     const prevApiPayload = useRef(null);
     const thumbnailsLoadedRef = useRef(false);
+    const prevUploadDialogOpenRef = useRef(false);
 
     // Derived state
     const remainingReview = userData?.value?.profileData?.membershipProfile?.remainingReviews || 0;
@@ -270,6 +272,21 @@ const GameVideos = () => {
             dispatch(getVideos(jwtToken, apiPayload));
         }
     }, [apiPayload, jwtToken, dispatch]);
+
+    // Refresh list when upload dialog closes (after an upload completes)
+    useEffect(() => {
+        const wasOpen = prevUploadDialogOpenRef.current;
+        if (wasOpen && !isUploadDialogOpen) {
+            // Dialog just closed -> refresh counts and videos
+            if (jwtToken && userId) {
+                dispatch(getAllPostCounts(jwtToken, { condition: constructConditions }));
+                if (apiPayload) {
+                    dispatch(getVideos(jwtToken, apiPayload));
+                }
+            }
+        }
+        prevUploadDialogOpenRef.current = isUploadDialogOpen;
+    }, [isUploadDialogOpen, jwtToken, userId, apiPayload, constructConditions, dispatch]);
 
     // Update pagination state when video data changes - optimized
     useEffect(() => {
