@@ -1,5 +1,206 @@
 @import '../../SCSS/variables';
 
+// Global styles for PhoneInput component
+.PhoneInput {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid #e1e5e9;
+    border-radius: 10px;
+    background-color: #ffffff;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    position: relative;
+    
+    &:hover {
+        border-color: #c7d1d9;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+    
+    &:focus-within {
+        border-color: $cta_color;
+        box-shadow: 0 0 0 2px rgba($cta_color, 0.12);
+    }
+    
+    &.error {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.12);
+        
+        &:focus-within {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+        }
+    }
+    
+    .PhoneInputCountry {
+        display: flex;
+        align-items: center;
+        margin-right: 0.5rem;
+        cursor: pointer;
+        padding: 0.5rem;
+        border-radius: 6px 0 0 6px;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        min-width: 60px;
+        
+        &:hover {
+            background-color: #f8f9fa;
+        }
+        
+        &:active {
+            background-color: #e9ecef;
+            transform: scale(0.96);
+        }
+        
+        .PhoneInputCountryIcon {
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 3px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+        
+        .PhoneInputCountrySelectArrow {
+            margin-left: 0.5rem;
+            border-left: 0.2rem solid transparent;
+            border-right: 0.2rem solid transparent;
+            border-top: 0.2rem solid #6c757d;
+            transition: transform 0.2s ease;
+        }
+        
+        &:hover .PhoneInputCountrySelectArrow {
+            transform: rotate(180deg);
+            border-top-color: #495057;
+        }
+    }
+    
+    .PhoneInputInput {
+        flex: 1;
+        padding: 0.625rem 0.875rem;
+        outline: none;
+        border: none;
+        border-radius: 0 10px 10px 0;
+        text-align: start;
+        font-size: 20px;
+        color: $black_text_color;
+        font-weight: 500;
+        cursor: text;
+        transition: all 0.2s ease;
+        background: transparent;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        
+        &:focus {
+            background-color: rgba($secondary_color, 0.02);
+        }
+        
+        &::placeholder {
+            color: #adb5bd;
+            font-size: 16px;
+            font-weight: 400;
+        }
+        
+        &::-webkit-input-placeholder {
+            color: #adb5bd;
+            font-size: 16px;
+            font-weight: 400;
+        }
+    }
+}
+
+// Country dropdown styles
+.PhoneInputCountrySelect {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 1000;
+    background: #ffffff;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+    max-height: 280px;
+    overflow-y: auto;
+    min-width: 240px;
+    max-width: 280px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    animation: dropdownSlideIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    
+    &::-webkit-scrollbar {
+        width: 4px;
+    }
+    
+    &::-webkit-scrollbar-track {
+        background: #f8f9fa;
+        border-radius: 2px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+        background: #dee2e6;
+        border-radius: 2px;
+        
+        &:hover {
+            background: #adb5bd;
+        }
+    }
+    
+    .PhoneInputCountryOption {
+        display: flex;
+        align-items: center;
+        padding: 0.625rem 0.875rem;
+        cursor: pointer;
+        transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        border-bottom: 1px solid #f8f9fa;
+        
+        &:last-child {
+            border-bottom: none;
+        }
+        
+        &:hover {
+            background-color: #f8f9fa;
+        }
+        
+        &:active {
+            background-color: #e9ecef;
+        }
+        
+        .PhoneInputCountryIcon {
+            width: 1.25rem;
+            height: 1.25rem;
+            margin-right: 0.75rem;
+            border-radius: 3px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+        
+        .PhoneInputCountryName {
+            font-size: 13px;
+            color: #212529;
+            margin-right: 0.5rem;
+            font-weight: 500;
+            flex: 1;
+            white-space: nowrap;
+        }
+        
+        .PhoneInputCountryCallingCode {
+            font-size: 13px;
+            color: #6c757d;
+            font-weight: 600;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+        }
+    }
+}
+
+// Dropdown animation
+@keyframes dropdownSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 .personalDetails_con {
     width: 100%;
     padding: 2rem 3rem;
@@ -42,24 +243,55 @@
                     font-weight: 700;
                     cursor: pointer;
                     color: $cta_color;
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    letter-spacing: -0.01em;
+                    transition: color 0.2s ease;
+                    
+                    &:hover {
+                        color: darken($cta_color, 10%);
+                    }
                 }
                 p.error-message{
-                    color: red;
+                    color: #dc3545;
+                    font-size: 12px;
+                    font-weight: 500;
+                    margin: 0;
+                    padding: 0;
+                    background: none;
+                    border: none;
                 }
                 input,
                 select {
                     padding: 0.5rem 1rem;
                     outline: none;
                     border-radius: 10px;
-                    border: 1px solid grey;
+                    border: 1px solid #e1e5e9;
                     text-align: start;
                     font-size: 24px;
                     color: $black_text_color;
                     font-weight: 500;
                     cursor: pointer;
                     width: 100%;
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                    background-color: #ffffff;
+                    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+                    
+                    &:hover {
+                        border-color: #c7d1d9;
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                    }
+                    
                     &:focus {
                         background-color: $secondary_color;
+                        border-color: $cta_color;
+                        box-shadow: 0 0 0 3px rgba($cta_color, 0.15);
+                        transform: translateY(-1px);
+                    }
+                    
+                    &::placeholder {
+                        color: #adb5bd;
+                        font-weight: 400;
                     }
                 }
 
@@ -83,7 +315,74 @@
                     }
                 }
 
-
+                // Custom styles for PhoneInput component
+                .phone-input-field {
+                    width: 100%;
+                    
+                    .PhoneInputCountry {
+                        margin-right: 0.5rem;
+                        
+                        .PhoneInputCountryIcon {
+                            width: 1.5rem;
+                            height: 1.5rem;
+                            border-radius: 2px;
+                            overflow: hidden;
+                        }
+                        
+                        .PhoneInputCountrySelectArrow {
+                            margin-left: 0.5rem;
+                            border-left: 0.3rem solid transparent;
+                            border-right: 0.3rem solid transparent;
+                            border-top: 0.3rem solid #666;
+                        }
+                    }
+                    
+                    .PhoneInputInput {
+                        padding: 0.5rem 1rem;
+                        outline: none;
+                        border-radius: 10px;
+                        border: 1px solid grey;
+                        text-align: start;
+                        font-size: 24px;
+                        color: $black_text_color;
+                        font-weight: 500;
+                        cursor: pointer;
+                        width: 100%;
+                        
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
+                }
+            }
+            
+            // Help text styles
+            .phone-help-text {
+                display: block;
+                margin-top: 0.375rem;
+                margin-left: 0.5rem;
+                font-size: 12px;
+                color: #6c757d;
+                font-style: normal;
+                font-weight: 400;
+                line-height: 1.3;
+                transition: color 0.2s ease;
+                
+                &:hover {
+                    color: #495057;
+                }
+            }
+            
+            // Simple error message styling
+            .error-message {
+                color: #dc3545;
+                font-size: 12px;
+                font-weight: 500;
+                margin: 0;
+                padding: 0;
+                background: none;
+                border: none;
+                box-shadow: none;
             }
 
             .button-container {
@@ -536,6 +835,25 @@
                         }
                     }
 
+                    // Medium screen styles for PhoneInput
+                    .PhoneInput {
+                        .PhoneInputCountry {
+                            .PhoneInputCountryIcon {
+                                width: 1.3rem;
+                                height: 1.3rem;
+                            }
+                        }
+                        
+                        .PhoneInputInput {
+                            padding: 0.4rem 0.8rem;
+                            font-size: 18px;
+                            
+                            &::placeholder {
+                                font-size: 16px;
+                            }
+                        }
+                    }
+
 
                 }
 
@@ -626,6 +944,115 @@
 
                         &:focus {
                             background-color: $secondary_color;
+                        }
+                    }
+
+                    // Mobile styles for PhoneInput
+                    .PhoneInput {
+                        .PhoneInputCountry {
+                            .PhoneInputCountryIcon {
+                                width: 1.2rem;
+                                height: 1.2rem;
+                            }
+                            
+                            .PhoneInputCountrySelectArrow {
+                                margin-left: 0.3rem;
+                                border-left: 0.2rem solid transparent;
+                                border-right: 0.2rem solid transparent;
+                                border-top: 0.2rem solid #6c757d;
+                            }
+                        }
+                        
+                        .PhoneInputInput {
+                            padding: 0.3rem 0.6rem;
+                            font-size: 16px;
+                            
+                            &::placeholder {
+                                font-size: 14px;
+                            }
+                        }
+                    }
+                    
+                    // Mobile dropdown adjustments
+                    .PhoneInputCountrySelect {
+                        max-height: 240px;
+                        min-width: 200px;
+                        max-width: 240px;
+                        
+                        .PhoneInputCountryOption {
+                            padding: 0.5rem 0.75rem;
+                            
+                            .PhoneInputCountryIcon {
+                                width: 1.1rem;
+                                height: 1.1rem;
+                                margin-right: 0.5rem;
+                            }
+                            
+                            .PhoneInputCountryName,
+                            .PhoneInputCountryCallingCode {
+                                font-size: 12px;
+                            }
+                        }
+                    }
+                    
+                    // Mobile styles for custom phone input
+                    .custom-phone-input {
+                        flex-direction: column;
+                        gap: 0.5rem;
+                        
+                        .country-selector {
+                            min-width: 100%;
+                            
+                            .selected-country {
+                                padding: 0.5rem 0.75rem;
+                                
+                                .country-flag {
+                                    font-size: 1.1rem;
+                                }
+                                
+                                .country-code {
+                                    font-size: 13px;
+                                }
+                            }
+                            
+                            .country-dropdown {
+                                max-height: 280px;
+                                
+                                .dropdown-search {
+                                    padding: 0.5rem;
+                                    
+                                    .search-input {
+                                        padding: 0.375rem 0.625rem;
+                                        font-size: 13px;
+                                    }
+                                }
+                                
+                                .countries-list {
+                                    max-height: 200px;
+                                    
+                                    .country-option {
+                                        padding: 0.5rem 0.75rem;
+                                        
+                                        .country-flag {
+                                            font-size: 1.1rem;
+                                        }
+                                        
+                                        .country-name,
+                                        .country-code {
+                                            font-size: 12px;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        
+                        .phone-input {
+                            padding: 0.5rem 0.75rem;
+                            font-size: 18px;
+                            
+                            &::placeholder {
+                                font-size: 14px;
+                            }
                         }
                     }
                     .button-container {
@@ -789,4 +1216,444 @@
     
         }
       }
+}
+
+// Custom Phone Input Styles
+.custom-phone-input {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 0.75rem;
+    
+    .country-selector {
+        position: relative;
+        min-width: 140px;
+        cursor: pointer;
+        user-select: none;
+        
+        .selected-country {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.625rem 0.875rem;
+            background: #ffffff;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+            
+            &:hover {
+                border-color: #c7d1d9;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            }
+            
+            .country-flag {
+                font-size: 1.25rem;
+                line-height: 1;
+                min-width: 1.25rem;
+                display: inline-block;
+                text-align: center;
+                width: 1.5rem;
+                height: 1.5rem;
+                vertical-align: middle;
+                filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+                
+                // Flag-icons CSS classes
+                &.fi {
+                    background-size: contain;
+                    background-position: center;
+                    background-repeat: no-repeat;
+                    border-radius: 2px;
+                    overflow: hidden;
+                }
+            }
+            
+            .country-code {
+                font-size: 14px;
+                font-weight: 600;
+                color: #495057;
+                font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+            }
+            
+            .dropdown-arrow {
+                font-size: 10px;
+                color: #6c757d;
+                transition: transform 0.2s ease;
+                margin-left: auto;
+            }
+        }
+        
+        &.error .selected-country {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.12);
+        }
+        
+        .country-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 9999;
+            background: #ffffff;
+            border: 1px solid #e1e5e9;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.08);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            animation: dropdownSlideIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            max-height: 400px;
+            overflow: hidden;
+            transform-origin: top center;
+            min-width: 320px;
+            max-width: 400px;
+            pointer-events: auto;
+            
+            .dropdown-search {
+                padding: 0.75rem;
+                border-bottom: 1px solid #f8f9fa;
+                background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+                pointer-events: auto;
+                
+                .search-input {
+                    width: 100%;
+                    padding: 0.5rem 0.75rem;
+                    border: 1px solid #e1e5e9;
+                    border-radius: 6px;
+                    font-size: 14px;
+                    outline: none;
+                    transition: all 0.2s ease;
+                    background: #ffffff;
+                    pointer-events: auto;
+                    
+                    &:focus {
+                        background: #ffffff;
+                        border-color: $cta_color;
+                        box-shadow: 0 0 0 2px rgba($cta_color, 0.12);
+                    }
+                    
+                    &::placeholder {
+                        color: #adb5bd;
+                        font-size: 13px;
+                    }
+                }
+            }
+            
+            .countries-list {
+                max-height: 300px;
+                overflow-y: auto;
+                pointer-events: auto;
+                
+                &::-webkit-scrollbar {
+                    width: 4px;
+                }
+                
+                &::-webkit-scrollbar-track {
+                    background: #f8f9fa;
+                    border-radius: 2px;
+                }
+                
+                &::-webkit-scrollbar-thumb {
+                    background: #dee2e6;
+                    border-radius: 2px;
+                    
+                    &:hover {
+                        background: #adb5bd;
+                    }
+                }
+                
+                .country-option {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.75rem;
+                    padding: 0.75rem;
+                    cursor: pointer;
+                    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+                    border-bottom: 1px solid #f8f9fa;
+                    position: relative;
+                    pointer-events: auto;
+                    
+                    &:last-child {
+                        border-bottom: none;
+                    }
+                    
+                    &:hover {
+                        background-color: #f8f9fa;
+                    }
+                    
+                    &:active {
+                        background-color: #e9ecef;
+                        transform: scale(0.98);
+                    }
+                    
+                    &.selected {
+                        background-color: rgba($cta_color, 0.08);
+                        border-left: 3px solid $cta_color;
+                        
+                        .country-name {
+                            color: $cta_color;
+                            font-weight: 600;
+                        }
+                    }
+                    
+                    &.preferred {
+                        background-color: rgba($cta_color, 0.03);
+                        border-left: 2px solid rgba($cta_color, 0.3);
+                        
+                        &:before {
+                            content: "★";
+                            position: absolute;
+                            left: 0.5rem;
+                            top: 50%;
+                            transform: translateY(-50%);
+                            color: $cta_color;
+                            font-size: 10px;
+                            opacity: 0.6;
+                        }
+                        
+                        .country-name {
+                            font-weight: 600;
+                        }
+                    }
+                    
+                    &.section-divider {
+                        background-color: #f8f9fa;
+                        border-left: none;
+                        padding: 0.5rem 0.75rem;
+                        cursor: default;
+                        
+                        &:hover {
+                            background-color: #f8f9fa;
+                        }
+                        
+                        .divider-text {
+                            font-size: 11px;
+                            color: #6c757d;
+                            font-weight: 600;
+                            text-transform: uppercase;
+                            letter-spacing: 0.5px;
+                            text-align: center;
+                            width: 100%;
+                        }
+                    }
+                    
+                    &.no-results {
+                        background-color: #f8f9fa;
+                        border-left: none;
+                        padding: 0.75rem;
+                        cursor: default;
+                        text-align: center;
+                        
+                        &:hover {
+                            background-color: #f8f9fa;
+                        }
+                        
+                        .no-results-text {
+                            font-size: 13px;
+                            color: #6c757d;
+                            font-weight: 500;
+                            font-style: italic;
+                            width: 100%;
+                        }
+                    }
+                    
+                    .country-flag {
+                        font-size: 1.25rem;
+                        line-height: 1;
+                        min-width: 1.25rem;
+                        display: inline-block;
+                        text-align: center;
+                        width: 1.5rem;
+                        height: 1.5rem;
+                        vertical-align: middle;
+                        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+                        
+                        // Flag-icons CSS classes
+                        &.fi {
+                            background-size: contain;
+                            background-position: center;
+                            background-repeat: no-repeat;
+                            border-radius: 2px;
+                            overflow: hidden;
+                        }
+                    }
+                    
+                    .country-name {
+                        flex: 1;
+                        font-size: 14px;
+                        color: #212529;
+                        font-weight: 500;
+                        white-space: nowrap;
+                    }
+                    
+                    .country-code {
+                        font-size: 13px;
+                        color: #6c757d;
+                        font-weight: 600;
+                        font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+                        min-width: 3rem;
+                        text-align: right;
+                    }
+                    
+                    .selected-indicator {
+                        color: $cta_color;
+                        font-weight: bold;
+                        font-size: 14px;
+                        margin-left: 0.5rem;
+                        min-width: 1rem;
+                        text-align: center;
+                    }
+                }
+            }
+        }
+    }
+    
+    .phone-input {
+        flex: 1;
+        padding: 0.625rem 0.875rem;
+        border: 1px solid #e1e5e9;
+        border-radius: 8px;
+        font-size: 20px;
+        color: $black_text_color;
+        font-weight: 500;
+        outline: none;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        
+        &:hover {
+            border-color: #c7d1d9;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+        
+        &:focus {
+            border-color: $cta_color;
+            box-shadow: 0 0 0 2px rgba($cta_color, 0.12);
+        }
+        
+        &::placeholder {
+            color: #adb5bd;
+            font-size: 16px;
+            font-weight: 400;
+        }
+    }
+}
+
+// Dropdown animation
+@keyframes dropdownSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+// Phone validation info styling
+.phone-validation-info {
+    margin-top: 0.5rem;
+    
+    .phone-help-text {
+        display: block;
+        font-size: 12px;
+        color: #6c757d;
+        font-weight: 400;
+        margin: 0;
+        line-height: 1.4;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        letter-spacing: 0.01em;
+    }
+}
+
+// Error message styling - Completely simple, just red text
+.error-message,
+p.error-message,
+div.error-message,
+span.error-message {
+    color: #dc3545 !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    margin: 0.5rem 0 0 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    outline: none !important;
+    line-height: 1.4 !important;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    letter-spacing: 0.01em !important;
+    
+    // Remove any pseudo-elements that might add icons
+    &:before,
+    &:after {
+        content: none !important;
+        display: none !important;
+    }
+}
+
+// Responsive styles
+@media screen and (max-width: 640px) {
+    .custom-phone-input {
+        flex-direction: column;
+        gap: 0.5rem;
+        
+        .country-selector {
+            min-width: 100%;
+            
+            .selected-country {
+                padding: 0.5rem 0.75rem;
+                
+                .country-flag {
+                    font-size: 1.1rem;
+                }
+                
+                .country-code {
+                    font-size: 13px;
+                }
+            }
+            
+            .country-dropdown {
+                max-height: 280px;
+                min-width: 280px;
+                max-width: 320px;
+                
+                .dropdown-search {
+                    padding: 0.5rem;
+                    
+                    .search-input {
+                        padding: 0.375rem 0.625rem;
+                        font-size: 13px;
+                    }
+                }
+                
+                .countries-list {
+                    max-height: 200px;
+                    
+                    .country-option {
+                        padding: 0.5rem 0.75rem;
+                        
+                        .country-flag {
+                            font-size: 1.1rem;
+                        }
+                        
+                        .country-name,
+                        .country-code {
+                            font-size: 12px;
+                        }
+                    }
+                }
+            }
+        }
+        
+        .phone-input {
+            padding: 0.5rem 0.75rem;
+            font-size: 18px;
+            
+            &::placeholder {
+                font-size: 14px;
+            }
+        }
+    }
 }

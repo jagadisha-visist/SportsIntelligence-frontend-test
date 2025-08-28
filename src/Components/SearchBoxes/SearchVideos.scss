@@ -1,68 +1,91 @@
-.search-container{
-        display: "flex";
-        gap: "5%";
+.search-container {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 98%;
 
+    .searchBox {
+        border-radius: 8px;
+        min-height: 3.5rem;
+        border: 1px solid #329633;
+        padding: 12px;
+        width: 100%;
+        font-size: 16px;
+        font-weight: 500;
+        color: #329633;
+        transition: border-width 0.1s ease-in-out, border-color 0.1s ease-in-out;
 
-        .searchBox{
-            border-radius: 8px;
+        &:focus {
+            border-width: 2px;
+            border-color: #329633;
+            outline: none;
+        }
+
+        &::placeholder {
+            color: #329633;
+            opacity: 0.7;
+        }
+    }
+
+    .searchButton {
+        border-radius: 8px;
+        border: none;
+        padding: 10px 15px;
+        width: 30%;
+        background-color: #247E45;
+        color: white;
+        font-family: "Montserrat", sans-serif;
+        font-size: 16px;
+        font-weight: bolder;
+        cursor: pointer;
+        min-height: 3.5rem;
+        transition: background-color 0.4s ease-in-out, color 0.4s ease-in-out, border 0.4s ease-in-out;
+
+        &:hover {
+            background-color: #1A5E34;
+            color: #ffffff;
             border: 1px solid #329633;
-            padding : 1%;
-            width : 78%;
-            margin-bottom: 2%;
-            transition: border-width 0.1s ease-in-out, border-color 0.1s ease-in-out; 
+        }
+    }
+}
+@media screen and (max-width: 992px) {
+    .search-container {
+        flex-direction: row;
+        gap: 0.8rem;
+        width: 100%;
 
-            &:focus {
-                border-width: 2px; // Increase border thickness on focus
-                border-color: #329633; // Optional: Darker shade on focus
-
-                outline: none; // Removes default browser outline
-              }
-
-              
-        
+        .searchBox {
+            min-width: auto;
+            width: 25rem;
+            padding: 10px;
+            font-size: 14px;
         }
 
-        
-
-        .searchButton{
-            border-radius: 8px;
-            border: none; // Removes the border
-            padding : 1%;
-            width : 22%;
-            background-color: #247E45; /* Green background */
-            color: white; /* White text */
-            font-family: "Montserrat", sans-serif;
-            font-size: 16px;
-            font-weight: bolder;
-            transition: background-color 0.4s ease-in-out, color 0.4s ease-in-out, border 0.4s ease-in-out ;
-
-            &:hover {
-                background-color: #FFFFFF; /* Darker green on hover */
-                color: #247E45;
-                border: 1px solid #329633;
-            }
-        
+        .searchButton {
+            
+            padding: 8px 12px;
+            font-size: 14px;
+            width: 30%;
         }
-
+    }
 }
 
+@media screen and (max-width: 576px) {
+    .search-container {
+        flex-direction: row;
+        gap: 0.5rem;
+        width: 100%;
 
+        .searchBox {
+            width: 70%;
+            padding: 8px;
+            font-size: 13px;
+        }
 
-
-// {
-//         padding: "10px",
-//         border: "1px solid #ccc",
-//         borderRadius: "5px",
-//         fontSize: "16px",
-//         flex: "1",
-// }
-
-// {
-//         padding: "10px 15px",
-//         backgroundColor: "#007bff",
-//         color: "white",
-//         border: "none",
-//         borderRadius: "5px",
-//         cursor: "pointer",
-// }
-
+        .searchButton {
+            width: 30%;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+    }
+}

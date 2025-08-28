@@ -4,23 +4,23 @@ import Home from '../Components/Home/Home';
 import Nav from '../Components/Nav/Nav';
 import SignupPage from '../Components/Signup/SingupPage';
 import Footer from '../Components/footer/Footer';
-import Blogs from '../Components/Blogs/Blogs';
+import Blogs from '../Components/Blogs/Blogs'
 import Upload from '../Components/upload/Upload';
-import BlogDetails from "../Components/BlogDetails/BlogDetails";
+import BlogDetails from "../Components/BlogDetails/BlogDetails"
 import ChoosePlan from '../Components/ChoosePlan/ChoosePlan';
 import Greetings from '../Components/Greetings/Greetings';
-import PrivacyPolicy from '../Components/PrivacyPolicy/PrivacyPolicy';
+import PrivacyPolicy from '../Components/PrivacyPolicy/PrivacyPolicy'
 import TermsService from '../Components/TermService/TermsService';
 import About from '../Components/About_Us/About';
 import ReportOutlet from '../Components/Reports/ReportOutlet/ReportOutlet';
 import ReportContent from '../Components/Reports/ReportContent/ReportContent';
 import YourApproach from '../Components/Reports/ReportApproach/YourApproach';
 import CorrectApproach from '../Components/Reports/ReportApproach/CorrectApproach';
-import ProfileOutlet from '../Components/Profile/ProfileOutlet/ProfileOutlet';
-import PersonalDetails from '../Components/Profile/PersonalDetails/PersonalDetails';
-import Membership from '../Components/Profile/Membership/Membership';
-import ProfileReport from '../Components/Profile/ProfileReport/ProfileReport';
-import Support from '../Components/Profile/Support/Support';
+import ProfileOutlet from '../Components/Profile/ProfileOutlet/ProfileOutlet'
+import PersonalDetails from '../Components/Profile/PersonalDetails/PersonalDetails'
+import Membership from '../Components/Profile/Membership/Membership'
+import ProfileReport from '../Components/Profile/ProfileReport/ProfileReport'
+import Support from '../Components/Profile/Support/Support'
 import GamePostOutlet from '../Components/GamePost/GamePostOutlet/GamePostOutlet';
 import GameVideos from '../Components/GamePost/GameVideos/GameVideos';
 import GameReports from '../Components/GamePost/GameReports/GameReports';
@@ -37,35 +37,7 @@ import Requestfeedback from '../Components/GamePost/RequestFeedback/Requestfeedb
 import CreateFeedback from '../Components/Video.js/create-feedback/CreateFeedback';
 import ReviewFeedback from '../Components/Video.js/review-feedback/ReviewFeedback';
 import UsersPostsTable from '../Components/CoachFlow/Academy/academy_report';
-import Playground from '../Components/Playground/Playground';
 
-// Helper to scroll to top on route change
-const ScrollToTop = () => {
-  const location = useLocation();
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [location.pathname]);
-  return null;
-};
-
-// Trailing slash remover to put just inside BrowserRouter
-const RemoveTrailingSlash = () => {
-  const location = useLocation();
-  // Only redirect non-root paths (ignore `/`)
-  if (location.pathname.length > 1 && location.pathname.endsWith('/')) {
-    return (
-      <Navigate
-        to={{
-          pathname: location.pathname.replace(/\/+$/, ''),
-          search: location.search,
-          hash: location.hash,
-        }}
-        replace
-      />
-    );
-  }
-  return null;
-};
 
 export default function Routers() {
   const env = process.env.REACT_APP_ENV;
@@ -73,11 +45,11 @@ export default function Routers() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <RemoveTrailingSlash />
+     
       <Nav />
+      <div style={{ minHeight: '57vh' }}>
       <Routes>
         <Route index element={<Home />} />
-        <Route path="/playground" element={<Playground />} />
         {env === "users" ? (
           <>
             <Route path="blogs" element={<Blogs />} />
@@ -94,6 +66,7 @@ export default function Routers() {
               <Route path='game-reports/feedback/:postId' element={<ReviewFeedback />} />
               <Route path='game-membership' element={<GameMembership />} />
               <Route path='game-supports' element={<GameSupport />} />
+              <Route />
             </Route>
 
             <Route path="profile" element={<ProfileOutlet />}>
@@ -102,8 +75,11 @@ export default function Routers() {
               <Route path='membership' element={<Membership />} />
               <Route path='report' element={<ProfileReport />} />
               <Route path='support' element={<Support />} />
+              <Route />
             </Route>
 
+
+            {/* Game Feedback Routes */}
             <Route path="game-feedback" element={<GameFeedbackOutlet />}>
               <Route index element={<GameCoachFeedback />} />
               <Route path="coach-feedback" element={<GameCoachFeedback />} />
@@ -111,11 +87,13 @@ export default function Routers() {
               <Route path="stats" element={<Stats />} />
             </Route>
 
+            {/* Other Routes */}
             <Route path="greetings" element={<Greetings />} />
             <Route path="privacy_policy" element={<PrivacyPolicy />} />
             <Route path="term_service" element={<TermsService />} />
             <Route path="about" element={<About />} />
 
+            {/* Reports Routes */}
             <Route path="reports/:reviewPostId" element={<ReportOutlet />}>
               <Route index element={<ReportContent />} />
               <Route path="uploaded-video" element={<ReportContent />} />
@@ -123,6 +101,8 @@ export default function Routers() {
               <Route path=":technique/correct-approach" element={<CorrectApproach />} />
             </Route>
 
+
+            {/* Coach Flow Routes */}
             <Route path="coach_flow" element={<LandingPage />}>
               <Route index element={<Navigate to="pending-video" replace />} />
               <Route path="pending-video" element={<Pending />} />
@@ -144,6 +124,8 @@ export default function Routers() {
               <Route path="game-membership" element={<GameMembership />} />
               <Route path="game-supports" element={<GameSupport />} />
             </Route>
+
+            {/* Coach FLow routes */}
             <Route path="coach_flow" element={<LandingPage />}>
               <Route index element={<Navigate to="pending-video" replace />} />
               <Route path="pending-video" element={<Pending />} />
@@ -151,13 +133,26 @@ export default function Routers() {
               <Route path="reviewd-video" element={<Reviewd />} />
               <Route path="reviewd-video/feedback/:postId" element={<ReviewFeedback />} />
             </Route>
+
             <Route path="*" element={<Navigate to="/" />} />
           </>
         ) : (
           <Route path="*" element={<Navigate to="/" />} />
         )}
       </Routes>
+      </div>
       <Footer />
     </BrowserRouter>
   );
 }
+
+
+const ScrollToTop = () => {
+  const location = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0); // Scrolls to the top of the page
+  }, [location.pathname]); // Trigger when pathname changes
+
+  return null; // This component doesn't render anything
+};

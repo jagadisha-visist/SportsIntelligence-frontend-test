@@ -1,55 +1,50 @@
-import { useState, useEffect } from "react";
-import './SearchVideos.scss'
+import { useState, useEffect, useRef } from "react";
+import './SearchVideos.scss';
 
-const SearchVideos = ({ setSearchText, existingSearchText , placeholderText }) => {
-    const [searchTerm, setSearchTerm] = useState("");
-    const searchBoxPlaceholder = placeholderText ;
+const SearchVideos = ({ setSearchText, existingSearchText, placeholderText }) => {
+  const [searchTerm, setSearchTerm] = useState(existingSearchText || "");
+  const prevExistingSearchText = useRef(existingSearchText);
 
+  // Update local state when prop changes
+  useEffect(() => {
+    if (prevExistingSearchText.current !== existingSearchText) {
+      setSearchTerm(existingSearchText || "");
+      prevExistingSearchText.current = existingSearchText;
+    }
+  }, [existingSearchText]);
 
-    useEffect(() => 
-    {
-        if(existingSearchText?.trim().length > 0)
-            setSearchTerm(existingSearchText);
-    },[]);
+  const handleInputChange = (e) => {
+    const value = e.target.value;
+    setSearchTerm(value);
+    if (value.trim() === "") {
+      setSearchText("");
+    }
+  };
 
+  const handleSearch = () => {
+    setSearchText(searchTerm.trim());
+  };
 
-    const handleSearch = () => {
- 
-        setSearchText(searchTerm.trim());
-    };
-    const handleInputChange = (e) => {
-        const value = e.target.value;
-        setSearchTerm(value);
-        
-        if (value.trim() === "") {
-            setSearchText(""); // This will trigger displaying all videos
-        }
-    };
-
-    return (
-        <div className='search-container'>
-            <input
-                type="text"
-                placeholder={searchBoxPlaceholder}
-                value={searchTerm}
-                onChange={(e) => {
-                    setSearchTerm(e.target.value);
-                    handleInputChange(e);
-                  }}
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleSearch();
-                    }
-                  }}
-                className= 'searchBox'
-                
-            />
-            <button onClick={handleSearch} className="searchButton">
-                Search 
-                {/* &#x1F50D; */}
-            </button>
-        </div>
-    );
+  return (
+    <div className="search-container">
+      <input
+        type="text"
+        placeholder={placeholderText || "Search videos..."}
+        value={searchTerm}
+        onChange={handleInputChange}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            handleSearch();
+          }
+        }}
+        className="searchBox"
+      />
+      <button onClick={handleSearch} className="searchButton">
+        Search
+        {/* 🔍 */}
+      </button>
+    </div>
+  );
 };
 
 export default SearchVideos;

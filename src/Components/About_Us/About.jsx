@@ -12,9 +12,11 @@ const About = () => {
   return (
     <section className="bg-gray-100 py-16 px-6">
       {/* Heading Section */}
-      <div className="text-center max-w-3xl mx-auto mb-12">
-        <h2 className="text-4xl font-bold text-primary_color">About Us</h2>
-        <p className="text-[#1E1E1E] mt-4 font-medium">
+      <div className="container">
+         <div className="heading pb-5 text-start">
+         <h1 className="text-[6rem] font-black uppercase leading-[104px] text-primary_color">About Us</h1>
+         </div>
+        <p className="text-[#1E1E1E] mt-4 font-medium text-center">
           VISIST.AI is transforming the future of sports training through our
           pioneering AI-powered platform. We deliver intelligent assessment
           tools that create value across the entire sports ecosystem.

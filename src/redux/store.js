@@ -7,7 +7,7 @@ import coachSlice from './reducers/coachSlice';
 import reportSliceJs from './reducers/reportSlice.js';
 import standAloneSlice from './reducers/standaloneSlice.js';
 import feedbackSlice from './reducers/feedbackSlice.js';
-
+import paginationSlice from './reducers/paginationSlice.js';
 
 // import masterSlice from './reducers/masterSlice';
 
@@ -22,5 +22,6 @@ export default configureStore({
     report: reportSliceJs,
     standAlone: standAloneSlice,
     feedback: feedbackSlice,
+    pagination: paginationSlice,
   },
 })

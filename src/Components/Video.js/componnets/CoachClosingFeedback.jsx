@@ -5,16 +5,30 @@ import { useParams } from "react-router-dom";
 import styles from "./CoachClosingFeedback.module.scss";
 import { COACH_MANUAL_FEEDBACK } from "../../../config/endpoints";
 
-const CoachClosingFeedback = ({ readOnly = false }) => {
+const CoachClosingFeedback = ({ readOnly = false, coachManualFeedback = null }) => {
   const [closingFeedback, setClosingFeedback] = useState("");
   const [feedbackStatus, setFeedbackStatus] = useState("idle"); // 'idle' | 'submitting' | 'submitted'
   const { postId } = useParams();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
 
-  // Fetch existing feedback on component mount
+  // Initialize with coachManualFeedback if provided
   useEffect(() => {
-    fetchExistingFeedback();
-  }, []);
+    if (coachManualFeedback && coachManualFeedback.trim() !== "") {
+      setClosingFeedback(coachManualFeedback);
+      setFeedbackStatus("submitted");
+    } else {
+      // Reset to empty state when coachManualFeedback is empty/null
+      setClosingFeedback("");
+      setFeedbackStatus("idle");
+    }
+  }, [coachManualFeedback]);
+
+  // Fetch existing feedback on component mount (only if no coachManualFeedback provided)
+  useEffect(() => {
+    if (!coachManualFeedback || coachManualFeedback.trim() === "") {
+      fetchExistingFeedback();
+    }
+  }, [coachManualFeedback, postId]); // Add postId dependency to refetch when video changes
 
   const fetchExistingFeedback = async () => {
     if (!postId || !jwtToken) return;
@@ -73,21 +87,20 @@ const CoachClosingFeedback = ({ readOnly = false }) => {
     }
   };
 
-  // If readOnly is true or feedback is empty, just render the text or a message
+  // If readOnly is true and no feedback exists, don't render anything
+  if (readOnly && (!closingFeedback || closingFeedback.trim() === "")) {
+    return null;
+  }
+
+  // If readOnly is true and feedback exists, just render the text
   if (readOnly) {
     return (
       <div className={styles.coachClosingFeedback}>
         <h3>Coach's Closing Feedback</h3>
         <div className={styles.feedback_input_container}>
-          {closingFeedback ? (
-            <div className={styles.readOnlyFeedback}>
-              {closingFeedback}
-            </div>
-          ) : (
-            <div className={styles.noFeedback}>
-              No closing feedback provided by the coach.
-            </div>
-          )}
+          <div className={styles.readOnlyFeedback}>
+            {closingFeedback}
+          </div>
         </div>
       </div>
     );
@@ -107,7 +120,7 @@ const CoachClosingFeedback = ({ readOnly = false }) => {
           disabled={feedbackStatus === "submitted"}
         />
       </div>
-      {feedbackStatus === "submitted" ? (
+      {feedbackStatus === "submitted" && closingFeedback && closingFeedback.trim() !== "" ? (
         <div className={styles.closingFeedbackActions}>
           <button
             className={`${styles.save_button} ${styles.edit_button}`}

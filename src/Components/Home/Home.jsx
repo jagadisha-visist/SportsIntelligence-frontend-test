@@ -556,11 +556,7 @@ export default function Home() {
             <p>
               Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
-            <div className="ctaButtons">
-            <button onClick={() => navigate('playground')} className="ctaButton playgroundButton">TRY OUR PLAYGROUND</button>
-              <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
-              
-            </div>
+            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>
           <button className="arrow_dwn"
             onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
@@ -700,9 +696,11 @@ export default function Home() {
             <h2>Partners</h2>
           </div>
           <div className="image-grid">
-            {partners.map((ele, index) => (
-              <img key={index} src={ele.img} className="grid-item" alt="partner logo" />
-            ))}
+            {partners.map((ele, index) =>
+
+             // (<img src={ele.img} className="grid-item" />)
+             (<img key={index} src={ele.img} className="grid-item" alt={`Partner ${index + 1}`} />)
+            )}
           </div>
         </div>
         <div className="button">

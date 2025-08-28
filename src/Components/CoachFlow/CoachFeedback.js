@@ -8,6 +8,21 @@ import { useSelector } from "react-redux";
 import { getCoachFeedback } from "../../redux/network/coachAPI";
 import { Stage, Layer, Rect } from "react-konva";
 
+/* Suppress videojs deprecation warning
+
+const originalWarn = console.warn;
+
+console.warn = (...args) => {
+
+  if (args[0] && typeof args[0] === 'string' && args[0].includes('videojs.plugin() is deprecated')) {
+
+    return; // Suppress this specific warning
+
+  }
+
+  originalWarn.apply(console, args);
+
+};*/
 export default function CoachFeedback({ videoId }) {
   const env = process.env.REACT_APP_ENV;
   const videoRef = useRef(null);
@@ -19,12 +34,11 @@ export default function CoachFeedback({ videoId }) {
   const [activeComments, setActiveComments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const videoContent = useSelector(state => state.video.videoContent);
+  const videoContent = useSelector((state) => state.video.videoContent);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const userId = localStorage.getItem("BQS__ID");
-  const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =  useState(false);
- 
-
+  const [displayDialogBoxForNewAIFeedbacks, setDisplayDialogBoxForNewAIFeedbacks] =
+    useState(false);
 
   //standAloneFeedback
   const standAloneFeedbacks = useSelector(state => state.standAlone.feedbacks.feedbackData);
@@ -64,11 +78,10 @@ export default function CoachFeedback({ videoId }) {
       console.log("standaloneVideoFeedback", standaloneVideoFeedback)
       console.log("standaloneVideoFeedback feedback", standaloneVideoFeedback.feedback)
 
-      setAnnotationData(standaloneVideoFeedback.feedback || [])
+      setAnnotationData(standaloneVideoFeedback.feedback || []);
       setLoading(false);
     }
-
-  }, [env, jwtToken, ]);
+  }, [env, jwtToken]);
 
   useEffect(() => {
     if (videoRef.current && annotationData.length > 0) {
@@ -211,16 +224,22 @@ export default function CoachFeedback({ videoId }) {
               />
               Your browser does not support the video tag.
             </video>
+
+            {/* Konva overlay stays only on top of video */}
+            <Stage
+              width={videoDimensions.width}
+              height={videoDimensions.height}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                pointerEvents: isPaused ? "auto" : "none",
+                zIndex: 1,
+              }}
+            >
+              <Layer>{drawAnnotations()}</Layer>
+            </Stage>
           </div>
-          <Stage width={videoDimensions.width} height={videoDimensions.height}
-            style={{
-              position: "absolute", top: 0, left: 0,
-              pointerEvents: isPaused ? "auto" : "none",
-            }}>
-            <Layer>
-              {drawAnnotations()}
-            </Layer>
-          </Stage>
         </div>
 
         <div className="comments-container" style={{ backgroundColor: "#D9F0DE", borderRadius: "5px", padding: "1rem", overflowY: "auto" }}>
