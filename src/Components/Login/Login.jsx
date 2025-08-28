@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { POST_LOGIN_OTP, POST_LOGIN_OTP_VERIFY } from "../../config/endpoints";
 import LoadingButton from "../LoadingButton/LoadingButton";
 import { handleLoginError, handleOtpError } from '../../config/errors'
-import { getCountries, getCountryCallingCode } from 'libphonenumber-js';
+import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
 import 'flag-icons/css/flag-icons.min.css';
 
 import { SERVER_MESSAGE } from "../../config/settings";

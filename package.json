@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@contently/videojs-annotation-comments": "^2.0.1",
     "@emotion/react": "^11.11.4",
     "@emotion/styled": "^11.11.5",
     "@ffmpeg/ffmpeg": "^0.12.15",
@@ -33,7 +34,6 @@
     "interactjs": "^1.10.27",
     "jspdf": "^2.5.2",
     "konva": "^9.3.16",
-    "libphonenumber-js": "^1.11.9",
     "luxon": "^3.5.0",
     "react": "^18.2.0",
     "react-burger-menu": "^3.1.0",
