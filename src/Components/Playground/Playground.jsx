@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 // import { useDropzone } from 'react-dropzone';
-import VideoPlayer from '../Video.js/componnets/VideojsPlayer';
+import Html5VideoPlayer from './Html5VideoPlayer';
 import PlayerTrackingCanvas from './PlayerTrackingCanvas';
 import OccupancyHeatmapCanvas from './OccupancyHeatmapCanvas';
 import GridOccupancyCanvas from './GridOccupancyCanvas';
@@ -1995,10 +1995,17 @@ export default function Playground() {
                 {selectedVideo !== 'none' && (() => {
                   const videoOption = VIDEO_OPTIONS.find(opt => opt.value === selectedVideo);
                   return videoOption ? (
-                    <VideoPlayer
+                    <Html5VideoPlayer
                       key={selectedVideo}
+                      videoId={selectedVideo}
+                      env={"standalone"}
                       videoLoaded={true}
-                      videoContent={{}}
+                      videoContent={{ videoContentUrl: videoOption.videoPath }}
+                      standAloneFeedbacks={[]}
+                      annotations={[]}
+                      setAnnotations={() => {}}
+                      setLoading={() => {}}
+                      addStandaloneFeedback={(payload) => ({ type: 'playground/standaloneFeedback', payload })}
                       playerRef={playerRef}
                       videoRef={videoRef}
                       isPlayerSide={true}
