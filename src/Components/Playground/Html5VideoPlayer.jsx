@@ -30,6 +30,9 @@ export default function Html5VideoPlayer({
   annotations = [],
   setAnnotations,
   addStandaloneFeedback,
+  // new: pending-box flow
+  pendingAnnotation, // { x1,y1,x2,y2 } normalized or null
+  onPendingAnnotationChange, // function(coords|null)
   showAnnotations = true,
   isPlayerSide = true,
 }) {
@@ -43,6 +46,18 @@ export default function Html5VideoPlayer({
   const [volume, setVolume] = useState(1);
   const [mutedState, setMutedState] = useState(!!muted);
   const [isPiP, setIsPiP] = useState(false);
+  // Drawing state for Konva overlay (controlled implicitly by pause state; no UI toggle)
+  const [drawing, setDrawing] = useState(false);
+  const [newAnnotation, setNewAnnotation] = useState(null);
+
+  // Show preview for pending annotation (normalized) so user sees the box before saving
+  useEffect(() => {
+    if (pendingAnnotation && pendingAnnotation.x1 != null) {
+      setNewAnnotation({ markerDetails: { coordinates: pendingAnnotation } });
+    } else {
+      setNewAnnotation(null);
+    }
+  }, [pendingAnnotation]);
 
   useEffect(() => {
     const el = ref.current;
@@ -100,6 +115,22 @@ export default function Html5VideoPlayer({
     };
     tryPlay();
   }, [ref, autoplay, src]);
+
+  // Spacebar toggles play/pause globally (except when typing in inputs/textareas)
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      const isSpace = (e.code === 'Space' || e.key === ' ');
+      if (!isSpace) return;
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      e.preventDefault();
+      togglePlay();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      try { window.removeEventListener('keydown', handleKeyDown); } catch {}
+    };
+  }, []);
 
   // Simple playerRef shim for AnnotationStage API compatibility
   const playerRefShim = useMemo(() => ({
@@ -232,14 +263,100 @@ export default function Html5VideoPlayer({
   const markerPercents = useMemo(() => {
     if (!Array.isArray(annotations) || !duration) return [];
     return annotations
-      .filter(a => a && a.timeRange && typeof a.timeRange.startTime === 'number')
-      .map(a => Math.max(0, Math.min(100, (a.timeRange.startTime / duration) * 100)));
+      .map((a) => {
+        const t = (a?.timeRange?.startTime ?? a?.timeSec);
+        const time = Number(t);
+        if (!Number.isFinite(time)) return null;
+        // Prefer readable label; avoid dumping audio data URLs
+        const c0 = a?.comments?.[0];
+        const rawBody = c0?.body;
+        const label = typeof rawBody === 'string' && rawBody.startsWith('data:audio')
+          ? 'Audio'
+          : (rawBody || a?.text || 'Annotation');
+        return {
+          pct: Math.max(0, Math.min(100, (time / duration) * 100)),
+          label,
+        };
+      })
+      .filter(Boolean)
+      .sort((x, y) => x.pct - y.pct);
   }, [annotations, duration]);
+
+  // Marker times in seconds, sorted ascending
+  const markerTimes = useMemo(() => {
+    if (!Array.isArray(annotations)) return [];
+    return annotations
+      .map((a) => Number(a?.timeRange?.startTime ?? a?.timeSec))
+      .filter((n) => Number.isFinite(n))
+      .sort((a, b) => a - b);
+  }, [annotations]);
+
+  // Track last observed time and last marker we paused at
+  const lastTimeRef = useRef(0);
+  const lastPauseAtRef = useRef(null); // number | null
+
+  // Auto-pause at exact marker time when crossing it during playback
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !markerTimes.length) { lastTimeRef.current = current; return; }
+    const now = Number(el.currentTime);
+    const prev = Number(lastTimeRef.current) || 0;
+
+    // Update for next tick early to avoid re-entrancy issues
+    lastTimeRef.current = now;
+
+    // Only act while playing and moving forward
+    if (!isPlaying || !(now >= prev)) return;
+
+    const EPS = 0.04; // ~40ms tolerance (~1 frame at 25fps)
+
+    // If we moved away from the last paused marker, clear guard
+    if (lastPauseAtRef.current != null && Math.abs(now - lastPauseAtRef.current) > 0.25) {
+      lastPauseAtRef.current = null;
+    }
+
+    // Find the first marker crossed between prev and now
+    const crossed = markerTimes.find((mt) => mt > prev + EPS / 2 && mt <= now + EPS);
+    if (crossed == null) return;
+
+    // Avoid pausing multiple times at the same marker
+    if (lastPauseAtRef.current != null && Math.abs(crossed - lastPauseAtRef.current) < EPS) return;
+
+    try { el.currentTime = crossed; } catch {}
+    try { el.pause(); } catch {}
+    setIsPlaying(false);
+    lastPauseAtRef.current = crossed;
+  }, [current, markerTimes, isPlaying, ref]);
 
   if (!src) return null;
 
+  // Router that distinguishes preview vs final payloads from AnnotationStage
+  const handleSetNewAnnotation = (payload) => {
+    // Accept new draws even if a pending box exists; latest draw will replace pending on mouse-up
+    if (!payload) { setNewAnnotation(null); return; }
+
+    // Final (normalized) box from AnnotationStage mouse-up
+    if (payload.markerDetails && payload.markerDetails.coordinates) {
+      const coords = payload.markerDetails.coordinates;
+      // Notify parent; do NOT commit to Redux or preview here
+      if (typeof onPendingAnnotationChange === 'function') {
+        try { onPendingAnnotationChange(coords); } catch {}
+      }
+      // Exit drawing state
+      setDrawing(false);
+      return;
+    }
+
+    // Stage-coords preview update (during drag) — render preview rectangle
+    setNewAnnotation(payload);
+  };
+
   return (
-    <div ref={fsContainerRef} style={{ position: 'relative', width: '100%', height: '100%' }} className={className}>
+    <div
+      ref={fsContainerRef}
+      style={{ position: 'relative', width: '100%', height: '100%' }}
+      className={className}
+    >
       <video
         ref={ref}
         src={src}
@@ -248,7 +365,15 @@ export default function Html5VideoPlayer({
         muted={muted}
         playsInline
         preload="auto"
-        style={{ width: '100%', height: '100%', background: '#000', ...style }}
+        style={{
+          ...style,
+          width: '100%',
+          height: isPlaying ? '100%' : '90%',
+          minHeight: isPlaying ? 180 : undefined,
+          objectFit: 'contain',
+          background: '#000',
+          transition: 'height 200ms ease'
+        }}
       />
 
       {/* Control Bar - two rows, timeline on top to mirror VideojsPlayer */}
@@ -260,11 +385,11 @@ export default function Html5VideoPlayer({
               <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${duration ? (current / duration) * 100 : 0}%`, background: '#ffffffc9', borderRadius: 3 }} />
               {/* knob */}
               <div style={{ position: 'absolute', top: '50%', left: `${duration ? (current / duration) * 100 : 0}%`, transform: 'translate(-50%, -50%)', width: 10, height: 10, background: '#fff', borderRadius: '50%' }} />
-              {markerPercents.map((pct, idx) => (
+              {markerPercents.map((m, idx) => (
                 <div
                   key={`m2-${idx}`}
-                  title={`Annotation @ ${pct.toFixed(1)}%`}
-                  style={{ position: 'absolute', top: -8, height: 20, width: 5, background: '#dc3545', borderRadius: 2, left: `calc(${pct}% - 2.5px)` }}
+                  title={`${m.label} @ ${m.pct.toFixed(1)}%`}
+                  style={{ position: 'absolute', top: -8, height: 20, width: 5, background: '#dc3545', borderRadius: 2, left: `calc(${m.pct}% - 2.5px)` }}
                 />
               ))}
             </div>
@@ -336,6 +461,8 @@ export default function Html5VideoPlayer({
               </button>
             )}
 
+            {/* No explicit draw toggle; drawing is enabled by pausing the video (isPaused) */}
+
             {/* ScreenshotButton */}
             <button type="button" onClick={takeScreenshot} style={btnStyle} aria-label="Screenshot" {...hoverHandlers}>
               <svg width="20" height="20" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -391,10 +518,10 @@ export default function Html5VideoPlayer({
           videoRef={ref}
           playerRef={playerRefShim}
           annotations={annotations}
-          newAnnotation={null}
-          setNewAnnotation={() => {}}
-          drawing={false}
-          setDrawing={() => {}}
+          newAnnotation={newAnnotation}
+          setNewAnnotation={(norm) => handleSetNewAnnotation(norm)}
+          drawing={drawing}
+          setDrawing={setDrawing}
           isPaused={!isPlaying}
           videoDimensions={null}
           onContentRectChange={() => {}}

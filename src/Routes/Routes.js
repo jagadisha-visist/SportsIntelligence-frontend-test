@@ -38,6 +38,7 @@ import CreateFeedback from '../Components/Video.js/create-feedback/CreateFeedbac
 import ReviewFeedback from '../Components/Video.js/review-feedback/ReviewFeedback';
 import UsersPostsTable from '../Components/CoachFlow/Academy/academy_report';
 import Playground from '../Components/Playground/Playground';
+import ProtectedRoute from '../Components/Auth/ProtectedRoute';
 
 // Helper to scroll to top on route change
 const ScrollToTop = () => {
@@ -77,7 +78,14 @@ export default function Routers() {
       <Nav />
       <Routes>
         <Route index element={<Home />} />
-        <Route path="/playground" element={<Playground />} />
+        <Route 
+          path="/playground" 
+          element={
+            <ProtectedRoute allowedRoles={['coach']} requireAuth={true}>
+              <Playground />
+            </ProtectedRoute>
+          } 
+        />
         {env === "users" ? (
           <>
             <Route path="blogs" element={<Blogs />} />

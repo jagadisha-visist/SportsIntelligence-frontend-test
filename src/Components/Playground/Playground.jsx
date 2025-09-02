@@ -1,253 +1,195 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 // import { useDropzone } from 'react-dropzone';
 import Html5VideoPlayer from './Html5VideoPlayer';
 import PlayerTrackingCanvas from './PlayerTrackingCanvas';
 import OccupancyHeatmapCanvas from './OccupancyHeatmapCanvas';
 import GridOccupancyCanvas from './GridOccupancyCanvas';
-import { loadCSV } from './csvUtils';
+import { loadCSV } from './utils/csvUtils';
 import { analyzeRally } from '../../redux/network/bffApi';
 import styles from './Playground.module.scss';
 
-// Convert a structured plain-text response into semantic JSX with headings and bullets
-// Supports lines starting with:
-// - '### ' => small section title
-// - '## '  => section title
-// - '- '   => bullet item (groups consecutive bullets into a single list)
-// - other  => paragraph
-const renderStructuredMessage = (text) => {
-  try {
-    const lines = String(text || '')
-      .replace(/\r\n?/g, '\n')
-      .split('\n');
-    const blocks = [];
-    let listBuffer = [];
-
-    const flushList = () => {
-      if (listBuffer.length) {
-        blocks.push(
-          <ul key={`ul-${blocks.length}`} className={styles.botList}>
-            {listBuffer.map((item, idx) => (
-              <li key={`li-${blocks.length}-${idx}`}>{item}</li>
-            ))}
-          </ul>
-        );
-        listBuffer = [];
-      }
-    };
-
-    for (let i = 0; i < lines.length; i += 1) {
-      const raw = lines[i].trimEnd();
-      if (!raw.trim()) {
-        // Blank line separates paragraphs/lists
-        flushList();
-        continue;
-      }
-      if (raw.startsWith('### ')) {
-        flushList();
-        blocks.push(
-          <h5 key={`h5-${blocks.length}`} className={styles.botSubheading}>
-            {raw.slice(4)}
-          </h5>
-        );
-        continue;
-      }
-      if (raw.startsWith('## ')) {
-        flushList();
-        blocks.push(
-          <h4 key={`h4-${blocks.length}`} className={styles.botHeading}>
-            {raw.slice(3)}
-          </h4>
-        );
-        continue;
-      }
-      if (raw.startsWith('- ')) {
-        listBuffer.push(raw.slice(2));
-        continue;
-      }
-      // Default paragraph
-      flushList();
-      blocks.push(
-        <p key={`p-${blocks.length}`} className={styles.botParagraph}>
-          {raw}
-        </p>
-      );
-    }
-    flushList();
-    return blocks;
-  } catch {
-    return <p className={styles.botParagraph}>{String(text || '')}</p>;
-  }
-};
-
-const PREDEFINED_QUESTIONS = [
-  'What is the average rally duration?',
-  'Show me player tracking data',
-  'Show me cumulative stats',
-  'Show me player movement heatmap',
-  'What is the win percentage in each phase?',
-  /*'Show me rally intensity over time'*/,
-  'Which was the longest rally',
-  'Which was the shortest rally',
-  'Which player won the match?',
-  'Which player lost the match?',
-  'Distance covered by a player',
-  'Best and worst rally of both players'
-];
-
-// RALLY_OPTIONS will be generated dynamically from the fetched data
-
-// Format the API/LLM response into a structured, easy-to-read chat message
-const formatResponseMessage = (response, rawText, helpers) => {
-  try {
-    const { rallies, matchStats, getPlayerNames } = helpers || {};
-    const { p1, p2 } = (typeof getPlayerNames === 'function' ? getPlayerNames() : { p1: 'Player A', p2: 'Player B' });
-
-    const extractRallyIdsFromText = (text) => {
-      if (!text) return [];
-      try {
-        const matches = [...String(text).matchAll(/rally\s*(\d+)/ig)];
-        const ids = matches.map(m => Number(m[1])).filter(n => Number.isFinite(n));
-        return [...new Set(ids)];
-      } catch { return []; }
-    };
-
-    const apiIds = Array.isArray(response?.search_results?.rally_ids)
-      ? response.search_results.rally_ids.map(Number).filter(Number.isFinite)
-      : [];
-    const textIds = extractRallyIdsFromText(rawText);
-    const rallyIds = Array.from(new Set([...(apiIds || []), ...(textIds || [])]));
-
-    const findRally = (rid) => {
-      const arr = (Array.isArray(rallies) && rallies.length)
-        ? rallies
-        : (Array.isArray(matchStats?.rallies) ? matchStats.rallies : []);
-      if (!Array.isArray(arr)) return null;
-      return arr.find(r => String(r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo) === String(rid)) || null;
-    };
-
-    const getWinner = (r) => {
-      const s = String((r?.winner ?? r?.winner_player ?? r?.rally_winner) ?? '').toUpperCase();
-      if (s === 'A') return p1;
-      if (s === 'B') return p2;
-      return '-';
-    };
-    const getDuration = (r) => {
-      const direct = Number(r?.duration_s ?? r?.duration);
-      if (Number.isFinite(direct) && direct > 0) return direct;
-      const s = Number(r?.stitched_time?.stitched_start_s);
-      const e = Number(r?.stitched_time?.stitched_end_s);
-      if (Number.isFinite(s) && Number.isFinite(e)) return Math.max(0, e - s);
-      return null;
-    };
-    const getScoreA = (r) => {
-  // Prefer nested score object if present
-  const nested = r?.score?.A ?? r?.score?.a ?? r?.score?.player_1 ?? r?.score?.p1;
-  if (nested != null && nested !== '' && Number.isFinite(Number(nested))) return Number(nested);
-  // Fallback to legacy flat keys
-  const keys = ['score_A','scoreA','score_player_1','score_p1','p1_score','A_score','scoreBeforeA','score_before_A'];
-  for (const k of keys) { const v = Number(r?.[k]); if (Number.isFinite(v)) return v; }
-  return null;
-};
-    const getScoreB = (r) => {
-  // Prefer nested score object if present
-  const nested = r?.score?.B ?? r?.score?.b ?? r?.score?.player_2 ?? r?.score?.p2;
-  if (nested != null && nested !== '' && Number.isFinite(Number(nested))) return Number(nested);
-  // Fallback to legacy flat keys
-  const keys = ['score_B','scoreB','score_player_2','score_p2','p2_score','B_score','scoreBeforeB','score_before_B'];
-  for (const k of keys) { const v = Number(r?.[k]); if (Number.isFinite(v)) return v; }
-  return null;
-};
-
-    const lines = [];
-
-    // Section: Rally details if we can resolve rally objects
-    if (rallyIds.length) {
-      lines.push('Rallies:');
-      for (const id of rallyIds) {
-        const r = findRally(id);
-        if (!r) {
-          lines.push(`- Rally ${id}: Not found in summary data`);
-          continue;
-        }
-        const winner = getWinner(r);
-        const dur = getDuration(r);
-        const a = getScoreA(r);
-        const b = getScoreB(r);
-        const durStr = Number.isFinite(dur) ? `${dur.toFixed(2)}s` : '-';
-        const scoreStr = (Number.isFinite(a) || Number.isFinite(b)) ? `${a ?? '-'}-${b ?? '-'}` : '-';
-        lines.push(`- Rally ${id} — Winner: ${winner} | Duration: ${durStr} | Score: ${scoreStr}`);
-      }
-    }
-
-    // Section: Phase win percentages if present
-    const phases = (
-      response?.search_results?.win_percentage_phases ||
-      response?.win_percentage_phases ||
-      response?.search_results?.analytics?.win_percentage_phases ||
-      response?.analytics?.win_percentage_phases ||
-      null
-    );
-    if (phases && typeof phases === 'object') {
-      lines.push('', 'Win Percentage by Phase:');
-      const pretty = (v) => {
-        const n = Number(v);
-        return Number.isFinite(n) ? `${Math.max(0, Math.min(100, n)).toFixed(0)}%` : '-';
-      };
-      for (const [key, val] of Object.entries(phases)) {
-        const A = val?.A ?? val?.a ?? val?.p1 ?? val?.player_1 ?? val?.pctA ?? val?.pct_a ?? val?.playerA;
-        const B = val?.B ?? val?.b ?? val?.p2 ?? val?.player_2 ?? val?.pctB ?? val?.pct_b ?? val?.playerB;
-        lines.push(`- ${key}: ${p1} ${pretty(A)} | ${p2} ${pretty(B)}`);
-      }
-    }
-
-    // Fallback: if nothing was structured, return the raw text
-    if (!lines.length) return String(rawText || '');
-    return lines.join('\n');
-  } catch {
-    return String(rawText || '');
-  }
-};
-
-// Shuttlecock animation component
-const ShuttlecockAnimation = () => {
-  const [position, setPosition] = useState(0);
-  const [direction, setDirection] = useState(1); // 1 for right, -1 for left
-  
-  useEffect(() => {
-    const animationInterval = setInterval(() => {
-      setPosition(prev => {
-        if (prev > 90) {
-          setDirection(-1);
-          return 90;
-        } else if (prev < 10) {
-          setDirection(1);
-          return 10;
-        }
-        return prev + (direction * 2);
-      });
-    }, 50);
-    
-    return () => clearInterval(animationInterval);
-  }, [direction]);
-  
-  return (
-    <div className={styles.shuttlecock} style={{ left: `${position}%` }}>
-      <div className={styles.shuttlecockHead}></div>
-      <div className={styles.shuttlecockFeathers}></div>
-    </div>
-  );
-};
+// Extracted utilities and components
+import { renderStructuredMessage, formatResponseMessage } from './utils/messageUtils';
+import { PREDEFINED_QUESTIONS, VIDEO_OPTIONS, DUMMY_ANALYTICS } from './utils/constants';
+import { parsePhaseWinPercentages, fmt, formatPct1, normalizePercentsInText, computeWinPercentages, computeWinPercentagePhases } from './utils/analyticsUtils';
+import ShuttlecockAnimation from './components/ShuttlecockAnimation';
+import BarChart from './components/BarChart';
+import CoachFeedbackPanel from './components/CoachFeedbackPanel';
+import { useCoachFeedback } from './hooks/useCoachFeedback';
+import { setStandaloneFeedbacks, addStandaloneFeedback as addStandaloneFeedbackAction, removeStandaloneFeedbackAtTime } from '../../redux/reducers/standaloneSlice';
+import { createUpdateFeedback, getCoachFeedback } from '../../redux/network/coachAPI';
 
 export default function Playground() {
   // Define refs at the top level to comply with React Hooks rules
   const playerRef = useRef(null);
   const videoRef = useRef(null);
+  const dispatch = useDispatch();
+  const [pendingAnnotation, setPendingAnnotation] = useState(null); // normalized {x1,y1,x2,y2}
+  const [activeFeedbackId, setActiveFeedbackId] = useState(null);
   // Cleanup and sequencing refs for rally segment playback
   const endGuardCleanupRef = useRef(null);
   const chainingRef = useRef(false);
   const rightScrollRef = useRef(null);
+  // Redux: standalone feedback annotations
+  const standaloneAnnotations = useSelector((state) => state?.standAlone?.feedbacks?.feedbackData || []);
   const [checkboxes, setCheckboxes] = useState({ occupancy: false, tracking: false, cumulative: false, heatmap: false, coach: false });
   // Snapshot of checkboxes captured on last Fetch; visuals render based on this
+  // Coach feedback using custom hook
+  const coachFeedbackHook = useCoachFeedback(videoRef, playerRef);
+  const { coachFeedbacks } = coachFeedbackHook;
+
+  // Highlight feedback when video pauses at/near its timestamp
+  useEffect(() => {
+    const el = videoRef?.current;
+    if (!el) return;
+    const onPause = () => {
+      try {
+        const t = Number(el.currentTime) || 0;
+        if (!Array.isArray(coachFeedbacks) || coachFeedbacks.length === 0) {
+          setActiveFeedbackId(null);
+          return;
+        }
+        const TOL = 0.75; // seconds tolerance
+        let best = null;
+        let bestDelta = Infinity;
+        for (const item of coachFeedbacks) {
+          const dt = Math.abs((Number(item.timeSec) || 0) - t);
+          if (dt <= TOL && dt < bestDelta) { best = item; bestDelta = dt; }
+        }
+        setActiveFeedbackId(best ? best.id : null);
+      } catch {
+        setActiveFeedbackId(null);
+      }
+    };
+    const onPlay = () => {
+      setActiveFeedbackId(null);
+    };
+    el.addEventListener('pause', onPause);
+    el.addEventListener('play', onPlay);
+    return () => {
+      el.removeEventListener('pause', onPause);
+      el.removeEventListener('play', onPlay);
+    };
+  }, [videoRef, coachFeedbacks]);
+
+  // When a coach feedback is deleted, also remove the corresponding marker at that time
+  const handleDeleteCoachFeedback = (id) => {
+    // find timeSec of the feedback being deleted
+    const item = Array.isArray(coachFeedbacks) ? coachFeedbacks.find(it => it.id === id) : null;
+    const t = item ? Number(item.timeSec) || 0 : null;
+    if (t != null) {
+      dispatch(removeStandaloneFeedbackAtTime({ timeSec: t, tol: 0.75 }));
+    }
+    // invoke the hook's delete to update the local list
+    try { coachFeedbackHook.handleDeleteFeedback(id); } catch {}
+  };
+
+  // Commit pending bounding box and save feedback (text/audio) similar to CreateFeedback.jsx
+  const handleSaveCoachFeedback = async () => {
+    // Gather current inputs BEFORE the hook clears them
+    const text = (coachFeedbackHook.coachFeedbackText || '').trim();
+    const audio = coachFeedbackHook.audioComment || null;
+
+    // Require at least a text or audio comment, mirroring CreateFeedback validation
+    if (!text && !audio) {
+      try { console.warn('Please provide a comment or record an audio comment.'); } catch {}
+      return;
+    }
+
+    // Derive current playback time
+    let now = 0;
+    try {
+      const el = videoRef?.current;
+      if (el && typeof el.currentTime === 'number') now = Number(el.currentTime) || 0;
+    } catch {}
+
+    // Build comments with metadata
+    const commentsToAdd = [];
+    const userId = (() => { try { return localStorage.getItem('BQS__ID') || localStorage.getItem('userId') || 'local-user'; } catch { return 'local-user'; } })();
+    const firstName = (() => { try { return localStorage.getItem('firstname') || ''; } catch { return ''; } })();
+    const lastName = (() => { try { return localStorage.getItem('lastname') || ''; } catch { return ''; } })();
+    const userName = [firstName, lastName].filter(Boolean).join(' ') || 'coach';
+    const metaBase = { dateTime: new Date().toISOString(), userId, userName };
+    if (text) {
+      commentsToAdd.push({ _id: `${crypto?.randomUUID ? crypto.randomUUID() : Date.now() + '-t'}`, body: text, metaData: { ...metaBase }, type: 'text' });
+    }
+    if (audio) {
+      commentsToAdd.push({ _id: `${crypto?.randomUUID ? crypto.randomUUID() : Date.now() + '-a'}`, body: audio, metaData: { ...metaBase }, type: 'audio' });
+    }
+
+    // Build annotation using pending normalized coordinates when available
+    const coords = pendingAnnotation && pendingAnnotation.x1 != null
+      ? { ...pendingAnnotation }
+      : { x1: 0, y1: 0, x2: 0, y2: 0 };
+
+    // Create separate annotations for each comment, mirroring CreateFeedback.jsx
+    const newAnnotations = commentsToAdd.map((c) => ({
+      _id: `${Math.floor(now * 1000)}-${Math.random().toString(36).slice(2, 7)}`,
+      timeRange: { startTime: now, endTime: now },
+      markerDetails: { coordinates: coords },
+      comments: [c],
+    }));
+
+    // Update local redux list immediately for UI responsiveness
+    newAnnotations.forEach((ann) => dispatch(addStandaloneFeedbackAction(ann)));
+    setPendingAnnotation(null);
+
+    // Persist annotations to backend when possible (mirror CreateFeedback saveFeedback mapping)
+    try {
+      const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
+      const postId = (selectedVideo && selectedVideo !== 'none') ? getPostIdForSelected() : null;
+      const updatedAnnotations = [...(Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []), ...newAnnotations];
+
+      // Map UI annotations to API schema
+      const accountId = (() => { try { return localStorage.getItem('BQS__ID') || localStorage.getItem('userId') || null; } catch { return null; } })();
+      const fps = 30; // fallback FPS if unknown
+      const feedbackData = updatedAnnotations.map((a) => {
+        const t = Number(a?.timeRange?.startTime) || 0;
+        const coordsSafe = {
+          x1: a?.markerDetails?.coordinates?.x1 || 0,
+          y1: a?.markerDetails?.coordinates?.y1 || 0,
+          x2: a?.markerDetails?.coordinates?.x2 || 0,
+          y2: a?.markerDetails?.coordinates?.y2 || 0,
+        };
+        return {
+          timeRange: a.timeRange,
+          markerDetails: { coordinates: coordsSafe },
+          comments: (Array.isArray(a.comments) ? a.comments : []).map((c) => ({ metaData: c.metaData, body: c.body, type: c.type })),
+          // extra metadata for backend parity
+          accountId: accountId,
+          videoName: selectedVideo,
+          timestampSec: t,
+          frameNumber: Math.round(t * fps),
+        };
+      });
+
+      if (jwtToken && postId) {
+        try {
+          await createUpdateFeedback(jwtToken, feedbackData, postId);
+          // Optional: refresh from backend to ensure parity with server state
+          try {
+            const resp = await getCoachFeedback(jwtToken, postId);
+            const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
+            const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
+            const mapped = arr.map((a, idx) => ({
+              _id: a?._id || `${Date.now()}-${idx}`,
+              timeRange: a?.timeRange || { startTime: Number(a?.timeSec) || 0, endTime: Number(a?.timeSec) || 0 },
+              markerDetails: { coordinates: a?.markerDetails?.coordinates || { x1: 0, y1: 0, x2: 0, y2: 0 } },
+              comments: Array.isArray(a?.comments) ? a.comments.map(c => ({ body: c?.body, metaData: c?.metaData })) : [],
+            }));
+            dispatch(setStandaloneFeedbacks(mapped));
+          } catch {}
+        } catch (e) {
+          // Non-fatal; keep local state and allow retry later
+          try { console.warn('Feedback POST failed:', e?.message || e); } catch {}
+        }
+      }
+    } catch {}
+
+    // Maintain hook's local list for the panel UX
+    try { coachFeedbackHook.handleSaveCoachFeedback(); } catch {}
+  };
   const [fetchedCheckboxes, setFetchedCheckboxes] = useState({ occupancy: false, tracking: false, cumulative: false, heatmap: false, coach: false });
   const [chat, setChat] = useState([]);
   // Landing-only: select video dialog visibility
@@ -287,6 +229,48 @@ export default function Playground() {
   const chatEndRef = useRef(null);
   // Video select dropdown state
   const [selectedVideo, setSelectedVideo] = useState('none');
+  const SELECTED_VIDEO_KEY = 'PLAYGROUND_SELECTED_VIDEO';
+
+  // Restore selected video from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SELECTED_VIDEO_KEY);
+      if (saved) {
+        const exists = VIDEO_OPTIONS.some(opt => opt.value === saved);
+        if (exists) {
+          setSelectedVideo(saved);
+        } else {
+          localStorage.removeItem(SELECTED_VIDEO_KEY);
+        }
+      }
+    } catch {}
+  }, []);
+
+  // Persist selection to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      if (!selectedVideo || selectedVideo === 'none') {
+        localStorage.removeItem(SELECTED_VIDEO_KEY);
+      } else {
+        localStorage.setItem(SELECTED_VIDEO_KEY, selectedVideo);
+      }
+    } catch {}
+  }, [selectedVideo]);
+
+  // Show browser refresh warning when a video is selected
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (selectedVideo && selectedVideo !== 'none') {
+        const warning = 'Refreshing will clear all the queries and session.';
+        e.preventDefault();
+        e.returnValue = warning; // Required for Chrome
+        return warning;
+      }
+      return undefined;
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [selectedVideo]);
   // Compare/analytics UI and video timing
   const [compareClicked, setCompareClicked] = useState(false);
   const [videoSeekTime, setVideoSeekTime] = useState(0);
@@ -294,148 +278,9 @@ export default function Playground() {
   // Auto-init right panel (heatmap + occupancy cumulative) after selecting a video
   const [autoInitRightPanel, setAutoInitRightPanel] = useState(false);
 
-  // Fallback dummy analytics and simple BarChart placeholder
-  const DUMMY_ANALYTICS = {
-    fastestSmash: '-',
-    avgDuration: '-',
-    shotAccuracy: '-',
-    reactionTime: '-',
-    rallyIntensity: [],
-    winPercent: { initial: 0, mid: 0, final: 0 },
-  };
-
-  const BarChart = ({ data }) => {
-    // Simple placeholder; replace with real chart if available
-    return <div style={{ width: '100%', height: 120, background: '#f5f5f5', borderRadius: 8 }} />;
-  };
-  
   // Toggle checkboxes handler
   const handleCheckbox = (name) => {
     setCheckboxes(prev => ({ ...prev, [name]: !prev[name] }));
-  };
-
-  // Try to extract phased win percentages from API response; fallback is handled by caller
-  const parsePhaseWinPercentages = (response, responseText) => {
-    try {
-      // 1) Check for structured fields in common locations
-      const candidate = (
-        response?.search_results?.win_percentage_phases ||
-        response?.win_percentage_phases ||
-        response?.search_results?.analytics?.win_percentage_phases ||
-        response?.analytics?.win_percentage_phases ||
-        null
-      );
-      const scalePct = (v) => {
-        const num = Number(v);
-        if (!Number.isFinite(num)) return 0;
-        // If value is in [0,1], interpret as ratio and scale to percent
-        return num <= 1 ? num * 100 : num;
-      };
-      const normalizeObjToPhases = (obj) => {
-        const getPct = (o, keyVariants) => {
-          for (const k of keyVariants) {
-            const v = o?.[k];
-            if (v != null) return Number(v);
-          }
-          return null;
-        };
-        const mk = (label, o) => {
-          if (!o || typeof o !== 'object') return { label, pctA: 0, pctB: 0 };
-          const pctA = getPct(o, ['A','a','p1','player_1','pctA','pct_a','playerA']);
-          const pctB = getPct(o, ['B','b','p2','player_2','pctB','pct_b','playerB']);
-          return { label, pctA: Math.max(0, Math.min(100, scalePct(pctA))), pctB: Math.max(0, Math.min(100, scalePct(pctB))) };
-        };
-        // Object with keys initial/mid/final
-        return [
-          mk('Initial', obj.initial || obj.early || obj.start),
-          mk('Mid', obj.mid || obj.middle),
-          mk('Final', obj.final || obj.late || obj.end),
-        ];
-      };
-      const normalizeArrayToPhases = (arr) => {
-        // Expect array of 3 with label/pctA/pctB or objects with phase
-        const labelFor = (i, it) => it?.label || ['Initial','Mid','Final'][i] || `Phase ${i+1}`;
-        return arr.slice(0,3).map((it, i) => ({
-          label: labelFor(i, it),
-          pctA: Math.max(0, Math.min(100, scalePct(it?.pctA ?? it?.A ?? it?.p1 ?? it?.player_1 ?? 0))),
-          pctB: Math.max(0, Math.min(100, scalePct(it?.pctB ?? it?.B ?? it?.p2 ?? it?.player_2 ?? 0))),
-        }));
-      };
-      if (candidate) {
-        if (Array.isArray(candidate)) {
-          const phases = normalizeArrayToPhases(candidate);
-          if (phases.length) return phases;
-        } else if (typeof candidate === 'object') {
-          const phases = normalizeObjToPhases(candidate);
-          if (phases.some(p => (p.pctA || p.pctB))) return phases;
-        }
-      }
-
-      // 2) Try to parse from response text in a simple way
-      if (responseText) {
-        // Normalize text to be regex-friendly across different dash types and newlines
-        const text = String(responseText)
-          .replace(/[\u2012\u2013\u2014\u2015\u2212]/g, '-') // various dashes to '-'
-          .replace(/\r\n/g, '\n');
-        // Strategy A: explicit Phase 1/2/3 lines with A: and B:
-        const phaseMap = [
-          { label: 'Initial', num: 1 },
-          { label: 'Mid', num: 2 },
-          { label: 'Final', num: 3 },
-        ];
-        const parsedByNumber = [];
-        for (const pm of phaseMap) {
-          const reAB = new RegExp(`phase\\s*${pm.num}[\\s\\S]{0,200}?A\\s*[:\\-]?\\s*(\\\\d{1,3}(?:\\\\.\\\\d+)?)%[\\s\\S]{0,120}?B\\s*[:\\-]?\\s*(\\\\d{1,3}(?:\\\\.\\\\d+)?)%`, 'i');
-          const reBA = new RegExp(`phase\\s*${pm.num}[\\s\\S]{0,200}?B\\s*[:\\-]?\\s*(\\\\d{1,3}(?:\\\\.\\\\d+)?)%[\\s\\S]{0,120}?A\\s*[:\\-]?\\s*(\\\\d{1,3}(?:\\\\.\\\\d+)?)%`, 'i');
-          let m = text.match(reAB);
-          if (m) {
-            const a = Math.max(0, Math.min(100, scalePct(m[1])));
-            const b = Math.max(0, Math.min(100, scalePct(m[2])));
-            parsedByNumber.push({ label: pm.label, pctA: a, pctB: b });
-            continue;
-          }
-          m = text.match(reBA);
-          if (m) {
-            const b = Math.max(0, Math.min(100, scalePct(m[1])));
-            const a = Math.max(0, Math.min(100, scalePct(m[2])));
-            parsedByNumber.push({ label: pm.label, pctA: a, pctB: b });
-            continue;
-          }
-          parsedByNumber.push({ label: pm.label, pctA: 0, pctB: 0 });
-        }
-        if (parsedByNumber.some(p => p.pctA || p.pctB)) return parsedByNumber;
-
-        // Strategy B: words Initial/Mid/Final followed by two percentages
-        const phaseNames = [
-          { key: 'Initial', alts: ['initial','early','start'] },
-          { key: 'Mid', alts: ['mid','middle'] },
-          { key: 'Final', alts: ['final','late','end'] },
-        ];
-        const out = [];
-        for (const ph of phaseNames) {
-          const re = new RegExp(`(?:${ph.alts.join('|')})[\\s\\S]{0,200}?[\\s\\S]*?A\\s*[:\\-]?\\s*(\\\\d{1,3}(?:\\\\.\\\\d+)?)%[\\s\\S]{0,120}?B\\s*[:\\-]?\\s*(\\\\d{1,3}(?:\\\\.\\\\d+)?)%`, 'i');
-          const m = text.match(re);
-          if (m) {
-            const a = Math.max(0, Math.min(100, scalePct(m[2])));
-            const b = Math.max(0, Math.min(100, scalePct(m[3])));
-            out.push({ label: ph.key, pctA: a, pctB: b });
-          } else {
-            // fallback: any two percentages near the phase word, order unknown
-            const re2 = new RegExp(`(?:${ph.alts.join('|')})[\\s\\S]{0,200}?(\\\\d{1,3}(?:\\\\.\\\\d+)?)%[\\s\\S]{0,120}?(\\\\d{1,3}(?:\\\\.\\\\d+)?)%`, 'i');
-            const m2 = text.match(re2);
-            if (m2) {
-              const a = Math.max(0, Math.min(100, scalePct(m2[1])));
-              const b = Math.max(0, Math.min(100, scalePct(m2[2])));
-              out.push({ label: ph.key, pctA: a, pctB: b });
-            } else {
-              out.push({ label: ph.key, pctA: 0, pctB: 0 });
-            }
-          }
-        }
-        if (out.some(p => p.pctA || p.pctB)) return out;
-      }
-    } catch {}
-    return null;
   };
 
   // Player name helpers
@@ -445,129 +290,20 @@ export default function Playground() {
     return { p1, p2 };
   };
 
-  // Format number with unit if present
-  const fmt = (val, unit) => {
-    if (val === null || val === undefined || Number.isNaN(val)) return '-';
-    const n = Number(val);
-    if (!Number.isFinite(n)) return String(val);
-    return unit ? `${n.toFixed(1)}${unit}` : n.toFixed(1);
-  };
+  // Use extracted utility functions from analyticsUtils
+  const computeWinPercentagesLocal = () => computeWinPercentages(rallies, matchStats);
+  const computeWinPercentagePhasesLocal = () => computeWinPercentagePhases(rallies, matchStats);
 
-  // Shared percentage formatter: 1 decimal with % sign
-  const formatPct1 = (v) => `${Number(v ?? 0).toFixed(1)}%`;
-
-  // Normalize all percentage substrings in a text to 1 decimal place (e.g., 57.142857% -> 57.1%)
-  const normalizePercentsInText = (text) => {
+  // VIDEO_OPTIONS imported from constants
+  // Helper: map selected video to backend postId; fallback to selected key
+  const getPostIdForSelected = () => {
     try {
-      if (!text) return text;
-      // Match numbers with optional decimals followed by optional spaces and %
-      return String(text).replace(/(\d{1,3})(?:\.(\d+))?\s*%/g, (_m, intPart, fracPart) => {
-        const num = Number(`${intPart}${fracPart ? '.' + fracPart : ''}`);
-        if (!Number.isFinite(num)) return `${intPart}${fracPart ? '.' + fracPart : ''}%`;
-        return `${num.toFixed(1)}%`;
-      });
-    } catch { return text; }
+      const opt = VIDEO_OPTIONS.find(o => o.value === selectedVideo);
+      return (opt && opt.postId) ? opt.postId : selectedVideo;
+    } catch {
+      return selectedVideo;
+    }
   };
-
-  // Compute overall win percentage from rallies array
-  const computeWinPercentages = () => {
-    const arr = Array.isArray(matchStats?.rallies) ? matchStats.rallies : rallies;
-    if (!Array.isArray(arr) || arr.length === 0) return null;
-    let winsA = 0, winsB = 0;
-    arr.forEach(r => {
-      const w = r?.winner ?? r?.winner_player ?? r?.rally_winner;
-      if (String(w).toUpperCase() === 'A') winsA += 1;
-      else if (String(w).toUpperCase() === 'B') winsB += 1;
-    });
-    const total = winsA + winsB;
-    if (total === 0) return { winsA, winsB, pctA: 0, pctB: 0, total };
-    return {
-      winsA,
-      winsB,
-      pctA: (winsA / total) * 100,
-      pctB: (winsB / total) * 100,
-      total,
-    };
-  };
-
-  // Compute win percentage across phases using 1–25% (Initial), 26–75% (Mid), 76–100% (Final)
-  const computeWinPercentagePhases = () => {
-    const arr = Array.isArray(matchStats?.rallies) ? matchStats.rallies : rallies;
-    if (!Array.isArray(arr) || arr.length === 0) return [
-      { label: 'Initial', pctA: 0, pctB: 0, total: 0 },
-      { label: 'Mid', pctA: 0, pctB: 0, total: 0 },
-      { label: 'Final', pctA: 0, pctB: 0, total: 0 },
-    ];
-    const n = arr.length;
-    const firstCut = Math.floor(n * 0.25); // 1–25%
-    const secondCut = Math.floor(n * 0.75); // 26–75%
-    const slices = [
-      { label: 'Initial', data: arr.slice(0, firstCut) },
-      { label: 'Mid', data: arr.slice(firstCut, secondCut) },
-      { label: 'Final', data: arr.slice(secondCut) },
-    ];
-    return slices.map(s => {
-      let winsA = 0, winsB = 0;
-      s.data.forEach(r => {
-        const w = r?.winner ?? r?.winner_player ?? r?.rally_winner;
-        if (String(w).toUpperCase() === 'A') winsA += 1;
-        else if (String(w).toUpperCase() === 'B') winsB += 1;
-      });
-      const total = winsA + winsB;
-      const pctA = total ? (winsA / total) * 100 : 0;
-      const pctB = total ? (winsB / total) * 100 : 0;
-      return { label: s.label, pctA, pctB, total, winsA, winsB };
-    });
-  };
-
-  // Video options - matching the existing folder structure
-  const VIDEO_OPTIONS = [
-    { value: 'none', label: 'Select a match' },
-    { 
-      value: 'video1',
-      label: 'Video 1',
-      videoPath: '/playground/video1/video/video1.mp4',
-      basePath: '/playground/video1/',
-      summaryPath: '/playground/video1/summary/video1.json',
-      coordinatesPath: '/playground/video1/coordinates/video1_rally.csv',
-      hitsPath: '/playground/video1/coordinates/video1_hits.csv'
-    },
-    { 
-      value: 'video3',
-      label: 'Video 3',
-      videoPath: '/playground/video3/video/video3.mp4',
-      basePath: '/playground/video3/',
-      summaryPath: '/playground/video3/summary/video3.json',
-      coordinatesPath: '/playground/video3/coordinates/video3_rally.csv',
-      hitsPath: '/playground/video3/coordinates/video3_hits.csv'
-    },
-    { 
-      value: 'video5',
-      label: 'Video 5',
-      videoPath: '/playground/video5/video/video5.mp4',
-      basePath: '/playground/video5/',
-      summaryPath: '/playground/video5/summary/video5.json',
-      coordinatesPath: '/playground/video5/coordinates/video5_rally.csv',
-      hitsPath: '/playground/video5/coordinates/video5_hits.csv'
-    },
-    { 
-      value: 'video11',
-      label: 'Video 11',
-      videoPath: '/playground/video11/video/video11.mp4',
-      basePath: '/playground/video11/',
-      summaryPath: '/playground/video11/summary/video11.json',
-      coordinatesPath: '/playground/video11/coordinates/video11_rally.csv',
-      hitsPath: '/playground/video11/coordinates/video11_hits.csv'
-    },
-    
-    // Add more videos following the same structure
-    // {
-    //   value: 'videoX',
-    //   label: 'Match X',
-    //   videoPath: '/playground/videoX/video.mp4',
-    //   basePath: '/playground/videoX/'
-    // }
-  ];
 
   // State for rallies
   const [rallies, setRallies] = useState([]);
@@ -773,6 +509,40 @@ export default function Playground() {
     };
   }, [selectedVideo]); // Only depend on selectedVideo
 
+  // Load persisted coach feedbacks for the selected video and hydrate Redux
+  useEffect(() => {
+    let isMounted = true;
+    const loadPersistedFeedbacks = async () => {
+      try {
+        if (!selectedVideo || selectedVideo === 'none') {
+          if (isMounted) dispatch(setStandaloneFeedbacks([]));
+          return;
+        }
+        const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
+        if (!jwtToken) { if (isMounted) dispatch(setStandaloneFeedbacks([])); return; }
+        const postId = getPostIdForSelected();
+        // Initialize backend container to avoid 400 on GET when empty/non-existent
+        try { await createUpdateFeedback(jwtToken, [], postId); } catch {}
+        const resp = await getCoachFeedback(jwtToken, postId);
+        const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
+        const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
+        // Map backend -> local annotation shape
+        const mapped = arr.map((a, idx) => ({
+          _id: a?._id || `${Date.now()}-${idx}`,
+          timeRange: a?.timeRange || { startTime: Number(a?.timeSec) || 0, endTime: Number(a?.timeSec) || 0 },
+          markerDetails: { coordinates: a?.markerDetails?.coordinates || { x1: 0, y1: 0, x2: 0, y2: 0 } },
+          comments: Array.isArray(a?.comments) ? a.comments.map(c => ({ body: c?.body, metaData: c?.metaData })) : [],
+        }));
+        if (isMounted) dispatch(setStandaloneFeedbacks(mapped));
+      } catch (e) {
+        try { console.warn('Failed to load persisted feedbacks:', e?.message || e); } catch {}
+        if (isMounted) dispatch(setStandaloneFeedbacks([]));
+      }
+    };
+    loadPersistedFeedbacks();
+    return () => { isMounted = false; };
+  }, [dispatch, selectedVideo]);
+
   // Reset analytics view when video changes
   useEffect(() => {
     setAnalyticsView(null);
@@ -947,10 +717,11 @@ export default function Playground() {
 
   // Handle video selection change
   const handleVideoChange = (e) => {
-    console.log('Video selected:', e.target.value);
-    const selected = VIDEO_OPTIONS.find(opt => opt.value === e.target.value);
+    const value = e.target.value;
+    console.log('Video selected:', value);
+    const selected = VIDEO_OPTIONS.find(opt => opt.value === value);
     console.log('Selected video details:', selected);
-    setSelectedVideo(e.target.value);
+    setSelectedVideo(value);
   };
 
   // Handle rally selection change from dropdowns
@@ -1540,20 +1311,7 @@ export default function Playground() {
                 return; // early exit; handled tracking cumulative intent
               }
             }
-            // If two or more rallies are present, wire them to selections and let the sequence effect handle playback
-            if (unique.length >= 2) {
-              const seqIds = unique.slice(0, 2);
-              try { console.log('[Chat] Wiring parsed rally IDs to selections for sequential playback:', seqIds); } catch {}
-              setFirstRally(seqIds[0]);
-              setSecondRally(seqIds[1]);
-              setCompareClicked(true);
-              setFetchedRallyIds(seqIds);
-              // Preserve current visualization choices but ensure non-cumulative for pair comparison display
-              setFetchedCheckboxes(prev => ({ ...prev, ...checkboxes, cumulative: false }));
-              try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
-              // Early return to avoid extra seeks; existing effect will start the sequence
-              return;
-            }
+            // Always reflect chat-returned rally IDs on the right (up to 4 cards)
 
             const least = unique.reduce((min, v) => (min == null || v < min ? v : min), null);
             // Seek to the least rally ID
@@ -1566,6 +1324,7 @@ export default function Playground() {
             // Allow up to 4 rallies from chat results (e.g., best/worst for both players)
             const finalIds = unique.slice(0, 4);
             try { console.log('[Chat] Setting fetchedRallyIds:', finalIds); } catch {}
+            // Always show chat-returned rally IDs on the right
             setFetchedRallyIds(finalIds);
             // Preserve current visualization selections so visuals can render after chat
             setFetchedCheckboxes(prev => ({
@@ -1573,8 +1332,8 @@ export default function Playground() {
               ...checkboxes,
               ...(isTrackingIntent ? { tracking: true } : {}),
               ...(isHeatmapIntent ? { heatmap: true } : {}),
-              // Ensure cumulative is OFF for non-cumulative chat multi-card display
-              ...(isCumulativeStatsIntent ? {} : { cumulative: false })
+              // Show rally cards: disable cumulative unless explicitly requested by intent
+              ...(isCumulativeStatsIntent ? { cumulative: true } : { cumulative: false })
             }));
             if (isTrackingIntent) {
               // Also mirror the live checkbox so UI shows it toggled on
@@ -1854,7 +1613,7 @@ export default function Playground() {
           <div className={styles.centerLine}></div>
           <div className={styles.serviceArea}></div>
         </div>
-        <ShuttlecockAnimation />
+        <ShuttlecockAnimation styles={styles} />
       </div>
       
       {/* Main Content */}
@@ -1875,7 +1634,7 @@ export default function Playground() {
     className={styles.rallyDropdown}
     style={{ width: '60%', marginTop: '12px' }}
     value={selectedVideo}
-    onChange={e => setSelectedVideo(e.target.value)}
+    onChange={handleVideoChange}
   >
     {VIDEO_OPTIONS.map(opt => (
       <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -2001,15 +1760,17 @@ export default function Playground() {
                       env={"standalone"}
                       videoLoaded={true}
                       videoContent={{ videoContentUrl: videoOption.videoPath }}
-                      standAloneFeedbacks={[]}
-                      annotations={[]}
+                      standAloneFeedbacks={standaloneAnnotations}
+                      annotations={[...(Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []), ...(Array.isArray(coachFeedbacks) ? coachFeedbacks : [])]}
                       setAnnotations={() => {}}
                       setLoading={() => {}}
-                      addStandaloneFeedback={(payload) => ({ type: 'playground/standaloneFeedback', payload })}
+                      addStandaloneFeedback={(payload) => dispatch(addStandaloneFeedbackAction(payload))}
+                      pendingAnnotation={pendingAnnotation}
+                      onPendingAnnotationChange={setPendingAnnotation}
                       playerRef={playerRef}
                       videoRef={videoRef}
                       isPlayerSide={true}
-                      showAnnotations={false}
+                      showAnnotations={true}
                       videoKey={videoOption.videoPath}
                       currentTime={videoSeekTime}
                       setCurrentTime={() => {}} // Required prop but we don't need to track time changes
@@ -2019,146 +1780,158 @@ export default function Playground() {
               </div>
               {/* Player Tracking Visualization has been moved to the right section */}
               <div className={styles.matchStats}>
-                 <h3>Match Statistics</h3>
-                 {(!selectedVideo || selectedVideo === 'none') && (
-                   <div className={styles.emptyWrapper}>
-                     <div className={styles.emptyState}>
-                       <div className={styles.emptyBadge}>Match Stats</div>
-                       <p className={styles.emptySubtext}>Explore rallies, wins, distances, and more — beautifully summarized with AI.</p>
-                       <div className={styles.emptyHints}>
-                         <button
-                           type="button"
-                           className={styles.hint}
-                           onClick={() => setShowSelectVideoDialog(true)}
-                         >
-                           Select a video
-                         </button>
-                         <button
-                           type="button"
-                           className={styles.hint}
-                           onClick={() => setShowSelectVideoDialog(true)}
-                         >
-                           Or choose from samples
-                         </button>
-                         <button
-                           type="button"
-                           className={styles.hint}
-                           onClick={() => setShowSelectVideoDialog(true)}
-                         >
-                           Get started →
-                         </button>
+                 {checkboxes.coach ? (
+                   <CoachFeedbackPanel
+                    styles={styles}
+                    {...coachFeedbackHook}
+                    handleSaveCoachFeedback={handleSaveCoachFeedback}
+                    handleDeleteFeedback={handleDeleteCoachFeedback}
+                    activeId={activeFeedbackId}
+                  />
+                 ) : (
+                   <>
+                     <h3>Match Statistics</h3>
+                     {(!selectedVideo || selectedVideo === 'none') && (
+                       <div className={styles.emptyWrapper}>
+                         <div className={styles.emptyState}>
+                           <div className={styles.emptyBadge}>Match Stats</div>
+                           <p className={styles.emptySubtext}>Explore rallies, wins, distances, and more — beautifully summarized with AI.</p>
+                           <div className={styles.emptyHints}>
+                             <button
+                               type="button"
+                               className={styles.hint}
+                               onClick={() => setShowSelectVideoDialog(true)}
+                             >
+                               Select a video
+                             </button>
+                             <button
+                               type="button"
+                               className={styles.hint}
+                               onClick={() => setShowSelectVideoDialog(true)}
+                             >
+                               Or choose from samples
+                             </button>
+                             <button
+                               type="button"
+                               className={styles.hint}
+                               onClick={() => setShowSelectVideoDialog(true)}
+                             >
+                               Get started →
+                             </button>
+                           </div>
+                         </div>
                        </div>
-                     </div>
-                   </div>
-                 )}
+                     )}
 
                  {matchStats && (() => {
-                    // Winner logic
-                    let winner = 'N/A';
-                    const { p1, p2 } = getPlayerNames();
-                    if (matchStats.final_score) {
-                      const scoreP1 = matchStats.final_score.player_1;
-                      const scoreP2 = matchStats.final_score.player_2;
-                      if (typeof scoreP1 === 'number' && typeof scoreP2 === 'number') {
-                        if (scoreP1 > scoreP2) winner = matchStats.players?.player_1?.name || 'Player 1';
-                        else if (scoreP2 > scoreP1) winner = matchStats.players?.player_2?.name || 'Player 2';
-                        else winner = 'Draw';
-                      }
-                    }
-                    if (winner === 'N/A') {
-                      // Fallback to rally win counts
-                      const overall = computeWinPercentages();
-                      if (overall) {
-                        if ((overall.winsA ?? 0) > (overall.winsB ?? 0)) winner = p1;
-                        else if ((overall.winsB ?? 0) > (overall.winsA ?? 0)) winner = p2;
-                        else if ((overall.winsA ?? 0) === (overall.winsB ?? 0) && (overall.total ?? 0) > 0) winner = 'Tie';
-                      }
-                    }
-                    // Rally stats
-                    const rallyCount = Array.isArray(matchStats.rallies) ? matchStats.rallies.length : null;
-                    let longestRally = null, shortestRally = null;
-                    if (Array.isArray(matchStats.rallies) && matchStats.rallies.length > 0) {
-                      // Calculate duration from stitched_time if duration_s is not available
-                      const durations = matchStats.rallies.map(rally => {
-                        if (rally.duration_s) return rally.duration_s;
-                        if (rally.stitched_time && rally.stitched_time.stitched_end_s && rally.stitched_time.stitched_start_s) {
-                          return rally.stitched_time.stitched_end_s - rally.stitched_time.stitched_start_s;
-                        }
-                        return 0;
-                      });
-                      
-                      if (durations.length > 0) {
-                        longestRally = Math.max(...durations);
-                        shortestRally = Math.min(...durations.filter(d => d > 0));
-                      }
-                    }
-                    return (
-                      <>
-                        <div className={styles.statGroup}>
-                          <h4>Match Info</h4>
-                          {matchStats.location && (
-                            <div className={styles.statRow}>
-                              <span className={styles.statLabel}>Location</span>
-                              <span className={styles.statValue}>{matchStats.location}</span>
-                            </div>
-                          )}
-                          {matchStats.date && (
-                            <div className={styles.statRow}>
-                              <span className={styles.statLabel}>Date</span>
-                              <span className={styles.statValue}>{matchStats.date}</span>
-                            </div>
-                          )}
-                          {matchStats.event && (
-                            <div className={styles.statRow}>
-                              <span className={styles.statLabel}>Event</span>
-                              <span className={styles.statValue}>{matchStats.event}</span>
-                            </div>
-                          )}
-                          {matchStats.match_type && (
-                            <div className={styles.statRow}>
-                              <span className={styles.statLabel}>Match Type</span>
-                              <span className={styles.statValue}>{matchStats.match_type}</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className={styles.statGroup}>
-                          <h4>Overview</h4>
-                          <div className={styles.statRow}>
-                            <span className={styles.statLabel}>Winner</span>
-                            <span className={styles.statValue}>{winner}</span>
-                          </div>
-                          {matchStats.final_score && (
-                            <div className={styles.statRow}>
-                              <span className={styles.statLabel}>Longest Rally (sec)</span>
-                              <span className={styles.statValue}>{longestRally}</span>
-                            </div>
-                          )}
-                          {shortestRally !== null && (
-                            <div className={styles.statRow}>
-                              <span className={styles.statLabel}>Shortest Rally (sec)</span>
-                              <span className={styles.statValue}>{shortestRally}</span>
-                            </div>
-                          )}
-                        </div>
-                        <div className={styles.statGroup}>
-                          <h4>Players</h4>
-                          {matchStats.players && (
-                            <>
-                              <div className={styles.statRow}>
-                                <span className={styles.statLabel}>Player 1 (Away from Camera)</span>
-                                <span className={styles.statValue}>{matchStats.players.player_1?.name || '-'}</span>
-                              </div>
-                              <div className={styles.statRow}>
-                                <span className={styles.statLabel}>Player 2 (Close to Camera)</span>
-                                <span className={styles.statValue}>{matchStats.players.player_2?.name || '-'}</span>
-                              </div>
-                            </>
-                          )}
-                        </div>
-                        
-                      </>
-                    );
+                     // Winner logic
+                     let winner = 'N/A';
+                     const { p1, p2 } = getPlayerNames();
+                     if (matchStats.final_score) {
+                       const scoreP1 = matchStats.final_score.player_1;
+                       const scoreP2 = matchStats.final_score.player_2;
+                       if (typeof scoreP1 === 'number' && typeof scoreP2 === 'number') {
+                         if (scoreP1 > scoreP2) winner = matchStats.players?.player_1?.name || 'Player 1';
+                         else if (scoreP2 > scoreP1) winner = matchStats.players?.player_2?.name || 'Player 2';
+                         else winner = 'Draw';
+                       }
+                     }
+                     if (winner === 'N/A') {
+                       // Fallback to rally win counts
+                       const overall = computeWinPercentages();
+                       if (overall) {
+                         if ((overall.winsA ?? 0) > (overall.winsB ?? 0)) winner = p1;
+                         else if ((overall.winsB ?? 0) > (overall.winsA ?? 0)) winner = p2;
+                         else if ((overall.winsA ?? 0) === (overall.winsB ?? 0) && (overall.total ?? 0) > 0) winner = 'Tie';
+                       }
+                     }
+                     // Rally stats
+                     const rallyCount = Array.isArray(matchStats.rallies) ? matchStats.rallies.length : null;
+                     let longestRally = null, shortestRally = null;
+                     if (Array.isArray(matchStats.rallies) && matchStats.rallies.length > 0) {
+                       // Calculate duration from stitched_time if duration_s is not available
+                       const durations = matchStats.rallies.map(rally => {
+                         if (rally.duration_s) return rally.duration_s;
+                         if (rally.stitched_time && rally.stitched_time.stitched_end_s && rally.stitched_time.stitched_start_s) {
+                           return rally.stitched_time.stitched_end_s - rally.stitched_time.stitched_start_s;
+                         }
+                         return 0;
+                       });
+                       
+                       if (durations.length > 0) {
+                         longestRally = Math.max(...durations);
+                         shortestRally = Math.min(...durations.filter(d => d > 0));
+                       }
+                     }
+                     return (
+                       <>
+                         <div className={styles.statGroup}>
+                           <h4>Match Info</h4>
+                           {matchStats.location && (
+                             <div className={styles.statRow}>
+                               <span className={styles.statLabel}>Location</span>
+                               <span className={styles.statValue}>{matchStats.location}</span>
+                             </div>
+                           )}
+                           {matchStats.date && (
+                             <div className={styles.statRow}>
+                               <span className={styles.statLabel}>Date</span>
+                               <span className={styles.statValue}>{matchStats.date}</span>
+                             </div>
+                           )}
+                           {matchStats.event && (
+                             <div className={styles.statRow}>
+                               <span className={styles.statLabel}>Event</span>
+                               <span className={styles.statValue}>{matchStats.event}</span>
+                             </div>
+                           )}
+                           {matchStats.match_type && (
+                             <div className={styles.statRow}>
+                               <span className={styles.statLabel}>Match Type</span>
+                               <span className={styles.statValue}>{matchStats.match_type}</span>
+                             </div>
+                           )}
+                         </div>
+                         <div className={styles.statGroup}>
+                           <h4>Overview</h4>
+                           <div className={styles.statRow}>
+                             <span className={styles.statLabel}>Winner</span>
+                             <span className={styles.statValue}>{winner}</span>
+                           </div>
+                           {matchStats.final_score && (
+                             <div className={styles.statRow}>
+                               <span className={styles.statLabel}>Longest Rally (sec)</span>
+                               <span className={styles.statValue}>{longestRally}</span>
+                             </div>
+                           )}
+                           {shortestRally !== null && (
+                             <div className={styles.statRow}>
+                               <span className={styles.statLabel}>Shortest Rally (sec)</span>
+                               <span className={styles.statValue}>{shortestRally}</span>
+                             </div>
+                           )}
+                         </div>
+                         <div className={styles.statGroup}>
+                           <h4>Players</h4>
+                           {matchStats.players && (
+                             <>
+                               <div className={styles.statRow}>
+                                 <span className={styles.statLabel}>Player 1 (Away from Camera)</span>
+                                 <span className={styles.statValue}>{matchStats.players.player_1?.name || '-'}</span>
+                               </div>
+                               <div className={styles.statRow}>
+                                 <span className={styles.statLabel}>Player 2 (Close to Camera)</span>
+                                 <span className={styles.statValue}>{matchStats.players.player_2?.name || '-'}</span>
+                               </div>
+                             </>
+                           )}
+                         </div>
+                         
+                       </>
+                     );
                   })()}
+                   </>
+                 )}
 
               </div>
             </div>

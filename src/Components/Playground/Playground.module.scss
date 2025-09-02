@@ -14,6 +14,211 @@
     z-index: -1;
   }
 
+/* Smaller variant for edit-in-place textarea */
+.feedbackTextareaSmall {
+  min-height: 30px;
+  padding-right: 14px; /* no mic button in edit mode */
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+/* Coach Feedback styles */
+.coachPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #d3f3e3; /* soft green */
+  border: 1px solid #bfe8c4;
+  border-radius: 12px;
+  padding: 12px;
+  height: 100%;
+  min-height: 0; /* allow inner scroll areas to size correctly */
+  overflow: hidden; /* clip inner scrollbars to panel */
+}
+
+.coachTitle {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1a3c1f;
+}
+
+.feedbackInputRow {
+  position: relative;
+  display: block; /* stack so button can overlay */
+}
+
+.feedbackTextarea {
+  width: 100%;
+  min-height: 80px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid #c7e6ce;
+  padding: 12px 56px 12px 14px; /* space on right for mic button */
+  font-size: 0.95rem;
+  background: #ffffff;
+  color: #1a2e1f;
+  
+  &::placeholder {
+    color: #8aa08f;
+    font-weight: 600;
+  }
+}
+
+.micButton {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: #1db954;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+  transition: transform 0.1s ease, background 0.2s ease;
+
+  &:hover { background: #0c7537; }
+  &:active { transform: scale(0.98); }
+}
+
+.saveBtn {
+  width: 100%;
+  background: #1db954;
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s, opacity 0.2s;
+
+  &:hover { background: #0c7537; }
+
+  &.disabled {
+    background: #cfe2d2;
+    color: #6b7d71;
+    cursor: not-allowed;
+  }
+}
+
+.feedbackListTitle {
+  margin: 6px 0 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1a3c1f;
+}
+
+.confetti {
+  font-size: 1rem;
+}
+
+.emptyFeedback {
+  text-align: center;
+  color: #7a8b7f;
+  padding: 24px 6px;
+}
+
+.feedbackList {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* Make list take remaining space and scroll inside the panel */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #bfe8c4 transparent;
+
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb { background-color: #1db954; border-radius: 10px; }
+}
+
+.feedbackItem {
+  background: #f4fbf5;
+  border: 1px solid #cfe2d2;
+  color: #1a2e1f;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  word-break: break-word; /* ensure long text wraps inside item */
+}
+
+/* Compact action buttons for feedback items */
+.feedbackActions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-end; /* push to right */
+  width: 100%;
+}
+
+.feedbackBtn {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.feedbackBtnPrimary {
+  background: #1db954;
+  color: #fff;
+  border-color: #18a64b;
+  &:hover { background: #159c43; }
+}
+
+.feedbackBtnSecondary {
+  background: #e2e4ea;
+  color: #1f2937;
+  border-color: #cfd5dd;
+  &:hover { background: #cfd5dd; }
+}
+
+/* Icon-only buttons for Edit/Delete */
+.iconBtn {
+  background: transparent;
+  border: none;
+  padding: 2px;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: transform 0.12s ease, background 0.2s ease;
+  &:hover { transform: scale(1.05); background: rgba(0,0,0,0.04); }
+}
+
+.iconEdit {
+  color: #3b82f6; /* blue */
+}
+
+.iconDelete {
+  color: #ef4444; /* red */
+}
+
+/* Edit mode action icons */
+.iconSave {
+  color: #10b981; /* emerald green */
+}
+
+.iconCancel {
+  color: #ef4444; /* red X */
+}
+
 /* Chat heading */
 .chatHeading {
   text-align: center;
@@ -810,7 +1015,7 @@
 
 .videoWrapper video {
   width: 100% !important;
-  height: 100% !important;
+  height: 100%;
   aspect-ratio: 16 / 9 !important;
   object-fit: contain !important;
   border-radius: 8px;
@@ -1108,7 +1313,7 @@
   z-index: 1;
   overflow: hidden;
   &:hover {
-    background: #1db9543e;
+    background: #d3f3e3;
   }
 }
 
