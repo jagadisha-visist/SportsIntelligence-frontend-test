@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Home from '../Components/Home/Home';
 import Nav from '../Components/Nav/Nav';
 import SignupPage from '../Components/Signup/SingupPage';
@@ -72,7 +72,7 @@ export default function Routers() {
   const env = process.env.REACT_APP_ENV;
 
   return (
-    <BrowserRouter>
+    <HashRouter>
       <ScrollToTop />
       <RemoveTrailingSlash />
       <Nav />
@@ -166,6 +166,6 @@ export default function Routers() {
         )}
       </Routes>
       <Footer />
-    </BrowserRouter>
+    </HashRouter>
   );
 }
