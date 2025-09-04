@@ -7,15 +7,21 @@ import OccupancyHeatmapCanvas from './OccupancyHeatmapCanvas';
 import GridOccupancyCanvas from './GridOccupancyCanvas';
 import { loadCSV } from './utils/csvUtils';
 import { analyzeRally } from '../../redux/network/bffApi';
+import { POST_LIST_POST } from '../../config/endpoints';
 import styles from './Playground.module.scss';
 
 // Extracted utilities and components
 import { renderStructuredMessage, formatResponseMessage } from './utils/messageUtils';
 import { PREDEFINED_QUESTIONS, VIDEO_OPTIONS, DUMMY_ANALYTICS } from './utils/constants';
-import { parsePhaseWinPercentages, fmt, formatPct1, normalizePercentsInText, computeWinPercentages, computeWinPercentagePhases } from './utils/analyticsUtils';
+import { parsePhaseWinPercentages, parseOverallWinPercentages, fmt, formatPct1, normalizePercentsInText, computeWinPercentages, computeWinPercentagePhases } from './utils/analyticsUtils';
 import ShuttlecockAnimation from './components/ShuttlecockAnimation';
+import ShuttlecockSpinner from './components/ShuttlecockSpinner';
+import AnalysisCanvasLoader from './components/AnalysisCanvasLoader';
 import BarChart from './components/BarChart';
-import CoachFeedbackPanel from './components/CoachFeedbackPanel';
+import CoachFeedback from '../CoachFlow/CoachFeedback';
+import FeedbackList from '../Video.js/componnets/FeedbackList';
+import cfStyles from '../Video.js/create-feedback/CreateFeedback.module.scss';
+import { FaMicrophone, FaTrash as FaTrashIcon } from 'react-icons/fa';
 import { useCoachFeedback } from './hooks/useCoachFeedback';
 import { setStandaloneFeedbacks, addStandaloneFeedback as addStandaloneFeedbackAction, removeStandaloneFeedbackAtTime } from '../../redux/reducers/standaloneSlice';
 import { createUpdateFeedback, getCoachFeedback } from '../../redux/network/coachAPI';
@@ -24,9 +30,14 @@ export default function Playground() {
   // Define refs at the top level to comply with React Hooks rules
   const playerRef = useRef(null);
   const videoRef = useRef(null);
+  const env = process.env.REACT_APP_ENV;
   const dispatch = useDispatch();
   const [pendingAnnotation, setPendingAnnotation] = useState(null); // normalized {x1,y1,x2,y2}
   const [activeFeedbackId, setActiveFeedbackId] = useState(null);
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editedCommentText, setEditedCommentText] = useState('');
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [playingAudioId, setPlayingAudioId] = useState(null);
   // Cleanup and sequencing refs for rally segment playback
   const endGuardCleanupRef = useRef(null);
   const chainingRef = useRef(false);
@@ -73,8 +84,110 @@ export default function Playground() {
     };
   }, [videoRef, coachFeedbacks]);
 
+  // Delete handler compatible with FeedbackList signature (receives full annotation)
+  const handleDeleteClick = (annotation) => {
+    const id = annotation?._id || annotation?.id;
+    if (!id) return;
+    handleDeleteCoachFeedback(id);
+  };
+
+  // Update comment text in the first comment and persist
+  const handleUpdateComment = async (annotation) => {
+    try {
+      if (!annotation?._id) return;
+      const updatedList = (Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []).map(a => {
+        if (a._id !== annotation._id) return a;
+        const comments = Array.isArray(a.comments) && a.comments.length ? [...a.comments] : [{ body: '', metaData: {} }];
+        comments[0] = { ...(comments[0] || {}), body: editedCommentText };
+        return { ...a, comments };
+      });
+      dispatch(setStandaloneFeedbacks(updatedList));
+
+      // Persist
+      const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
+      const postId = getPostIdForSelected();
+      // Map to API schema
+      const fps = 30;
+      const feedbackData = updatedList.map((a) => {
+        const t = Number(a?.timeRange?.startTime) || 0;
+        const tRounded = Number(t.toFixed(3));
+        const coordsSafe = {
+          x1: a?.markerDetails?.coordinates?.x1 || 0,
+          y1: a?.markerDetails?.coordinates?.y1 || 0,
+          x2: a?.markerDetails?.coordinates?.x2 || 0,
+          y2: a?.markerDetails?.coordinates?.y2 || 0,
+        };
+        const base = {
+          timeRange: { startTime: tRounded, endTime: tRounded },
+          markerDetails: { coordinates: coordsSafe },
+          comments: (Array.isArray(a.comments) ? a.comments : []).map(c => ({ metaData: c.metaData, body: c.body, type: c.type })),
+        };
+        // Only include _id in standalone mode (parity with CreateFeedback.jsx)
+        return env === 'standalone' ? { _id: a?._id, ...base } : base;
+      });
+      if (jwtToken && postId) {
+        await createUpdateFeedback(jwtToken, feedbackData, postId);
+        // Refetch to mirror server-normalized state
+        try {
+          const resp = await getCoachFeedback(jwtToken, postId);
+          const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
+          const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
+          const mapped = arr.map((a, idx) => ({
+            _id: a?._id || `${Date.now()}-${idx}`,
+            timeRange: a?.timeRange || { startTime: Number(a?.timeSec) || 0, endTime: Number(a?.timeSec) || 0 },
+            markerDetails: { coordinates: a?.markerDetails?.coordinates || { x1: 0, y1: 0, x2: 0, y2: 0 } },
+            comments: Array.isArray(a?.comments) ? a.comments.map(c => ({ body: c?.body, metaData: c?.metaData })) : [],
+          }));
+          dispatch(setStandaloneFeedbacks(mapped));
+        } catch {}
+      }
+      setEditingCommentId(null);
+      setEditedCommentText('');
+    } catch {}
+  };
+
+  const clearAllFeedbacks = async () => {
+    try {
+      try { console.debug('[PG] clearAllFeedbacks called. selectedVideo:', selectedVideo); } catch {}
+      dispatch(setStandaloneFeedbacks([]));
+      const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
+      const postId = getPostIdForSelected();
+      try { console.debug('[PG] clearAllFeedbacks -> token?', !!jwtToken, 'postId:', postId); } catch {}
+      if (jwtToken && postId) {
+        await createUpdateFeedback(jwtToken, [], postId);
+        try { console.debug('[PG] POST createUpdateFeedback (clear) OK for postId:', postId); } catch {}
+        // Refetch to ensure server state is reflected
+        try {
+          const resp = await getCoachFeedback(jwtToken, postId);
+          try { console.debug('[PG] GET after clear OK for postId:', postId); } catch {}
+          const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
+          const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
+          const mapped = arr.map((a, idx) => ({
+            _id: a?._id || `${Date.now()}-${idx}`,
+            timeRange: a?.timeRange || { startTime: Number(a?.timeSec) || 0, endTime: Number(a?.timeSec) || 0 },
+            markerDetails: { coordinates: a?.markerDetails?.coordinates || { x1: 0, y1: 0, x2: 0, y2: 0 } },
+            comments: Array.isArray(a?.comments) ? a.comments.map(c => ({ body: c?.body, metaData: c?.metaData })) : [],
+          }));
+          dispatch(setStandaloneFeedbacks(mapped));
+        } catch {}
+      }
+    } catch {}
+  };
+
+  const handleAudioPlay = (audioElement/*, annotation*/) => {
+    try {
+      // Pause any other audio
+      document.querySelectorAll('audio').forEach(a => { if (a !== audioElement) { try { a.pause(); } catch{} } });
+      // Pause video if playing
+      const el = videoRef?.current;
+      if (el && !el.paused) { try { el.pause(); } catch {} }
+      setPlayingAudioId(Date.now());
+      audioElement.addEventListener('ended', () => setPlayingAudioId(null), { once: true });
+    } catch {}
+  };
+
   // When a coach feedback is deleted, also remove the corresponding marker at that time
-  const handleDeleteCoachFeedback = (id) => {
+  const handleDeleteCoachFeedback = async (id) => {
     // find timeSec of the feedback being deleted
     const item = Array.isArray(coachFeedbacks) ? coachFeedbacks.find(it => it.id === id) : null;
     const t = item ? Number(item.timeSec) || 0 : null;
@@ -83,6 +196,46 @@ export default function Playground() {
     }
     // invoke the hook's delete to update the local list
     try { coachFeedbackHook.handleDeleteFeedback(id); } catch {}
+
+    // Persist updated list to backend and refresh (CreateFeedback parity)
+    try {
+      const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
+      const postId = getPostIdForSelected();
+      if (!jwtToken || !postId) return;
+      try { console.debug('[PG] handleDeleteCoachFeedback -> id:', id, 'token?', !!jwtToken, 'postId:', postId); } catch {}
+      const afterDelete = Array.isArray(standaloneAnnotations) ? standaloneAnnotations.filter(a => a.id !== id && a._id !== id) : [];
+      const feedbackData = afterDelete.map((a, idx) => {
+        const t = Number(a?.timeRange?.startTime) || 0;
+        const tRounded = Number(t.toFixed(3));
+        const coordsSafe = {
+          x1: a?.markerDetails?.coordinates?.x1 || 0,
+          y1: a?.markerDetails?.coordinates?.y1 || 0,
+          x2: a?.markerDetails?.coordinates?.x2 || 0,
+          y2: a?.markerDetails?.coordinates?.y2 || 0,
+        };
+        const base = {
+          timeRange: { startTime: tRounded, endTime: tRounded },
+          markerDetails: { coordinates: coordsSafe },
+          comments: (Array.isArray(a.comments) ? a.comments : []).map(c => ({ metaData: c.metaData, body: c.body, type: c.type })),
+        };
+        return env === 'standalone' ? { _id: a?._id, ...base } : base;
+      });
+      await createUpdateFeedback(jwtToken, feedbackData, postId);
+      try { console.debug('[PG] POST createUpdateFeedback (delete) OK. newCount:', afterDelete.length); } catch {}
+      try {
+        const resp = await getCoachFeedback(jwtToken, postId);
+        try { console.debug('[PG] GET after delete OK. postId:', postId); } catch {}
+        const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
+        const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
+        const mapped = arr.map((a, i) => ({
+          _id: a?._id || `${Date.now()}-${i}`,
+          timeRange: a?.timeRange || { startTime: Number(a?.timeSec) || 0, endTime: Number(a?.timeSec) || 0 },
+          markerDetails: { coordinates: a?.markerDetails?.coordinates || { x1: 0, y1: 0, x2: 0, y2: 0 } },
+          comments: Array.isArray(a?.comments) ? a.comments.map(c => ({ body: c?.body, metaData: c?.metaData })) : [],
+        }));
+        dispatch(setStandaloneFeedbacks(mapped));
+      } catch {}
+    } catch {}
   };
 
   // Commit pending bounding box and save feedback (text/audio) similar to CreateFeedback.jsx
@@ -143,33 +296,32 @@ export default function Playground() {
 
       // Map UI annotations to API schema
       const accountId = (() => { try { return localStorage.getItem('BQS__ID') || localStorage.getItem('userId') || null; } catch { return null; } })();
-      const fps = 30; // fallback FPS if unknown
       const feedbackData = updatedAnnotations.map((a) => {
         const t = Number(a?.timeRange?.startTime) || 0;
+        const tRounded = Number(t.toFixed(3));
         const coordsSafe = {
           x1: a?.markerDetails?.coordinates?.x1 || 0,
           y1: a?.markerDetails?.coordinates?.y1 || 0,
           x2: a?.markerDetails?.coordinates?.x2 || 0,
           y2: a?.markerDetails?.coordinates?.y2 || 0,
         };
-        return {
-          timeRange: a.timeRange,
+        const base = {
+          timeRange: { startTime: tRounded, endTime: tRounded },
           markerDetails: { coordinates: coordsSafe },
           comments: (Array.isArray(a.comments) ? a.comments : []).map((c) => ({ metaData: c.metaData, body: c.body, type: c.type })),
-          // extra metadata for backend parity
-          accountId: accountId,
-          videoName: selectedVideo,
-          timestampSec: t,
-          frameNumber: Math.round(t * fps),
         };
+        return env === 'standalone' ? { _id: a?._id, ...base } : base;
       });
 
       if (jwtToken && postId) {
+        try { console.debug('[PG] handleSaveCoachFeedback -> token?', !!jwtToken, 'postId:', postId, 'payloadCount:', feedbackData.length); } catch {}
         try {
           await createUpdateFeedback(jwtToken, feedbackData, postId);
-          // Optional: refresh from backend to ensure parity with server state
+          try { console.debug('[PG] POST createUpdateFeedback (save) OK. count:', feedbackData.length); } catch {}
+          // Always refresh from backend to ensure parity with server state
           try {
             const resp = await getCoachFeedback(jwtToken, postId);
+            try { console.debug('[PG] GET after save OK. postId:', postId); } catch {}
             const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
             const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
             const mapped = arr.map((a, idx) => ({
@@ -194,6 +346,8 @@ export default function Playground() {
   const [chat, setChat] = useState([]);
   // Landing-only: select video dialog visibility
   const [showSelectVideoDialog, setShowSelectVideoDialog] = useState(false);
+  // Confirm dialog before changing video when one is already selected
+  const [showConfirmChangeVideo, setShowConfirmChangeVideo] = useState(false);
   // Track explicit user interactions (Fetch/Compare/Search) after video selection
   const [hasUserAction, setHasUserAction] = useState(false);
   // Dialog: prompt user to select two rallies for cumulative mode
@@ -213,6 +367,8 @@ export default function Playground() {
   const [winPhaseStats, setWinPhaseStats] = useState(null);
   // Phase stats parsed directly from latest LLM chat text (preferred when present)
   const [llmPhaseStats, setLlmPhaseStats] = useState(null);
+  // Overall win % parsed directly from latest LLM chat text (two percentages)
+  const [llmOverallWin, setLlmOverallWin] = useState(null);
   // Chat loading state
   const [chatLoading, setChatLoading] = useState(false);
   // Tracking visualization UI controls
@@ -226,25 +382,148 @@ export default function Playground() {
   const [rallyApiError, setRallyApiError] = useState(null);
   // Analytics view control
   // (removed duplicate analyticsView/winStats state)
-  const chatEndRef = useRef(null);
+  const [chatEndRef, setChatEndRef] = useState(null);
   // Video select dropdown state
   const [selectedVideo, setSelectedVideo] = useState('none');
   const SELECTED_VIDEO_KEY = 'PLAYGROUND_SELECTED_VIDEO';
 
-  // Restore selected video from localStorage on mount
+  // Dynamic video options fetched from backend (Match Videos)
+  const [dynamicVideoOptions, setDynamicVideoOptions] = useState([]);
+  const allVideoOptions = (Array.isArray(dynamicVideoOptions) && dynamicVideoOptions.length > 0)
+    ? dynamicVideoOptions
+    : VIDEO_OPTIONS;
+
+  // Resolve video URL strictly from public folder
+  const getVideoUrlFor = (opt) => {
+    const key = opt?.value || selectedVideo;
+    // Only use public folder paths
+    if (opt?.videoPath && typeof opt.videoPath === 'string') return opt.videoPath;
+    if (key) {
+      const built = buildPathsFromKey(key);
+      if (built?.videoPath) return built.videoPath;
+    }
+    return null;
+  };
+
+  // Persist a mapping of selectedVideo -> postId so refresh retains backend linkage
+  const POST_ID_MAP_STORAGE_KEY = 'PLAYGROUND_POST_ID_MAP';
+  const readPostIdMap = () => {
+    try {
+      const raw = localStorage.getItem(POST_ID_MAP_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch { return {}; }
+  };
+  const writePostIdMap = (obj) => {
+    try { localStorage.setItem(POST_ID_MAP_STORAGE_KEY, JSON.stringify(obj || {})); } catch {}
+  };
+
+  const handleSelectVideo = (opt) => {
+    try {
+      if (opt && typeof opt.value === 'string') {
+        setSelectedVideo(opt.value);
+        try { console.debug('[PG] handleSelectVideo -> value:', opt.value, 'postId:', opt?.postId); } catch {}
+        // If option carries a backend postId, remember it for refresh
+        const pid = (opt && typeof opt.postId === 'string' && opt.postId.trim().length > 0) ? opt.postId.trim() : null;
+        if (pid) {
+          const map = readPostIdMap();
+          map[opt.value] = pid;
+          writePostIdMap(map);
+          try { console.debug('[PG] Stored PLAYGROUND_POST_ID_MAP:', map); } catch {}
+        }
+      }
+    } finally {
+      setShowSelectVideoDialog(false);
+    }
+  };
+
+  // Helper: derive standard playground paths from a known key like 'video1'
+  const buildPathsFromKey = (key) => {
+    if (!key) return {};
+    const safe = String(key).toLowerCase();
+    return {
+      value: key,
+      label: key.replace(/^video(\d+)/i, 'Video $1'),
+      videoPath: `/playground/${safe}/video/${safe}.mp4`,
+      basePath: `/playground/${safe}/`,
+      summaryPath: `/playground/${safe}/summary/${safe}.json`,
+      coordinatesPath: `/playground/${safe}/coordinates/${safe}_rally.csv`,
+      hitsPath: `/playground/${safe}/coordinates/${safe}_hits.csv`,
+    };
+  };
+
+  // Fetch videos tagged as "Match Videos" and map to dynamic options
+  useEffect(() => {
+    let cancelled = false;
+    const fetchMatchVideos = async () => {
+      try {
+        const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
+        if (!jwtToken || !POST_LIST_POST) return;
+        const bodyVariants = [
+          { condition: { state: ["review_requested"], searchTerm: "", tags: ["Match Videos"] }, sort: { updatedAt: -1 }, skip: 0, limit: 50 },
+          { condition: { state: ["review_requested"], searchTerm: "", tag: ["Match Videos"] }, sort: { updatedAt: -1 }, skip: 0, limit: 50 },
+        ];
+
+        let results = [];
+        for (const payload of bodyVariants) {
+          try {
+            const res = await fetch(new URL(POST_LIST_POST), {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${jwtToken}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(payload),
+            });
+            if (!res.ok) continue;
+            const json = await res.json();
+            if (json?.code === 200 && Array.isArray(json?.data?.searchResults)) {
+              results = json.data.searchResults;
+              break;
+            }
+          } catch {}
+        }
+
+        if (!Array.isArray(results) || results.length === 0) return;
+
+        // Attempt to detect playground key from post fields
+        const knownKeys = (VIDEO_OPTIONS || []).map(o => o.value);
+        const detectKey = (post) => {
+          const textPool = [post?.title, post?.videoName, post?.name, post?.originalFileName]
+            .concat(Array.isArray(post?.tags) ? post.tags.map(t => t?.tagName || t?.name || t) : []);
+          for (const t of textPool) {
+            const s = (t || '').toString().toLowerCase();
+            const m = s.match(/video(\d{1,2})/);
+            if (m) return `video${m[1]}`;
+            for (const k of knownKeys) { if (s.includes(String(k).toLowerCase())) return k; }
+          }
+          return null;
+        };
+
+        const mapped = results.map((post) => {
+          const key = detectKey(post);
+          if (!key) return null;
+          const base = buildPathsFromKey(key);
+          return { ...base, postId: post?._id || null };
+        }).filter(Boolean);
+
+        if (!cancelled && mapped.length) setDynamicVideoOptions(mapped);
+      } catch {}
+    };
+    fetchMatchVideos();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Restore selected video from localStorage on mount and when options load
   useEffect(() => {
     try {
       const saved = localStorage.getItem(SELECTED_VIDEO_KEY);
       if (saved) {
-        const exists = VIDEO_OPTIONS.some(opt => opt.value === saved);
-        if (exists) {
-          setSelectedVideo(saved);
-        } else {
-          localStorage.removeItem(SELECTED_VIDEO_KEY);
-        }
+        const exists = allVideoOptions.some(opt => opt.value === saved);
+        if (exists) setSelectedVideo(saved);
+        else localStorage.removeItem(SELECTED_VIDEO_KEY);
       }
     } catch {}
-  }, []);
+  }, [allVideoOptions.length]);
 
   // Persist selection to localStorage whenever it changes
   useEffect(() => {
@@ -257,19 +536,9 @@ export default function Playground() {
     } catch {}
   }, [selectedVideo]);
 
-  // Show browser refresh warning when a video is selected
+  // Remove browser refresh warning (no confirmation on reload)
   useEffect(() => {
-    const handleBeforeUnload = (e) => {
-      if (selectedVideo && selectedVideo !== 'none') {
-        const warning = 'Refreshing will clear all the queries and session.';
-        e.preventDefault();
-        e.returnValue = warning; // Required for Chrome
-        return warning;
-      }
-      return undefined;
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    return undefined;
   }, [selectedVideo]);
   // Compare/analytics UI and video timing
   const [compareClicked, setCompareClicked] = useState(false);
@@ -283,6 +552,22 @@ export default function Playground() {
     setCheckboxes(prev => ({ ...prev, [name]: !prev[name] }));
   };
 
+  // Handle rally selection change for first/second dropdowns
+  const handleRallyChange = (dropdown, value) => {
+    try {
+      if (value === 'none') {
+        if (dropdown === 'first') setFirstRally('none'); else setSecondRally('none');
+        setCurrentRallyId(null);
+        return;
+      }
+      const numValue = Number(value);
+      if (!Number.isFinite(numValue)) return;
+
+      if (dropdown === 'first') setFirstRally(numValue); else setSecondRally(numValue);
+      setCurrentRallyId(numValue);
+    } catch {}
+  };
+
   // Player name helpers
   const getPlayerNames = () => {
     const p1 = matchStats?.players?.player_1?.name || 'Player A';
@@ -294,16 +579,25 @@ export default function Playground() {
   const computeWinPercentagesLocal = () => computeWinPercentages(rallies, matchStats);
   const computeWinPercentagePhasesLocal = () => computeWinPercentagePhases(rallies, matchStats);
 
-  // VIDEO_OPTIONS imported from constants
-  // Helper: map selected video to backend postId; fallback to selected key
+  // Helper: map selected video to backend postId; return null if none
   const getPostIdForSelected = () => {
     try {
-      const opt = VIDEO_OPTIONS.find(o => o.value === selectedVideo);
-      return (opt && opt.postId) ? opt.postId : selectedVideo;
-    } catch {
-      return selectedVideo;
-    }
+      const opt = allVideoOptions.find(o => o.value === selectedVideo);
+      try { console.debug('[PG] getPostIdForSelected -> selected:', selectedVideo, 'opt.postId:', opt?.postId); } catch {}
+      if (opt && typeof opt.postId === 'string' && opt.postId.trim().length > 0) {
+        const pid = opt.postId.trim();
+        try { console.debug('[PG] getPostIdForSelected -> using option.postId:', pid); } catch {}
+        return pid;
+      }
+      // Fallback to stored mapping (e.g., if dynamic options load after refresh)
+      const map = readPostIdMap();
+      const pid = map && selectedVideo ? map[selectedVideo] : null;
+      const resolved = (typeof pid === 'string' && pid.trim().length > 0) ? pid.trim() : null;
+      try { console.debug('[PG] getPostIdForSelected -> using stored map pid:', resolved); } catch {}
+      return resolved;
+    } catch { return null; }
   };
+
 
   // State for rallies
   const [rallies, setRallies] = useState([]);
@@ -323,7 +617,7 @@ export default function Playground() {
         return;
       }
       
-      const videoOption = VIDEO_OPTIONS.find(opt => opt.value === selectedVideo);
+      const videoOption = allVideoOptions.find(opt => opt.value === selectedVideo);
       if (!videoOption?.coordinatesPath) return;
       
       setTrackingLoading(true);
@@ -394,7 +688,7 @@ export default function Playground() {
       }
       
       console.log('=== Loading data for video:', selectedVideo, '===');
-      const videoOption = VIDEO_OPTIONS.find(opt => opt.value === selectedVideo);
+      const videoOption = allVideoOptions.find(opt => opt.value === selectedVideo);
       
       if (!videoOption) {
         console.error('Selected video not found in options');
@@ -509,39 +803,6 @@ export default function Playground() {
     };
   }, [selectedVideo]); // Only depend on selectedVideo
 
-  // Load persisted coach feedbacks for the selected video and hydrate Redux
-  useEffect(() => {
-    let isMounted = true;
-    const loadPersistedFeedbacks = async () => {
-      try {
-        if (!selectedVideo || selectedVideo === 'none') {
-          if (isMounted) dispatch(setStandaloneFeedbacks([]));
-          return;
-        }
-        const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
-        if (!jwtToken) { if (isMounted) dispatch(setStandaloneFeedbacks([])); return; }
-        const postId = getPostIdForSelected();
-        // Initialize backend container to avoid 400 on GET when empty/non-existent
-        try { await createUpdateFeedback(jwtToken, [], postId); } catch {}
-        const resp = await getCoachFeedback(jwtToken, postId);
-        const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
-        const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
-        // Map backend -> local annotation shape
-        const mapped = arr.map((a, idx) => ({
-          _id: a?._id || `${Date.now()}-${idx}`,
-          timeRange: a?.timeRange || { startTime: Number(a?.timeSec) || 0, endTime: Number(a?.timeSec) || 0 },
-          markerDetails: { coordinates: a?.markerDetails?.coordinates || { x1: 0, y1: 0, x2: 0, y2: 0 } },
-          comments: Array.isArray(a?.comments) ? a.comments.map(c => ({ body: c?.body, metaData: c?.metaData })) : [],
-        }));
-        if (isMounted) dispatch(setStandaloneFeedbacks(mapped));
-      } catch (e) {
-        try { console.warn('Failed to load persisted feedbacks:', e?.message || e); } catch {}
-        if (isMounted) dispatch(setStandaloneFeedbacks([]));
-      }
-    };
-    loadPersistedFeedbacks();
-    return () => { isMounted = false; };
-  }, [dispatch, selectedVideo]);
 
   // Reset analytics view when video changes
   useEffect(() => {
@@ -550,6 +811,43 @@ export default function Playground() {
     setWinPhaseStats(null);
     setLlmPhaseStats(null);
   }, [selectedVideo]);
+
+  // Load persisted coach feedbacks for the selected video (CreateFeedback parity)
+  useEffect(() => {
+    let isMounted = true;
+    const run = async () => {
+      try {
+        try { console.debug('[PG] FeedbackLoad effect start. selectedVideo:', selectedVideo, 'optionsLen:', allVideoOptions.length); } catch {}
+        if (!selectedVideo || selectedVideo === 'none') {
+          if (isMounted) dispatch(setStandaloneFeedbacks([]));
+          return;
+        }
+        const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
+        if (!jwtToken) { try { console.warn('[PG] No JWT token; skipping getCoachFeedback'); } catch {} if (isMounted) dispatch(setStandaloneFeedbacks([])); return; }
+        const postId = getPostIdForSelected();
+        try { console.debug('[PG] FeedbackLoad -> resolved postId:', postId); } catch {}
+        if (!postId) { if (isMounted) dispatch(setStandaloneFeedbacks([])); return; }
+        const resp = await getCoachFeedback(jwtToken, postId);
+        try { console.debug('[PG] GET getCoachFeedback OK. postId:', postId, 'resp keys:', Object.keys(resp||{})); } catch {}
+        const apiFeedbacks = resp?.data?.feedbacks || resp?.data || [];
+        const arr = Array.isArray(apiFeedbacks) ? apiFeedbacks : [];
+        const mapped = arr.map((a, idx) => ({
+          _id: a?._id || `${Date.now()}-${idx}`,
+          timeRange: a?.timeRange || { startTime: Number(a?.timeSec) || 0, endTime: Number(a?.timeSec) || 0 },
+          markerDetails: { coordinates: a?.markerDetails?.coordinates || { x1: 0, y1: 0, x2: 0, y2: 0 } },
+          comments: Array.isArray(a?.comments) ? a.comments.map(c => ({ body: c?.body, metaData: c?.metaData })) : [],
+        }));
+        if (isMounted) dispatch(setStandaloneFeedbacks(mapped));
+      } catch (e) {
+        const status = e?.response?.status || e?.status;
+        try { console.warn('[PG] GET getCoachFeedback failed:', status, e?.message || e); } catch {}
+        if (status === 404) { if (isMounted) dispatch(setStandaloneFeedbacks([])); return; }
+        if (isMounted) dispatch(setStandaloneFeedbacks([]));
+      }
+    };
+    run();
+    return () => { isMounted = false; };
+  }, [dispatch, selectedVideo, allVideoOptions.length]);
 
   // When rallies are loaded for a selected video, auto-show cumulative Heatmap and Occupancy (first..last rally by ID)
   useEffect(() => {
@@ -688,11 +986,13 @@ export default function Playground() {
       if (!selectedVideo || selectedVideo === 'none' || !currentRallyId) return;
       try {
         setRallyApiLoading(true);
+        const userId = (() => { try { return String(localStorage.getItem('BQS__ID') || localStorage.getItem('userId') || ''); } catch { return ''; } })();
         const requestData = {
           video_name: selectedVideo,
           rally_ids: [Number(currentRallyId)].filter(Number.isFinite),
           query: `details for rally ${currentRallyId}`,
           include_raw_data: true,
+          user_id: userId,
         };
         const resp = await analyzeRally(requestData);
         if (!isMounted) return;
@@ -713,31 +1013,7 @@ export default function Playground() {
     };
     fetchRallyDetails();
     return () => { isMounted = false; };
-  }, [currentRallyId, selectedVideo]);
-
-  // Handle video selection change
-  const handleVideoChange = (e) => {
-    const value = e.target.value;
-    console.log('Video selected:', value);
-    const selected = VIDEO_OPTIONS.find(opt => opt.value === value);
-    console.log('Selected video details:', selected);
-    setSelectedVideo(value);
-  };
-
-  // Handle rally selection change from dropdowns
-  const handleRallyChange = (dropdown, value) => {
-    // Normalize and guard
-    if (value === 'none') {
-      if (dropdown === 'first') setFirstRally('none'); else setSecondRally('none');
-      setCurrentRallyId(null);
-      return;
-    }
-    const numValue = Number(value);
-    if (!Number.isFinite(numValue)) return;
-
-    if (dropdown === 'first') setFirstRally(numValue); else setSecondRally(numValue);
-    setCurrentRallyId(numValue);
-  };
+  }, [selectedVideo, currentRallyId]);
 
   // Seek the video to the start of a given rally (uses stitched_time.stitched_start_s when available)
   const seekToRally = (rallyId) => {
@@ -1181,6 +1457,11 @@ export default function Playground() {
         setWinPhaseStats(null);
         setLlmPhaseStats(fromUser);
       }
+      // Also parse overall A/B win % directly from the question, if present
+      const overallFromUser = parseOverallWinPercentages(null, q);
+      if (overallFromUser && (Number.isFinite(overallFromUser.pctA) || Number.isFinite(overallFromUser.pctB))) {
+        setLlmOverallWin(overallFromUser);
+      }
     } catch {}
     setInput('');
     setChatLoading(true);
@@ -1188,12 +1469,14 @@ export default function Playground() {
     // Continue to request/handle response
     try {
       // Prepare request data
+      const userId = (() => { try { return String(localStorage.getItem('BQS__ID') || localStorage.getItem('userId') || ''); } catch { return ''; } })();
       const requestData = {
         video_name: selectedVideo,
         query: q,
         rally_ids: [],
         llm_model: 'gemini',
         include_raw_data: false,
+        user_id: userId,
       };
 
       // Call BFF API
@@ -1224,6 +1507,13 @@ export default function Playground() {
               setLlmPhaseStats(null);
             }
           }
+          // Parse overall win percentage (two numbers) from API/LLM text when available
+          const apiOverall = parseOverallWinPercentages(response, responseText) || parseOverallWinPercentages(null, responseText);
+          if (apiOverall && (Number.isFinite(apiOverall.pctA) || Number.isFinite(apiOverall.pctB))) {
+            setLlmOverallWin(apiOverall);
+          } else if (!hadFromUser) {
+            setLlmOverallWin(null);
+          }
           // Normalize percent formatting in LLM answer for exact match with UI
           responseText = normalizePercentsInText(responseText);
         } else {
@@ -1234,12 +1524,18 @@ export default function Playground() {
             setCurrentRallyId(null);
             setWinPhaseStats(null);
             setLlmPhaseStats(fromText);
+            // Also parse any overall two-number win % if present
+            const apiOverall = parseOverallWinPercentages(response, responseText) || parseOverallWinPercentages(null, responseText);
+            if (apiOverall && (Number.isFinite(apiOverall.pctA) || Number.isFinite(apiOverall.pctB))) {
+              setLlmOverallWin(apiOverall);
+            }
             responseText = normalizePercentsInText(responseText);
           } else if (!hadFromUser) {
             // Only reset if we didn't already capture from user's question
             setAnalyticsView(null);
             setWinPhaseStats(null);
             setLlmPhaseStats(null);
+            setLlmOverallWin(null);
           }
         }
         // Add bot message after any normalization, formatted for readability
@@ -1627,20 +1923,32 @@ export default function Playground() {
           <div className={styles.videoControlsContainer}>
             {/* Dropzone Section */}
             <div>
-            <div className={styles.dropzone}>
-  <label htmlFor="video-select" className={styles.dropzoneCaption} style={{ width: '100%', textAlign: 'center' }}>Select Video</label>
-  <select
-    id="video-select"
-    className={styles.rallyDropdown}
-    style={{ width: '60%', marginTop: '12px' }}
-    value={selectedVideo}
-    onChange={handleVideoChange}
-  >
-    {VIDEO_OPTIONS.map(opt => (
-      <option key={opt.value} value={opt.value}>{opt.label}</option>
-    ))}
-  </select>
-</div>
+            <div
+              className={`${styles.dropzone} ${selectedVideo && selectedVideo !== 'none' ? styles.dropzoneSelected : ''}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                if (!selectedVideo || selectedVideo === 'none') setShowSelectVideoDialog(true);
+                else setShowConfirmChangeVideo(true);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (!selectedVideo || selectedVideo === 'none') setShowSelectVideoDialog(true);
+                  else setShowConfirmChangeVideo(true);
+                }
+              }}
+            >
+              <div className={styles.dropzoneCaption} style={{ width: '100%', textAlign: 'center' }}>
+                {(() => {
+                  const label = Array.isArray(VIDEO_OPTIONS)
+                    ? (VIDEO_OPTIONS.find(opt => opt?.value === selectedVideo)?.label || selectedVideo)
+                    : selectedVideo;
+                  const hasSelection = selectedVideo && selectedVideo !== 'none';
+                  return hasSelection ? (label || 'Selected Video') : 'Select Video';
+                })()}
+              </div>
+            </div>
             {/* Controls Section */}
             <div className={styles.controlsSection}>
   {/* Player Tracking Visualization moved to right section */}
@@ -1731,10 +2039,7 @@ export default function Playground() {
                   <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="cumDialogTitle">
                     <div className={styles.confirmDialog}>
                       <div className={styles.dialogIcon} aria-hidden>
-                        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-                          <circle className="dialogIconCircle" cx="32" cy="32" r="30" fill="#eafaf0" />
-                          <path className="dialogIconLine" d="M20 32l8 8 16-16" stroke="#1db954" strokeWidth="4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
+                        <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
                       </div>
                       <h3 id="cumDialogTitle" className={styles.dialogTitle}>Select Two Rallies</h3>
                       <p className={styles.dialogMessage}>Select two rallies to view their cumulative stats.</p>
@@ -1752,14 +2057,15 @@ export default function Playground() {
               <div className={styles.videoWrapper}>
                 {/* Always define refs at the top level to avoid conditional hook calls */}
                 {selectedVideo !== 'none' && (() => {
-                  const videoOption = VIDEO_OPTIONS.find(opt => opt.value === selectedVideo);
-                  return videoOption ? (
+                  const videoOption = allVideoOptions.find(opt => opt.value === selectedVideo);
+                  const src = videoOption ? getVideoUrlFor(videoOption) : null;
+                  return (videoOption && src) ? (
                     <Html5VideoPlayer
                       key={selectedVideo}
                       videoId={selectedVideo}
                       env={"standalone"}
                       videoLoaded={true}
-                      videoContent={{ videoContentUrl: videoOption.videoPath }}
+                      videoContent={{ videoContentUrl: src }}
                       standAloneFeedbacks={standaloneAnnotations}
                       annotations={[...(Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []), ...(Array.isArray(coachFeedbacks) ? coachFeedbacks : [])]}
                       setAnnotations={() => {}}
@@ -1771,27 +2077,81 @@ export default function Playground() {
                       videoRef={videoRef}
                       isPlayerSide={true}
                       showAnnotations={true}
-                      videoKey={videoOption.videoPath}
+                      videoKey={src}
                       currentTime={videoSeekTime}
                       setCurrentTime={() => {}} // Required prop but we don't need to track time changes
                     />
-                  ) : null;
+                  ) : (
+                    <div style={{padding: 12, color: '#6b7280'}}>
+                      Remote video URL not configured for "{selectedVideo}". Please select another video.
+                    </div>
+                  );
                 })()}
               </div>
               {/* Player Tracking Visualization has been moved to the right section */}
               <div className={styles.matchStats}>
-                 {checkboxes.coach ? (
-                   <CoachFeedbackPanel
-                    styles={styles}
-                    {...coachFeedbackHook}
-                    handleSaveCoachFeedback={handleSaveCoachFeedback}
-                    handleDeleteFeedback={handleDeleteCoachFeedback}
-                    activeId={activeFeedbackId}
-                  />
+                 {checkboxes.coach && selectedVideo && selectedVideo !== 'none' ? (
+                   <div className={cfStyles.sidebar}>
+                     {/* Composer controls (text + voice) EXACT markup from CreateFeedback for matching styles */}
+                     <h4>Add Feedback</h4>
+                     <div className={cfStyles.feedback_input_container}>
+                       <textarea
+                         value={coachFeedbackHook.coachFeedbackText}
+                         onChange={(e) => coachFeedbackHook.setCoachFeedbackText(e.target.value)}
+                         placeholder="Feedback"
+                       />
+                       <button
+                         className={`${cfStyles.audio_button} ${coachFeedbackHook.isRecording ? cfStyles.recording : ''}`}
+                         onClick={coachFeedbackHook.isRecording ? coachFeedbackHook.handleStopRecording : coachFeedbackHook.handleStartRecording}
+                         title={coachFeedbackHook.isRecording ? 'Stop Recording' : 'Start Recording'}
+                       >
+                         <FaMicrophone />
+                       </button>
+                     </div>
+                    {coachFeedbackHook.audioComment && (
+                      <div className={cfStyles.audio_preview}>
+                        <audio
+                          controls
+                          src={coachFeedbackHook.audioComment}
+                          onPlay={(e) => handleAudioPlay(e.target, { _id: 'preview' })}
+                        />
+                        <button
+                          className={cfStyles.delete_button}
+                          onClick={coachFeedbackHook.handleDeleteAudio}
+                          title="Remove audio"
+                        >
+                          <FaTrashIcon />
+                        </button>
+                      </div>
+                    )}
+                    <button
+                      className={cfStyles.save_button}
+                      onClick={handleSaveCoachFeedback}
+                      disabled={!(coachFeedbackHook.coachFeedbackText?.trim() || coachFeedbackHook.audioComment)}
+                      title="Save Feedback"
+                    >
+                      Save Feedback
+                    </button>
+                     {/* Sidebar: reuse CreateFeedback styles via FeedbackList */}
+                     <FeedbackList
+                       annotations={Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []}
+                       clearAllFeedbacks={clearAllFeedbacks}
+                       loading={feedbackLoading}
+                       editingCommentId={editingCommentId}
+                       editedCommentText={editedCommentText}
+                       setEditingCommentId={setEditingCommentId}
+                       setEditedCommentText={setEditedCommentText}
+                       handleUpdateComment={handleUpdateComment}
+                       handleDeleteClick={handleDeleteClick}
+                       handleAudioPlay={handleAudioPlay}
+                       currentTime={(() => { try { return Number(videoRef?.current?.currentTime) || 0; } catch { return 0; } })()}
+                       showClearButton={true}
+                     />
+                   </div>
                  ) : (
-                   <>
-                     <h3>Match Statistics</h3>
-                     {(!selectedVideo || selectedVideo === 'none') && (
+                  <>
+                    <h3>Match Statistics</h3>
+                    {(!selectedVideo || selectedVideo === 'none') && (
                        <div className={styles.emptyWrapper}>
                          <div className={styles.emptyState}>
                            <div className={styles.emptyBadge}>Match Stats</div>
@@ -1964,26 +2324,11 @@ export default function Playground() {
                   ) : (
                     <div key={i} className={styles.botMsg}>
                       <div className={styles.botMsgContent}>
-                        {renderStructuredMessage(msg.text)}
+                        {renderStructuredMessage(msg.text, styles)}
                       </div>
                     </div>
                   )
                 ))}
-                {chatLoading && (
-                  <div className={styles.botMsg}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ 
-                        width: '16px', 
-                        height: '16px', 
-                        border: '2px solid #ccc', 
-                        borderTop: '2px solid #007bff', 
-                        borderRadius: '50%', 
-                        animation: 'spin 1s linear infinite' 
-                      }}></div>
-                      Processing your question...
-                    </div>
-                  </div>
-                )}
                 <div ref={chatEndRef} />
               </div>
             </div>
@@ -2001,7 +2346,14 @@ export default function Playground() {
                 type="submit"
                 disabled={chatLoading}
               >
-                {chatLoading ? 'Processing...' : 'Search'}
+                {chatLoading ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    Processing...
+                    <AnalysisCanvasLoader size={18} dotColor="#ffffff" />
+                  </span>
+                ) : (
+                  'Search'
+                )}
               </button>
             </form>
           </div>
@@ -2010,10 +2362,18 @@ export default function Playground() {
         {/* Right Section */}
         <div className={styles.rightSection}>
           {/* Heading for analytics/response */}
-          <div className={styles.responseHeading}>
-            <h2>ANALYSIS</h2>
-            <div className={styles.headingUnderline}></div>
-          </div>
+            <div className={styles.responseHeading}>
+              <div className={styles.titleRow}>
+                <span className={styles.loaderGhost} aria-hidden="true" />
+                <h2>ANALYSIS</h2>
+                <span className={styles.loaderSlot}>
+                  {chatLoading && (
+                    <AnalysisCanvasLoader size={34} dotColor="#1db954" />
+                  )}
+                </span>
+              </div>
+              <div className={styles.headingUnderline}></div>
+            </div>
           <div className={styles.rightScroll} ref={rightScrollRef}>
             {/* Right-section Empty State */}
             {(!selectedVideo || selectedVideo === 'none') && !analyticsView && chat.length === 0 && (
@@ -2047,51 +2407,90 @@ export default function Playground() {
                     </button>
                   </div>
                 </div>
-                {/* Landing-only Select Video Modal (duplicate here so it renders when triggered from right-section) */}
-                {showSelectVideoDialog && (!selectedVideo || selectedVideo === 'none') && (
-                  <div className={styles.dialogOverlay} onClick={() => setShowSelectVideoDialog(false)}>
-                    <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
-                      <div className={styles.dialogIcon} aria-hidden>
-                        <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle className="dialogIconCircle" cx="24" cy="24" r="22" />
-                          <path className="dialogIconLine" d="M16 24h16" strokeWidth="3" strokeLinecap="round" />
-                          <circle className="dialogIconDot" cx="24" cy="24" r="2" />
-                        </svg>
-                      </div>
-                      <div className={styles.dialogTitle}>Select a Video</div>
-                      <div className={styles.dialogMessage}>Pick a sample match to explore analytics, or add your own.</div>
-                      <div style={{maxHeight: '40vh', overflowY: 'auto', width: '100%', marginBottom: 12}}>
-                        {Array.isArray(VIDEO_OPTIONS) && VIDEO_OPTIONS.length > 0 ? (
-                          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12}}>
-                            {VIDEO_OPTIONS.map((opt) => (
-                              <button
-                                key={opt.value}
-                                type="button"
-                                onClick={() => { try { setSelectedVideo(opt.value); } finally { setShowSelectVideoDialog(false); } }}
-                                style={{
-                                  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6,
-                                  background: '#f7f8fa', border: '1px solid #e2e4ea', borderRadius: 12, padding: 12,
-                                  textAlign: 'left', cursor: 'pointer'
-                                }}
-                              >
-                                <div style={{fontWeight: 700, color: '#111827'}}>{opt.label || opt.value}</div>
-                                <div style={{fontSize: 12, color: '#4b5563'}}>{opt.summaryPath ? 'Has summary data' : 'No summary found'}</div>
-                              </button>
-                            ))}
-                          </div>
-                        ) : (
-                          <div style={{textAlign: 'center', color: '#6b7280'}}>No sample videos configured.</div>
-                        )}
-                      </div>
-                      <div className={styles.dialogActions}>
-                        <button className={styles.dialogCancelBtn} type="button" onClick={() => setShowSelectVideoDialog(false)}>Close</button>
-                      </div>
-                    </div>
+              </div>
+            )}
+            
+            {/* Select Video Modal (always mounted at root of right section) */}
+            {showSelectVideoDialog && (
+              <div className={styles.dialogOverlay} onClick={() => setShowSelectVideoDialog(false)}>
+                <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
+                  <div className={styles.dialogIcon} aria-hidden>
+                    <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
                   </div>
-                )}
+                  <div className={styles.dialogTitle}>Select a Video</div>
+                  <div className={styles.dialogMessage}>Pick a sample match to explore analytics, or add your own.</div>
+                  <div style={{maxHeight: '40vh', overflowY: 'auto', width: '100%', marginBottom: 12}}>
+                    {Array.isArray(allVideoOptions) && allVideoOptions.length > 0 ? (
+                      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12}}>
+                        {allVideoOptions.map((opt) => (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => handleSelectVideo(opt)}
+                            style={{
+                              display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6,
+                              background: '#f7f8fa', border: '1px solid #e2e4ea', borderRadius: 12, padding: 12,
+                              textAlign: 'left', cursor: 'pointer'
+                            }}
+                          >
+                            <div style={{fontWeight: 700, color: '#111827'}}>{opt.label || opt.value}</div>
+                            <div style={{fontSize: 12, color: '#4b5563'}}>{opt.summaryPath ? 'Has summary data' : 'No summary found'}</div>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{textAlign: 'center', color: '#6b7280'}}>No sample videos configured.</div>
+                    )}
+                  </div>
+                  <div className={styles.dialogActions}>
+                    <button className={styles.dialogCancelBtn} type="button" onClick={() => setShowSelectVideoDialog(false)}>Close</button>
+                  </div>
+                </div>
               </div>
             )}
 
+            {/* Confirm change video Modal (always mounted) */}
+            {showConfirmChangeVideo && (
+              <div className={styles.dialogOverlay} onClick={() => setShowConfirmChangeVideo(false)}>
+                <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
+                  <div className={styles.dialogIcon} aria-hidden>
+                    <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
+                  </div>
+                  <div className={styles.dialogTitle}>Change Video?</div>
+                  <div className={styles.dialogBody} style={{ marginTop: 8 }}>
+                    Do you really want to close this video and open a new one?
+                  </div>
+                  <div className={styles.dialogActions}>
+                    <button
+                      className={styles.dialogCancelBtn}
+                      type="button"
+                      onClick={() => setShowConfirmChangeVideo(false)}
+                    >No</button>
+                    <button
+                      className={styles.dialogConfirmBtn}
+                      type="button"
+                      onClick={() => {
+                        try {
+                          const el = videoRef?.current;
+                          if (el && typeof el.currentTime === 'number') {
+                            try { el.pause(); } catch {}
+                            el.currentTime = 0;
+                          }
+                          const player = playerRef?.current;
+                          if (player && typeof player.currentTime === 'function') {
+                            try { player.pause(); } catch {}
+                            player.currentTime(0);
+                          }
+                        } catch {}
+                        setShowConfirmChangeVideo(false);
+                        setShowSelectVideoDialog(true);
+                      }}
+                    >Yes</button>
+                  </div>
+                </div>
+              </div>
+            )}
+            
           {/* Win Percentage Card (query-driven) */}
           {analyticsView === 'win_percentage' && (() => {
             const { p1, p2 } = getPlayerNames();
@@ -2143,6 +2542,19 @@ export default function Playground() {
                     <div className={styles.statRow}>
                       <span className={styles.statLabel}>{p2}</span>
                       <span className={styles.statValue}>{`${Number(overall?.pctB ?? 0).toFixed(1)}%`} ({overall.winsB ?? 0}/{overall.total ?? 0})</span>
+                    </div>
+                  </div>
+                )}
+                {/* Overall percentages from Chat (two inputs) */}
+                {llmOverallWin && (
+                  <div className={styles.statGroup} style={{ marginBottom: 8 }}>
+                    <div className={styles.statRow}>
+                      <span className={styles.statLabel}>{`${p1} (from Chat)`}</span>
+                      <span className={styles.statValue}>{formatPct1(llmOverallWin.pctA ?? 0)}</span>
+                    </div>
+                    <div className={styles.statRow}>
+                      <span className={styles.statLabel}>{`${p2} (from Chat)`}</span>
+                      <span className={styles.statValue}>{formatPct1(llmOverallWin.pctB ?? 0)}</span>
                     </div>
                   </div>
                 )}

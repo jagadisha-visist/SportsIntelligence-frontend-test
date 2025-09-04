@@ -26,7 +26,7 @@ export const VIDEO_OPTIONS = [
     coordinatesPath: '/playground/video1/coordinates/video1_rally.csv',
     hitsPath: '/playground/video1/coordinates/video1_hits.csv',
     // Backend post/document ID for this video. Replace null with a real ID string.
-    postId: null
+    postId: '68b91ed3877a1c20be059978'
   },
   { 
     value: 'video3',
@@ -37,7 +37,7 @@ export const VIDEO_OPTIONS = [
     coordinatesPath: '/playground/video3/coordinates/video3_rally.csv',
     hitsPath: '/playground/video3/coordinates/video3_hits.csv',
     // Backend post/document ID for this video. Replace null with a real ID string.
-    postId: null
+    postId: '68b91efc877a1c20be0599d4'
   },
   { 
     value: 'video5',
@@ -48,7 +48,7 @@ export const VIDEO_OPTIONS = [
     coordinatesPath: '/playground/video5/coordinates/video5_rally.csv',
     hitsPath: '/playground/video5/coordinates/video5_hits.csv',
     // Backend post/document ID for this video. Replace null with a real ID string.
-    postId: null
+    postId: '68b91f1e877a1c20be059a32'
   },
   { 
     value: 'video11',
@@ -59,7 +59,7 @@ export const VIDEO_OPTIONS = [
     coordinatesPath: '/playground/video11/coordinates/video11_rally.csv',
     hitsPath: '/playground/video11/coordinates/video11_hits.csv',
     // Backend post/document ID for this video. Replace null with a real ID string.
-    postId: null
+    postId: '68b91f39877a1c20be059a92'
   },
   
   // Add more videos following the same structure

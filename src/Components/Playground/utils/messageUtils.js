@@ -81,6 +81,22 @@ export const formatResponseMessage = (response, rawText, helpers) => {
     const { rallies, matchStats, getPlayerNames } = helpers || {};
     const { p1, p2 } = (typeof getPlayerNames === 'function' ? getPlayerNames() : { p1: 'Player A', p2: 'Player B' });
 
+    // If a summary is present, only show the summary
+    const respSummary = (
+      response?.summary ||
+      response?.analytics?.summary ||
+      response?.search_results?.summary ||
+      null
+    );
+    if (typeof respSummary === 'string' && respSummary.trim()) {
+      return respSummary.trim();
+    }
+    // Also support raw text starting with `summary:`
+    const m = String(rawText || '').match(/^\s*summary\s*:\s*(.+)$/i);
+    if (m && m[1]) {
+      return m[1].trim();
+    }
+
     const extractRallyIdsFromText = (text) => {
       if (!text) return [];
       try {
@@ -142,6 +158,35 @@ export const formatResponseMessage = (response, rawText, helpers) => {
 
     const lines = [];
 
+    // Utilities for consistent formatting
+    const prettyPct = (v) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? `${Math.max(0, Math.min(100, n)).toFixed(0)}%` : '-';
+    };
+
+    const valOrDash = (v) => (v === null || v === undefined || v === '' ? '-' : String(v));
+
+    // Extract overall win percentages from a variety of shapes
+    const extractOverall = (obj) => {
+      if (!obj || typeof obj !== 'object') return null;
+      const candidates = [
+        obj?.search_results?.win_percentage_overall,
+        obj?.win_percentage_overall,
+        obj?.search_results?.analytics?.win_percentage_overall,
+        obj?.analytics?.win_percentage_overall,
+        obj?.overall_win,
+        obj?.overall,
+      ].filter(Boolean);
+      for (const c of candidates) {
+        if (c && typeof c === 'object') {
+          const A = c?.A ?? c?.a ?? c?.p1 ?? c?.player_1 ?? c?.pctA ?? c?.pct_a ?? c?.playerA;
+          const B = c?.B ?? c?.b ?? c?.p2 ?? c?.player_2 ?? c?.pctB ?? c?.pct_b ?? c?.playerB;
+          if (A != null || B != null) return { A, B };
+        }
+      }
+      return null;
+    };
+
     // Section: Rally details if we can resolve rally objects
     if (rallyIds.length) {
       lines.push('Rallies:');
@@ -171,16 +216,98 @@ export const formatResponseMessage = (response, rawText, helpers) => {
     );
     if (phases && typeof phases === 'object') {
       lines.push('', 'Win Percentage by Phase:');
-      const pretty = (v) => {
-        const n = Number(v);
-        return Number.isFinite(n) ? `${Math.max(0, Math.min(100, n)).toFixed(0)}%` : '-';
-      };
       for (const [key, val] of Object.entries(phases)) {
         const A = val?.A ?? val?.a ?? val?.p1 ?? val?.player_1 ?? val?.pctA ?? val?.pct_a ?? val?.playerA;
         const B = val?.B ?? val?.b ?? val?.p2 ?? val?.player_2 ?? val?.pctB ?? val?.pct_b ?? val?.playerB;
-        lines.push(`- ${key}: ${p1} ${pretty(A)} | ${p2} ${pretty(B)}`);
+        lines.push(`- ${key}: ${p1} ${prettyPct(A)} | ${p2} ${prettyPct(B)}`);
       }
     }
+
+    // Section: Overall win percentages if present
+    const overall = extractOverall(response);
+    if (overall) {
+      lines.push('', 'Win Percentage (Overall):');
+      lines.push(`- ${p1}: ${prettyPct(overall.A)}`);
+      lines.push(`- ${p2}: ${prettyPct(overall.B)}`);
+    }
+
+    // Common additional sections often returned by LLMs/APIs
+    const addListSection = (title, arr) => {
+      if (Array.isArray(arr) && arr.length) {
+        lines.push('', `${title}:`);
+        for (const item of arr) {
+          if (item && typeof item === 'object') {
+            // Compact object preview
+            const preview = Object.entries(item)
+              .slice(0, 4)
+              .map(([k, v]) => `${k}: ${typeof v === 'number' ? v : (typeof v === 'object' ? JSON.stringify(v) : String(v))}`)
+              .join(', ');
+            lines.push(`- ${preview}`);
+          } else {
+            lines.push(`- ${String(item)}`);
+          }
+        }
+      }
+    };
+
+    addListSection('Key Events', response?.key_events || response?.events || response?.highlights);
+    addListSection('Recommendations', response?.recommendations || response?.coaching_points || response?.tips);
+    addListSection('Reasons', response?.reasons);
+    addListSection('Assumptions', response?.assumptions);
+
+    // Scalar meta info
+    const confidence = response?.confidence ?? response?.score ?? response?.certainty;
+    const notes = response?.notes ?? response?.summary_notes ?? response?.observations;
+    if (confidence != null) {
+      lines.push('', 'Confidence:');
+      lines.push(`- ${valOrDash(confidence)}`);
+    }
+    if (notes) {
+      lines.push('', 'Notes:');
+      if (Array.isArray(notes)) {
+        for (const n of notes) lines.push(`- ${String(n)}`);
+      } else {
+        lines.push(`- ${String(notes)}`);
+      }
+    }
+
+    // Catch-all pretty-printer for any remaining unknown fields
+    const KNOWN_KEYS = new Set([
+      'search_results','analytics','win_percentage_phases','win_percentage_overall','overall_win','overall','key_events','events','highlights','recommendations','coaching_points','tips','reasons','assumptions','confidence','score','certainty','notes','summary_notes','observations'
+    ]);
+    const printKV = (k, v, depth = 0) => {
+      if (v == null) return;
+      const indent = '  '.repeat(depth);
+      if (typeof v !== 'object') {
+        lines.push(`- ${indent}${k}: ${String(v)}`);
+        return;
+      }
+      const keys = Object.keys(v);
+      if (!keys.length) { lines.push(`- ${indent}${k}: {}`); return; }
+      // If simple object (primitives only and few keys), inline; else nested list
+      const isSimple = keys.length <= 5 && keys.every(kk => v[kk] == null || typeof v[kk] !== 'object');
+      if (isSimple) {
+        const parts = keys.map(kk => `${kk}: ${valOrDash(v[kk])}`).join(', ');
+        lines.push(`- ${indent}${k}: { ${parts} }`);
+      } else {
+        lines.push(`- ${indent}${k}:`);
+        for (const kk of keys) {
+          printKV(kk, v[kk], depth + 1);
+        }
+      }
+    };
+
+    const addCatchAll = (obj, title) => {
+      if (!obj || typeof obj !== 'object') return;
+      const entries = Object.entries(obj).filter(([k]) => !KNOWN_KEYS.has(k));
+      if (!entries.length) return;
+      lines.push('', `${title}:`);
+      for (const [k, v] of entries) printKV(k, v, 0);
+    };
+
+    addCatchAll(response?.analytics, 'Analytics Details');
+    addCatchAll(response?.search_results, 'Search Results Details');
+    addCatchAll(response, 'Other Details');
 
     // Fallback: if nothing was structured, return the raw text
     if (!lines.length) return String(rawText || '');

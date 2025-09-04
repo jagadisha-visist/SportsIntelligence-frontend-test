@@ -127,6 +127,70 @@ export const parsePhaseWinPercentages = (response, responseText) => {
 };
 
 /**
+ * Try to extract overall win percentages (A and B) from API response or raw text.
+ * Returns an object like { pctA: number, pctB: number } in [0,100] or null if not found.
+ */
+export const parseOverallWinPercentages = (response, responseText) => {
+  try {
+    // 1) Check structured fields if any exist in common locations
+    const candidate = (
+      response?.search_results?.win_percentage_overall ||
+      response?.win_percentage_overall ||
+      response?.search_results?.analytics?.win_percentage_overall ||
+      response?.analytics?.win_percentage_overall ||
+      null
+    );
+    const scalePct = (v) => {
+      const num = Number(v);
+      if (!Number.isFinite(num)) return null;
+      return num <= 1 ? num * 100 : num;
+    };
+    if (candidate && typeof candidate === 'object') {
+      const a = candidate?.A ?? candidate?.a ?? candidate?.p1 ?? candidate?.player_1 ?? candidate?.pctA ?? candidate?.playerA;
+      const b = candidate?.B ?? candidate?.b ?? candidate?.p2 ?? candidate?.player_2 ?? candidate?.pctB ?? candidate?.playerB;
+      const pctA = Math.max(0, Math.min(100, scalePct(a) ?? 0));
+      const pctB = Math.max(0, Math.min(100, scalePct(b) ?? 0));
+      if ((pctA || pctB) && Number.isFinite(pctA) && Number.isFinite(pctB)) return { pctA, pctB };
+    }
+
+    // 2) Parse from text heuristically
+    const text = String(responseText || '')
+      .replace(/[\u2012\u2013\u2014\u2015\u2212]/g, '-')
+      .replace(/\r\n/g, '\n');
+
+    // Strategy A: Look for explicit A: xx% and B: yy% in any order
+    const reAB = /A\s*[:\-]?\s*(\d{1,3}(?:\.\d+)?)%[\s\S]{0,160}?B\s*[:\-]?\s*(\d{1,3}(?:\.\d+)?)%/i;
+    const reBA = /B\s*[:\-]?\s*(\d{1,3}(?:\.\d+)?)%[\s\S]{0,160}?A\s*[:\-]?\s*(\d{1,3}(?:\.\d+)?)%/i;
+    let m = text.match(reAB);
+    if (m) {
+      const pctA = Math.max(0, Math.min(100, scalePct(m[1]) ?? 0));
+      const pctB = Math.max(0, Math.min(100, scalePct(m[2]) ?? 0));
+      return { pctA, pctB };
+    }
+    m = text.match(reBA);
+    if (m) {
+      const pctB = Math.max(0, Math.min(100, scalePct(m[1]) ?? 0));
+      const pctA = Math.max(0, Math.min(100, scalePct(m[2]) ?? 0));
+      return { pctA, pctB };
+    }
+
+    // Strategy B: Two percentages mentioned near keywords like "overall win", "win rate", etc.
+    const hintIdx = text.search(/overall\s*(?:win|winning|victory)\s*(?:rate|percentage|%)/i);
+    if (hintIdx >= 0) {
+      const windowText = text.slice(Math.max(0, hintIdx - 120), hintIdx + 240);
+      const percents = [...windowText.matchAll(/(\d{1,3}(?:\.\d+)?)%/g)].map(m => Number(m[1])).filter(Number.isFinite);
+      if (percents.length >= 2) {
+        const [a, b] = percents;
+        const pctA = Math.max(0, Math.min(100, scalePct(a) ?? 0));
+        const pctB = Math.max(0, Math.min(100, scalePct(b) ?? 0));
+        return { pctA, pctB };
+      }
+    }
+  } catch {}
+  return null;
+};
+
+/**
  * Format number with unit if present
  */
 export const fmt = (val, unit) => {
