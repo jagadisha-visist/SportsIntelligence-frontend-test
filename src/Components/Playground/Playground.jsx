@@ -369,6 +369,8 @@ export default function Playground() {
   const [llmPhaseStats, setLlmPhaseStats] = useState(null);
   // Overall win % parsed directly from latest LLM chat text (two percentages)
   const [llmOverallWin, setLlmOverallWin] = useState(null);
+  // When true, force showing only the overall win-rate chart (no phase breakdown)
+  const [forceOverallWinOnly, setForceOverallWinOnly] = useState(false);
   // Chat loading state
   const [chatLoading, setChatLoading] = useState(false);
   // Tracking visualization UI controls
@@ -814,6 +816,7 @@ export default function Playground() {
     setWinStats(null);
     setWinPhaseStats(null);
     setLlmPhaseStats(null);
+    setForceOverallWinOnly(false);
   }, [selectedVideo]);
 
   // Load persisted coach feedbacks for the selected video (CreateFeedback parity)
@@ -1583,6 +1586,8 @@ export default function Playground() {
         setCurrentRallyId(null);
         setWinPhaseStats(null);
         setLlmPhaseStats(fromUser);
+        // If user provided phase-wise percentages, prefer showing phase chart
+        setForceOverallWinOnly(false);
       }
       // Also parse overall A/B win % directly from the question, if present
       const overallFromUser = parseOverallWinPercentages(null, q);
@@ -1623,12 +1628,15 @@ export default function Playground() {
           if (apiPhases && Array.isArray(apiPhases) && apiPhases.length) {
             setWinPhaseStats(apiPhases);
             setLlmPhaseStats(apiPhases);
+            // Phase data present: ensure phase chart is allowed to render
+            setForceOverallWinOnly(false);
           } else {
             setWinPhaseStats(null);
             // Try parsing directly from the response text
             const fromText = parsePhaseWinPercentages(null, responseText);
             if (fromText && fromText.length) {
               setLlmPhaseStats(fromText);
+              setForceOverallWinOnly(false);
             } else if (!hadFromUser) {
               // Only clear if we didn't already parse from user's message
               setLlmPhaseStats(null);
@@ -1651,6 +1659,7 @@ export default function Playground() {
             setCurrentRallyId(null);
             setWinPhaseStats(null);
             setLlmPhaseStats(fromText);
+            setForceOverallWinOnly(false);
             // Also parse any overall two-number win % if present
             const apiOverall = parseOverallWinPercentages(response, responseText) || parseOverallWinPercentages(null, responseText);
             if (apiOverall && (Number.isFinite(apiOverall.pctA) || Number.isFinite(apiOverall.pctB))) {
@@ -1686,7 +1695,7 @@ export default function Playground() {
               const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
               const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
               const all = Array.from(new Set([...jsonIds, ...csvIds])).sort((a,b) => a-b);
-              if (all.length >= 1) {
+              if (all.length >= 2) {
                 const first = all[0];
                 const last = all[all.length - 1];
                 setCompareClicked(true);
@@ -1694,6 +1703,12 @@ export default function Playground() {
                 // Enable all visuals cumulatively; data table section (already present) will use this range
                 setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
                 setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
+                // For cumulative stats, show overall win percentage chart (no phases)
+                setAnalyticsView('win_percentage');
+                setCurrentRallyId(null);
+                setWinPhaseStats(null);
+                setLlmPhaseStats(null);
+                setForceOverallWinOnly(true);
                 try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
                 return; // handled cumulative stats intent
               }
@@ -1772,6 +1787,14 @@ export default function Playground() {
           // If no rally IDs were returned but user asked for tracking, show something sensible
           // Prefer currentRallyId; else pick the smallest available from JSON/CSV
           const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+          // If cumulative intent, also ensure overall-only win% table is shown
+          if (isCumulativeStatsIntent) {
+            setAnalyticsView('win_percentage');
+            setCurrentRallyId(null);
+            setWinPhaseStats(null);
+            setLlmPhaseStats(null);
+            setForceOverallWinOnly(true);
+          }
           const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
           const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
           const all = Array.from(new Set([...jsonIds, ...csvIds])).sort((a,b) => a-b);
@@ -2645,11 +2668,97 @@ export default function Playground() {
               };
             });
             const overall = winStats || computeWinPercentages();
-            if (!Array.isArray(phases) || phases.length === 0) {
+            if (forceOverallWinOnly || !Array.isArray(phases) || phases.length === 0) {
+              // No phase breakdown available. Show a simple overall win-rate chart.
+              // Derive counts and percentages from best available source
+              let counts = null;
+              if (overall && (Number.isFinite(overall?.winsA) || Number.isFinite(overall?.winsB))) {
+                counts = { winsA: Number(overall.winsA)||0, winsB: Number(overall.winsB)||0, total: Number(overall.total)||0 };
+              } else if (Array.isArray(fetchedRallyIds) && fetchedRallyIds.length === 2) {
+                try {
+                  const csum = computeCumulativeStats(fetchedRallyIds[0], fetchedRallyIds[1]);
+                  if (csum && !csum.empty) {
+                    const winsA = Number(csum?.wins?.A)||0;
+                    const winsB = Number(csum?.wins?.B)||0;
+                    counts = { winsA, winsB, total: winsA + winsB };
+                  }
+                } catch {}
+              }
+              const aPct = Number(
+                llmOverallWin && llmOverallWin.pctA != null
+                  ? llmOverallWin.pctA
+                  : (counts && counts.total > 0 ? (100 * (counts.winsA || 0) / counts.total) : (overall?.pctA ?? 0))
+              );
+              const bPct = Number(
+                llmOverallWin && llmOverallWin.pctB != null
+                  ? llmOverallWin.pctB
+                  : (counts && counts.total > 0 ? (100 * (counts.winsB || 0) / counts.total) : (overall?.pctB ?? 0))
+              );
+              const clamp = (v) => Math.max(0, Math.min(100, Number.isFinite(v) ? v : 0));
+              try {
+                console.debug('[Win% OverallOnly]', {
+                  forceOverallWinOnly,
+                  p1, p2,
+                  counts,
+                  overall,
+                  llmOverallWin,
+                  aPct, bPct,
+                  fetchedRallyIds
+                });
+              } catch {}
               return (
                 <div className={styles.rallyDataSection}>
-                  <h3>Win Percentage by Phase</h3>
-                  <div className={styles.statRow}><span className={styles.statLabel}>Info</span><span className={styles.statValue}>No rally data available</span></div>
+                  <h3>{forceOverallWinOnly ? 'Cumulative Win Rate (Overall)' : 'Win Rate (Overall)'}</h3>
+                  {/* Overall summary text */}
+                  <div className={styles.statGroup} style={{ marginBottom: 8 }}>
+                    <div className={styles.statRow}>
+                      <span className={styles.statLabel}>{p1}</span>
+                      <span className={styles.statValue}>
+                        {`${clamp(aPct).toFixed(1)}%`}
+                        {counts ? ` (${counts.winsA || 0}/${counts.total || 0})` : (overall?.winsA != null && overall?.total != null ? ` (${overall.winsA}/${overall.total})` : '')}
+                      </span>
+                    </div>
+                    <div className={styles.statRow}>
+                      <span className={styles.statLabel}>{p2}</span>
+                      <span className={styles.statValue}>
+                        {`${clamp(bPct).toFixed(1)}%`}
+                        {counts ? ` (${counts.winsB || 0}/${counts.total || 0})` : (overall?.winsB != null && overall?.total != null ? ` (${overall.winsB}/${overall.total})` : '')}
+                      </span>
+                    </div>
+                  </div>
+                  {/* Two-bar chart for A vs B (hidden for cumulative-stats intent) */}
+                  {!forceOverallWinOnly && (
+                    <div className={styles.barChartWrapper}>
+                      <div className={styles.barChart}>
+                        <div className={styles.barContainer}>
+                          <div className={styles.barLabel}>{p1}</div>
+                          <div
+                            className={styles.bar}
+                            style={{
+                              height: `${clamp(aPct)}%`,
+                              background: '#1db954',
+                              borderRadius: '8px 8px 0 0',
+                              flex: 1,
+                            }}
+                            title={`${p1}: ${clamp(aPct).toFixed(1)}%${overall?.winsA != null && overall?.total != null ? ` (${overall.winsA}/${overall.total})` : ''}`}
+                          />
+                        </div>
+                        <div className={styles.barContainer}>
+                          <div className={styles.barLabel}>{p2}</div>
+                          <div
+                            className={styles.bar}
+                            style={{
+                              height: `${clamp(bPct)}%`,
+                              background: '#3b82f6',
+                              borderRadius: '8px 8px 0 0',
+                              flex: 1,
+                            }}
+                            title={`${p2}: ${clamp(bPct).toFixed(1)}%${overall?.winsB != null && overall?.total != null ? ` (${overall.winsB}/${overall.total})` : ''}`}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             }
