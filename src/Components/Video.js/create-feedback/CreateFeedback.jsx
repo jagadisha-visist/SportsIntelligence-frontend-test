@@ -130,7 +130,6 @@ const CreateFeedback = () => {
   // Remove all localStorage dependencies
   const [positionUpdateTrigger, setPositionUpdateTrigger] = useState(0);
 
-
   const [onceTimeAnnotaions, setOnceTimeAnnotaions] = useState([]);
   const [audioComment, setAudioComment] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -187,7 +186,7 @@ const CreateFeedback = () => {
   const { data: videoData, isStarted: isVideoDataLoading, totalNumberOfRecords } = useSelector(state => state.video.video);
 
   // Use totalNumberOfRecords directly from Redux state - same as Pending.js
-  const actualTotalCount = totalNumberOfRecords || 0
+  const actualTotalCount = totalRecords || totalNumberOfRecords || 0
 
   // Calculate total pages based on total count divided by limit
   let totalNumberOfPages = Math.ceil(actualTotalCount / VIDEO_SEARCH_API_LIMIT);
@@ -251,6 +250,22 @@ const CreateFeedback = () => {
   // Calculate button disabled state based on current video's AI feedback state
   const isGetAiFeedbackButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback') || effectiveAiFeedbackState !== AI_FEEDBACK_CREATED;
   const isDownloadReportButtonDisabled = !localStorage.getItem("exclusiveFeaturesEnabled")?.includes('Generate AI Feedback');
+
+  // Minimal fix: On page reload, if AI feedback is already reviewed, hydrate annotations immediately
+  useEffect(() => {
+    const hydrateIfReviewed = async () => {
+      try {
+        if (effectiveAiFeedbackState === AI_FEEDBACK_REVIEWED && !aiFeedbackFetchedRef.current) {
+          const loaded = await loadExistingAiFeedbackData(0);
+          if (loaded !== false) {
+            aiFeedbackFetchedRef.current = true;
+          }
+        }
+      } catch (_) {}
+    };
+    hydrateIfReviewed();
+    // Only depends on state and videoId so it runs on reload/navigation
+  }, [effectiveAiFeedbackState, videoId]);
 
 
   const POLLING_INTERVAL_IN_SECS = 10000;
@@ -412,7 +427,8 @@ const CreateFeedback = () => {
 
   // Calculate global position - using actual video position in total dataset
   const calculateGlobalPosition = useCallback(() => {
-    const totalCount = totalRecords || actualTotalCount || 0;
+    const storedTotal = Number(localStorage.getItem('lastTotalInSearch_pending')) || 0;
+    const totalCount = totalRecords || actualTotalCount || (Array.isArray(videoData) ? videoData.length : 0) || storedTotal || 0;
 
     // Always calculate position based on current page and index
     const calculatedPosition = ((currentPage - 1) * VIDEO_SEARCH_API_LIMIT) + currentVideoIndex + 1;
@@ -428,7 +444,15 @@ const CreateFeedback = () => {
     }
 
     return { currentPosition: actualPosition, totalInSearch: totalCount };
-  }, [currentPage, currentVideoIndex, totalRecords, actualTotalCount]);
+  }, [currentPage, currentVideoIndex, totalRecords, actualTotalCount, videoData]);
+
+  // Minimal persistence: store last known total to use across reloads
+  useEffect(() => {
+    const currentTotals = totalRecords || actualTotalCount || (Array.isArray(videoData) ? videoData.length : 0) || 0;
+    if (currentTotals > 0) {
+      localStorage.setItem('lastTotalInSearch_pending', String(currentTotals));
+    }
+  }, [totalRecords, actualTotalCount, videoData]);
 
   // Function to load next page of videos and add to Redux
   const loadNextPageOfVideos = useCallback(async () => {
@@ -762,10 +786,10 @@ const CreateFeedback = () => {
 
   // Initialize navigation state when component mounts or video data changes
   useEffect(() => {
-    if (videoId && videoData?.length > 0 && actualTotalCount > 0) {
+    if (videoId && videoData?.length > 0) {
       initializeNavigationState();
     }
-  }, [videoId, videoData, actualTotalCount, initializeNavigationState]);
+  }, [videoId, videoData, initializeNavigationState]);
 
   // Sync Redux pagination state with current data
   useEffect(() => {
@@ -842,6 +866,20 @@ const CreateFeedback = () => {
             const data = await response.json();
             if (data.code === 200 && data.data && data.data.searchResults) {
               const videos = data.data.searchResults;
+
+              // Update pagination totals so counters reflect all pages (not just current page)
+              if (typeof data.data.totalNumberOfRecords === 'number') {
+                dispatch({
+                  type: 'pagination/updatePaginationFromResponse',
+                  payload: {
+                    totalRecords: data.data.totalNumberOfRecords,
+                    currentPage,
+                    searchTerm,
+                    sortOption,
+                    component: 'pending'
+                  }
+                });
+              }
 
               // Update Redux with the loaded data
               dispatch(updateVideoList({ videos }));
@@ -1266,6 +1304,8 @@ const CreateFeedback = () => {
             x2: annotation.markerDetails.coordinates.x2 || 0,
             y2: annotation.markerDetails.coordinates.y2 || 0,
           },
+          videoContainer: annotation.markerDetails.videoContainer,
+          size: annotation.markerDetails.size,
         },
         comments: annotation.comments.map((comment) => ({
           metaData: comment.metaData,
@@ -2167,9 +2207,16 @@ const CreateFeedback = () => {
                       <div className={styles.macos_spinner}></div>
                     ) : (
                       <>
-                        <span>{calculateGlobalPosition().currentPosition}</span>
-                        <span className={styles.macos_separator}>/</span>
-                        <span>{calculateGlobalPosition().totalInSearch}</span>
+                        {(() => {
+                          const pos = calculateGlobalPosition();
+                          return (
+                            <>
+                              <span>{pos.totalInSearch > 0 ? pos.currentPosition : '—'}</span>
+                              <span className={styles.macos_separator}>/</span>
+                              <span>{pos.totalInSearch > 0 ? pos.totalInSearch : '—'}</span>
+                            </>
+                          );
+                        })()}
 
                         <span className={styles.macos_page_info}>
                         </span>
