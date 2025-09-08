@@ -57,7 +57,7 @@ export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined
 // Default to current page protocol to avoid mixed-content when app is served over HTTPS.
 // Override with REACT_APP_BFF_API_URL for production (recommended to use an HTTPS domain with a valid cert).
 // Note: Host only, no port
-const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || '13.201.98.10';
+const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || '13.232.136.242';
 const PAGE_PROTOCOL = (typeof window !== 'undefined' && window.location && window.location.protocol)
   ? window.location.protocol
   : 'http:';
