@@ -253,8 +253,8 @@ export default function OccupancyHeatmapCanvas({
     // Draw legend in top-right inside the court area
     if (showLegend) {
       const legendPadding = 8;
-      const legendW = Math.min(240, courtPixelWidth * 0.55);
-      const legendH = 70;
+      const legendW = Math.min(200, courtPixelWidth * 0.32);
+      const legendH = 56;
       const legendX = courtPixelWidth - legendW - legendPadding;
       const legendY = legendPadding;
 
@@ -276,11 +276,11 @@ export default function OccupancyHeatmapCanvas({
       };
 
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.25)';
+      ctx.shadowColor = 'rgba(0,0,0,0.22)';
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 2;
       drawRoundedPanel(legendX, legendY, legendW, legendH, rr);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.fill();
       ctx.restore();
 
@@ -289,35 +289,38 @@ export default function OccupancyHeatmapCanvas({
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Items: Red - Most, Orange - Medium, Yellow - Least
-      const sw = 14, sh = 14, gap = 8;
+      // Items: Most, Medium, Least (colors indicated by swatches)
+      const sw = 12, sh = 12, gap = 6;
       let lx = legendX + legendPadding;
-      let ly = legendY + legendPadding + 6;
+      let ly = legendY + legendPadding + 4;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.font = '12px sans-serif';
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.font = 'bold 10px sans-serif';
 
-      // Red - Most
+      // Red swatch - Most
       ctx.fillStyle = 'rgba(255,0,0,0.9)';
       ctx.fillRect(lx, ly - sh + 2, sw, sh);
-      ctx.fillStyle = '#111';
-      ctx.fillText('Red - Most', lx + sw + gap, ly);
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('Most', lx + sw + gap, ly);
 
-      // Orange - Medium
+      // Orange swatch - Medium
       lx = legendX + legendPadding;
       ly += sh + 6;
       ctx.fillStyle = 'rgba(255,165,0,0.9)';
       ctx.fillRect(lx, ly - sh + 2, sw, sh);
-      ctx.fillStyle = '#111';
-      ctx.fillText('Orange - Medium', lx + sw + gap, ly);
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('Medium', lx + sw + gap, ly);
 
-      // Yellow - Least
+      // Yellow swatch - Least
       lx = legendX + legendPadding;
       ly += sh + 6;
       ctx.fillStyle = 'rgba(255,255,0,0.9)';
       ctx.fillRect(lx, ly - sh + 2, sw, sh);
-      ctx.fillStyle = '#111';
-      ctx.fillText('Yellow - Least', lx + sw + gap, ly);
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('Least', lx + sw + gap, ly);
+      ctx.restore();
     }
 
     ctx.restore();

@@ -443,17 +443,17 @@ export default function PlayerTrackingCanvas({
 
     if (showLegend) {
       const legendPadding = 8;
-      const boxW = 180;
-      const boxH = 110;
+      const boxW = 70;
+      const boxH = 68;
       const boxX = courtPixelWidth - (boxW + legendPadding);
       const boxY = legendPadding;
 
       // Rounded panel with subtle shadow for consistency
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.25)';
+      ctx.shadowColor = 'rgba(0,0,0,0.22)';
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 2;
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
       ctx.beginPath();
       ctx.roundRect(boxX, boxY, boxW, boxH, 10);
       ctx.fill();
@@ -468,72 +468,80 @@ export default function PlayerTrackingCanvas({
       ctx.stroke();
       ctx.restore();
 
+      // Legend items (compact)
       ctx.save();
-      ctx.globalAlpha = 1;
-      ctx.font = '12px sans-serif';
+      ctx.globalAlpha = 0.95;
+      ctx.font = 'bold 10px sans-serif';
       ctx.textBaseline = 'middle';
-      let y = boxY + 20;
+      let y = boxY + 14;
       const xL = boxX + 12;
-      const xT = boxX + 48;
+      const xT = boxX + 40;
+      // Start marker
       ctx.beginPath();
       ctx.fillStyle = '#22C55E';
       ctx.strokeStyle = '#166534';
       ctx.lineWidth = 1.5;
-      ctx.arc(xL + 8, y, 6, 0, 2 * Math.PI);
+      ctx.arc(xL + 8, y, 5, 0, 2 * Math.PI);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#1f2937';
-      ctx.fillText('Initial Position', xT, y);
-      y += 20;
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('Start', xT, y);
+      y += 14;
+      // A path + arrow
       ctx.beginPath();
       ctx.strokeStyle = colors.A;
       ctx.lineWidth = 3;
       ctx.moveTo(xL, y);
-      ctx.lineTo(xL + 24, y);
+      ctx.lineTo(xL + 20, y);
       ctx.stroke();
       ctx.save();
-      ctx.translate(xL + 24, y);
+      ctx.translate(xL + 20, y);
       ctx.fillStyle = colors.A;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(-8, 5);
-      ctx.lineTo(-8, -5);
+      ctx.lineTo(-6, 4);
+      ctx.lineTo(-6, -4);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      ctx.fillText('Player A', xT, y);
-      y += 20;
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('A', xT, y);
+      y += 14;
+      // B path + arrow
       ctx.beginPath();
       ctx.strokeStyle = colors.B;
       ctx.lineWidth = 3;
       ctx.moveTo(xL, y);
-      ctx.lineTo(xL + 24, y);
+      ctx.lineTo(xL + 20, y);
       ctx.stroke();
       ctx.save();
-      ctx.translate(xL + 24, y);
+      ctx.translate(xL + 20, y);
       ctx.fillStyle = colors.B;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(-8, 5);
-      ctx.lineTo(-8, -5);
+      ctx.lineTo(-6, 4);
+      ctx.lineTo(-6, -4);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
-      ctx.fillText('Player B', xT, y);
-      y += 20;
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('B', xT, y);
+      y += 14;
+      // End marker (X)
       ctx.beginPath();
       ctx.strokeStyle = '#000000';
-      ctx.lineWidth = 2;
-      ctx.moveTo(xL + 2, y - 5);
-      ctx.lineTo(xL + 14, y + 7);
-      ctx.moveTo(xL + 14, y - 5);
-      ctx.lineTo(xL + 2, y + 7);
+      ctx.lineWidth = 1.5;
+      ctx.moveTo(xL + 2, y - 4);
+      ctx.lineTo(xL + 14, y + 6);
+      ctx.moveTo(xL + 14, y - 4);
+      ctx.lineTo(xL + 2, y + 6);
       ctx.stroke();
-      ctx.fillText('End Position', xT, y);
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('End', xT, y);
       ctx.restore();
     }
-
-
+    
+    
     ctx.restore(); // Restore context to pre-translation state
   }, [
     data,

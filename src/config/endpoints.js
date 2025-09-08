@@ -54,5 +54,11 @@ export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined
 // standalone url
 
 // BFF API endpoints
-export const BFF_API_BASE_URL = process.env.REACT_APP_BFF_API_URL || "http://13.201.98.10:8005";
+// Default to current page protocol to avoid mixed-content when app is served over HTTPS.
+// Override with REACT_APP_BFF_API_URL for production (recommended to use an HTTPS domain with a valid cert).
+const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || '13.201.98.10:8005';
+const PAGE_PROTOCOL = (typeof window !== 'undefined' && window.location && window.location.protocol)
+  ? window.location.protocol
+  : 'http:';
+export const BFF_API_BASE_URL = process.env.REACT_APP_BFF_API_URL || `${PAGE_PROTOCOL}//${DEFAULT_BFF_HOST}`;
 export const BFF_ANALYZE_API = `${BFF_API_BASE_URL}/analyze`;

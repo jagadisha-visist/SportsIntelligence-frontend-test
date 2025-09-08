@@ -604,8 +604,8 @@ export default function GridOccupancyCanvas({
     // Draw legend box in top-right inside court (optional)
     if (showLegend) {
       const legendPadding = 8;
-      const legendW = Math.min(160, courtPixelWidth * 0.4);
-      const legendH = 50;
+      const legendW = Math.min(140, courtPixelWidth * 0.20);
+      const legendH = 40;
       const legendX = courtPixelWidth - legendW - legendPadding;
       const legendY = legendPadding;
 
@@ -628,11 +628,11 @@ export default function GridOccupancyCanvas({
 
       // Shadowed fill
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.25)';
+      ctx.shadowColor = 'rgba(0,0,0,0.22)';
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 2;
       drawRoundedPanel(legendX, legendY, legendW, legendH, rr);
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.fill();
       ctx.restore();
 
@@ -643,26 +643,30 @@ export default function GridOccupancyCanvas({
       ctx.stroke();
 
       // Legend items
-      const sw = 14, sh = 14, gap = 8;
+      const sw = 12, sh = 12, gap = 6;
       let lx = legendX + legendPadding;
-      let ly = legendY + legendPadding + 6;
+      let ly = legendY + legendPadding + 4;
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.font = 'bold 10px sans-serif';
 
       // Player A - Shades of Red
       ctx.fillStyle = colorA(1);
       ctx.fillRect(lx, ly - sh + 2, sw, sh);
-      ctx.fillStyle = '#111';
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#0b0b0b';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.font = '12px sans-serif';
-      ctx.fillText('Player A', lx + sw + gap, ly);
+      ctx.fillText('A', lx + sw + gap, ly);
 
       // Player B - Shades of Pink/Purple
       lx = legendX + legendPadding;
       ly += sh + 6;
       ctx.fillStyle = colorB(1);
       ctx.fillRect(lx, ly - sh + 2, sw, sh);
-      ctx.fillStyle = '#111';
-      ctx.fillText('Player B', lx + sw + gap, ly);
+      ctx.fillStyle = '#0b0b0b';
+      ctx.fillText('B', lx + sw + gap, ly);
+      ctx.restore();
     }
 
     ctx.restore();
