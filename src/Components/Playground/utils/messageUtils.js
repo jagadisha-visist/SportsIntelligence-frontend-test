@@ -81,20 +81,16 @@ export const formatResponseMessage = (response, rawText, helpers) => {
     const { rallies, matchStats, getPlayerNames } = helpers || {};
     const { p1, p2 } = (typeof getPlayerNames === 'function' ? getPlayerNames() : { p1: 'Player A', p2: 'Player B' });
 
-    // If a summary is present, only show the summary
-    const respSummary = (
-      response?.summary ||
-      response?.analytics?.summary ||
-      response?.search_results?.summary ||
+    // Prefer Response_text fields from API over any summary fields
+    const respText = (
+      response?.Response_text ||
+      response?.response_text ||
+      response?.search_results?.Response_text ||
+      response?.search_results?.response_text ||
       null
     );
-    if (typeof respSummary === 'string' && respSummary.trim()) {
-      return respSummary.trim();
-    }
-    // Also support raw text starting with `summary:`
-    const m = String(rawText || '').match(/^\s*summary\s*:\s*(.+)$/i);
-    if (m && m[1]) {
-      return m[1].trim();
+    if (typeof respText === 'string' && respText.trim()) {
+      rawText = respText.trim();
     }
 
     const extractRallyIdsFromText = (text) => {

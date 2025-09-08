@@ -1575,6 +1575,8 @@ export default function Playground() {
     // Detect intents from quick tags or free-form queries
     const isTrackingIntent = /\b(player\s*tracking|tracking data|movement\s*(?:trail|path)|trajectory)\b/i.test(q);
     const isHeatmapIntent = /\b(heat\s*map|heatmap|player\s*moving\s*heat\s*map|occupancy\s*heat\s*map)\b/i.test(q);
+    // Intent: user asks why a player lost the match -> show only overall win percentage
+    const isWhyLoseIntent = /\bwhy\b[^?]*\bplayer\b[^?]*\b(lose|lost)\b[^?]*\bmatch\b/i.test(q);
     const isCumulativeStatsIntent = /\b(cumulative\s*stats?|show\s*me\s*cumulative\s*stats?)\b/i.test(q);
     // If the question itself includes phase percentages, parse and display immediately
     let hadFromUser = false;
@@ -1586,8 +1588,8 @@ export default function Playground() {
         setCurrentRallyId(null);
         setWinPhaseStats(null);
         setLlmPhaseStats(fromUser);
-        // If user provided phase-wise percentages, prefer showing phase chart
-        setForceOverallWinOnly(false);
+        // If user provided phase-wise percentages, prefer showing phase chart unless pinned overall-only
+        if (!isWhyLoseIntent) setForceOverallWinOnly(false);
       }
       // Also parse overall A/B win % directly from the question, if present
       const overallFromUser = parseOverallWinPercentages(null, q);
@@ -1614,40 +1616,46 @@ export default function Playground() {
       // Call BFF API
       const response = await analyzeRally(requestData);
       if (response?.success) {
-        let responseText = response.search_results?.response_text || response.summary || 'No specific information found for your query.';
+        let responseText = (
+          response?.Response_text ||
+          response?.response_text ||
+          response?.search_results?.Response_text ||
+          response?.search_results?.response_text ||
+          'No specific information found for your query.'
+        );
         // Detect if user asked for win percentage
         const lowerQ = `${q} ${responseText}`.toLowerCase();
-        const askedWinPct = /win\s*percentage|win\s*%|winning\s*percentage|win\s*rate/.test(lowerQ);
+        const askedWinPct = /win\s*percentage|win\s*%|winning\s*percentage|win\s*rate/.test(lowerQ) || isWhyLoseIntent;
         if (askedWinPct) {
           setAnalyticsView('win_percentage');
           setCurrentRallyId(null); // suppress rally card if showing win %
           const stats = computeWinPercentages();
           setWinStats(stats);
+          // For "why did player lose" intent, force overall-only view
+          if (isWhyLoseIntent) setForceOverallWinOnly(true);
           // Try to use API-provided phased win percentages
           const apiPhases = parsePhaseWinPercentages(response, responseText);
           if (apiPhases && Array.isArray(apiPhases) && apiPhases.length) {
             setWinPhaseStats(apiPhases);
             setLlmPhaseStats(apiPhases);
-            // Phase data present: ensure phase chart is allowed to render
-            setForceOverallWinOnly(false);
+            // Phase data present: allow phase view only if not pinned overall-only
+            if (!isWhyLoseIntent) setForceOverallWinOnly(false);
           } else {
             setWinPhaseStats(null);
             // Try parsing directly from the response text
             const fromText = parsePhaseWinPercentages(null, responseText);
             if (fromText && fromText.length) {
               setLlmPhaseStats(fromText);
-              setForceOverallWinOnly(false);
+              if (!isWhyLoseIntent) setForceOverallWinOnly(false);
             } else if (!hadFromUser) {
               // Only clear if we didn't already parse from user's message
               setLlmPhaseStats(null);
             }
-          }
-          // Parse overall win percentage (two numbers) from API/LLM text when available
-          const apiOverall = parseOverallWinPercentages(response, responseText) || parseOverallWinPercentages(null, responseText);
-          if (apiOverall && (Number.isFinite(apiOverall.pctA) || Number.isFinite(apiOverall.pctB))) {
-            setLlmOverallWin(apiOverall);
-          } else if (!hadFromUser) {
-            setLlmOverallWin(null);
+            // Also parse any overall two-number win % if present
+            const apiOverall = parseOverallWinPercentages(response, responseText) || parseOverallWinPercentages(null, responseText);
+            if (apiOverall && (Number.isFinite(apiOverall.pctA) || Number.isFinite(apiOverall.pctB))) {
+              setLlmOverallWin(apiOverall);
+            }
           }
           // Normalize percent formatting in LLM answer for exact match with UI
           responseText = normalizePercentsInText(responseText);
@@ -1659,7 +1667,7 @@ export default function Playground() {
             setCurrentRallyId(null);
             setWinPhaseStats(null);
             setLlmPhaseStats(fromText);
-            setForceOverallWinOnly(false);
+            if (!isWhyLoseIntent) setForceOverallWinOnly(false);
             // Also parse any overall two-number win % if present
             const apiOverall = parseOverallWinPercentages(response, responseText) || parseOverallWinPercentages(null, responseText);
             if (apiOverall && (Number.isFinite(apiOverall.pctA) || Number.isFinite(apiOverall.pctB))) {
@@ -1674,9 +1682,8 @@ export default function Playground() {
             setLlmOverallWin(null);
           }
         }
-        // Add bot message after any normalization, formatted for readability
-        const formatted = formatResponseMessage(response, responseText, { rallies, matchStats, getPlayerNames });
-        setChat(prev => [...prev, { sender: 'bot', text: formatted }]);
+        // Show only the raw response_text from the API in chat
+        setChat(prev => [...prev, { sender: 'bot', text: responseText }]);
         // Collect rally IDs from both API response and the answer text, then merge/unique
         let foundIds = [];
         const apiIds = Array.isArray(response.search_results?.rally_ids)
