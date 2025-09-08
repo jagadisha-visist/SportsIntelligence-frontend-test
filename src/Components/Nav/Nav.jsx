@@ -7,6 +7,7 @@ import { getUserProfile, userLogout } from '../../redux/network/userApi';
 import { useDispatch, useSelector } from 'react-redux';
 import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice';
 import { setIsLoginDialog } from '../../redux/reducers/loginSlice';
+import { clear_User } from '../../redux/reducers/userSlice';
 import logoSvg from './logo.svg';
 import Tooltip, { tooltipClasses } from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
@@ -158,11 +159,13 @@ export default function Nav() {
       .then(res => res.json())
       .then(() => {
         localStorage.clear();
+        dispatch(clear_User());
         dispatch(setIsLoginDialog(true));
         navigate("/");
       })
       .catch(() => {
         localStorage.clear();
+        dispatch(clear_User());
         dispatch(setIsLoginDialog(true));
         navigate("/");
       })

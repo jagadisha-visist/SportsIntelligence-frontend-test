@@ -58,6 +58,28 @@ export const userSlice = createSlice({
             let { payload } = action;
             state.tempUserData.value = payload;
         },
+        // Clear user-related state (used on logout or auth invalidation)
+        clear_User: (state) => {
+            state.profile = {
+                isStarted: false,
+                isError: false,
+                error: '',
+                value: {},
+            };
+            state.updateProfile = {
+                isStarted: false,
+                isError: false,
+                error: '',
+                value: {},
+            };
+            state.profilePic = {
+                isProfileStarted: false,
+                isProfilePicError: false,
+                profilePicError: '',
+                profilePicUrl: '',
+            };
+            state.tempUserData = { value: {} };
+        },
         isStarted_GetProfile: (state) => {
             state.profile.isStarted = true;
             state.profile.isError = false;
@@ -245,7 +267,7 @@ export const {
     isStarted_PostUser, success_PostUser, error_PostUser, reset_PostUser,
     isStarted_PutUser, success_PutUser, error_PutUser, reset_PutUser,
     isStarted_DeleteUser, success_DeleteUser, error_DeleteUser, reset_DeleteUser,
-    set_TempUserData,
+    set_TempUserData, clear_User,
     isStarted_GetProfilePic, success_GetProfilePic, error_GetProfilePic,
     isStarted_UpdateProfile, success_UpdateProfile, error_UpdateProfile
 } = userSlice.actions
