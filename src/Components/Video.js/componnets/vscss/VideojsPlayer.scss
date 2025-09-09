@@ -42,7 +42,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible; /* allow menus/dropdowns to extend outside */
   min-height: 340px;
   margin-bottom: 1.2rem;
 }
@@ -122,7 +122,7 @@
   width: 100%;
   flex-wrap: wrap;
   position: relative;
-  z-index: 7; /* Above frame-viewer-overlay */
+  z-index: 1200; /* Above Konva overlays and video */
   min-height: 70px;
   box-sizing: border-box;
 }
@@ -167,7 +167,8 @@
     margin: 0;
     padding: 0.5rem 0;
     min-width: 100px;
-    z-index: 20;
+    z-index: 10000; /* Ensure dropdown outranks any overlay */
+    pointer-events: auto;
 
     li {
       color: $white;

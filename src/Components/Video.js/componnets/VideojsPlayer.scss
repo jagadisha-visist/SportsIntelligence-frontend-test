@@ -268,13 +268,19 @@
   padding: 0 10px !important;
   height: 50px !important;
   
-  z-index: 1 !important; /* Standard video.js z-index is 4 */
+  z-index: 1000 !important; /* Ensure control bar stacks above Konva overlays */
+  overflow: visible !important; /* allow menus to extend outside */
 }
 
 .video-js .vjs-button,
 .video-js .vjs-playback-rate,
 .video-js .vjs-volume-panel {
   margin: 0 !important; /* Remove side margin for equal gap */
+}
+
+/* Ensure the playback rate button is a positioning context for its menu */
+.video-js .vjs-playback-rate {
+  position: relative !important;
 }
 
 .video-js .vjs-button svg,
@@ -284,6 +290,87 @@
   display: block;
   margin: 0 auto;
   box-sizing: border-box !important;
+}
+
+/* Shrink playback-rate dropdown and make it open downward */
+.video-js .vjs-playback-rate.vjs-menu-button-popup .vjs-menu,
+.video-js .vjs-playback-rate .vjs-menu {
+  position: absolute !important;
+  top: calc(100% + 6px) !important; /* open downward below button */
+  bottom: auto !important;
+  left: 0 !important; /* anchor to left edge of button */
+  right: auto !important;
+  transform: none !important; /* remove any upward transform */
+  z-index: 10050 !important; /* above konva overlays and control bar */
+}
+
+/* Strongest override while open */
+.video-js .vjs-playback-rate.vjs-menu-button-popup.vjs-menu-button-open > .vjs-menu {
+  top: calc(100% + 6px) !important;
+  bottom: auto !important; /* override default upward menu */
+  left: 0 !important;
+  right: auto !important;
+  transform: none !important;
+}
+
+/* Also override when Video.js forces visibility via vjs-lock-showing */
+.video-js .vjs-control-bar .vjs-playback-rate.vjs-menu-button-popup.vjs-menu-button-open > .vjs-menu.vjs-lock-showing,
+.video-js .vjs-playback-rate > .vjs-menu.vjs-lock-showing {
+  top: calc(100% + 6px) !important;
+  bottom: auto !important;
+  left: 0 !important;
+  right: auto !important;
+  transform: none !important;
+}
+
+/* Override inline-style behavior for playback rate specifically */
+.video-js .vjs-playback-rate.vjs-menu-button-inline:before {
+  display: none !important; /* hide inline caret pseudo element */
+}
+.video-js .vjs-playback-rate.vjs-menu-button-inline .vjs-menu {
+  position: absolute !important;
+  top: calc(100% + 6px) !important;
+  bottom: auto !important;
+  left: 0 !important;
+  right: auto !important;
+  transform: none !important;
+  z-index: 20000 !important;
+}
+
+/* When video is paused, guarantee the dropdown wins stacking */
+.video-js.vjs-paused .vjs-playback-rate .vjs-menu {
+  z-index: 20000 !important;
+}
+
+.video-js .vjs-playback-rate .vjs-menu .vjs-menu-content {
+  min-height: 80px !important; /* ultra compact height */
+  overflow-y: auto !important;
+  background: rgba(0,0,0,0.85) !important;
+  border-radius: 4px !important;
+  min-width: 80px !important; /* even narrower width for 2 columns */
+  transform-origin: top center !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(36px, 1fr)) !important;
+  grid-auto-rows: minmax(12px, auto) !important;
+  gap: 1px !important;
+}
+
+.video-js .vjs-playback-rate .vjs-menu .vjs-menu-item {
+  font-size: 10px !important;
+  line-height: 1.0 !important;
+  padding: 1px 2px !important;
+  z-index: 20000 !important;
+  text-align: center !important;
+  border-radius: 1px !important;
+}
+
+/* Ensure containers don't clip the dropdown */
+.video-js {
+  overflow: visible !important;
+}
+
+.video-js .vjs-playback-rate .vjs-menu .vjs-menu-item.vjs-selected {
+  background-color: rgb(255, 254, 254) !important;
 }
 
 .video-js .vjs-volume-button {
