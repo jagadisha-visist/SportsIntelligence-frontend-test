@@ -377,7 +377,7 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         const player = videojs(videoRef.current, {
           controls: true,
           preload: "auto",
-          playbackRates: [0.1, 0.2, 0.5, 1, 2, 3, 5],
+          playbackRates: [0.1, 0.2, 0.5,0.75, 1, 2, 3, 5],
           poster: thumbnailUrl,
           sources: [{ src: videoUrl, type: mimeType }],
           controlBar: {
@@ -394,6 +394,8 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
         });
 
         playerRef.current = player;
+
+        // Removed runtime forcing of menu positioning to minimize changes; CSS governs dropdown behavior
 
         // Initialize markers immediately after player is created (first load)
         if (annotations?.length > 0 && typeof player.markers === 'function') {
