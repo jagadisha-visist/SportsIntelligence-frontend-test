@@ -2439,6 +2439,11 @@ const CreateFeedback = () => {
         onClose={handleDeleteCancel}
         aria-labelledby="alert-dialog-title"
         aria-describedby="alert-dialog-description"
+        slotProps={{
+          root: { sx: { zIndex: 3001 } },
+          backdrop: { sx: { zIndex: 3000 } },
+        }}
+        PaperProps={{ sx: { zIndex: 3002 } }}
       >
         <DialogTitle id="alert-dialog-title">{"Delete Feedback"}</DialogTitle>
         <DialogContent>
