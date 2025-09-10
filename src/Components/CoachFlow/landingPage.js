@@ -79,36 +79,12 @@ export default function LandingPage() {
                     textDecoration: 'none'
                   }}
                 >
-                  {/* Shuttlecock icon (provided design) */}
-                  <svg
-                    viewBox="0 0 30 140"
-                    width="2em"
-                    height="2em"
-                    fill="#000"
-                    xmlns="http://www.w3.org/2000/svg"
-                    aria-hidden="true"
-                    style={{ marginRight: '10px', display: 'inline-block', verticalAlign: 'middle' }}
-                  >
-                    {/* Feathers - 5 segments fanning out */}
-                    <path d="M50 10 L30 20 L15 40 L45 80 Z" fill="#000" />
-                    <path d="M50 10 L40 17 L40 40 L50 80 Z" fill="#000" />
-                    <path d="M50 10 L50 15 L50 40 L50 80 Z" fill="#000" />
-                    <path d="M50 10 L60 17 L60 40 L50 80 Z" fill="#000" />
-                    <path d="M50 10 L70 20 L85 40 L55 80 Z" fill="#000" />
-
-                    {/* White separator lines between feathers */}
-                    <line x1="40" y1="15" x2="47" y2="75" stroke="#fff" strokeWidth="2"/>
-                    <line x1="50" y1="12" x2="50" y2="75" stroke="#fff" strokeWidth="2"/>
-                    <line x1="60" y1="15" x2="53" y2="75" stroke="#fff" strokeWidth="2"/>
-
-                    {/* Binding rings */}
-                    <rect x="40" y="80" width="20" height="4" rx="2" fill="#000" />
-                    <rect x="39" y="87" width="22" height="4" rx="2" fill="#000" />
-                    <rect x="38" y="94" width="24" height="4" rx="2" fill="#000" />
-
-                    {/* Cork base */}
-                    <ellipse cx="50" cy="106" rx="13" ry="8" fill="#000" />
-                  </svg>
+                  {/* Shuttlecock icon replaced with image from public/playground */}
+                  <img
+                    src="/playground/shuttles.png"
+                    alt="Shuttlecock"
+                    style={{ width: '20px', height: '20px', marginRight: '5px',marginLeft: '13px', display: 'inline-block', verticalAlign: 'middle' }}
+                  />
                   {ele.name}
                 </button>
               ) : (

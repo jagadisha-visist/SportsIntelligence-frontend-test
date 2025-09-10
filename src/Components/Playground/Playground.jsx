@@ -15,16 +15,28 @@ import { renderStructuredMessage, formatResponseMessage } from './utils/messageU
 import { PREDEFINED_QUESTIONS, VIDEO_OPTIONS, DUMMY_ANALYTICS } from './utils/constants';
 import { parsePhaseWinPercentages, parseOverallWinPercentages, fmt, formatPct1, normalizePercentsInText, computeWinPercentages, computeWinPercentagePhases } from './utils/analyticsUtils';
 import ShuttlecockAnimation from './components/ShuttlecockAnimation';
-import ShuttlecockSpinner from './components/ShuttlecockSpinner';
 import AnalysisCanvasLoader from './components/AnalysisCanvasLoader';
 import BarChart from './components/BarChart';
 import CoachFeedback from '../CoachFlow/CoachFeedback';
 import FeedbackList from '../Video.js/componnets/FeedbackList';
 import cfStyles from '../Video.js/create-feedback/CreateFeedback.module.scss';
+import ImmersiveEmptyState from './components/ImmersiveEmptyState';
 import { FaMicrophone, FaTrash as FaTrashIcon } from 'react-icons/fa';
 import { useCoachFeedback } from './hooks/useCoachFeedback';
 import { setStandaloneFeedbacks, addStandaloneFeedback as addStandaloneFeedbackAction, removeStandaloneFeedbackAtTime } from '../../redux/reducers/standaloneSlice';
 import { createUpdateFeedback, getCoachFeedback } from '../../redux/network/coachAPI';
+
+// Resolve thumbnail path for a given option. Convention: /playground/<key>/thumbnail.jpg
+// Falls back to a generic placeholder image from public/assets if missing.
+const getThumbnailUrlFor = (opt) => {
+  try {
+    const key = (opt?.value || '').toString().toLowerCase();
+    if (!key) return '/assets/1st.jpeg.jpg';
+    return `/playground/${key}/thumbnail.jpg`;
+  } catch {
+    return '/assets/1st.jpeg.jpg';
+  }
+};
 
 export default function Playground() {
   // Define refs at the top level to comply with React Hooks rules
@@ -2074,40 +2086,38 @@ export default function Playground() {
         {/* Left Section */}
         <div className={styles.leftSection}>
           {/* Heading */}
-          <h1 className={styles.playgroundHeading}>SMART JOURNAL - PLAYGROUND</h1>
+          <h1 className={styles.playgroundHeading}>SMARTJOURNAL - PLAYGROUND</h1>
           
           {/* Video and Controls Container */}
           <div className={styles.videoControlsContainer}>
-            {/* Dropzone Section */}
+            {/* Dropzone Section: show only when a video is already selected */}
             <div>
-            <div
-              className={`${styles.dropzone} ${selectedVideo && selectedVideo !== 'none' ? styles.dropzoneSelected : ''}`}
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                if (!selectedVideo || selectedVideo === 'none') setShowSelectVideoDialog(true);
-                else setShowConfirmChangeVideo(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  if (!selectedVideo || selectedVideo === 'none') setShowSelectVideoDialog(true);
-                  else setShowConfirmChangeVideo(true);
-                }
-              }}
-            >
-              <div className={styles.dropzoneCaption} style={{ width: '100%', textAlign: 'center' }}>
-                {(() => {
-                  const label = Array.isArray(VIDEO_OPTIONS)
-                    ? (VIDEO_OPTIONS.find(opt => opt?.value === selectedVideo)?.label || selectedVideo)
-                    : selectedVideo;
-                  const hasSelection = selectedVideo && selectedVideo !== 'none';
-                  return hasSelection ? (label || 'Selected Video') : 'Select Video';
-                })()}
+            {selectedVideo && selectedVideo !== 'none' ? (
+              <div
+                className={`${styles.dropzone} ${styles.uploaded}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => setShowConfirmChangeVideo(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setShowConfirmChangeVideo(true);
+                  }
+                }}
+              >
+                <img
+                  className={styles.dropzonePreview}
+                  src={getThumbnailUrlFor({ value: selectedVideo })}
+                  alt={(VIDEO_OPTIONS.find(o => o.value === selectedVideo)?.label || selectedVideo) + ' thumbnail'}
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/1st.jpeg.jpg'; }}
+                />
+                <div className={styles.dropzoneText} style={{ width: '100%', textAlign: 'center' }}>
+                  {VIDEO_OPTIONS.find(opt => opt?.value === selectedVideo)?.label || selectedVideo}
+                </div>
               </div>
-            </div>
+            ) : null}
             {/* Controls Section */}
-            <div className={styles.controlsSection}>
+            <div className={`${styles.controlsSection} ${styles.controlsFuturistic} ${(selectedVideo && selectedVideo !== 'none') ? styles.controlsCompact : ''}`}>
   {/* Player Tracking Visualization moved to right section */}
               <div className={styles.checkboxes}>
               <label><input type="checkbox" checked={checkboxes.coach} onChange={() => handleCheckbox('coach')} /> Coach Feedback</label>
@@ -2196,7 +2206,7 @@ export default function Playground() {
                   <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="cumDialogTitle">
                     <div className={styles.confirmDialog}>
                       <div className={styles.dialogIcon} aria-hidden>
-                        <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
+                        <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                       </div>
                       <h3 id="cumDialogTitle" className={styles.dialogTitle}>Select Two Rallies</h3>
                       <p className={styles.dialogMessage}>Select two rallies to view their cumulative stats.</p>
@@ -2244,6 +2254,21 @@ export default function Playground() {
                     </div>
                   );
                 })()}
+
+                {/* Placeholder when no video is selected */}
+                {(!selectedVideo || selectedVideo === 'none') && (
+                  <div className={styles.videoPlaceholder}>
+                    <img
+                      src="/playground/shuttle.png"
+                      alt="Shuttlecock"
+                      className={styles.shuttleFloat}
+                    />
+                    <div className={styles.placeholderTitle}>SmartJournal - Playground</div>
+                    <div className={styles.placeholderSubtitle}>
+                      Pick a sample match video 
+                    </div>
+                  </div>
+                )}
               </div>
               {/* Player Tracking Visualization has been moved to the right section */}
               <div className={styles.matchStats}>
@@ -2307,38 +2332,36 @@ export default function Playground() {
                    </div>
                  ) : (
                   <>
-                    <h3>Match Statistics</h3>
+                    {(selectedVideo && selectedVideo !== 'none') && (
+                      <h3>Match Statistics</h3>
+                    )}
                     {(!selectedVideo || selectedVideo === 'none') && (
-                       <div className={styles.emptyWrapper}>
-                         <div className={styles.emptyState}>
-                           <div className={styles.emptyBadge}>Match Stats</div>
-                           <p className={styles.emptySubtext}>Explore rallies, wins, distances, and more — beautifully summarized with AI.</p>
-                           <div className={styles.emptyHints}>
-                             <button
-                               type="button"
-                               className={styles.hint}
-                               onClick={() => setShowSelectVideoDialog(true)}
-                             >
-                               Select a video
-                             </button>
-                             <button
-                               type="button"
-                               className={styles.hint}
-                               onClick={() => setShowSelectVideoDialog(true)}
-                             >
-                               Or choose from samples
-                             </button>
-                             <button
-                               type="button"
-                               className={styles.hint}
-                               onClick={() => setShowSelectVideoDialog(true)}
-                             >
-                               Get started →
-                             </button>
-                           </div>
-                         </div>
-                       </div>
-                     )}
+                      <div className={styles.msEmptyRoot}>
+                        <div className={styles.msCanvas} aria-hidden="true">
+                          <div className={styles.msParticles}>
+                            {Array.from({ length: 16 }).map((_, i) => (
+                              <i key={i} style={{ ['--d']:`${i * 0.25}s`, ['--i']: i }} />
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className={styles.msContent}>
+                        <div className={styles.msIllustration}>
+                            <img className={styles.msProfile} src="/playground/sample/profile1.jpg" alt="Coach profile" />
+                          </div>
+                          <div className={styles.msHero}>
+                            <h4 className={styles.msWelcome}>Hello Coach <span>Shrikant</span> 👋</h4>
+                            <p className={styles.msSubtext}>Here you can explore rallies, wins, distances, and beautifully summarized AI stats for your matches.</p>
+                          </div>
+
+                         
+
+                          {/* CTAs removed per request */}
+
+                          {/* Step flow removed per request */}
+                        </div>
+                      </div>
+                    )}
 
                  {matchStats && (() => {
                      // Winner logic
@@ -2517,7 +2540,7 @@ export default function Playground() {
         </div>
         
         {/* Right Section */}
-        <div className={styles.rightSection}>
+        <div className={`${styles.rightSection} ${selectedVideo && selectedVideo !== 'none' ? styles.activated : ''}`}>
           {/* Heading for analytics/response */}
             <div className={styles.responseHeading}>
               <div className={styles.titleRow}>
@@ -2534,37 +2557,10 @@ export default function Playground() {
           <div className={styles.rightScroll} ref={rightScrollRef}>
             {/* Right-section Empty State */}
             {(!selectedVideo || selectedVideo === 'none') && !analyticsView && chat.length === 0 && (
-              <div className={styles.emptyWrapper}>
-                <div className={styles.emptyState}>
-                  <div className={styles.emptyBadge}>WELCOME TO OUR PLAYGROUND!</div>
-                  <p className={styles.emptySubtext}>
-                    Smart Journal is an AI-powered, cloud-based personal journal designed for athletes. It helps you record, organize, analyze, and improve your performance through video, feedback, and intelligent interaction.
-                  </p>
-                  <div className={styles.emptyHints}>
-                    <button
-                      type="button"
-                      className={styles.hint}
-                      onClick={() => setShowSelectVideoDialog(true)}
-                    >
-                      Select a video
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.hint}
-                      onClick={() => setShowSelectVideoDialog(true)}
-                    >
-                      Or choose from samples
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.hint}
-                      onClick={() => setShowSelectVideoDialog(true)}
-                    >
-                      Get started →
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <ImmersiveEmptyState
+                onSelectVideo={() => setShowSelectVideoDialog(true)}
+                onViewSample={() => setShowSelectVideoDialog(true)}
+              />
             )}
             
             {/* Select Video Modal (always mounted at root of right section) */}
@@ -2572,26 +2568,27 @@ export default function Playground() {
               <div className={styles.dialogOverlay} onClick={() => setShowSelectVideoDialog(false)}>
                 <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
                   <div className={styles.dialogIcon} aria-hidden>
-                    <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
+                    <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                   </div>
                   <div className={styles.dialogTitle}>Select a Video</div>
-                  <div className={styles.dialogMessage}>Pick a sample match to explore analytics, or add your own.</div>
+                  <div className={styles.dialogMessage}>Pick a sample match video to explore SmartJournal.</div>
                   <div style={{maxHeight: '40vh', overflowY: 'auto', width: '100%', marginBottom: 12}}>
                     {Array.isArray(allVideoOptions) && allVideoOptions.length > 0 ? (
-                      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12}}>
+                      <div className={styles.videoGridSmall}>
                         {allVideoOptions.map((opt) => (
                           <button
                             key={opt.value}
                             type="button"
                             onClick={() => handleSelectVideo(opt)}
-                            style={{
-                              display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6,
-                              background: '#f7f8fa', border: '1px solid #e2e4ea', borderRadius: 12, padding: 12,
-                              textAlign: 'left', cursor: 'pointer'
-                            }}
+                            className={styles.videoCardSmall}
                           >
-                            <div style={{fontWeight: 700, color: '#111827'}}>{opt.label || opt.value}</div>
-                            <div style={{fontSize: 12, color: '#4b5563'}}>{opt.summaryPath ? 'Has summary data' : 'No summary found'}</div>
+                            <img
+                              src={getThumbnailUrlFor(opt)}
+                              alt={(opt.label || opt.value || 'Video') + ' thumbnail'}
+                              onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/1st.jpeg.jpg'; }}
+                              className={styles.videoThumbSmall}
+                            />
+                            <div className={styles.videoTitleSmall}>{opt.label || opt.value}</div>
                           </button>
                         ))}
                       </div>
@@ -2611,7 +2608,7 @@ export default function Playground() {
               <div className={styles.dialogOverlay} onClick={() => setShowConfirmChangeVideo(false)}>
                 <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
                   <div className={styles.dialogIcon} aria-hidden>
-                    <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
+                    <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                   </div>
                   <div className={styles.dialogTitle}>Change Video?</div>
                   <div className={styles.dialogBody} style={{ marginTop: 8 }}>
