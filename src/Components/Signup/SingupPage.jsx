@@ -722,100 +722,132 @@ function checkIfItValidWeight(weight) {
         pauseOnHover
         theme="dark"
       />
-      <div className="personalDetails_con">
-        <h1 className="heading">SIGN UP</h1>
+      <div
+        className="signup-hero"
+        style={{
+          backgroundImage: `url(${process.env.PUBLIC_URL}/assets/visistbg.png)`,
+        }}
+      >
+        <div className="personalDetails_con glass-panel">
+          <div className="panel-header">
+            <h1 className="heading">SIGN UP</h1>
+            <p className="welcome">
+              <span className="wave" aria-hidden="true">👋</span>
+              <span className="welcome-text">Welcome to VISIST</span>
+            </p>
+          </div>
         <form>
           <fieldset className="content_con">
             <div className="content_box">
-              <div className="personal-fields-container">
+              <div className="personal-fields-container one-col">
                 <div className="input-field-cont">
-                  <label htmlFor="name">Name</label>
                   <input
                     type="text"
                     id="name"
                     name="name"
                     value={name}
                     onChange={handleChange}
+                    placeholder="Full Name"
                   />{" "}
+                  <label htmlFor="name">Full Name</label>
                   {error.name && <p className="error-message">{error.name}</p>}
                 </div>
                 <div className="input-field-cont">
-                  <label htmlFor="dob">DOB</label>
                   <input
                     type="date"
                     name="dob"
                     id="dob"
                     value={dob}
                     onChange={handleChange}
+                    placeholder="dd/mm/yyyy"
                   />{" "}
+                  <label htmlFor="dob">DOB</label>
                   {error.dob && <p className="error-message">{error.dob}</p>}
                 </div>
-                <div className="input-field-cont">
-                  <label htmlFor="gender">Gender</label>
-                  <select
-                    name="gender"
-                    id="gender"
-                    value={gender}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                  </select>{" "}
+                <div className="input-field-cont gender-field">
+                  <label>Gender</label>
+                  <div className="gender-toggle" role="group" aria-label="Select gender">
+                    <button
+                      type="button"
+                      className={`gender-btn ${gender === 'male' ? 'active' : ''}`}
+                      onClick={() => setData(prev => ({ ...prev, gender: 'male' }))}
+                      aria-pressed={gender === 'male'}
+                    >
+                      Male
+                    </button>
+                    <button
+                      type="button"
+                      className={`gender-btn ${gender === 'female' ? 'active' : ''}`}
+                      onClick={() => setData(prev => ({ ...prev, gender: 'female' }))}
+                      aria-pressed={gender === 'female'}
+                    >
+                      Female
+                    </button>
+                    <button
+                      type="button"
+                      className={`gender-btn ${gender === 'other' ? 'active' : ''}`}
+                      onClick={() => setData(prev => ({ ...prev, gender: 'other' }))}
+                      aria-pressed={gender === 'other'}
+                    >
+                      Other
+                    </button>
+                  </div>
                   {error.gender && (
                     <p className="error-message">{error.gender}</p>
                   )}
                 </div>
                 <div className="input-field-cont">
-                  <label htmlFor="weight">Weight</label>
                   <input
                     type="text"
                     name="weight"
                     id="weight"
-                    placeholder="Enter your weight in kg.."
                     onChange={handleChange}
                     value={weight}
+                    placeholder="Weight (kg)"
                   />{" "}
+                  <label htmlFor="weight">Weight (kg)</label>
                   {error.weight && (
                     <p className="error-message">{error.weight}</p>
                   )}
                 </div>
                 <div className="input-field-cont">
-                  <label htmlFor="height">Height</label>
                   <input
                     type="text"
                     name="height"
                     id="height"
-                    placeholder="Enter your height in cm.."
                     onChange={handleChange}
                     value={height}
+                    placeholder="Height (cm)"
                   />{" "}
+                  <label htmlFor="height">Height (cm)</label>
                   {error.height && (
                     <p className="error-message">{error.height}</p>
                   )}
                 </div>
                 <div className="input-field-cont">
-                  <label htmlFor="email">Email Id</label>
                   <input
                     type="email"
                     id="email"
                     name="email"
                     value={email}
                     onChange={handleChange}
+                    placeholder="Enter Email"
                   />{" "}
+                  <label htmlFor="email">Email Id</label>
                   {error.email && (
                     <p className="error-message">{error.email}</p>
                   )}
                 </div>
                 <div className="input-field-cont">
-                  <label htmlFor="coach">Coach (optional)</label>
                   <input
                     type="text"
                     id="coach"
                     name="coach"
                     value={coach}
                     onChange={handleChange}
+                    placeholder="Coach (optional)"
                   />
+                  <label htmlFor="coach">Coach (optional)</label>
                 </div>
                 <div className="input-field-cont">
                   <label htmlFor="phone">Phone number</label>
@@ -961,7 +993,7 @@ function checkIfItValidWeight(weight) {
               </div>
               <div className="input-field-cont">
                 <div className="button-container">
-                  <button className="otpBtn" type="submit" onClick={submit}>
+                  <button className="otpBtn gradient-btn" type="submit" onClick={submit}>
                     {loading ? <LoadingButton /> : "Send OTP"}
                   </button>
                 </div>
@@ -969,6 +1001,8 @@ function checkIfItValidWeight(weight) {
             </div>
           </fieldset>
         </form>
+        </div>
+        <div className="hero-spacer" aria-hidden="true" />
       </div>
 
  

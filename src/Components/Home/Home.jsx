@@ -73,6 +73,8 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isArrowHover, setisArrowHover] = useState(false)
 
+  // (removed earlier duplicate upload; see single upload handler below)
+
   const handleArrowButtonMouseEnter = () => {
     setisArrowHover(true);
   };
@@ -479,21 +481,10 @@ export default function Home() {
   const [isCTAClicked, setIsCTAClicked] = useState(false)
   const navigate = useNavigate();
 
+  // CTA button: navigate to signup immediately without any intermediate logic
   const upload = () => {
-    setIsCTAClicked((prevState) => !prevState)
-    setTimeout(() => {
-
-      if (userRole === "player") {
-        navigate('/game-posts/game-videos');
-      } else if (userRole === "coach") {
-        navigate('/coach_flow/pending-video');
-      } else {
-        dispatch(setIsLoginDialog(true))
-      }
-
-      window.scrollTo(0, 0);
-      setIsCTAClicked((prevState) => !prevState)
-    }, 1500)
+    navigate('/signup');
+    window.scrollTo(0, 0);
   }
   const nextSectionRef = useRef(null);
 
@@ -556,7 +547,7 @@ export default function Home() {
             <p>
               Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
-            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
+            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>REGISTER HERE {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
           </div>
           <button className="arrow_dwn"
             onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>

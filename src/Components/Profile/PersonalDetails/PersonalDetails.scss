@@ -2,11 +2,11 @@
 
 .personalDetails_con {
     width: 100%;
-    padding: 2rem 3rem;
+    padding: 1rem 2rem;
 
     .heading {
         text-transform: uppercase;
-        font-size: 5rem;
+        font-size: 3rem;
         font-weight: 800;
         color: $cta_color;
     }
@@ -120,9 +120,9 @@
                     border-radius: 10px;
                     border: 1px solid grey;
                     text-align: start;
-                    font-size: 24px;
+                    font-size: 17px;
                     color: $black_text_color;
-                    font-weight: 500;
+                    font-weight: 400;
                     cursor: pointer;
 
                     &:focus {
