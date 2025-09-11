@@ -109,6 +109,97 @@
   .shuttleSpin {
     animation: spin 2.2s linear infinite; /* slowed down */
   }
+ 
+/* Smart Journal info card (shown in empty state instead of controls) */
+.videoPlaceholder {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto; /* allow interactions inside */
+}
+
+.selectVideoCta {
+  position: relative;
+  z-index: 2; /* ensure above decorative layers */
+  pointer-events: auto;
+  margin-top: 12px;
+  background: #1db954;
+  color: #0b1020;
+  font-weight: 900;
+  border: none;
+  padding: 8px 16px; /* slightly smaller */
+  font-size: 0.95rem; /* slightly smaller text */
+  border-radius: 999px;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 22px rgba(29,185,84,0.32);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease;
+}
+.selectVideoCta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(29,185,84,0.4);
+  filter: brightness(1.02);
+}
+
+.infoCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  border-radius: 16px;
+  padding: 14px 12px;
+  max-width: 220px;
+  min-height: 431px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(243,246,249,0.9));
+  border: 1px solid #d7dde5;
+  box-shadow: 0 14px 38px rgba(11,16,32,0.10), inset 0 0 0 1px rgba(255,255,255,0.65);
+  backdrop-filter: blur(6px) saturate(1.1);
+  overflow: hidden;
+}
+
+.infoAura {
+  position: absolute;
+  inset: -20% -10% -10% -10%;
+  pointer-events: none;
+  background:
+    radial-gradient(140px 90px at 50% -10%, rgba(29,185,84,0.18), transparent 60%),
+    radial-gradient(180px 120px at 120% 120%, rgba(0,0,0,0.06), transparent 60%);
+  filter: blur(4px);
+}
+
+.infoBadge {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #159c43;
+  background: #e7f7ed;
+  border: 1px solid #bfe9cf;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+
+.infoTitle {
+  position: relative; z-index: 1;
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #0b1020;
+}
+
+.infoText {
+  position: relative; z-index: 1;
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: #1f2937;
+}
 
 /* Smaller variant for edit-in-place textarea */
 .feedbackTextareaSmall {
@@ -347,9 +438,12 @@
 /* 2x2 Metrics grid shown above rally data */
 .metricsGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-  margin: 6px 0 12px 0;
+  /* Use fixed card width so the grid can be centered */
+  grid-template-columns: repeat(auto-fit, 195px);
+  justify-content: center; /* center the track collection */
+  justify-items: center;   /* center each card inside its cell */
+  gap: 12px; /* equal spacing between rows and columns */
+  margin: 12px auto; /* center grid within container */
 }
 
 /* New compact all-caps heading for the metrics section */
@@ -368,21 +462,24 @@
 .metricCard {
   position: relative;
   overflow: hidden;
-  background: #e2e4ea; /* user-specified BG */
-  border: 1px solid #d4d8dd; /* user-specified border */
-  backdrop-filter: saturate(150%) blur(10px);
+  background: linear-gradient(180deg, rgba(250,251,252,0.95), rgba(237,240,244,0.9));
+  border: 1px solid #d4d8dd; /* align with app */
+  backdrop-filter: saturate(150%) blur(8px);
   -webkit-backdrop-filter: saturate(150%) blur(10px);
   border-radius: 14px;
-  padding: 10px 12px; /* shrink */
-  box-shadow: 0 8px 24px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.6);
+  padding: 12px; /* equal padding on all sides */
+  box-shadow: 0 8px 22px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.6);
   display: flex;
   flex-direction: column;
-  gap: 6px; /* tighter */
+  gap: 8px; /* balanced internal spacing */
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+  width: 195px; /* force equal width */
+  max-width: 195px;
+  box-sizing: border-box;
 
   &:hover {
     transform: translateY(-3px);
-    box-shadow: 0 16px 36px rgba(0,0,0,0.16);
+    box-shadow: 0 16px 34px rgba(0,0,0,0.16);
   }
 
   /* accent bar */
@@ -407,10 +504,10 @@
   }
 
   .iconCircle {
-    width: 22px; /* smaller */
-    height: 22px; /* smaller */
+    width: 24px;
+    height: 24px;
     border-radius: 999px;
-    background: #ffffffcc;
+    background: linear-gradient(180deg, #ffffff, #eff4f8);
     border: 1px solid #cfd5dd;
     display: flex;
     align-items: center;
@@ -455,6 +552,10 @@
     color: #111827;
   }
 
+  /* Winner coloring for the bigger value */
+  .leadA { color: #e11d48; } /* red tone for A */
+  .leadB { color: #2563eb; } /* blue tone for B */
+
   .metricLabel {
     font-weight: 400;
     color: #2b2f38;
@@ -485,7 +586,7 @@
   .progressTrack {
     width: 100%;
     height: 6px; /* slimmer */
-    background: #dfe3ea;
+    background: linear-gradient(180deg, #e8ecf2, #dfe3ea);
     border: 1px solid #d4d8dd; /* align with border color */
     border-radius: 999px;
     overflow: hidden;
@@ -498,7 +599,7 @@
     left: 0;
     height: 100%;
     width: 0%;
-    background: #ef4444; /* Player A path red */
+    background: linear-gradient(90deg, #ef4444, #f87171); /* Player A gradient red */
     transition: width 0.5s ease;
     z-index: 2;
   }
@@ -509,7 +610,7 @@
     height: 100%;
     width: 0%;
     left: 0; /* will be overridden inline */
-    background: #60A5FA; /* Player B path blue */
+    background: linear-gradient(90deg, #60A5FA, #93c5fd); /* Player B gradient blue */
     transition: width 0.5s ease, left 0.5s ease;
     z-index: 1;
   }
@@ -688,10 +789,11 @@
   margin-top: 16px;
   margin-left: auto; /* center when single */
   margin-right: auto;
-  padding: 8px; /* tighter padding */
-  background: #e2e4ea;
-  border-radius: 10px; /* slightly smaller radius */
-  box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  padding: 8px; /* keep compact padding */
+  /* Match Stats glass style */
+  background: linear-gradient(180deg, rgba(246,248,250,0.95), rgba(229,233,238,0.92));
+  border-radius: 10px; /* keep radius */
+  box-shadow: 0 8px 28px rgba(11,16,32,0.06), inset 0 1px 0 rgba(255,255,255,0.6);
   border: 1px solid #d4d8dd;
   font-size: 0.85rem; /* overall slightly smaller */
   color: #2d3748;
@@ -718,7 +820,7 @@
     font-size: 1rem; /* smaller title */
     color: #1a202c;
     font-weight: 600;
-    border-bottom: 2px solid #1db954;
+    border-bottom: 2px solid #1db954; /* brand underline */
     display: flex;
     align-items: center;
     gap: 8px;
@@ -734,14 +836,14 @@
     margin-top: 14px; /* tighter group spacing */
     
     &:not(:last-child) {
-      border-bottom: 1px solid #1db954;
+      border-bottom: 1px solid rgba(29,185,84,0.35);
       padding-bottom: 10px; /* tighter divider spacing */
     }
 
     h4 {
       margin: 0 0 6px 0; /* reduced subheading spacing */
       font-size: 0.9rem; /* slightly smaller */
-      color: #4a5568;
+      color: #2f3a48;
       font-weight: 600;
       display: flex;
       align-items: center;
@@ -765,7 +867,7 @@
     padding: 4px 6px; /* tighter inner padding */
 
     &:hover {
-      background: #c7c9d1;
+      background: rgba(203, 213, 225, 0.35);
     }
 
     .statLabel {
@@ -776,12 +878,14 @@
 
     .statValue {
       font-weight: 600;
-      color: #1a202c;
-      background: #f0fdf4;
-      padding: 0 6px; /* compact chip */
-      border-radius: 10px;
+      color: #0b1020;
+      /* glossy mint pill to match Match Stats */
+      background: linear-gradient(180deg, #f0fdf4, #dcfce7);
+      padding: 2px 8px; /* compact chip */
+      border-radius: 999px;
       font-size: 0.72em; /* slightly smaller value */
-      border: 1px solid #dcfce7;
+      border: 1px solid #c8f6de;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.04);
     }
   }
 }
@@ -889,7 +993,6 @@
   font-size: 1.8rem;
   font-weight: 700;
   color: #222;
-  margin: 0 0 10px 0;
   padding-bottom: 5px;
   border-bottom: 3px solid #1db954;
   display: inline-block;
@@ -939,6 +1042,11 @@
   max-height: 300px;
   min-height: 120px;
   margin-bottom: 8px;
+  /* No separate chat box visuals */
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 0;
 }
 
 .responseHeading {
@@ -949,7 +1057,7 @@
   background: #f0f1f3; /* match rightSection background to avoid transparency while scrolling */
   box-shadow: 0 1px 0 rgba(0,0,0,0.06); /* subtle separator when content scrolls under */
   padding: 12px 0 10px; /* maintain consistent vertical rhythm */
-  transform: translateZ(0); /* reduce paint jitter on stick/unstick */
+  /* Removed translateZ to avoid creating a containing block for fixed overlays */
   
   /* Row: ghost (left) | title (center) | loader (right) */
   .titleRow {
@@ -1002,6 +1110,7 @@
   gap: 30px;
   align-items: flex-start;
   height: 48%;
+  padding-top:10px;
   
   @media (max-width: 1024px) {
     flex-direction: column;
@@ -1020,13 +1129,14 @@
 
 .matchStats {
   height: 430px;
-  width: 300px;
+  width: 295px;
   overflow-y: visible;
   display: flex;
   flex-direction: column;
-  background: #e2e4ea;
+  /* Subtle glass gradient to lift the card */
+  background: linear-gradient(180deg, rgba(246,248,250,0.95), rgba(229,233,238,0.92));
   border-radius: 12px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  box-shadow: 0 8px 28px rgba(11,16,32,0.06), inset 0 1px 0 rgba(255,255,255,0.6);
   border: 1px solid #d4d8dd;
   padding: 10px;
   font-size: 0.85rem;
@@ -1055,7 +1165,7 @@
     font-size: 1.05rem;
     color: #1a202c;
     font-weight: 700;
-    border-bottom: 2px solid #1db954;
+    border-bottom: 2px solid #1db954; /* brand underline */
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1069,23 +1179,23 @@
     margin-bottom: 12px;
     
     &:not(:last-child) {
-      border-bottom: 1px solid #1db954;
+      border-bottom: 1px solid rgba(29,185,84,0.35);
       padding-bottom: 10px;
     }
 
     h4 {
       margin: 0 0 6px 0;
       font-size: 0.9rem;
-      color: #4a5568;
+      color: #2f3a48;
       font-weight: 600;
       display: flex;
       align-items: center;
       gap: 6px;
 
       &::before {
-        content: '▹';
+        content: '▹'; /* caret pointer */
         color: #1db954;
-        font-size: 1.1em;
+        font-size: 1.05em;
       }
     }
   }
@@ -1099,7 +1209,7 @@
     transition: background 0.2s;
 
     &:hover {
-      background: #c7c9d1;
+      background: rgba(203, 213, 225, 0.35);
     }
 
     .statLabel {
@@ -1110,17 +1220,19 @@
 
     .statValue {
       font-weight: 600;
-      color: #1a202c;
-      background: #f0fdf4;
-      padding: 1px 6px;
-      border-radius: 8px;
+      color: #0b1020;
+      /* glossy mint pill */
+      background: linear-gradient(180deg, #f0fdf4, #dcfce7);
+      padding: 2px 8px;
+      border-radius: 999px;
       font-size: 0.75em;
-      border: 1px solid #dcfce7;
+      border: 1px solid #c8f6de;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 1px 2px rgba(0,0,0,0.04);
     }
   }
 
   .highlightStat {
-    background: #fafafa;
+    background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(245,248,250,0.9));
     padding: 10px;
     border-radius: 8px;
     margin: 8px 0;
@@ -1278,12 +1390,15 @@
 }
 
 .chatSection {
-  background: #e2e4ea;
+  /* Glassmorphism, aligned with Match Stats card */
+  background: linear-gradient(180deg, rgba(246,248,250,0.95), rgba(229,233,238,0.92));
   border-radius: 12px;
   padding: 10px 12px 8px 12px;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+  box-shadow: 0 8px 28px rgba(11,16,32,0.06), inset 0 1px 0 rgba(255,255,255,0.6);
+  backdrop-filter: saturate(150%) blur(6px);
+  -webkit-backdrop-filter: saturate(150%) blur(6px);
   border: 1px solid #d4d8dd;
   flex: 1 1 0;
   min-height: 0;
@@ -1292,8 +1407,7 @@
   
   /* Make heading match PLAYGROUND style exactly with full-width underline */
   .playgroundHeading {
-    display: block; /* override inline-block so the green border spans full width */
-    margin: 0 0 10px 0; /* ensure no extra top margin */
+    display: block; /* override inline-block so the green border spans full width */ /* ensure no extra top margin */
     padding-bottom: 5px; /* align underline spacing */
   }
 }
@@ -1304,7 +1418,6 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 
 .chatInputRow {
@@ -1322,9 +1435,12 @@
   -ms-overflow-style: none; /* IE 10+ */
   position: relative;
   scroll-behavior: smooth;
-  min-height: 32px; /* match smaller chip height */
-  margin-top: 5px;
+  /* Keep a fixed height so the row doesn't jump when chat starts */
+  height: 60px;
+  flex: 0 0 60px; /* reserve vertical space */
+  align-items: center;
   padding-left: 5px;
+  margin-top: 10px; /* default spacing for non-scrollable variant */
 
   &::-webkit-scrollbar {
     display: none;
@@ -1337,8 +1453,11 @@
   overflow-y: hidden;
   white-space: nowrap;
   width: 100%;
-  height: 40px; /* keep the scroller compact but smaller */
+  height: 50px; /* same as .predefinedQuestions to avoid layout shift */
   align-items: center;
+  /* When scrollable, remove the extra top margin applied to the base row */
+  margin-top: 0 !important;
+  border-bottom: 1px solid #1db954;
 }
 
 .questionBubble {
@@ -1444,22 +1563,23 @@
   display: flex;
   gap: 8px;
   margin: 4px 0;
+  align-items: center;
+  background: linear-gradient(180deg, rgba(255,255,255,0.72), rgba(241,245,249,0.82));
+  border: 1px solid #d7dde5;
+  border-radius: 999px;
+  padding: 6px 8px;
+  box-shadow: 0 8px 22px rgba(11,16,32,0.06), inset 0 0 0 1px rgba(255,255,255,0.55);
 }
 
 .chatInput {
   flex: 1;
-  border-radius: 8px;
-  border: 1px solid #c7c9d1;
-  padding: 10px 14px;
-  font-size: 0.9rem;
-  background: #fff;
-  color: #222;
-  
-  &:focus {
-    outline: none;
-    border-color: #1db954;
-    box-shadow: 0 0 0 2px rgba(29, 185, 84, 0.1);
-  }
+  border-radius: 999px;
+  border: none;
+  padding: 8px 10px;
+  font-size: 0.95rem;
+  background: transparent;
+  color: #0b1020;
+  outline: none;
 }
 
 /* Smaller placeholder to match compact chat */
@@ -1468,18 +1588,20 @@
 }
 
 .searchBtn {
-  background: #1db954;
+  background: linear-gradient(90deg, #1db954, #39a04b);
   color: #fff;
   border: none;
-  border-radius: 8px;
-  padding: 10px 20px;
-  font-size: 0.9rem;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 0.92rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.2s ease, box-shadow 0.25s ease;
+  box-shadow: 0 8px 20px rgba(29,185,84,0.28);
   
   &:hover {
-    background: #159c43;
-    transform: translateY(-2px);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px rgba(29,185,84,0.36);
   }
 }
 
@@ -2265,7 +2387,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  /* Ensure overlay sits above any global components using very high z-index */
+  z-index: 100000;
   animation: overlayFadeIn 0.18s;
 }
 
@@ -2392,43 +2515,53 @@
 .videoGridSmall {
   display: grid;
   grid-template-columns: repeat(2, 1fr); /* force 2 columns */
-  gap: 6px;
+  gap: 12px;
+  padding: 4px;
 }
 
 .videoCardSmall {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  background: #f7f8fa;
-  border: 1px solid #e2e4ea;
-  border-radius: 6px;
-  padding: 3px;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid #e6e9ef;
+  border-radius: 12px;
+  padding: 6px;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.18s ease;
+  transition: transform 0.12s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 
   &:hover {
     transform: translateY(-1px);
-    box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    box-shadow: 0 8px 18px rgba(17, 24, 39, 0.08);
+    border-color: #d0d7e2;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(29, 185, 84, 0.35), 0 8px 18px rgba(17, 24, 39, 0.08);
+    border-color: #1db954;
   }
 }
 
 .videoThumbSmall {
   width: 100%;
-  max-width: 180px;
+  max-width: 170px;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid #e2e4ea;
-  background: #e5e7eb;
+  border-radius: 10px;
+  border: 1px solid #e6e9ef;
+  background: #eef1f5;
   margin: 0 auto;
 }
 
 .videoTitleSmall {
   font-weight: 700;
-  color: #111827;
-  font-size: 10px;
+  color: #0f172a;
+  font-size: 0.9rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 
 .emptyBadge {
