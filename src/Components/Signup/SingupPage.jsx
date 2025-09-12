@@ -22,15 +22,21 @@ const SignupPage = () => {
   const dispatch = useDispatch()
 
   let [data, setData] = useState({
+    role: 'player',
     name: '',
     dob: '',
     gender: '',
+    email: '',
+    phone: '',
+    coach: '',
     height: '',
     weight: '',
-    email: '',
-    coach: '',
-    phone: '',
     countryCode: '+91', // default to India
+    sport: 'Badminton',
+    organization: '',
+    location: '',
+    contactName: '',
+    websiteUrl: '',
   });
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const playerRole = 'player';
@@ -149,10 +155,12 @@ const handleResendOTP = async (e) => {
 };
 
 
-  let { name, dob, gender, height, weight, email, coach, phone, countryCode } = data;
+  let { role, name, dob, gender, height, weight, email, coach, phone, countryCode, sport, organization, location, contactName, websiteUrl } = data;
   let [error, setError] = useState({ phone: '' });
 
   const [showOTPBox, setShowOTPBox] = useState(false); // state for OTP modal visibility
+  const [termsAccepted, setTermsAccepted] = useState(false); // require T&C acceptance before submit
+  const [termsError, setTermsError] = useState('');
   let [otp, setOtp] = useState(['', '', '', '']);
   var enteredOTP=otp.join(' ')
 
@@ -740,115 +748,287 @@ function checkIfItValidWeight(weight) {
           <fieldset className="content_con">
             <div className="content_box">
               <div className="personal-fields-container one-col">
-                <div className="input-field-cont">
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={name}
-                    onChange={handleChange}
-                    placeholder="Full Name"
-                  />{" "}
-                  <label htmlFor="name">Full Name</label>
-                  {error.name && <p className="error-message">{error.name}</p>}
-                </div>
-                <div className="input-field-cont">
-                  <input
-                    type="date"
-                    name="dob"
-                    id="dob"
-                    value={dob}
-                    onChange={handleChange}
-                    placeholder="dd/mm/yyyy"
-                  />{" "}
-                  <label htmlFor="dob">DOB</label>
-                  {error.dob && <p className="error-message">{error.dob}</p>}
-                </div>
-                <div className="input-field-cont gender-field">
-                  <label>Gender</label>
-                  <div className="gender-toggle" role="group" aria-label="Select gender">
+                {/* Role selection row */}
+                <div className="input-field-cont role-field">
+                  <label>Select:</label>
+                  <div className="role-toggle" role="group" aria-label="Select role">
                     <button
                       type="button"
-                      className={`gender-btn ${gender === 'male' ? 'active' : ''}`}
-                      onClick={() => setData(prev => ({ ...prev, gender: 'male' }))}
-                      aria-pressed={gender === 'male'}
+                      className={`role-btn ${role === 'player' ? 'active' : ''}`}
+                      onClick={() => setData(prev => ({ ...prev, role: 'player' }))}
+                      aria-pressed={role === 'player'}
                     >
-                      Male
+                      Player
                     </button>
                     <button
                       type="button"
-                      className={`gender-btn ${gender === 'female' ? 'active' : ''}`}
-                      onClick={() => setData(prev => ({ ...prev, gender: 'female' }))}
-                      aria-pressed={gender === 'female'}
+                      className={`role-btn ${role === 'coach' ? 'active' : ''}`}
+                      onClick={() => setData(prev => ({ ...prev, role: 'coach' }))}
+                      aria-pressed={role === 'coach'}
                     >
-                      Female
+                      Coach
                     </button>
                     <button
                       type="button"
-                      className={`gender-btn ${gender === 'other' ? 'active' : ''}`}
-                      onClick={() => setData(prev => ({ ...prev, gender: 'other' }))}
-                      aria-pressed={gender === 'other'}
+                      className={`role-btn ${role === 'organization' ? 'active' : ''}`}
+                      onClick={() => setData(prev => ({ ...prev, role: 'organization' }))}
+                      aria-pressed={role === 'organization'}
                     >
-                      Other
+                      Organization
                     </button>
                   </div>
-                  {error.gender && (
-                    <p className="error-message">{error.gender}</p>
-                  )}
                 </div>
-                <div className="input-field-cont">
-                  <input
-                    type="text"
-                    name="weight"
-                    id="weight"
-                    onChange={handleChange}
-                    value={weight}
-                    placeholder="Weight (kg)"
-                  />{" "}
-                  <label htmlFor="weight">Weight (kg)</label>
-                  {error.weight && (
-                    <p className="error-message">{error.weight}</p>
-                  )}
-                </div>
-                <div className="input-field-cont">
-                  <input
-                    type="text"
-                    name="height"
-                    id="height"
-                    onChange={handleChange}
-                    value={height}
-                    placeholder="Height (cm)"
-                  />{" "}
-                  <label htmlFor="height">Height (cm)</label>
-                  {error.height && (
-                    <p className="error-message">{error.height}</p>
-                  )}
-                </div>
-                <div className="input-field-cont">
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={email}
-                    onChange={handleChange}
-                    placeholder="Enter Email"
-                  />{" "}
-                  <label htmlFor="email">Email Id</label>
-                  {error.email && (
-                    <p className="error-message">{error.email}</p>
-                  )}
-                </div>
-                <div className="input-field-cont">
-                  <input
-                    type="text"
-                    id="coach"
-                    name="coach"
-                    value={coach}
-                    onChange={handleChange}
-                    placeholder="Coach (optional)"
-                  />
-                  <label htmlFor="coach">Coach (optional)</label>
-                </div>
+                {role !== 'organization' && (
+                  <div className="input-field-cont">
+                    <input
+                      type="text"
+                      id="name"
+                      name="name"
+                      value={name}
+                      onChange={handleChange}
+                      placeholder="Full Name"
+                    />{" "}
+                    <label htmlFor="name">Full Name</label>
+                    {error.name && <p className="error-message">{error.name}</p>}
+                  </div>
+                )}
+                {role === 'player' && (
+                  <>
+                    <div className="input-field-cont">
+                      <input
+                        type="date"
+                        name="dob"
+                        id="dob"
+                        value={dob}
+                        onChange={handleChange}
+                        placeholder="dd/mm/yyyy"
+                      />{" "}
+                      <label htmlFor="dob">DOB</label>
+                      {error.dob && <p className="error-message">{error.dob}</p>}
+                    </div>
+                    <div className="input-field-cont gender-field">
+                      <label>Gender</label>
+                      <div className="gender-toggle" role="group" aria-label="Select gender">
+                        <button
+                          type="button"
+                          className={`gender-btn ${gender === 'male' ? 'active' : ''}`}
+                          onClick={() => setData(prev => ({ ...prev, gender: 'male' }))}
+                          aria-pressed={gender === 'male'}
+                        >
+                          Male
+                        </button>
+                        <button
+                          type="button"
+                          className={`gender-btn ${gender === 'female' ? 'active' : ''}`}
+                          onClick={() => setData(prev => ({ ...prev, gender: 'female' }))}
+                          aria-pressed={gender === 'female'}
+                        >
+                          Female
+                        </button>
+                        <button
+                          type="button"
+                          className={`gender-btn ${gender === 'other' ? 'active' : ''}`}
+                          onClick={() => setData(prev => ({ ...prev, gender: 'other' }))}
+                          aria-pressed={gender === 'other'}
+                        >
+                          Other
+                        </button>
+                      </div>
+                      {error.gender && (
+                        <p className="error-message">{error.gender}</p>
+                      )}
+                    </div>
+                    {/* Weight and Height side-by-side */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', width: '92%', margin: '0 auto' }}>
+                      <div className="input-field-cont" style={{ marginInline: 0 }}>
+                        <input
+                          type="text"
+                          name="weight"
+                          id="weight"
+                          onChange={handleChange}
+                          value={weight}
+                          placeholder="Weight (kg)"
+                        />{" "}
+                        <label htmlFor="weight">Weight (kg)</label>
+                        {error.weight && (
+                          <p className="error-message">{error.weight}</p>
+                        )}
+                      </div>
+                      <div className="input-field-cont" style={{ marginInline: 0 }}>
+                        <input
+                          type="text"
+                          name="height"
+                          id="height"
+                          onChange={handleChange}
+                          value={height}
+                          placeholder="Height (cm)"
+                        />{" "}
+                        <label htmlFor="height">Height (cm)</label>
+                        {error.height && (
+                          <p className="error-message">{error.height}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Player: Sports and Location */}
+                    <div className="input-field-cont">
+                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                        <option value="Badminton">Badminton</option>
+                        <option value="Pickleball">Pickle ball</option>
+                        <option value="Cricket">Cricket</option>
+                        <option value="Basketball">Basketball</option>
+                      </select>
+                      <label htmlFor="sport">Sport</label>
+                    </div>
+                    <div className="input-field-cont">
+                      <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        value={location}
+                        onChange={handleChange}
+                        placeholder="Location"
+                      />
+                      <label htmlFor="location">Location</label>
+                    </div>
+                  </>
+                )}
+                {role !== 'organization' && (
+                  <div className="input-field-cont">
+                    <input
+                      type="email"
+                      id="email"
+                      name="email"
+                      value={email}
+                      onChange={handleChange}
+                      placeholder="Enter Email"
+                    />{" "}
+                    <label htmlFor="email">Email Id</label>
+                    {error.email && (
+                      <p className="error-message">{error.email}</p>
+                    )}
+                  </div>
+                )}
+                {role === 'player' && (
+                  <div className="input-field-cont">
+                    <input
+                      type="text"
+                      id="coach"
+                      name="coach"
+                      value={coach}
+                      onChange={handleChange}
+                      placeholder={'Coach Name (Optional)'}
+                    />
+                    <label htmlFor="coach">Coach Name</label>
+                  </div>
+                )}
+
+                {role === 'coach' && (
+                  <>
+                    {/* Sports dropdown (only Badminton enabled) */}
+                    <div className="input-field-cont">
+                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                        <option value="Badminton">Badminton</option>
+                        <option value="Pickleball" disabled>Pickle ball</option>
+                        <option value="Cricket" disabled>Cricket</option>
+                        <option value="Basketball" disabled>Basketball</option>
+                      </select>
+                      <label htmlFor="sport">Sport</label>
+                    </div>
+                    {/* Organization Name */}
+                    <div className="input-field-cont">
+                      <input
+                        type="text"
+                        id="organization"
+                        name="organization"
+                        value={organization}
+                        onChange={handleChange}
+                        placeholder="Organization Name (Optional)"
+                      />
+                      <label htmlFor="organization">Organization Name (Optional)</label>
+                    </div>
+                    {/* Location */}
+                    <div className="input-field-cont">
+                      <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        value={location}
+                        onChange={handleChange}
+                        placeholder="Location"
+                      />
+                      <label htmlFor="location">Location</label>
+                    </div>
+                  </>
+                )}
+
+                {role === 'organization' && (
+                  <>
+                    {/* Organization Name */}
+                    <div className="input-field-cont">
+                      <input
+                        type="text"
+                        id="organization"
+                        name="organization"
+                        value={organization}
+                        onChange={handleChange}
+                        placeholder="Organization Name"
+                      />
+                      <label htmlFor="organization">Organization Name</label>
+                    </div>
+                    {/* Contact Name */}
+                    <div className="input-field-cont">
+                      <input
+                        type="text"
+                        id="contactName"
+                        name="contactName"
+                        value={contactName}
+                        onChange={handleChange}
+                        placeholder="Contact Name"
+                      />
+                      <label htmlFor="contactName">Contact Name</label>
+                    </div>
+                    {/* Organization Email */}
+                    <div className="input-field-cont">
+                      <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        value={email}
+                        onChange={handleChange}
+                        placeholder="Organization Email"
+                      />
+                      <label htmlFor="email">Organization Email</label>
+                      {error.email && (
+                        <p className="error-message">{error.email}</p>
+                      )}
+                    </div>
+                    {/* Location */}
+                    <div className="input-field-cont">
+                      <input
+                        type="text"
+                        id="location"
+                        name="location"
+                        value={location}
+                        onChange={handleChange}
+                        placeholder="Location"
+                      />
+                      <label htmlFor="location">Location</label>
+                    </div>
+                    {/* Website URL (Optional) */}
+                    <div className="input-field-cont">
+                      <input
+                        type="url"
+                        id="websiteUrl"
+                        name="websiteUrl"
+                        value={websiteUrl}
+                        onChange={handleChange}
+                        placeholder="Website URL (Optional)"
+                      />
+                      <label htmlFor="websiteUrl">Website URL (Optional)</label>
+                    </div>
+                  </>
+                )}
                 <div className="input-field-cont">
                   <label htmlFor="phone">Phone number</label>
                   <div className="mobile-number-field-con">
@@ -991,10 +1171,31 @@ function checkIfItValidWeight(weight) {
                 </div>
                 
               </div>
+              {/* Terms & Conditions consent */}
+              <div className="input-field-cont" style={{ marginTop: '0.75rem', marginBottom: '0.25rem', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#f5f5f5', fontSize: 12, fontWeight: 600 }}>
+                  <input
+                    type="checkbox"
+                    checked={termsAccepted}
+                    onChange={(e) => { setTermsAccepted(e.target.checked); if (e.target.checked) setTermsError(''); }}
+                    style={{ width: 16, height: 16, accentColor: '#026B33' }}
+                  />
+                  <span>
+                    Accept our <Link to="/term_service" style={{ color: '#9ff5c2', textDecoration: 'underline' }}>Terms and Conditions</Link>
+                  </span>
+                </label>
+                {termsError && <p className="error-message" role="alert">{termsError}</p>}
+              </div>
+
               <div className="input-field-cont">
                 <div className="button-container">
-                  <button className="otpBtn gradient-btn" type="submit" onClick={submit}>
-                    {loading ? <LoadingButton /> : "Send OTP"}
+                  <button
+                    className="otpBtn gradient-btn"
+                    type="submit"
+                    onClick={(e) => { if (!termsAccepted) { e.preventDefault(); setTermsError('Please accept Terms and Conditions to continue.'); return; } setTermsError(''); submit(e); }}
+                    disabled={loading}
+                  >
+                    {loading ? <LoadingButton /> : "Submit"}
                   </button>
                 </div>
               </div>

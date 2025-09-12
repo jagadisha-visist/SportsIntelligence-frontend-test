@@ -218,11 +218,11 @@ const GameVideos = () => {
             conditions.createdAt = { start, end };
         }
         if (sortOption === "created") {
-            conditions.state = "created"
+            conditions.state = ["created"]
         } else if (sortOption === "reviewRequested") {
-            conditions.state = "review_requested"
+            conditions.state = ["review_requested"]
         } else if (sortOption === "reviewed") {
-            conditions.state = "reviewed"
+            conditions.state = ["reviewed"]
         } else if (sortOption === "favourites") {
             conditions.fav = true;
         } else {
