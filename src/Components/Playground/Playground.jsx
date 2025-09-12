@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useSelector, useDispatch } from 'react-redux';
 // import { useDropzone } from 'react-dropzone';
 import Html5VideoPlayer from './Html5VideoPlayer';
@@ -15,16 +16,28 @@ import { renderStructuredMessage, formatResponseMessage } from './utils/messageU
 import { PREDEFINED_QUESTIONS, VIDEO_OPTIONS, DUMMY_ANALYTICS } from './utils/constants';
 import { parsePhaseWinPercentages, parseOverallWinPercentages, fmt, formatPct1, normalizePercentsInText, computeWinPercentages, computeWinPercentagePhases } from './utils/analyticsUtils';
 import ShuttlecockAnimation from './components/ShuttlecockAnimation';
-import ShuttlecockSpinner from './components/ShuttlecockSpinner';
 import AnalysisCanvasLoader from './components/AnalysisCanvasLoader';
 import BarChart from './components/BarChart';
 import CoachFeedback from '../CoachFlow/CoachFeedback';
 import FeedbackList from '../Video.js/componnets/FeedbackList';
 import cfStyles from '../Video.js/create-feedback/CreateFeedback.module.scss';
+import ImmersiveEmptyState from './components/ImmersiveEmptyState';
 import { FaMicrophone, FaTrash as FaTrashIcon } from 'react-icons/fa';
 import { useCoachFeedback } from './hooks/useCoachFeedback';
 import { setStandaloneFeedbacks, addStandaloneFeedback as addStandaloneFeedbackAction, removeStandaloneFeedbackAtTime } from '../../redux/reducers/standaloneSlice';
 import { createUpdateFeedback, getCoachFeedback } from '../../redux/network/coachAPI';
+
+// Resolve thumbnail path for a given option. Convention: /playground/<key>/thumbnail.jpg
+// Falls back to a generic placeholder image from public/assets if missing.
+const getThumbnailUrlFor = (opt) => {
+  try {
+    const key = (opt?.value || '').toString().toLowerCase();
+    if (!key) return '/assets/1st.jpeg.jpg';
+    return `/playground/${key}/thumbnail.jpg`;
+  } catch {
+    return '/assets/1st.jpeg.jpg';
+  }
+};
 
 export default function Playground() {
   // Define refs at the top level to comply with React Hooks rules
@@ -348,12 +361,30 @@ export default function Playground() {
   const [showSelectVideoDialog, setShowSelectVideoDialog] = useState(false);
   // Confirm dialog before changing video when one is already selected
   const [showConfirmChangeVideo, setShowConfirmChangeVideo] = useState(false);
+  // Keep track of what action to perform after confirming a video change
+  const [pendingVideoOption, setPendingVideoOption] = useState(null); // stores option to select after confirm
+  const [pendingOpenSelect, setPendingOpenSelect] = useState(false); // whether to open selection dialog after confirm
+  // When true, bypass confirmation for the very next selection (used after user confirms change)
+  const [suppressNextConfirm, setSuppressNextConfirm] = useState(false);
+  // Effect trigger to open Select dialog after confirm; avoids event bubbling/race
+  const [openSelectAfterConfirm, setOpenSelectAfterConfirm] = useState(false);
+  // Track when the select dialog opened to ignore immediate overlay click
+  const [selectDialogOpenedAt, setSelectDialogOpenedAt] = useState(0);
   // Track explicit user interactions (Fetch/Compare/Search) after video selection
   const [hasUserAction, setHasUserAction] = useState(false);
   // Dialog: prompt user to select two rallies for cumulative mode
   const [showCumDialog, setShowCumDialog] = useState(false);
   // Persist the last fetched rally IDs so UI doesn't change until the user clicks Fetch again
   const [fetchedRallyIds, setFetchedRallyIds] = useState([]);
+  // Coach name from profile (Redux)
+  const userProfile = useSelector((state) => state?.user?.profile);
+  const profileData = userProfile?.value?.profileData || {};
+  const coachName = (
+    profileData?.userName ||
+    profileData?.username ||
+    [profileData?.name?.firstName, profileData?.name?.lastName].filter(Boolean).join(' ') ||
+    'Coach'
+  );
   // Player tracking data state
   const [trackingData, setTrackingData] = useState(null);
   const [hitsData, setHitsData] = useState(null);
@@ -425,22 +456,59 @@ export default function Playground() {
 
   const handleSelectVideo = (opt) => {
     try {
-      if (opt && typeof opt.value === 'string') {
-        setSelectedVideo(opt.value);
-        try { console.debug('[PG] handleSelectVideo -> value:', opt.value, 'postId:', opt?.postId); } catch {}
+      const wants = opt && typeof opt.value === 'string' ? opt : null;
+      // If a video is already selected and the user is choosing a different one, ask for confirmation first
+      if (!suppressNextConfirm && wants && selectedVideo && selectedVideo !== 'none' && wants.value !== selectedVideo) {
+        setPendingVideoOption(wants);
+        setPendingOpenSelect(false);
+        setShowConfirmChangeVideo(true);
+        return;
+      }
+      if (wants && typeof wants.value === 'string') {
+        setSelectedVideo(wants.value);
+        try { console.debug('[PG] handleSelectVideo -> value:', wants.value, 'postId:', wants?.postId); } catch {}
         // If option carries a backend postId, remember it for refresh
-        const pid = (opt && typeof opt.postId === 'string' && opt.postId.trim().length > 0) ? opt.postId.trim() : null;
+        const pid = (wants && typeof wants.postId === 'string' && wants.postId.trim().length > 0) ? wants.postId.trim() : null;
         if (pid) {
           const map = readPostIdMap();
-          map[opt.value] = pid;
+          map[wants.value] = pid;
           writePostIdMap(map);
           try { console.debug('[PG] Stored PLAYGROUND_POST_ID_MAP:', map); } catch {}
         }
       }
     } finally {
+      // Clear suppression after a selection attempt
+      if (suppressNextConfirm) setSuppressNextConfirm(false);
       setShowSelectVideoDialog(false);
     }
   };
+
+  // Unified entry point to request opening the Select Video dialog
+  const requestOpenSelectDialog = () => {
+    if (selectedVideo && selectedVideo !== 'none') {
+      // Ask confirmation before changing the video
+      setPendingVideoOption(null);
+      setPendingOpenSelect(true);
+      setShowConfirmChangeVideo(true);
+      return;
+    }
+    setShowSelectVideoDialog(true);
+    setSelectDialogOpenedAt(Date.now());
+  };
+
+  // Robustly open the Select dialog after confirm using an effect
+  useEffect(() => {
+    if (openSelectAfterConfirm) {
+      // Bypass one confirmation cycle for immediate selection
+      setSuppressNextConfirm(true);
+      const t = setTimeout(() => {
+        setShowSelectVideoDialog(true);
+        setSelectDialogOpenedAt(Date.now());
+        setOpenSelectAfterConfirm(false);
+      }, 220);
+      return () => clearTimeout(t);
+    }
+  }, [openSelectAfterConfirm]);
 
   // Helper: derive standard playground paths from a known key like 'video1'
   const buildPathsFromKey = (key) => {
@@ -552,6 +620,61 @@ export default function Playground() {
   const [showAnalytics, setShowAnalytics] = useState(false);
   // Auto-init right panel (heatmap + occupancy cumulative) after selecting a video
   const [autoInitRightPanel, setAutoInitRightPanel] = useState(false);
+
+  // Voice-to-text for Chat (English only)
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef(null);
+
+  const ensureSpeechRecognition = () => {
+    if (recognitionRef.current) return recognitionRef.current;
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return null;
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.interimResults = true;
+    rec.continuous = false; // capture one utterance per click
+
+    rec.onstart = () => { try { setIsListening(true); } catch {} };
+    rec.onend = () => { try { setIsListening(false); } catch {} };
+    rec.onerror = () => { try { setIsListening(false); } catch {} };
+    rec.onresult = (e) => {
+      try {
+        let finalText = '';
+        let interimText = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const transcript = e.results[i][0].transcript;
+          if (e.results[i].isFinal) finalText += transcript;
+          else interimText += transcript;
+        }
+        if (finalText) setInput((prev) => (prev ? prev + ' ' : '') + finalText.trim());
+        else if (interimText) setInput((prev) => (prev ? prev + ' ' : '') + interimText.trim());
+      } catch {}
+    };
+    recognitionRef.current = rec;
+    return rec;
+  };
+
+  const handleToggleMic = () => {
+    try {
+      const rec = ensureSpeechRecognition();
+      if (!rec) {
+        try { console.warn('Voice to text is not supported in this browser.'); } catch {}
+        return;
+      }
+      if (isListening) {
+        try { rec.stop(); } catch {}
+      } else {
+        try { rec.start(); } catch {}
+      }
+    } catch {}
+  };
+
+  // Cleanup SR on unmount
+  useEffect(() => {
+    return () => {
+      try { recognitionRef.current && recognitionRef.current.stop && recognitionRef.current.stop(); } catch {}
+    };
+  }, []);
 
   // Toggle checkboxes handler
   const handleCheckbox = (name) => {
@@ -1036,21 +1159,6 @@ export default function Playground() {
 
       // Try native video element first
       const el = videoRef?.current;
-      if (el && typeof el.currentTime === 'number') {
-        const doSeekEl = () => {
-          try {
-            try { el.pause(); } catch {}
-            el.currentTime = startTime;
-            try { el.play().catch(() => {}); } catch {}
-          } catch (e) {
-            console.error('Native seek failed:', e);
-          }
-        };
-        if (el.readyState >= 1) doSeekEl(); else el.addEventListener('loadedmetadata', doSeekEl, { once: true });
-        return;
-      }
-
-      // Fallback to video.js player
       const player = playerRef?.current;
       if (player && typeof player.currentTime === 'function') {
         const doSeek = () => {
@@ -1076,10 +1184,12 @@ export default function Playground() {
   const seekAndPauseAtRallyStart = (rallyId) => {
     try {
       if (!rallyId) return;
-      const selectedRally = rallies?.find(rally => {
-        const rid = rally?.rally_id ?? rally?.RallyID ?? rally?.id ?? rally?.number ?? rally?.rallyNo;
-        return String(rid) === String(rallyId);
-      });
+      const selectedRally = Array.isArray(rallies)
+        ? rallies.find(rally => {
+            const rid = rally?.rally_id ?? rally?.RallyID ?? rally?.id ?? rally?.number ?? rally?.rallyNo;
+            return String(rid) === String(rallyId);
+          })
+        : null;
       if (!selectedRally) return;
 
       const rawStartTime = (
@@ -1088,26 +1198,7 @@ export default function Playground() {
         selectedRally?.start ??
         selectedRally?.start_s
       );
-      const startTime = Math.max(0, (Number(rawStartTime) || 0));
-
-      // Native video element path
-      const el = videoRef?.current;
-      if (el && typeof el.currentTime === 'number') {
-        const doSeekEl = () => {
-          try {
-            try { el.pause(); } catch {}
-            el.currentTime = startTime;
-            try {
-              el.play().catch(() => {});
-            } catch {}
-            // Pause on next tick to satisfy autoplay policies yet end up paused
-            setTimeout(() => { try { el.pause(); } catch {} }, 80);
-          } catch (e) {
-            console.error('Native seek/play/pause failed:', e);
-          }
-        };
-        if (el.readyState >= 1) doSeekEl(); else el.addEventListener('loadedmetadata', doSeekEl, { once: true });
-      }
+      const startTime = Number(rawStartTime) || 0;
 
       // video.js player path
       const player = playerRef?.current;
@@ -2074,144 +2165,175 @@ export default function Playground() {
         {/* Left Section */}
         <div className={styles.leftSection}>
           {/* Heading */}
-          <h1 className={styles.playgroundHeading}>SMART JOURNAL - PLAYGROUND</h1>
+          <h1 className={styles.playgroundHeading}>SMARTJOURNAL - PLAYGROUND</h1>
           
           {/* Video and Controls Container */}
           <div className={styles.videoControlsContainer}>
-            {/* Dropzone Section */}
+            {/* Dropzone Section: show only when a video is already selected */}
             <div>
-            <div
-              className={`${styles.dropzone} ${selectedVideo && selectedVideo !== 'none' ? styles.dropzoneSelected : ''}`}
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                if (!selectedVideo || selectedVideo === 'none') setShowSelectVideoDialog(true);
-                else setShowConfirmChangeVideo(true);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  if (!selectedVideo || selectedVideo === 'none') setShowSelectVideoDialog(true);
-                  else setShowConfirmChangeVideo(true);
-                }
-              }}
-            >
-              <div className={styles.dropzoneCaption} style={{ width: '100%', textAlign: 'center' }}>
-                {(() => {
-                  const label = Array.isArray(VIDEO_OPTIONS)
-                    ? (VIDEO_OPTIONS.find(opt => opt?.value === selectedVideo)?.label || selectedVideo)
-                    : selectedVideo;
-                  const hasSelection = selectedVideo && selectedVideo !== 'none';
-                  return hasSelection ? (label || 'Selected Video') : 'Select Video';
-                })()}
-              </div>
-            </div>
-            {/* Controls Section */}
-            <div className={styles.controlsSection}>
-  {/* Player Tracking Visualization moved to right section */}
-              <div className={styles.checkboxes}>
-              <label><input type="checkbox" checked={checkboxes.coach} onChange={() => handleCheckbox('coach')} /> Coach Feedback</label>
-              <label><input type="checkbox" checked={checkboxes.tracking} onChange={() => handleCheckbox('tracking')} /> Player Tracking</label>
-                <label><input type="checkbox" checked={checkboxes.heatmap} onChange={() => handleCheckbox('heatmap')} /> Heatmap</label>
-                <label><input type="checkbox" checked={checkboxes.occupancy} onChange={() => handleCheckbox('occupancy')} /> Occupancy</label>
-                <hr className={styles.divider} />
-                <p className={styles.selectRalliesLabel}>Select Rallies</p>
-              </div>
-              
-              <div className={styles.rallyCompare}>
-                <div className={styles.rallySelector}>
-                 {(() => { return null })()}
-                  <select 
-                    value={firstRally || 'none'}
-                    onChange={(e) => handleRallyChange('first', e.target.value)}
-                    className={styles.rallyDropdown}
-                    disabled={!rallies.length}
-                  >
-                    <option value="none">None</option>
-                    {(() => {
-                      const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
-                      const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
-                      const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
-                      const availableRallyIds = Array.from(new Set([...jsonIds, ...csvIds])).sort((a, b) => a - b);
-                      return availableRallyIds.map((rallyId) => (
-                        <option
-                          key={`first-${rallyId}`}
-                          value={rallyId}
-                          disabled={String(secondRally) === String(rallyId)}
-                        >
-                          Rally {rallyId}
-                        </option>
-                      ));
-                    })()}
-                  </select>
-                </div>
-                
-                <div className={styles.rallySelector}>
-                  
-                  <select 
-                    value={secondRally || 'none'}
-                    onChange={(e) => handleRallyChange('second', e.target.value)}
-                    className={styles.rallyDropdown}
-                    disabled={!rallies.length}
-                  >
-                    <option value="none">None</option>
-                    {(() => {
-                      const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
-                      const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
-                      const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
-                      const availableRallyIds = Array.from(new Set([...jsonIds, ...csvIds])).sort((a, b) => a - b);
-                      return availableRallyIds.map((rallyId) => (
-                        <option
-                          key={`second-${rallyId}`}
-                          value={rallyId}
-                          disabled={String(firstRally) === String(rallyId)}
-                        >
-                          Rally {rallyId}
-                        </option>
-                      ));
-                    })()}
-                  </select>
-                </div>
-                <div className={styles.checkboxes}>
-                  <label><input type="checkbox" checked={checkboxes.cumulative} onChange={() => handleCheckbox('cumulative')} /> Range</label>
-                  </div>
-                
-                <button
-                  type="button"
-                  onClick={handleCompare}
-                  className={styles.compareBtn}
-                  disabled={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0)}
-                  style={{
-                    opacity: ([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 0.5 : 1,
-                    cursor: ([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 'not-allowed' : 'pointer'
+            {selectedVideo && selectedVideo !== 'none' ? (
+              <div
+                className={`${styles.dropzone} ${styles.uploaded}`}
+                role="button"
+                tabIndex={0}
+                onClick={() => setShowConfirmChangeVideo(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setShowConfirmChangeVideo(true);
+                  }
+                }}
+              >
+                <img
+                  className={styles.dropzonePreview}
+                  src={getThumbnailUrlFor({ value: selectedVideo })}
+                  alt={(VIDEO_OPTIONS.find(o => o.value === selectedVideo)?.label || selectedVideo) + ' thumbnail'}
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/1st.jpeg.jpg'; }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // Clicking the current video thumbnail should request opening the select dialog
+                    // after confirmation. Mark this intent so the Yes, Change branch opens the modal.
+                    setPendingVideoOption(null);
+                    setPendingOpenSelect(true);
+                    setShowConfirmChangeVideo(true);
                   }}
-                  aria-disabled={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0)}
-                  title={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 'Select at least one rally to fetch' : undefined}
+                />
+                <div
+                  className={styles.dropzoneText}
+                  style={{ width: '100%', textAlign: 'center' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPendingVideoOption(null);
+                    setPendingOpenSelect(true);
+                    setShowConfirmChangeVideo(true);
+                  }}
                 >
-                  {checkboxes.cumulative
-                    ? 'Fetch'
-                    : ([firstRally, secondRally].filter(v => v && v !== 'none').length === 2 ? 'Compare' : 'Fetch')}
-                </button>
-                {showCumDialog && (
-                  <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="cumDialogTitle">
-                    <div className={styles.confirmDialog}>
-                      <div className={styles.dialogIcon} aria-hidden>
-                        <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
-                      </div>
-                      <h3 id="cumDialogTitle" className={styles.dialogTitle}>Select Two Rallies</h3>
-                      <p className={styles.dialogMessage}>Select two rallies to view their cumulative stats.</p>
-                      <div className={styles.dialogActions}>
-                        <button type="button" className={styles.dialogConfirmBtn} onClick={() => setShowCumDialog(false)}>OK</button>
+                  {VIDEO_OPTIONS.find(opt => opt?.value === selectedVideo)?.label || selectedVideo}
+                </div>
+              </div>
+            ) : null}
+            {/* Controls / Blurb Section */}
+            {(!selectedVideo || selectedVideo === 'none') ? (
+              <div className={styles.infoCard}>
+                <div className={styles.infoAura} aria-hidden="true" />
+                <div className={styles.infoBadge}>AI-Powered</div>
+                <h3 className={styles.infoTitle}>Smart Journal</h3>
+                <p className={styles.infoText}>
+                  Smart Journal is an AI-powered, cloud-based personal journal designed for athletes.
+                  It helps you record, organize, analyze, and improve your performance through video,
+                  feedback, and intelligent interaction.
+                </p>
+              </div>
+            ) : (
+              <div className={`${styles.controlsSection} ${styles.controlsFuturistic} ${styles.controlsCompact}`}>
+                {/* Player Tracking Visualization moved to right section */}
+                <div className={styles.checkboxes}>
+                  <label><input type="checkbox" checked={checkboxes.coach} onChange={() => handleCheckbox('coach')} /> Coach Feedback</label>
+                  <label><input type="checkbox" checked={checkboxes.tracking} onChange={() => handleCheckbox('tracking')} /> Player Tracking</label>
+                  <label><input type="checkbox" checked={checkboxes.heatmap} onChange={() => handleCheckbox('heatmap')} /> Heatmap</label>
+                  <label><input type="checkbox" checked={checkboxes.occupancy} onChange={() => handleCheckbox('occupancy')} /> Occupancy</label>
+                  <hr className={styles.divider} />
+                  <p className={styles.selectRalliesLabel}>Select Rallies</p>
+                </div>
+                
+                <div className={styles.rallyCompare}>
+                  <div className={styles.rallySelector}>
+                    {(() => { return null })()}
+                    <select 
+                      value={firstRally || 'none'}
+                      onChange={(e) => handleRallyChange('first', e.target.value)}
+                      className={styles.rallyDropdown}
+                      disabled={!rallies.length}
+                    >
+                      <option value="none">None</option>
+                      {(() => {
+                        const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+                        const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+                        const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+                        const availableRallyIds = Array.from(new Set([...jsonIds, ...csvIds])).sort((a, b) => a - b);
+                        return availableRallyIds.map((rallyId) => (
+                          <option
+                            key={`first-${rallyId}`}
+                            value={rallyId}
+                            disabled={String(secondRally) === String(rallyId)}
+                          >
+                            Rally {rallyId}
+                          </option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+                  
+                  <div className={styles.rallySelector}>
+                    <select 
+                      value={secondRally || 'none'}
+                      onChange={(e) => handleRallyChange('second', e.target.value)}
+                      className={styles.rallyDropdown}
+                      disabled={!rallies.length}
+                    >
+                      <option value="none">None</option>
+                      {(() => {
+                        const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+                        const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+                        const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+                        const availableRallyIds = Array.from(new Set([...jsonIds, ...csvIds])).sort((a, b) => a - b);
+                        return availableRallyIds.map((rallyId) => (
+                          <option
+                            key={`second-${rallyId}`}
+                            value={rallyId}
+                            disabled={String(firstRally) === String(rallyId)}
+                          >
+                            Rally {rallyId}
+                          </option>
+                        ));
+                      })()}
+                    </select>
+                  </div>
+                  <div className={styles.checkboxes}>
+                    <label><input type="checkbox" checked={checkboxes.cumulative} onChange={() => handleCheckbox('cumulative')} /> Range</label>
+                  </div>
+                  
+                  <button
+                    type="button"
+                    onClick={handleCompare}
+                    className={styles.compareBtn}
+                    disabled={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0)}
+                    style={{
+                      opacity: ([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 0.5 : 1,
+                      cursor: ([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 'not-allowed' : 'pointer'
+                    }}
+                    aria-disabled={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0)}
+                    title={([firstRally, secondRally].filter(v => !(v === null || v === undefined || v === 'none' || v === 'undefined' || String(v).trim() === '')).length === 0) ? 'Select at least one rally to fetch' : undefined}
+                  >
+                    {checkboxes.cumulative
+                      ? 'Fetch'
+                      : ([firstRally, secondRally].filter(v => v && v !== 'none').length === 2 ? 'Compare' : 'Fetch')}
+                  </button>
+                  {showCumDialog && (
+                    <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="cumDialogTitle">
+                      <div className={styles.confirmDialog}>
+                        <div className={styles.dialogIcon} aria-hidden>
+                          <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
+                        </div>
+                        <h3 id="cumDialogTitle" className={styles.dialogTitle}>Select Two Rallies</h3>
+                        <p className={styles.dialogMessage}>Select two rallies to view their cumulative stats.</p>
+                        <div className={styles.dialogActions}>
+                          <button type="button" className={styles.dialogConfirmBtn} onClick={() => setShowCumDialog(false)}>OK</button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
+            )}
             </div>
             {/* Video Player */}
             <div className={styles.videoStatsRow}>
-              <div className={styles.videoWrapper}>
+              <div
+                className={styles.videoWrapper}
+                onDragOver={(e) => { e.preventDefault(); }}
+                onDrop={(e) => { e.preventDefault(); requestOpenSelectDialog(); }}
+              >
                 {/* Always define refs at the top level to avoid conditional hook calls */}
                 {selectedVideo !== 'none' && (() => {
                   const videoOption = allVideoOptions.find(opt => opt.value === selectedVideo);
@@ -2224,7 +2346,9 @@ export default function Playground() {
                       videoLoaded={true}
                       videoContent={{ videoContentUrl: src }}
                       standAloneFeedbacks={standaloneAnnotations}
-                      annotations={[...(Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []), ...(Array.isArray(coachFeedbacks) ? coachFeedbacks : [])]}
+                      // Show markers based solely on standalone annotations so that
+                      // using Clear All Feedbacks also clears timeline markers.
+                      annotations={Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []}
                       setAnnotations={() => {}}
                       setLoading={() => {}}
                       addStandaloneFeedback={(payload) => dispatch(addStandaloneFeedbackAction(payload))}
@@ -2244,6 +2368,32 @@ export default function Playground() {
                     </div>
                   );
                 })()}
+
+                {/* Placeholder when no video is selected */}
+                {(!selectedVideo || selectedVideo === 'none') && (
+                  <div
+                    className={styles.videoPlaceholder}
+                    onDragOver={(e) => { e.preventDefault(); }}
+                    onDrop={(e) => { e.preventDefault(); requestOpenSelectDialog(); }}
+                  >
+                    <img
+                      src="/playground/shuttle.png"
+                      alt="Shuttlecock"
+                      className={styles.shuttleFloat}
+                    />
+                    <div className={styles.placeholderTitle}>SmartJournal - Playground</div>
+                    <div className={styles.placeholderSubtitle}>
+                      Pick a sample match video 
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.selectVideoCta}
+                      onClick={requestOpenSelectDialog}
+                    >
+                      Select a Video
+                    </button>
+                  </div>
+                )}
               </div>
               {/* Player Tracking Visualization has been moved to the right section */}
               <div className={styles.matchStats}>
@@ -2307,38 +2457,36 @@ export default function Playground() {
                    </div>
                  ) : (
                   <>
-                    <h3>Match Statistics</h3>
+                    {(selectedVideo && selectedVideo !== 'none') && (
+                      <h3>Match Statistics</h3>
+                    )}
                     {(!selectedVideo || selectedVideo === 'none') && (
-                       <div className={styles.emptyWrapper}>
-                         <div className={styles.emptyState}>
-                           <div className={styles.emptyBadge}>Match Stats</div>
-                           <p className={styles.emptySubtext}>Explore rallies, wins, distances, and more — beautifully summarized with AI.</p>
-                           <div className={styles.emptyHints}>
-                             <button
-                               type="button"
-                               className={styles.hint}
-                               onClick={() => setShowSelectVideoDialog(true)}
-                             >
-                               Select a video
-                             </button>
-                             <button
-                               type="button"
-                               className={styles.hint}
-                               onClick={() => setShowSelectVideoDialog(true)}
-                             >
-                               Or choose from samples
-                             </button>
-                             <button
-                               type="button"
-                               className={styles.hint}
-                               onClick={() => setShowSelectVideoDialog(true)}
-                             >
-                               Get started →
-                             </button>
-                           </div>
-                         </div>
-                       </div>
-                     )}
+                      <div className={styles.msEmptyRoot}>
+                        <div className={styles.msCanvas} aria-hidden="true">
+                          <div className={styles.msParticles}>
+                            {Array.from({ length: 16 }).map((_, i) => (
+                              <i key={i} style={{ ['--d']:`${i * 0.25}s`, ['--i']: i }} />
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className={styles.msContent}>
+                        <div className={styles.msIllustration}>
+                            <img className={styles.msProfile} src="/playground/sample/profile1.jpg" alt="Coach profile" />
+                          </div>
+                          <div className={styles.msHero}>
+                            <h4 className={styles.msWelcome}>Hello Coach <span>{coachName}</span> 👋</h4>
+                            <p className={styles.msSubtext}>Analyze your players' games, provide feedback directly within the video by leaving comments, and leverage AI assistance to enhance your analysis.</p>
+                          </div>
+
+                         
+
+                          {/* CTAs removed per request */}
+
+                          {/* Step flow removed per request */}
+                        </div>
+                      </div>
+                    )}
 
                  {matchStats && (() => {
                      // Winner logic
@@ -2466,15 +2614,25 @@ export default function Playground() {
                 {PREDEFINED_QUESTIONS.map((q, i) => (
                   <button 
                     key={i} 
-                    className={styles.questionBubble} 
+                    className={styles.questionBubble}
                     onClick={() => handleQuestion(q)}
                     disabled={chatLoading}
+                    type="button"
                   >
                     {q}
                   </button>
                 ))}
               </div>
               <div className={styles.responseChatBox} ref={chatBoxRef}>
+                {chatLoading && (
+                  <div className={styles.typingRow}>
+                    <div className={styles.typingBubble}>
+                      <span className={styles.dot1} />
+                      <span className={styles.dot2} />
+                      <span className={styles.dot3} />
+                    </div>
+                  </div>
+                )}
                 {[...chat].reverse().map((msg, i) => (
                   msg.sender === 'user' ? (
                     <div key={i} className={styles.userMsg}>{msg.text}</div>
@@ -2490,12 +2648,22 @@ export default function Playground() {
               </div>
             </div>
             <form className={styles.chatInputRow} onSubmit={handleSubmit}>
+              <button
+                type="button"
+                className={styles.micBtn}
+                title={isListening ? 'Listening… click to stop' : 'Speak to transcribe (English)'}
+                onClick={handleToggleMic}
+                disabled={chatLoading}
+                aria-pressed={isListening}
+              >
+                <FaMicrophone color={isListening ? '#e11d48' : undefined} />
+              </button>
               <input
                 className={styles.chatInput}
                 type="text"
                 value={input}
                 onChange={handleInput}
-                placeholder="Ask a question..."
+                placeholder="Ask anything…"
                 disabled={chatLoading}
               />
               <button 
@@ -2517,7 +2685,7 @@ export default function Playground() {
         </div>
         
         {/* Right Section */}
-        <div className={styles.rightSection}>
+        <div className={`${styles.rightSection} ${selectedVideo && selectedVideo !== 'none' ? styles.activated : ''}`}>
           {/* Heading for analytics/response */}
             <div className={styles.responseHeading}>
               <div className={styles.titleRow}>
@@ -2534,64 +2702,49 @@ export default function Playground() {
           <div className={styles.rightScroll} ref={rightScrollRef}>
             {/* Right-section Empty State */}
             {(!selectedVideo || selectedVideo === 'none') && !analyticsView && chat.length === 0 && (
-              <div className={styles.emptyWrapper}>
-                <div className={styles.emptyState}>
-                  <div className={styles.emptyBadge}>WELCOME TO OUR PLAYGROUND!</div>
-                  <p className={styles.emptySubtext}>
-                    Smart Journal is an AI-powered, cloud-based personal journal designed for athletes. It helps you record, organize, analyze, and improve your performance through video, feedback, and intelligent interaction.
-                  </p>
-                  <div className={styles.emptyHints}>
-                    <button
-                      type="button"
-                      className={styles.hint}
-                      onClick={() => setShowSelectVideoDialog(true)}
-                    >
-                      Select a video
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.hint}
-                      onClick={() => setShowSelectVideoDialog(true)}
-                    >
-                      Or choose from samples
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.hint}
-                      onClick={() => setShowSelectVideoDialog(true)}
-                    >
-                      Get started →
-                    </button>
-                  </div>
-                </div>
-              </div>
+              <ImmersiveEmptyState
+                onSelectVideo={requestOpenSelectDialog}
+                onViewSample={requestOpenSelectDialog}
+              />
             )}
-            
-            {/* Select Video Modal (always mounted at root of right section) */}
-            {showSelectVideoDialog && (
-              <div className={styles.dialogOverlay} onClick={() => setShowSelectVideoDialog(false)}>
+
+            {/* Select Video Modal (rendered via portal) */}
+            {showSelectVideoDialog && createPortal((
+              <div
+                className={styles.dialogOverlay}
+                onClick={() => {
+                  // Ignore very-early overlay clicks to avoid instant close after opening
+                  const delta = Date.now() - selectDialogOpenedAt;
+                  try { console.debug('[PG] SelectDialog overlay click. delta since open(ms):', delta); } catch {}
+                  if (delta < 500) return;
+                  setShowSelectVideoDialog(false);
+                }}
+              >
                 <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
                   <div className={styles.dialogIcon} aria-hidden>
-                    <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
+                    <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                   </div>
                   <div className={styles.dialogTitle}>Select a Video</div>
-                  <div className={styles.dialogMessage}>Pick a sample match to explore analytics, or add your own.</div>
+                  <div className={styles.dialogMessage}>Pick a sample match video to explore SmartJournal.</div>
                   <div style={{maxHeight: '40vh', overflowY: 'auto', width: '100%', marginBottom: 12}}>
                     {Array.isArray(allVideoOptions) && allVideoOptions.length > 0 ? (
-                      <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12}}>
+                      <div className={styles.videoGridSmall}>
                         {allVideoOptions.map((opt) => (
                           <button
                             key={opt.value}
                             type="button"
                             onClick={() => handleSelectVideo(opt)}
-                            style={{
-                              display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6,
-                              background: '#f7f8fa', border: '1px solid #e2e4ea', borderRadius: 12, padding: 12,
-                              textAlign: 'left', cursor: 'pointer'
-                            }}
+                            className={styles.videoCardSmall}
+                            aria-label={`Select ${opt.label || opt.value}`}
                           >
-                            <div style={{fontWeight: 700, color: '#111827'}}>{opt.label || opt.value}</div>
-                            <div style={{fontSize: 12, color: '#4b5563'}}>{opt.summaryPath ? 'Has summary data' : 'No summary found'}</div>
+                            <img
+                              className={styles.videoThumbSmall}
+                              src={getThumbnailUrlFor(opt)}
+                              alt={opt.label || opt.value}
+                              loading="lazy"
+                              onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/1st.jpeg.jpg'; }}
+                            />
+                            <div className={styles.videoTitleSmall}>{opt.label || opt.value}</div>
                           </button>
                         ))}
                       </div>
@@ -2604,55 +2757,67 @@ export default function Playground() {
                   </div>
                 </div>
               </div>
-            )}
+            ), document.body)}
 
-            {/* Confirm change video Modal (always mounted) */}
-            {showConfirmChangeVideo && (
-              <div className={styles.dialogOverlay} onClick={() => setShowConfirmChangeVideo(false)}>
+            {/* Confirm Change Video Modal (rendered via portal) */}
+            {showConfirmChangeVideo && createPortal((
+              <div className={styles.dialogOverlay} onClick={() => { setShowConfirmChangeVideo(false); setPendingVideoOption(null); setPendingOpenSelect(false); }}>
                 <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
                   <div className={styles.dialogIcon} aria-hidden>
-                    <ShuttlecockSpinner className={styles.shuttleSpin} size={38} />
+                    <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                   </div>
                   <div className={styles.dialogTitle}>Change Video?</div>
-                  <div className={styles.dialogBody} style={{ marginTop: 8 }}>
-                    Do you really want to close this video and open a new one?
-                  </div>
+                  <div className={styles.dialogMessage}>Do you really want to close this video and open a new one?</div>
                   <div className={styles.dialogActions}>
+                    <button type="button" className={styles.dialogCancelBtn} onClick={() => { setShowConfirmChangeVideo(false); setPendingVideoOption(null); setPendingOpenSelect(false); }}>Cancel</button>
                     <button
-                      className={styles.dialogCancelBtn}
                       type="button"
-                      onClick={() => setShowConfirmChangeVideo(false)}
-                    >No</button>
-                    <button
                       className={styles.dialogConfirmBtn}
-                      type="button"
                       onClick={() => {
-                        try {
-                          const el = videoRef?.current;
-                          if (el && typeof el.currentTime === 'number') {
-                            try { el.pause(); } catch {}
-                            el.currentTime = 0;
-                          }
-                          const player = playerRef?.current;
-                          if (player && typeof player.currentTime === 'function') {
-                            try { player.pause(); } catch {}
-                            player.currentTime(0);
-                          }
-                        } catch {}
                         setShowConfirmChangeVideo(false);
-                        setShowSelectVideoDialog(true);
+                        try { console.debug('[PG] Confirm: Yes clicked. pendingVideoOption?', !!pendingVideoOption, 'pendingOpenSelect?', !!pendingOpenSelect); } catch {}
+                        if (pendingVideoOption) {
+                          const opt = pendingVideoOption;
+                          setPendingVideoOption(null);
+                          try {
+                            try { console.debug('[PG] Confirm: selecting pending option', opt?.value); } catch {}
+                            setSelectedVideo(opt.value);
+                            const pid = (opt && typeof opt.postId === 'string' && opt.postId.trim().length > 0) ? opt.postId.trim() : null;
+                            if (pid) {
+                              const map = readPostIdMap();
+                              map[opt.value] = pid;
+                              writePostIdMap(map);
+                            }
+                          } finally {
+                            setShowSelectVideoDialog(false);
+                          }
+                        } else {
+                          // Default: open the Select dialog when no specific option was requested.
+                          if (pendingOpenSelect) setPendingOpenSelect(false);
+                          // Ensure the new overlay doesn't receive the current click
+                          // and bypass reconfirm for the very next selection
+                          setSuppressNextConfirm(true);
+                          // Open quickly next tick, and record open time for overlay guard
+                          setTimeout(() => {
+                            try { console.debug('[PG] Confirm: opening Select dialog after confirm (default branch)'); } catch {}
+                            setShowSelectVideoDialog(true);
+                            setSelectDialogOpenedAt(Date.now());
+                          }, 50);
+                        }
                       }}
-                    >Yes</button>
+                    >
+                      Yes, Change
+                    </button>
                   </div>
                 </div>
               </div>
-            )}
-            
+            ), document.body)}
           {/* Win Percentage Card (query-driven) */}
           {analyticsView === 'win_percentage' && (() => {
             const { p1, p2 } = getPlayerNames();
             // Always compute base phases to keep rally counts
-            const basePhases = computeWinPercentagePhases();
+            // Compute base phases with rally counts using local data
+            const basePhases = computeWinPercentagePhasesLocal();
             // Prepare overlays
             const overlayLLM = Array.isArray(llmPhaseStats) ? llmPhaseStats : [];
             const overlayAPI = Array.isArray(winPhaseStats) ? winPhaseStats : [];
@@ -2987,7 +3152,7 @@ export default function Playground() {
                   <div className={styles.metricCard}>
                     <div className={styles.headerRow}>
                       <div className={styles.iconCircle}>⏱️</div>
-                      <div className={styles.metricTitle}>Average rally length</div>
+                      <div className={styles.metricTitle}>Avg rally length</div>
                     </div>
                     <div className={styles.valueLarge} style={{ textAlign: 'center' }}>{avgDur.toFixed(1)} s</div>
                     <div className={styles.footerHint}>across all rallies</div>

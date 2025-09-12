@@ -42,7 +42,7 @@ export default function Html5VideoPlayer({
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
   const [current, setCurrent] = useState(0);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState(0.5);
   const [volume, setVolume] = useState(1);
   const [mutedState, setMutedState] = useState(!!muted);
   const [isPiP, setIsPiP] = useState(false);
@@ -116,21 +116,74 @@ export default function Html5VideoPlayer({
     tryPlay();
   }, [ref, autoplay, src]);
 
-  // Spacebar toggles play/pause globally (except when typing in inputs/textareas)
+  // Ensure default playback rate is applied to the video element
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    try { el.playbackRate = rate; } catch {}
+  }, [ref, rate, src]);
+
+  // Global keyboard shortcuts (ignored while typing in inputs/textareas or contentEditable)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      const isSpace = (e.code === 'Space' || e.key === ' ');
-      if (!isSpace) return;
-      const tag = (document.activeElement && document.activeElement.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      e.preventDefault();
-      togglePlay();
+      const active = document.activeElement;
+      const tag = (active && active.tagName) || '';
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (active && active.isContentEditable);
+      if (isTyping) return;
+
+      const el = ref.current;
+      const hasCtrl = e.ctrlKey || e.metaKey; // support Cmd on mac
+      const key = e.key;
+      const code = e.code;
+
+      // Space: Play/Pause
+      if (key === ' ' || code === 'Space') {
+        e.preventDefault();
+        togglePlay();
+        return;
+      }
+
+      // Arrow Left/Right: seek 5s
+      if (code === 'ArrowLeft') { e.preventDefault(); seekBy(-5); return; }
+      if (code === 'ArrowRight') { e.preventDefault(); seekBy(5); return; }
+
+      // Arrow Up/Down: volume up/down
+      if (code === 'ArrowUp') { e.preventDefault(); changeVolume(Math.min(1, (Number(el?.volume)||0) + 0.05)); return; }
+      if (code === 'ArrowDown') { e.preventDefault(); changeVolume(Math.max(0, (Number(el?.volume)||0) - 0.05)); return; }
+
+      // PageUp/PageDown: seek 10s
+      if (code === 'PageUp') { e.preventDefault(); seekBy(10); return; }
+      if (code === 'PageDown') { e.preventDefault(); seekBy(-10); return; }
+
+      // Home/End: jump to start/end
+      if (code === 'Home') { e.preventDefault(); try { if (el) el.currentTime = 0; } catch {} return; }
+      if (code === 'End') { e.preventDefault(); try { if (el) el.currentTime = Number(el.duration) || 0; } catch {} return; }
+
+      // 0-9: seek to percentage (10%-90%), 0 -> 0%
+      if (/^[0-9]$/.test(key)) {
+        e.preventDefault();
+        const pct = key === '0' ? 0 : Number(key) * 10;
+        const dur = Number(el?.duration) || 0;
+        try { if (el && dur > 0) el.currentTime = (pct / 100) * dur; } catch {}
+        return;
+      }
+
+      // Ctrl/Cmd + F: Fullscreen
+      if (hasCtrl && (key.toLowerCase() === 'f')) { e.preventDefault(); toggleFullscreen(); return; }
+      // Ctrl/Cmd + P: Picture-in-Picture
+      if (hasCtrl && (key.toLowerCase() === 'p')) { e.preventDefault(); togglePiP(); return; }
+      // Ctrl/Cmd + S: Screenshot
+      if (hasCtrl && (key.toLowerCase() === 's')) { e.preventDefault(); takeScreenshot(); return; }
+      // Ctrl/Cmd + M: Modes button
+      if (hasCtrl && (key.toLowerCase() === 'm')) { e.preventDefault(); fireModesEvent(); return; }
+      // F1 or Ctrl/Cmd + H: Help
+      if (code === 'F1' || (hasCtrl && key.toLowerCase() === 'h')) { e.preventDefault(); showKeyboardShortcuts(); return; }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       try { window.removeEventListener('keydown', handleKeyDown); } catch {}
     };
-  }, []);
+  }, [ref]);
 
   // Simple playerRef shim for AnnotationStage API compatibility
   const playerRefShim = useMemo(() => ({
