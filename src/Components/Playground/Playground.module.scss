@@ -2630,6 +2630,92 @@
 }
 
 /* ======================= */
+/* Large Desktop Tweaks    */
+/* ======================= */
+@media (min-width: 1800px) and (max-width: 1999px) {
+  /* Layout scaling */
+  .playgroundGrid {
+    grid-template-columns: 60% 40%;
+    gap: 26px;
+  }
+
+  .leftSection,
+  .rightSection {
+    height: 92vh;
+    padding: 12px;
+  }
+
+  .rightSection {
+    margin: 10px 38px 10px 0;
+    padding: 12px 16px 18px;
+  }
+
+  .videoControlsContainer,
+  .videoStatsRow {
+    gap: 32px;
+  }
+
+  /* Headings */
+  .playgroundHeading { font-size: 1.9rem; }
+  .responseHeading h2 { font-size: 1.9rem; }
+
+  /* Primary video area */
+  .videoWrapper {
+    max-width: none; /* allow to fill remaining space */
+    width: auto;
+    flex: 1 1 0;
+    height: 450px;
+  }
+
+  /* Make controls match the video height by stretching in the flex row */
+  .videoControlsContainer {
+    align-items: stretch; /* children get same height as tallest (video) */
+  }
+
+  /* Match stats card */
+  .matchStats {
+    width: 30%; /* percentage-based width for large desktop */
+    height: 450px;
+    font-size: 0.9rem;
+  }
+
+  /* Metrics cards sizing */
+  .metricsGrid { grid-template-columns: repeat(auto-fit, 205px); gap: 14px; }
+  .metricCard { width: 205px; max-width: 205px; }
+
+  /* Controls and rally details */
+  .controlsSection {
+    max-width: none; /* remove fixed cap */
+    width: 20%;      /* percentage-based */
+    flex: 0 0 20%;            /* percentage-based */
+    height: 100%;             /* fill the row height (percentage-based) */
+    min-height: 0;            /* allow shrinking within container */
+    box-sizing: border-box;   /* include padding/border within height */
+    align-self: stretch;      /* match tallest (video) if taller */
+  }
+  .rallyDataSection { max-width: 320px; }
+
+  /* Ensure dropzone exactly matches controls width (full width of controls) */
+  .dropzone {
+    width: 100%;
+    max-width: none;
+  }
+  .dropzone.uploaded {
+    width: 100%;
+    max-width: none;
+    height: 138px;
+  }
+
+  /* Analytics and charts */
+  .analyticsItem .mainValue { font-size: 1.3rem; }
+  .barChart { height: 210px; }
+}
+
+/* ======================= */
+/* 4K/Large Desktop Tweaks (removed; consolidated into max-width:1999px) */
+/* ======================= */
+
+/* ======================= */
 /* Immersive Empty State   */
 /* ======================= */
 
