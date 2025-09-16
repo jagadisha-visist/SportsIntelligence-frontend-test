@@ -2644,6 +2644,8 @@
     height: 92vh;
     padding: 12px;
   }
+  /* Ensure left column can shrink its children without overflow */
+  .leftSection { min-width: 0; overflow: hidden; }
 
   .rightSection {
     margin: 10px 38px 10px 0;
@@ -2662,25 +2664,49 @@
   /* Primary video area */
   .videoWrapper {
     max-width: none; /* allow to fill remaining space */
-    width: auto;
-    flex: 1 1 0;
-    height: 450px;
+    width: auto;            /* let flex determine width */
+    flex: 1 1 0;            /* take remaining space next to matchStats */
+    min-width: 0;           /* allow shrinking within flex row */
+    height: 410px;
   }
 
   /* Make controls match the video height by stretching in the flex row */
   .videoControlsContainer {
     align-items: stretch; /* children get same height as tallest (video) */
+    /* Ensure the row has a definite height for % heights to work */
+    height: 420px; /* matches .videoWrapper in this range */
+    flex-wrap: nowrap;      /* keep video and stats on a single row */
+    box-sizing: border-box;
+    width: 100%;
+    overflow: hidden;
   }
 
   /* Match stats card */
   .matchStats {
-    width: 30%; /* percentage-based width for large desktop */
-    height: 450px;
-    font-size: 0.9rem;
+    flex: 0 0 28%;         /* reserve a safe fraction of the row */
+    width: 28%;            /* explicit width to match flex-basis */
+    max-width: 420px;      /* hard cap to avoid overflow */
+    height: 410px;
+    font-size: 0.8rem; /* shrink base text */
+    line-height: 1.15;
+    overflow: hidden; /* avoid scrollbars by shrinking content */
+    box-sizing: border-box;
   }
 
+  /* Scale down inner content to fit 400px box height */
+  .matchStats > h3 { font-size: 0.9rem; margin: 0 0 6px 0; padding-bottom: 4px; }
+  .matchStats .statGroup { margin-top: 8px; margin-bottom: 8px; }
+  .matchStats .statGroup:not(:last-child) { padding-bottom: 6px; }
+  .matchStats .statRow { padding: 2px 6px; margin-bottom: 2px; }
+  .matchStats .statLabel { font-size: 0.7em; }
+  .matchStats .statValue { font-size: 0.65em; }
+
+  /* Highlight block adjustments */
+  .matchStats .highlightStat { padding: 8px; margin: 6px 0; }
+  .matchStats .highlightStat .statValue { font-size: 0.95em; }
+
   /* Metrics cards sizing */
-  .metricsGrid { grid-template-columns: repeat(auto-fit, 205px); gap: 14px; }
+  .metricsGrid { grid-template-columns: repeat(auto-fit, 305px); gap: 14px; }
   .metricCard { width: 205px; max-width: 205px; }
 
   /* Controls and rally details */
@@ -2688,24 +2714,67 @@
     max-width: none; /* remove fixed cap */
     width: 20%;      /* percentage-based */
     flex: 0 0 20%;            /* percentage-based */
-    height: 100%;             /* fill the row height (percentage-based) */
+    height: 50%;             /* fill the row height */
     min-height: 0;            /* allow shrinking within container */
     box-sizing: border-box;   /* include padding/border within height */
     align-self: stretch;      /* match tallest (video) if taller */
+    display: flex;            /* allow inner card to stretch */
+    flex-direction: column;
   }
+  /* Override when the same element has multiple classes (no descendant) */
+  .controlsSection.controlsFuturistic,
+  .controlsSection.controlsFuturistic.controlsCompact,
+  /* Fallback if controls card is rendered as a child */
+  .controlsSection .controlsFuturistic,
+  .controlsSection .controlsFuturistic.controlsCompact {
+    height: 298px !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Make the inner list area scrollable if content exceeds */
+  .controlsSection .feedbackList { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
   .rallyDataSection { max-width: 320px; }
 
   /* Ensure dropzone exactly matches controls width (full width of controls) */
   .dropzone {
-    width: 100%;
+    width: 60%;
     max-width: none;
+    display: block;
+    margin-left: 0;
+    margin-right: auto; /* align left within controls column */
+    align-self: flex-start; /* ensure it hugs the left edge */
   }
   .dropzone.uploaded {
     width: 100%;
     max-width: none;
-    height: 138px;
+    height: 23%;
+    display: block;
+    margin-left: 0;
+    margin-right: auto;
+    align-self: flex-start;
   }
 
+  /* Dropzone thumbnail and title sizing to fit the card */
+  .dropzonePreview {
+    display: block;
+    width: 100%;
+    height: 60px!important;           /* reduced thumbnail height for better fit */
+    object-fit: cover;        /* keep aspect while filling */
+    border-radius: 10px;      /* match card corners */
+  }
+  .dropzoneText {
+    margin-top: 6px;
+    font-size: 0.7rem;        /* slightly smaller title */
+    line-height: 1.15;
+    font-weight: 700;
+    color: #111827;
+    white-space: nowrap;      /* keep single line */
+    overflow: hidden;         /* avoid overflow */
+    text-overflow: ellipsis;  /* show ellipsis if too long */
+  }
+ 
   /* Analytics and charts */
   .analyticsItem .mainValue { font-size: 1.3rem; }
   .barChart { height: 210px; }

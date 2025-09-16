@@ -624,6 +624,8 @@ export default function Playground() {
   // Voice-to-text for Chat (English only)
   const [isListening, setIsListening] = useState(false);
   const recognitionRef = useRef(null);
+  // Buffer of already-committed speech-to-text to avoid duplicates
+  const srBufferRef = useRef('');
 
   const ensureSpeechRecognition = () => {
     if (recognitionRef.current) return recognitionRef.current;
@@ -634,20 +636,33 @@ export default function Playground() {
     rec.interimResults = true;
     rec.continuous = false; // capture one utterance per click
 
-    rec.onstart = () => { try { setIsListening(true); } catch {} };
-    rec.onend = () => { try { setIsListening(false); } catch {} };
+    rec.onstart = () => { try { setIsListening(true); srBufferRef.current = ''; } catch {} };
+    rec.onend = () => { try { setIsListening(false); srBufferRef.current = ''; } catch {} };
     rec.onerror = () => { try { setIsListening(false); } catch {} };
     rec.onresult = (e) => {
       try {
+        // Only commit FINAL results; ignore interim to avoid repeated growth
         let finalText = '';
-        let interimText = '';
         for (let i = e.resultIndex; i < e.results.length; i++) {
-          const transcript = e.results[i][0].transcript;
-          if (e.results[i].isFinal) finalText += transcript;
-          else interimText += transcript;
+          if (e.results[i].isFinal) {
+            finalText += e.results[i][0].transcript;
+          }
         }
-        if (finalText) setInput((prev) => (prev ? prev + ' ' : '') + finalText.trim());
-        else if (interimText) setInput((prev) => (prev ? prev + ' ' : '') + interimText.trim());
+        finalText = (finalText || '').trim();
+        if (!finalText) return;
+
+        // Append only the NEW portion beyond what we already committed
+        const prevCommitted = srBufferRef.current || '';
+        let toAppend = finalText;
+        if (prevCommitted && finalText.startsWith(prevCommitted)) {
+          toAppend = finalText.slice(prevCommitted.length);
+        }
+        toAppend = (toAppend || '').trim();
+        if (toAppend) {
+          setInput((prev) => (prev ? (prev + ' ' + toAppend) : toAppend));
+        }
+        // Update buffer to the latest full finalText so subsequent onresult callbacks don't duplicate
+        srBufferRef.current = finalText;
       } catch {}
     };
     recognitionRef.current = rec;
