@@ -36,8 +36,8 @@
   backdrop-filter: blur(6px) saturate(1.05);
   border-radius: 16px;
   padding: 14px 12px;
-  max-width: 148px;
-  min-height: 430px;
+  max-width: 170px;
+  min-height: 300px;
 
   /* neon divider */
   .divider { height: 1px; width: 100%; background: linear-gradient(90deg, transparent, rgba(29,185,84,0.35), transparent); border: 0; margin: 6px 0 4px; }
@@ -92,16 +92,14 @@
 
 /* When both classes are present, force compact sizing to win over futuristic defaults */
 .controlsFuturistic.controlsCompact {
-  max-width: 150px !important;
-  width: 150px !important;
-  min-height: unset !important;
-  height: fit-content !important;
+  width: 155px;
+  height: 250px ;
   padding: 10px 10px !important;
   align-self: flex-start;
 }
 
 .controlsFuturistic.controlsCompact .checkboxes label { margin: 4px 0 !important; font-size: 12px; }
-.controlsFuturistic.controlsCompact .rallyDropdown { padding: 6px 8px !important; margin-bottom: 6px !important; }
+.controlsFuturistic.controlsCompact .rallyDropdown { padding: 6px 8px ; margin-bottom: 6px ; }
 .controlsFuturistic.controlsCompact .compareBtn { padding: 6px 8px !important; font-size: 0.85rem !important; border-radius: 8px !important; }
 .controlsFuturistic.controlsCompact .selectRalliesLabel { margin: 2px 0 4px !important; font-size: 12px !important; }
 .controlsFuturistic.controlsCompact .divider { margin: 4px 0 2px !important; }
@@ -153,7 +151,7 @@
   border-radius: 16px;
   padding: 14px 12px;
   max-width: 220px;
-  min-height: 431px;
+  height: 431px;
   background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(243,246,249,0.9));
   border: 1px solid #d7dde5;
   box-shadow: 0 14px 38px rgba(11,16,32,0.10), inset 0 0 0 1px rgba(255,255,255,0.65);
@@ -1280,7 +1278,7 @@
   box-shadow: 0 1px 4px rgba(0,0,0,0.03);
   border: 1px solid #d4d8dd;
   flex: 0 0 auto;
-  max-width: 150px;
+  width: 150px;
   height: fit-content;
   align-items: center;
   /* allow natural height based on content */
@@ -1710,7 +1708,7 @@
 }
 
 .dropzoneText {
-  font-size: 1.07rem;
+  font-size: 0.9rem;
   font-weight: 500;
   color: #222;
   margin-bottom: 2px;
@@ -1739,7 +1737,7 @@
 
 .dropzone.uploaded .dropzonePreview {
   width: 100%;
-  height: auto;
+  height: 80px;
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   border: 1px solid #e2e4ea;
@@ -2256,6 +2254,274 @@
   transition: width 1s ease-out;
 }
 
+@media (max-width: 1550px) {
+  .playgroundGrid {
+    grid-template-columns: 62% 38%;
+    gap: 18px;
+  }
+
+  .rightSection {
+    margin: 10px 24px 10px 0;
+  }
+  .infoCard {
+    width:140px;
+    max-height: 350px;
+  }
+  .infoText {
+    position: relative; z-index: 1;
+    margin: 2px 0 0;
+    font-size: 0.7rem!important;
+    line-height: 1.35;
+    color: #1f2937;
+  }
+
+  .videoControlsContainer {
+    gap: 20px;
+  }
+
+  .videoStatsRow {
+    gap: 20px;
+    min-height: 470px;
+  }
+
+  .matchStats {
+    width: 248px;
+    height: 350px;
+    font-size: 0.8rem;
+    line-height: 1.15;
+    overflow: hidden; /* avoid scrollbars by shrinking content */
+  }
+
+  /* Scale down inner content to fit 350px box height */
+  .matchStats > h3 {
+    font-size: 0.9rem;
+    margin: 0 0 5px 0;
+    padding-bottom: 4px;
+  }
+  .matchStats .statGroup { margin-top: 0px; margin-bottom: 8px; }
+  .matchStats .statGroup:not(:last-child) { padding-bottom: 6px; }
+  .matchStats .statRow { padding: 2px 6px; margin-bottom: 2px; }
+  .matchStats .statLabel { font-size: 0.7em; }
+  .matchStats .statValue { font-size: 0.65em; }
+  .matchStats .highlightStat { padding: 8px; margin: 6px 0; }
+  .matchStats .highlightStat .statValue { font-size: 0.95em; }
+
+  .videoWrapper {
+    max-width: 500px;
+    height: 350px;
+  }
+
+  .metricsGrid {
+    gap: 10px;
+  }
+
+  .dropzone.uploaded {
+    width: 140px;
+    max-width: none;
+    height: 80px;
+    display: block;
+    margin-left: 0;
+    margin-right: auto;
+    align-self: flex-start;
+  }
+
+  .dropzonePreview {
+    display: block;
+    width: 140px;
+    height: 55px !important;           /* reduced thumbnail height for better fit */
+    object-fit: cover;       /* keep aspect while filling */
+    border-radius: 10px; 
+    margin-top:0px;
+    margin-bottom:-3px;  /* match card corners */
+  }
+  .dropzoneText {
+    margin-top: 6px;
+    font-size: 0.7rem;       /* slightly smaller title */
+    line-height: 1.15;
+    font-weight: 700;
+    color: #111827;
+    white-space: nowrap;     /* keep single line */
+    overflow: hidden;        /* avoid overflow */
+    text-overflow: ellipsis; /* show ellipsis if too long */
+  }
+
+  .controlsSection {
+    max-width: none; /* remove fixed cap */
+    width: 140px;        /* fixed width at this breakpoint */
+    flex: 0 0 20%;
+    height: 50%;
+    min-height: 0;
+    box-sizing: border-box;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    padding: 4px; /* tighter padding to fit content */
+  }
+
+  .controlsSection.controlsFuturistic,
+  .controlsSection.controlsFuturistic.controlsCompact {
+    height: 253px; /* keep box size consistent with base */
+    min-height: 0;
+    max-height: none;
+    display: flex;
+    flex-direction: column;
+    width:140px;
+  }
+
+  /* Controls inner content shrink for 1550 and below */
+  .controlsSection .selectRalliesLabel {
+    font-size: 0.64rem;
+    margin: 0 0 0px;
+    line-height: 1;
+    font-weight: 600;
+    letter-spacing: 0.002em;
+  }
+  /* soften heading weight from the futuristic base */
+  .controlsSection.controlsFuturistic .selectRalliesLabel,
+  .controlsSection.controlsFuturistic.controlsCompact .selectRalliesLabel {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+  .controlsSection .checkboxes {
+    gap: 0px;
+    margin: 0; /* no extra outer spacing */
+  }
+  .controlsSection .checkboxes label {
+    font-size: 0.55rem;
+    gap: 2px;
+    margin: 0; /* remove vertical gaps between items */
+    line-height: 0.95;
+    font-weight: 500;
+    padding: 0; /* compact label */
+  }
+  .controlsSection .checkboxes input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin-right: 4px; /* small but consistent spacing before text */
+  }
+
+  /* When futuristic style is applied, thin out the checkbox visuals further */
+  .controlsSection.controlsFuturistic .checkboxes input[type="checkbox"],
+  .controlsSection.controlsFuturistic.controlsCompact .checkboxes input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    border-width: 1px;
+    border-radius: 3px;
+    box-shadow: none;
+  }
+  .controlsSection.controlsFuturistic .checkboxes input[type="checkbox"]:checked,
+  .controlsSection.controlsFuturistic.controlsCompact .checkboxes input[type="checkbox"]:checked {
+    box-shadow: none;
+  }
+  /* Smaller checkmark glyph size for compact boxes */
+  .controlsSection.controlsFuturistic .checkboxes input[type="checkbox"]:checked::after,
+  .controlsSection.controlsFuturistic.controlsCompact .checkboxes input[type="checkbox"]:checked::after {
+    font-size: 10px;
+    transform: translate(-50%, -58%);
+  }
+
+  .controlsSection .rallyCompare {
+    gap: 4px;
+    flex-wrap: wrap;
+    align-items: stretch;
+    margin-top: 2px;
+    flex-direction: column; /* stack tightly */
+  }
+  .controlsSection .rallyCompare .rallySelector {
+    display: flex;
+    align-items: center;
+    gap: 3px; /* tighter label-control gap */
+    margin: 0;
+  }
+  .controlsSection .rallyCompare .rallySelector + .rallySelector { margin-top: 2px;height:20px; }
+  .controlsSection .rallyCompare .rallySelector label { font-size: 0.6rem; margin: 0; font-weight: 600; }
+  .controlsSection .rallyCompare .rallyDropdown {
+    min-width: 120px;       /* wider box for full content visibility within 140px card */
+    height: 28px;           /* taller for legibility */
+    padding: 4px 8px;       /* more vertical room */
+    font-size: 0.66rem;     /* larger text inside */
+    border-radius: 5px;
+    margin: 0;              /* remove default margins */
+    line-height: 1.1;       /* comfortable text height */
+    border: 1px solid #cfd5dd; /* lighter border */
+    box-shadow: none;       /* reduce visual bulk */
+    margin-bottom: 1px;     /* minimal spacing below */
+    white-space: nowrap;    /* avoid wrapping */
+  }
+  /* Ensure the selector row matches the new control height */
+  .controlsSection .rallyCompare .rallySelector + .rallySelector { margin-top: 2px; height: 28px; }
+  .controlsSection .rallyCompare .rallyDropdown option { font-size: 0.62rem; }
+  .controlsSection .rallyCompare input[type="checkbox"] { width: 9px; height: 9px; }
+  .controlsSection .rallyCompare label { font-size: 0.6rem; gap: 4px; margin: 0; line-height: 1; }
+  .controlsSection .compareBtn {
+    padding: 2px 5px;
+    font-size: 0.6rem;
+    line-height: 1; /* compact button */
+    margin-top: 4px;
+    margin-bottom: 0;
+    letter-spacing: 0.01em; /* reduce visual width */
+  }
+
+  /* Smaller, wrapped question bubbles so full text is visible */
+  .emptyHints { gap: 4px; }
+  .emptyHints .questionBubble,
+  .predefinedQuestions .questionBubble {
+    font-size: 0.72rem;     /* slightly smaller text */
+    padding: 3px 8px;       /* tighter pill padding to reduce row height */
+    max-width: none;        /* allow full width of text */
+    white-space: nowrap;    /* keep each question on one line */
+    line-height: 1.1;       /* slightly tighter vertical rhythm */
+  }
+  .predefinedQuestions { row-gap: 8px; column-gap: 6px; }
+
+  /* Reduce the horizontal scroll row height */
+  .predefinedQuestions {
+    height: 44px;
+    flex: 0 0 44px;
+  }
+  .scrollableRow {
+    height: 40px; /* match compact pill vertical size */
+  }
+
+  /* Compact canvases when showing 2 or more side-by-side */
+  .trackingRow { gap: 10px; }
+  /* Default case is multiple canvases; .centerRow is applied when only one */
+  .trackingRow:not(.centerRow) .trackingCanvasWrapper {
+    max-width: 260px;  /* reduce card width for multi-canvas view */
+    min-width: 220px;
+    height: auto;     /* give a definite height so canvas can fill */
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .trackingRow:not(.centerRow) .trackingCanvasWrapper canvas,
+  .trackingRow:not(.centerRow) .trackingCanvasWrapper img, /* in case any render to <img> */
+  .trackingRow:not(.centerRow) .trackingCanvasWrapper svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover; /* fill entire wrapper */
+    display: block;
+  }
+
+  /* Thin out decorative divider if present inside controls */
+  .controlsSection .divider { margin: 3px 0 2px; height: 1px; }
+
+  /* Final tightening for compact fit */
+  .controlsSection.controlsFuturistic,
+  .controlsSection.controlsFuturistic.controlsCompact {
+    padding: 4px;
+  }
+  .controlsSection .checkboxes { flex-wrap: wrap; }
+  .controlsSection .checkboxes label { font-size: 0.64rem; }
+  .controlsSection .checkboxes input[type="checkbox"] { width: 9px; height: 9px; }
+  .controlsSection .rallyCompare { gap: 0px; }
+  .controlsSection .rallyCompare .rallySelector label { font-size: 0.68rem; }
+  .controlsSection .rallyCompare .rallyDropdown { min-width: 68px; padding: 3px 6px; font-size: 0.64rem; }
+  .controlsSection .compareBtn { padding: 4px 6px; font-size: 0.66rem; }
+
+  .rallyDataSection { max-width: 320px; }
+}
+
 @media (max-width: 900px) {
   .playgroundGrid {
     grid-template-columns: 1fr;
@@ -2388,7 +2654,8 @@
   align-items: center;
   justify-content: center;
   /* Ensure overlay sits above any global components using very high z-index */
-  z-index: 100000;
+  z-index: 2147483647; /* max safe overlay */
+  pointer-events: all;
   animation: overlayFadeIn 0.18s;
 }
 
@@ -2411,6 +2678,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  z-index: 2147483647; /* ensure dialog itself is above */
 }
 
 .dialogIcon {
@@ -2632,6 +2900,13 @@
 /* ======================= */
 /* Large Desktop Tweaks    */
 /* ======================= */
+@media (min-width: 1551px) and (max-width: 1800px) {
+  .controlsSection {
+    width: 300px;
+    height: 310px;
+  }
+}
+
 @media (min-width: 1800px) and (max-width: 1999px) {
   /* Layout scaling */
   .playgroundGrid {

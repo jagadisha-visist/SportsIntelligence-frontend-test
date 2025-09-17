@@ -251,17 +251,12 @@ export default function Playground() {
     } catch {}
   };
 
-  // Commit pending bounding box and save feedback (text/audio) similar to CreateFeedback.jsx
+  // Commit pending bounding box and save feedback (text only) similar to CreateFeedback.jsx
   const handleSaveCoachFeedback = async () => {
     // Gather current inputs BEFORE the hook clears them
     const text = (coachFeedbackHook.coachFeedbackText || '').trim();
-    const audio = coachFeedbackHook.audioComment || null;
-
-    // Require at least a text or audio comment, mirroring CreateFeedback validation
-    if (!text && !audio) {
-      try { console.warn('Please provide a comment or record an audio comment.'); } catch {}
-      return;
-    }
+    // Require at least a text comment
+    if (!text) { try { console.warn('Please provide a comment or use voice typing.'); } catch {} return; }
 
     // Derive current playback time
     let now = 0;
@@ -277,12 +272,7 @@ export default function Playground() {
     const lastName = (() => { try { return localStorage.getItem('lastname') || ''; } catch { return ''; } })();
     const userName = [firstName, lastName].filter(Boolean).join(' ') || 'coach';
     const metaBase = { dateTime: new Date().toISOString(), userId, userName };
-    if (text) {
-      commentsToAdd.push({ _id: `${crypto?.randomUUID ? crypto.randomUUID() : Date.now() + '-t'}`, body: text, metaData: { ...metaBase }, type: 'text' });
-    }
-    if (audio) {
-      commentsToAdd.push({ _id: `${crypto?.randomUUID ? crypto.randomUUID() : Date.now() + '-a'}`, body: audio, metaData: { ...metaBase }, type: 'audio' });
-    }
+    if (text) { commentsToAdd.push({ _id: `${crypto?.randomUUID ? crypto.randomUUID() : Date.now() + '-t'}`, body: text, metaData: { ...metaBase }, type: 'text' }); }
 
     // Build annotation using pending normalized coordinates when available
     const coords = pendingAnnotation && pendingAnnotation.x1 != null
@@ -621,9 +611,12 @@ export default function Playground() {
   // Auto-init right panel (heatmap + occupancy cumulative) after selecting a video
   const [autoInitRightPanel, setAutoInitRightPanel] = useState(false);
 
-  // Voice-to-text for Chat (English only)
-  const [isListening, setIsListening] = useState(false);
+  // Voice-to-text (English only) — separate states for Chat and Coach
+  const [isChatListening, setIsChatListening] = useState(false);
+  const [isCoachListening, setIsCoachListening] = useState(false);
   const recognitionRef = useRef(null);
+  // Dynamic target for SR output: chat input by default; can be switched to coach feedback
+  const speechTargetSetterRef = useRef(null);
   // Buffer of already-committed speech-to-text to avoid duplicates
   const srBufferRef = useRef('');
 
@@ -636,9 +629,9 @@ export default function Playground() {
     rec.interimResults = true;
     rec.continuous = false; // capture one utterance per click
 
-    rec.onstart = () => { try { setIsListening(true); srBufferRef.current = ''; } catch {} };
-    rec.onend = () => { try { setIsListening(false); srBufferRef.current = ''; } catch {} };
-    rec.onerror = () => { try { setIsListening(false); } catch {} };
+    rec.onstart = () => { try { srBufferRef.current = ''; } catch {} };
+    rec.onend = () => { try { setIsChatListening(false); setIsCoachListening(false); srBufferRef.current = ''; } catch {} };
+    rec.onerror = () => { try { setIsChatListening(false); setIsCoachListening(false); } catch {} };
     rec.onresult = (e) => {
       try {
         // Only commit FINAL results; ignore interim to avoid repeated growth
@@ -659,7 +652,8 @@ export default function Playground() {
         }
         toAppend = (toAppend || '').trim();
         if (toAppend) {
-          setInput((prev) => (prev ? (prev + ' ' + toAppend) : toAppend));
+          const setTarget = speechTargetSetterRef.current || setInput;
+          setTarget((prev) => (prev ? (prev + ' ' + toAppend) : toAppend));
         }
         // Update buffer to the latest full finalText so subsequent onresult callbacks don't duplicate
         srBufferRef.current = finalText;
@@ -669,20 +663,49 @@ export default function Playground() {
     return rec;
   };
 
-  const handleToggleMic = () => {
+  // Generic voice typing toggle; route SR output to provided setter
+  // which: 'chat' | 'coach'
+  const handleToggleMicFor = (targetSetter, which) => {
     try {
       const rec = ensureSpeechRecognition();
       if (!rec) {
         try { console.warn('Voice to text is not supported in this browser.'); } catch {}
         return;
       }
-      if (isListening) {
+      const currentlyOn = isChatListening || isCoachListening;
+      const sameTarget = (which === 'chat' && isChatListening) || (which === 'coach' && isCoachListening);
+      if (currentlyOn && sameTarget) {
+        // Turn off the same mic
         try { rec.stop(); } catch {}
-      } else {
-        try { rec.start(); } catch {}
+        speechTargetSetterRef.current = null;
+        setIsChatListening(false); setIsCoachListening(false);
+        return;
       }
+      // Switch target: stop if running, then start with new target
+      if (currentlyOn && !sameTarget) {
+        try { rec.stop(); } catch {}
+        setIsChatListening(false); setIsCoachListening(false);
+        // Small delay to ensure cleanup before restart
+        setTimeout(() => {
+          try {
+            speechTargetSetterRef.current = targetSetter || null;
+            setIsChatListening(which === 'chat');
+            setIsCoachListening(which === 'coach');
+            rec.start();
+          } catch {}
+        }, 180);
+        return;
+      }
+      // Start fresh
+      speechTargetSetterRef.current = targetSetter || null;
+      setIsChatListening(which === 'chat');
+      setIsCoachListening(which === 'coach');
+      try { rec.start(); } catch {}
     } catch {}
   };
+
+  // Back-compat for existing chat mic button
+  const handleToggleMic = () => handleToggleMicFor(setInput, 'chat');
 
   // Cleanup SR on unmount
   useEffect(() => {
@@ -2324,19 +2347,22 @@ export default function Playground() {
                       ? 'Fetch'
                       : ([firstRally, secondRally].filter(v => v && v !== 'none').length === 2 ? 'Compare' : 'Fetch')}
                   </button>
-                  {showCumDialog && (
-                    <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="cumDialogTitle">
-                      <div className={styles.confirmDialog}>
-                        <div className={styles.dialogIcon} aria-hidden>
-                          <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
-                        </div>
-                        <h3 id="cumDialogTitle" className={styles.dialogTitle}>Select Two Rallies</h3>
-                        <p className={styles.dialogMessage}>Select two rallies to view their cumulative stats.</p>
-                        <div className={styles.dialogActions}>
-                          <button type="button" className={styles.dialogConfirmBtn} onClick={() => setShowCumDialog(false)}>OK</button>
+                  {showCumDialog && createPortal(
+                    (
+                      <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="cumDialogTitle">
+                        <div className={styles.confirmDialog}>
+                          <div className={styles.dialogIcon} aria-hidden>
+                            <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
+                          </div>
+                          <h3 id="cumDialogTitle" className={styles.dialogTitle}>Select Two Rallies</h3>
+                          <p className={styles.dialogMessage}>Select two rallies to view their cumulative stats.</p>
+                          <div className={styles.dialogActions}>
+                            <button type="button" className={styles.dialogConfirmBtn} onClick={() => setShowCumDialog(false)}>OK</button>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    ),
+                    document.body
                   )}
                 </div>
               </div>
@@ -2416,44 +2442,28 @@ export default function Playground() {
                    <div className={cfStyles.sidebar}>
                      {/* Composer controls (text + voice) EXACT markup from CreateFeedback for matching styles */}
                      <h4>Add Feedback</h4>
-                     <div className={cfStyles.feedback_input_container}>
-                       <textarea
-                         value={coachFeedbackHook.coachFeedbackText}
-                         onChange={(e) => coachFeedbackHook.setCoachFeedbackText(e.target.value)}
-                         placeholder="Feedback"
-                       />
-                       <button
-                         className={`${cfStyles.audio_button} ${coachFeedbackHook.isRecording ? cfStyles.recording : ''}`}
-                         onClick={coachFeedbackHook.isRecording ? coachFeedbackHook.handleStopRecording : coachFeedbackHook.handleStartRecording}
-                         title={coachFeedbackHook.isRecording ? 'Stop Recording' : 'Start Recording'}
-                       >
-                         <FaMicrophone />
-                       </button>
-                     </div>
-                    {coachFeedbackHook.audioComment && (
-                      <div className={cfStyles.audio_preview}>
-                        <audio
-                          controls
-                          src={coachFeedbackHook.audioComment}
-                          onPlay={(e) => handleAudioPlay(e.target, { _id: 'preview' })}
+                      <div className={cfStyles.feedback_input_container}>
+                        <textarea
+                          value={coachFeedbackHook.coachFeedbackText}
+                          onChange={(e) => coachFeedbackHook.setCoachFeedbackText(e.target.value)}
+                          placeholder="Feedback"
                         />
                         <button
-                          className={cfStyles.delete_button}
-                          onClick={coachFeedbackHook.handleDeleteAudio}
-                          title="Remove audio"
+                          className={`${cfStyles.audio_button} ${isCoachListening ? cfStyles.recording : ''}`}
+                          onClick={() => handleToggleMicFor(coachFeedbackHook.setCoachFeedbackText, 'coach')}
+                          title={isCoachListening ? 'Stop Voice Typing' : 'Start Voice Typing'}
                         >
-                          <FaTrashIcon />
+                          <FaMicrophone />
                         </button>
                       </div>
-                    )}
-                    <button
-                      className={cfStyles.save_button}
-                      onClick={handleSaveCoachFeedback}
-                      disabled={!(coachFeedbackHook.coachFeedbackText?.trim() || coachFeedbackHook.audioComment)}
-                      title="Save Feedback"
-                    >
-                      Save Feedback
-                    </button>
+                      <button
+                        className={cfStyles.save_button}
+                        onClick={handleSaveCoachFeedback}
+                        disabled={!coachFeedbackHook.coachFeedbackText?.trim()}
+                        title="Save Feedback"
+                      >
+                        Save Feedback
+                      </button>
                      {/* Sidebar: reuse CreateFeedback styles via FeedbackList */}
                      <FeedbackList
                        annotations={Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []}
@@ -2666,12 +2676,12 @@ export default function Playground() {
               <button
                 type="button"
                 className={styles.micBtn}
-                title={isListening ? 'Listening… click to stop' : 'Speak to transcribe (English)'}
+                title={isChatListening ? 'Listening… click to stop' : 'Speak to transcribe (English)'}
                 onClick={handleToggleMic}
                 disabled={chatLoading}
-                aria-pressed={isListening}
+                aria-pressed={isChatListening}
               >
-                <FaMicrophone color={isListening ? '#e11d48' : undefined} />
+                <FaMicrophone color={isChatListening ? '#e11d48' : undefined} />
               </button>
               <input
                 className={styles.chatInput}
