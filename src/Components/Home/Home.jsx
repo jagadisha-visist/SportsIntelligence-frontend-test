@@ -9,6 +9,7 @@ import { getAllTestimonials } from "../../redux/network/genericApi";
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch } from "react-redux";
 import multisports from "../BlogDetails/multisports.jpg";
+import PreSignDialog from "../PreSign/PreSignDialog";
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
@@ -95,7 +96,7 @@ export default function Home() {
         ? "/game-posts/game-videos"
         : userRole === "coach"
           ? "/coach_flow/pending-video"
-          : dispatch(setIsLoginDialog(true))
+          : null
     },
     {
       head: "Request Your ",
@@ -107,7 +108,7 @@ export default function Home() {
         ? "/game-posts/game-videos"
         : userRole === "coach"
           ? "/coach_flow/pending-video"
-          : dispatch(setIsLoginDialog(true))
+          : null
     },
     {
       head: "Access All Your Videos and Reports ",
@@ -120,7 +121,7 @@ export default function Home() {
         ? "/game-posts/game-videos"
         : userRole === "coach"
           ? "/coach_flow/pending-video"
-          : dispatch(setIsLoginDialog(true))
+          : null
     },
   ];
   const blog = [
@@ -480,10 +481,11 @@ export default function Home() {
   //Button functionality
   const [isCTAClicked, setIsCTAClicked] = useState(false)
   const navigate = useNavigate();
+  const [showPreSign, setShowPreSign] = useState(false);
 
-  // CTA button: navigate to signup immediately without any intermediate logic
+  // CTA button: open Pre-Sign dialog
   const upload = () => {
-    navigate('/signup');
+    setShowPreSign(true);
     window.scrollTo(0, 0);
   }
   const nextSectionRef = useRef(null);
@@ -498,7 +500,8 @@ export default function Home() {
     } else if (userRole === "coach") {
       navigate('/coach_flow/pending-video');
     } else {
-      dispatch(setIsLoginDialog(true))
+      setShowPreSign(true);
+      window.scrollTo(0, 0);
     }
   }
 
@@ -548,6 +551,14 @@ export default function Home() {
               Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
             <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>PRE-REGISTER HERE {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
+            <PreSignDialog
+              open={showPreSign}
+              onClose={() => setShowPreSign(false)}
+              onSuccess={() => {
+                setShowPreSign(false);
+                navigate('/signup');
+              }}
+            />
           </div>
           <button className="arrow_dwn"
             onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
@@ -569,8 +580,12 @@ export default function Home() {
                   <h4>{ele.head}<br /><p >{ele.scnSnap}</p><span className={"darkGrrenSpan"}>{ele.sanp}</span></h4>
                   <p>{ele.pera}</p>
                   <button type="button" onClick={() => {
-                    navigate(ele.redirectionPath)
-                    window.scrollTo(0, 0);
+                    if (ele.redirectionPath) {
+                      navigate(ele.redirectionPath);
+                      window.scrollTo(0, 0);
+                    } else {
+                      setShowPreSign(true);
+                    }
                   }}>{ele.btn}</button>
                 </div>
                 <img src={ele.img} alt="" />

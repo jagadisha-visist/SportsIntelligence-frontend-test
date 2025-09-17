@@ -1,6 +1,7 @@
 import React, { useState,useEffect } from 'react';
 import axios from 'axios';
 import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box } from '@mui/material';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoints';
 import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
@@ -32,12 +33,22 @@ const SignupPage = () => {
     height: '',
     weight: '',
     countryCode: '+91', // default to India
-    sport: 'Badminton',
+    sport: '',
     organization: '',
     location: '',
     contactName: '',
     websiteUrl: '',
   });
+
+  // Preselect role if coming from Pre‑Sign flow
+  useEffect(() => {
+    try {
+      const preRole = localStorage.getItem('PRESIGN_ROLE');
+      if (preRole && ['player', 'coach', 'organization'].includes(preRole)) {
+        setData((prev) => ({ ...prev, role: preRole }));
+      }
+    } catch {}
+  }, []);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const playerRole = 'player';
   const coachRole = 'coach';
@@ -87,9 +98,19 @@ const [isError, setIsError] = useState(false);
 const [errorMsg, setErrorMsg] = useState('');
 const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
+const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+const [successMessage, setSuccessMessage] = useState('Sign Up successful. Welcome!');
 const [alertMsg, setAlertMsg] = useState("")
 
 const otpInputs = React.useRef([]);
+
+  // Centered success dialog close handler (component scope)
+  const handleCloseSuccessDialog = () => {
+    setShowSuccessDialog(false);
+    const role = localStorage.getItem('BQS_ROLE');
+    const nextRoute = (role === playerRole) ? '/upload' : '/coach_flow/pending-video';
+    navigate(nextRoute);
+  };
 
 
 // Handle OTP input field changes
@@ -133,6 +154,8 @@ const handleResendOTP = async (e) => {
       number: `${phone}`,
     },
   };
+
+  
 
   try {
     const response = await axios.post(POST_REGISTRATION_OTP, obj, {
@@ -614,22 +637,28 @@ function checkIfItValidWeight(weight) {
         const regErrorMessage = handleRegisterError(response);
         if (response && "code" in response && response["code"] == 200) {
           setIsSuccess(true);
-          alert("Signup successful");
-          setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
           localStorage.setItem("BQS__ID", response.data["_id"]);
           localStorage.setItem("BQS_TOKEN", response.data.token.token);
           localStorage.setItem("BQS_ROLE", response.data.role);
-          // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
-          // alert(response.data.profileData.name.firstName)
-          if (localStorage.getItem("BQS_ROLE") === playerRole) {
-            navigate("/upload");
-          } else {
-            navigate("/coach_flow/pending-video");
-          }
+          const nextRoute = (response.data.role === playerRole) ? "/upload" : "/coach_flow/pending-video";
+          setSuccessMessage("Welcome to VISIST! Your account has been created successfully.");
+          setShowSuccessDialog(true);
+          // Defer navigation until dialog is closed
+          setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
+          // Store next route for use on close
+          setTimeout(() => {
+            // fallback auto-close after 2.5s
+            if (showSuccessDialog) {
+              setShowSuccessDialog(false);
+              navigate(nextRoute);
+            }
+          }, 2500);
+          // Navigation also occurs on explicit close via handleCloseSuccessDialog
         } else {
           //setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
-          setErrorMsg(handleRegisterError(response));
+          setErrorMsg(handleRegisterError(response)); // Set phone-specific error
           // alert("Something went wrong! Try again later.")
+          setIsSuccess(false);
         }
       })
       .catch((error) => {
@@ -744,6 +773,51 @@ function checkIfItValidWeight(weight) {
               <span className="welcome-text">Welcome to VISIST</span>
             </p>
           </div>
+      {/* Centered Success Dialog */}
+      <Dialog
+        open={showSuccessDialog}
+        onClose={handleCloseSuccessDialog}
+        fullWidth
+        maxWidth="xs"
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            overflow: 'hidden',
+            background: 'linear-gradient(180deg, #ffffff 0%, #f8fff9 100%)',
+            border: '1px solid rgba(0,177,64,0.15)',
+            boxShadow: '0 24px 60px rgba(0,177,64,0.25)'
+          }
+        }}
+      >
+        <DialogContent sx={{ p: 4, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <CheckCircleRoundedIcon sx={{ fontSize: 64, color: '#00b140' }} />
+          </Box>
+          <Box component="h2" sx={{ m: 0, fontSize: 22, fontWeight: 800, color: '#0a3d2a' }}>
+            Sign up successful
+          </Box>
+          <Box sx={{ mt: 1.25, mb: 2.5, fontSize: 14, color: '#2a473c' }}>
+            {successMessage}
+          </Box>
+          <Button
+            onClick={handleCloseSuccessDialog}
+            variant="contained"
+            sx={{
+              textTransform: 'none',
+              fontWeight: 800,
+              borderRadius: 2,
+              px: 3,
+              py: 1,
+              backgroundImage: 'linear-gradient(135deg, #006400, #00b140)',
+              '&:hover': {
+                backgroundImage: 'linear-gradient(135deg, #005a00, #00a23a)'
+              }
+            }}
+          >
+            Continue
+          </Button>
+        </DialogContent>
+      </Dialog>
         <form>
           <fieldset className="content_con">
             <div className="content_box">
@@ -831,7 +905,7 @@ function checkIfItValidWeight(weight) {
                           onClick={() => setData(prev => ({ ...prev, gender: 'other' }))}
                           aria-pressed={gender === 'other'}
                         >
-                          Other
+                          Prefer Not to Say
                         </button>
                       </div>
                       {error.gender && (
@@ -873,10 +947,11 @@ function checkIfItValidWeight(weight) {
                     {/* Player: Sports and Location */}
                     <div className="input-field-cont">
                       <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                        <option value="" disabled hidden>Preferred Sport</option>
                         <option value="Badminton">Badminton</option>
-                        <option value="Pickleball">Pickle ball</option>
-                        <option value="Cricket">Cricket</option>
-                        <option value="Basketball">Basketball</option>
+                        <option value="Pickleball" disabled>Pickle ball</option>
+                        <option value="Cricket" disabled>Cricket</option>
+                        <option value="Basketball" disabled>Basketball</option>
                       </select>
                       <label htmlFor="sport">Sport</label>
                     </div>

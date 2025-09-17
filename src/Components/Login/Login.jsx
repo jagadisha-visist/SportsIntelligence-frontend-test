@@ -7,6 +7,7 @@ import LoadingButton from "../LoadingButton/LoadingButton";
 import { handleLoginError, handleOtpError } from '../../config/errors'
 import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
 import 'flag-icons/css/flag-icons.min.css';
+import PreSignDialog from "../PreSign/PreSignDialog";
 
 import { SERVER_MESSAGE } from "../../config/settings";
 
@@ -30,6 +31,7 @@ const LoginPage = ({ onCancelDialog }) => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [alertMsg, setAlertMsg] = useState("")
   const [redirectionPath, setRedirectionPath] = useState('/')
+  const [showPreSign, setShowPreSign] = useState(false);
 
   // Country selector states
   const [showCountryDropdown, setShowCountryDropdown] = useState(false);
@@ -427,6 +429,7 @@ const LoginPage = ({ onCancelDialog }) => {
   };
 
   return (
+    <>
     <div className="login-page">
       {
         isSuccess && alertMsg && <Alert
@@ -607,7 +610,8 @@ const LoginPage = ({ onCancelDialog }) => {
                     </p>
                     :
                     <p>
-                      Don't have an account?<Link to='/signup' >Sign up</Link>{" "}
+                      Don't have an account?
+                      <Link to='' onClick={(e) => { e.preventDefault(); setShowPreSign(true); }}> Pre-Register</Link>{" "}
                     </p>
                 }
               </div>
@@ -703,6 +707,16 @@ const LoginPage = ({ onCancelDialog }) => {
         )
       }
     </div >
+    <PreSignDialog
+      open={showPreSign}
+      onClose={() => setShowPreSign(false)}
+      onSuccess={() => {
+        setShowPreSign(false);
+        navigate('/signup');
+        onCancelDialog && onCancelDialog();
+      }}
+    />
+    </>
   );
 };
 
