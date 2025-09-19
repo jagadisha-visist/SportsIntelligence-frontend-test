@@ -1,6 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useSelector, useDispatch } from 'react-redux';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 // import { useDropzone } from 'react-dropzone';
 import Html5VideoPlayer from './Html5VideoPlayer';
 import PlayerTrackingCanvas from './PlayerTrackingCanvas';
@@ -1745,7 +1747,9 @@ export default function Playground() {
       // Call BFF API
       const response = await analyzeRally(requestData);
       if (response?.success) {
+        // Prefer markdown from backend when available
         let responseText = (
+          response?.summary_markdown ||
           response?.Response_text ||
           response?.response_text ||
           response?.search_results?.Response_text ||
@@ -1811,8 +1815,34 @@ export default function Playground() {
             setLlmOverallWin(null);
           }
         }
-        // Show only the raw response_text from the API in chat
-        setChat(prev => [...prev, { sender: 'bot', text: responseText }]);
+        // Transform any 'Rally N' or 'Rally A-B' mentions into clickable links in markdown
+        const toLinkedMarkdown = (md) => {
+          if (!md || typeof md !== 'string') return md;
+          let placeholders = [];
+          // Range forms: "Rally 5-9", "Rally 5 – 9", "Rally 5 to 9"
+          const rangeRegexes = [
+            /Rally\s+(\d+)\s*[–—-]\s*(\d+)/gi,
+            /Rally\s+(\d+)\s+to\s+(\d+)/gi
+          ];
+          let tmp = md;
+          rangeRegexes.forEach((re) => {
+            tmp = tmp.replace(re, (_, a, b) => {
+              const token = `__RANGE_TOKEN_${placeholders.length}__`;
+              placeholders.push(`[Rally ${a}-${b}](range://${a}-${b})`);
+              return token;
+            });
+          });
+          // Single rally: "Rally 12"
+          tmp = tmp.replace(/Rally\s+(\d+)/gi, (_, n) => `[Rally ${n}](rally://${n})`);
+          // Restore range tokens
+          placeholders.forEach((link, idx) => {
+            tmp = tmp.replace(`__RANGE_TOKEN_${idx}__`, link);
+          });
+          return tmp;
+        };
+
+        const linkedMarkdown = toLinkedMarkdown(responseText);
+        setChat(prev => [...prev, { sender: 'bot', text: linkedMarkdown }]);
         // Collect rally IDs from both API response and the answer text, then merge/unique
         let foundIds = [];
         const apiIds = Array.isArray(response.search_results?.rally_ids)
@@ -2001,6 +2031,44 @@ export default function Playground() {
 
   // Chat input helpers
   const handleInput = (e) => setInput(e.target.value);
+  // Handle clicks on special markdown links like rally://12 or range://5-18
+  const handleMdLinkClick = (href) => {
+    try {
+      if (!href || typeof href !== 'string') return;
+      const openSingle = (id) => {
+        const n = Number(id);
+        if (!Number.isFinite(n)) return;
+        setCompareClicked(true);
+        setFetchedRallyIds([n]);
+        // Preserve current visual selections; range off for single rally
+        setFetchedCheckboxes(prev => ({ ...prev, ...checkboxes, cumulative: false }));
+        // Seek video to rally start
+        try { seekToRally(n); } catch {}
+        try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+      };
+      const openRange = (a, b) => {
+        const n1 = Number(a), n2 = Number(b);
+        if (!Number.isFinite(n1) || !Number.isFinite(n2)) return;
+        const first = Math.min(n1, n2);
+        const last = Math.max(n1, n2);
+        setCompareClicked(true);
+        setFetchedRallyIds([first, last]);
+        // Enable cumulative visuals for range analysis
+        setFetchedCheckboxes(prev => ({ ...prev, ...checkboxes, cumulative: true, tracking: true, heatmap: true, occupancy: true }));
+        setCheckboxes(prev => ({ ...prev, cumulative: true, tracking: true, heatmap: true, occupancy: true }));
+        try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+      };
+      if (href.startsWith('rally://')) {
+        const id = href.replace('rally://','').trim();
+        return openSingle(id);
+      }
+      if (href.startsWith('range://')) {
+        const rest = href.replace('range://','').trim();
+        const match = rest.match(/^(\d+)\s*[–—-]\s*(\d+)$/) || rest.match(/^(\d+)\s+to\s+(\d+)$/i);
+        if (match) return openRange(match[1], match[2]);
+      }
+    } catch {}
+  };
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!input.trim()) return;
@@ -2663,8 +2731,31 @@ export default function Playground() {
                     <div key={i} className={styles.userMsg}>{msg.text}</div>
                   ) : (
                     <div key={i} className={styles.botMsg}>
-                      <div className={styles.botMsgContent}>
-                        {renderStructuredMessage(msg.text, styles)}
+                      <div className={`${styles.botMsgContent} ${styles.mdBody || ''}`}>
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm]}
+                          components={{
+                            a: ({node, href, children, ...props}) => {
+                              if (typeof href === 'string' && (href.startsWith('rally://') || href.startsWith('range://'))) {
+                                return (
+                                  <a
+                                    href={href}
+                                    onClick={(e) => { e.preventDefault(); handleMdLinkClick(href); }}
+                                    {...props}
+                                  >
+                                    {children}
+                                  </a>
+                                );
+                              }
+                              return <a href={href} {...props} target="_blank" rel="noopener noreferrer">{children}</a>;
+                            },
+                            code: ({inline, className, children, ...props}) => (
+                              <code className={className} {...props}>{children}</code>
+                            )
+                          }}
+                        >
+                          {String(msg.text || '')}
+                        </ReactMarkdown>
                       </div>
                     </div>
                   )
