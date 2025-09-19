@@ -1740,22 +1740,57 @@ export default function Playground() {
         query: q,
         rally_ids: [],
         llm_model: 'gemini',
-        include_raw_data: false,
+        include_raw_data: true,
         user_id: userId,
       };
 
       // Call BFF API
       const response = await analyzeRally(requestData);
-      if (response?.success) {
-        // Prefer markdown from backend when available
-        let responseText = (
-          response?.summary_markdown ||
+      // Prefer markdown from backend when available (check common nesting shapes)
+      const getSummaryMarkdown = (res) => {
+          try {
+            if (!res) return null;
+            // Direct keys
+            const direct = res.summary_markdown || res.summary_md || res.markdown || res.summary;
+            if (typeof direct === 'string' && direct.trim()) return direct;
+            // Common nests
+            const nests = [res.data, res.result, res.search_results, res.answer, res.response, res.payload];
+            for (const n of nests) {
+              if (!n) continue;
+              if (typeof n === 'string' && n.trim()) return n; // sometimes API returns a raw string
+              if (typeof n === 'object') {
+                const s = n.summary_markdown || n.summary_md || n.markdown || n.summary;
+                if (typeof s === 'string' && s.trim()) return s;
+              }
+              if (Array.isArray(n)) {
+                for (const item of n) {
+                  if (!item) continue;
+                  const s2 = item.summary_markdown || item.summary_md || item.markdown || item.summary || item.text_md;
+                  if (typeof s2 === 'string' && s2.trim()) return s2;
+                }
+              }
+            }
+            // If root is array
+            if (Array.isArray(res)) {
+              for (const it of res) {
+                const s3 = it?.summary_markdown || it?.summary_md || it?.markdown || it?.summary;
+                if (typeof s3 === 'string' && s3.trim()) return s3;
+              }
+            }
+            return null;
+          } catch { return null; }
+        };
+      const summaryMarkdown = getSummaryMarkdown(response);
+      try { console.debug('[Chat] summary_markdown picked:', !!summaryMarkdown); } catch {}
+      let responseText = summaryMarkdown ?? (
           response?.Response_text ||
           response?.response_text ||
           response?.search_results?.Response_text ||
           response?.search_results?.response_text ||
           'No specific information found for your query.'
         );
+      const hasMeaningfulText = typeof responseText === 'string' && responseText.trim().length > 0 && responseText !== 'No specific information found for your query.';
+      if (response && hasMeaningfulText) {
         // Detect if user asked for win percentage
         const lowerQ = `${q} ${responseText}`.toLowerCase();
         const askedWinPct = /win\s*percentage|win\s*%|winning\s*percentage|win\s*rate/.test(lowerQ) || isWhyLoseIntent;
