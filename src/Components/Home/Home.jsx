@@ -550,7 +550,7 @@ export default function Home() {
             <p>
               Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
-            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>PRE-REGISTER HERE {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
+            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>EXPLORE{isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
             <PreSignDialog
               open={showPreSign}
               onClose={() => setShowPreSign(false)}

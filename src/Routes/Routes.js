@@ -50,12 +50,15 @@ export default function Routers() {
       <div style={{ minHeight: '57vh' }}>
       <Routes>
         <Route index element={<Home />} />
+        {/* Signup should be reachable in all environments */}
+        <Route path="signup" element={<SignupPage />} />
         {env === "users" ? (
           <>
             <Route path="blogs" element={<Blogs />} />
             <Route path="blogdetails/:blogId" element={<BlogDetails />} />
             <Route path="upload" element={<Upload />} />
             <Route path="choose_plan" element={<ChoosePlan />} />
+            {/* kept for backward compatibility; top-level route already added */}
             <Route path="signup" element={<SignupPage />} />
             <Route path='game-posts' element={<GamePostOutlet />}>
               <Route index element={<Navigate to="game-videos" replace />} />

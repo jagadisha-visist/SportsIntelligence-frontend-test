@@ -25,6 +25,7 @@ const LightTooltip = styled(({ className, ...props }) => (
 export default function Nav() {
   const navigate = useNavigate();
   const location = useLocation();
+  const isSignupRoute = location.pathname === '/signup';
   const { isLoginDialog } = useSelector(state => state.login);
   const [openDialog, setOpenDialog] = useState(false);
   const [token, setToken] = useState("");
@@ -49,8 +50,13 @@ export default function Nav() {
   const profileRef = useRef(null);
 
   useEffect(() => {
+    // Do not show login dialog over the signup page
+    if (isSignupRoute) {
+      setOpenDialog(false);
+      return;
+    }
     setOpenDialog(isLoginDialog);
-  }, [isLoginDialog]);
+  }, [isLoginDialog, isSignupRoute]);
 
   useEffect(() => {
     if (alertMessage && alertType) {
@@ -63,10 +69,10 @@ export default function Nav() {
   }, [alertMessage, alertType, dispatch]);
 
   useEffect(() => {
-    if (jwtToken && env !== "standalone") {
+    if (jwtToken && env !== "standalone" && !isSignupRoute) {
       dispatch(getUserProfile(jwtToken));
     }
-  }, [jwtToken, dispatch]);
+  }, [jwtToken, dispatch, env, isSignupRoute]);
 
   useEffect(() => {
     const changeNavbarColor = () => {
@@ -81,8 +87,8 @@ export default function Nav() {
       if (profileRef.current && !profileRef.current.contains(event.target)) {
         setAnchorEl(null);
         setDropdownVisible(false);
-      } else if (profileRef.current && profileRef.current.contains(event.target) && !jwtToken) {
-        // Ensure login dialog opens if not logged in
+      } else if (!isSignupRoute && profileRef.current && profileRef.current.contains(event.target) && !jwtToken) {
+        // Ensure login dialog opens if not logged in, except on signup route
         dispatch(setIsLoginDialog(true));
       }
     };
@@ -91,7 +97,7 @@ export default function Nav() {
     return () => {
       document.removeEventListener("click", handleClickOutside);
     };
-  }, [jwtToken, dispatch]);
+  }, [jwtToken, dispatch, isSignupRoute]);
 
   const handleCloseDialog = () => {
     dispatch(setIsLoginDialog(false));
@@ -105,6 +111,10 @@ export default function Nav() {
   const handleLoginClick = (e) => {
     e.preventDefault();
     e.stopPropagation(); // Prevent event from bubbling up
+    if (isSignupRoute) {
+      // Do not open login dialog from Nav while signing up
+      return;
+    }
     if (jwtToken) {
       if (window.innerWidth > 768) {
         setAnchorEl(anchorEl ? null : e.currentTarget); // Toggle Menu
@@ -307,7 +317,7 @@ export default function Nav() {
           </div>
         </div>
       </nav>
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
+      <Dialog open={openDialog && !isSignupRoute} onClose={handleCloseDialog}>
         <DialogTitle style={{ textAlign: "end" }}>
           <Button onClick={handleCloseDialog} sx={{ fontSize: { xs: '14px', sm: '18px', md: '20px', lg: '24px' }, color: "#000000" }}>
             <i className="fa-solid fa-xmark"></i>

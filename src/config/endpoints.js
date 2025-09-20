@@ -50,6 +50,8 @@ export const COACH_MANUAL_FEEDBACK = `${BORQS_URL}/assetmgmt/post/{postId}/coach
 export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined-report`;
 
 
-
-// standalone url
+// Pre-Sign: request OTP for phone verification
+export const REQUEST_OTP_URL = 'http://13.201.98.10:9006/api/auth/request-otp';
+export const VERIFY_OTP_URL = 'http://13.201.98.10:9006/api/auth/verify-otp';
+export const SIGNUP_URL = 'http://13.201.98.10:9006/api/auth/signup';
 

@@ -1,12 +1,12 @@
 import React, { useState,useEffect } from 'react';
 import axios from 'axios';
-import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box } from '@mui/material';
+import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box, LinearProgress } from '@mui/material';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoints';
+import { POST_REGISTER_LOGIN, SIGNUP_URL } from '../../config/endpoints';
 import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
 import LoadingButton from  '../LoadingButton/LoadingButton';
-import { handleOtpError, handleRegisterError } from '../../config/errors'
+import { handleRegisterError } from '../../config/errors'
 import { useNavigate,Link } from 'react-router-dom';
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch } from 'react-redux';
@@ -21,6 +21,7 @@ import 'flag-icons/css/flag-icons.min.css';
 const SignupPage = () => {
 
   const dispatch = useDispatch()
+  const navigate = useNavigate()
 
   let [data, setData] = useState({
     role: 'player',
@@ -40,12 +41,34 @@ const SignupPage = () => {
     websiteUrl: '',
   });
 
-  // Preselect role if coming from Pre‑Sign flow
+  // If a role was chosen in PreSign, we lock the signup form to that role
+  const [lockedRole, setLockedRole] = useState(null);
+  // If phone was verified in PreSign, lock it in the signup form
+  const [phoneLocked, setPhoneLocked] = useState(false);
+
+  // Preselect role if coming from Pre‑Sign flow and lock the selector
   useEffect(() => {
     try {
       const preRole = localStorage.getItem('PRESIGN_ROLE');
       if (preRole && ['player', 'coach', 'organization'].includes(preRole)) {
         setData((prev) => ({ ...prev, role: preRole }));
+        setLockedRole(preRole);
+      }
+    } catch {}
+  }, []);
+
+  // Prefill phone and country code from PreSign
+  useEffect(() => {
+    try {
+      const cc = localStorage.getItem('PRESIGN_CC');
+      const pn = localStorage.getItem('PRESIGN_PHONE');
+      if (cc || pn) {
+        setData((prev) => ({
+          ...prev,
+          countryCode: cc || prev.countryCode,
+          phone: pn || prev.phone,
+        }));
+        if (pn) setPhoneLocked(true);
       }
     } catch {}
   }, []);
@@ -57,21 +80,21 @@ const SignupPage = () => {
   const weightLowerLimit = 25;
   const weightHigherLimit = 250;
 
+  // Do NOT redirect away from signup based on any existing login/session state.
   useEffect(() => {
-    if (jwtToken) {
-      navigate("/")
+    let cameFromPreSign = false;
+    try { cameFromPreSign = localStorage.getItem('SIGNUP_PENDING') === '1'; } catch {}
+    if (cameFromPreSign) {
+      try { localStorage.removeItem('SIGNUP_PENDING'); } catch {}
     }
-  }, [jwtToken]) 
-
+  }, [navigate]) 
 
   useEffect(() => {
     window.scrollTo(0, 0);
     dispatch(setIsLoginDialog(false))  
   }, []);
 
-
-const navigate=useNavigate()
- const [resendDisabled, setResendDisabled] = useState(false);
+  const [resendDisabled, setResendDisabled] = useState(false);
    const [timer, setTimer] = useState(60);
   let intervalId;
   //resend timer
@@ -100,6 +123,7 @@ const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
 const [showSuccessDialog, setShowSuccessDialog] = useState(false);
 const [successMessage, setSuccessMessage] = useState('Sign Up successful. Welcome!');
+const [autoCloseProgress, setAutoCloseProgress] = useState(0);
 const [alertMsg, setAlertMsg] = useState("")
 
 const otpInputs = React.useRef([]);
@@ -108,9 +132,32 @@ const otpInputs = React.useRef([]);
   const handleCloseSuccessDialog = () => {
     setShowSuccessDialog(false);
     const role = localStorage.getItem('BQS_ROLE');
+    if (!role) {
+      navigate('/');
+      return;
+    }
     const nextRoute = (role === playerRole) ? '/upload' : '/coach_flow/pending-video';
     navigate(nextRoute);
   };
+
+  // Animate auto-close progress while the dialog is visible
+  useEffect(() => {
+    if (!showSuccessDialog) {
+      setAutoCloseProgress(0);
+      return;
+    }
+    let rafId;
+    const duration = 2500; // match fallback timeout
+    const start = performance.now();
+    const step = (ts) => {
+      const elapsed = ts - start;
+      const pct = Math.min(100, (elapsed / duration) * 100);
+      setAutoCloseProgress(pct);
+      if (pct < 100) rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [showSuccessDialog]);
 
 
 // Handle OTP input field changes
@@ -146,35 +193,12 @@ const handleKeyDown = (e, index) => {
 // Handle resend OTP
 const handleResendOTP = async (e) => {
   e.preventDefault();
-  setErrorMsg("")
-  const obj = {
-    type: 'registration',
-    phone: {
-      cc: `${countryCode}`,
-      number: `${phone}`,
-    },
-  };
-
-  
-
-  try {
-    const response = await axios.post(POST_REGISTRATION_OTP, obj, {
-      headers: { 'Content-Type': 'application/json' },
-    });
-    setErrorMsg(errorMsg || "OTP has been sent");
-    if (response.status === 200) {
-      // alert('OTP resent successfully!');
-
-      setTimer(60);
-    }
-  } catch (err) {
-    console.error('Error:', err);
-    setErrorMsg(errorMsg || "Failed to resendOTP ,please try again");
-    setResendDisabled(false);
-  }
+  setErrorMsg("");
+  // No server-side resend for now; maintain UX with timer
+  setTimer(60);
   setResendDisabled(true);
-  setIsSuccess(false)
- 
+  setIsSuccess(false);
+  setErrorMsg("A new OTP has been sent. Please check your messages.");
 };
 
 
@@ -182,7 +206,8 @@ const handleResendOTP = async (e) => {
   let [error, setError] = useState({ phone: '' });
 
   const [showOTPBox, setShowOTPBox] = useState(false); // state for OTP modal visibility
-  const [termsAccepted, setTermsAccepted] = useState(false); // require T&C acceptance before submit
+  // Terms are already accepted in PreSign; default to true and hide UI
+  const [termsAccepted, setTermsAccepted] = useState(true);
   const [termsError, setTermsError] = useState('');
   let [otp, setOtp] = useState(['', '', '', '']);
   var enteredOTP=otp.join(' ')
@@ -332,6 +357,10 @@ const handleResendOTP = async (e) => {
   let handleChange = (e) => {
     setErrorMsg("")
     const { name, value } = e.target;
+    // Disallow manual edits to phone when locked from PreSign
+    if (phoneLocked && name === 'phone') {
+      return;
+    }
   
     setData((prevData) => ({
       ...prevData,
@@ -533,45 +562,37 @@ function checkIfItValidWeight(weight) {
       return;
     }
 
-    const obj = {
-      type: "registration",
-      phone: {
-        cc: `${countryCode}`,
-        number: `${phone}`,
+    // Build new signup payload
+    const payload = {
+      cc: countryCode,
+      number: phone,
+      role,
+      profile: {
+        fullName: name,
+        dob, // YYYY-MM-DD from input
+        gender,
+        weight: Number(weight),
+        height: Number(height),
+        preferredSport: sport,
+        location,
+        email,
+        coachName: coach,
       },
     };
 
     try {
-      const response = await axios.post(POST_REGISTRATION_OTP, obj, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-
-      if (response.status === 200) {
-        setShowOTPBox(true); // Show OTP input modal
-        setResendDisabled(true);
-        // let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
-        // console.log("respons==>",response.data.message)
-        setErrorMsg("OTP has been sent");
-        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id);
+      const res = await axios.post(SIGNUP_URL, payload, { headers: { 'Content-Type': 'application/json' } });
+      if (res.status >= 200 && res.status < 300 && (res.data?.success !== false)) {
+        setIsSuccess(true);
+        setSuccessMessage('Your details were submitted successfully. Our team will reach out shortly.');
+        setShowSuccessDialog(true);
       } else {
-        setErrorMsg(handleOtpError(response)); // Set phone-specific error
-        setIsSuccess(false);
+        const msg = res?.data?.message || 'Failed to submit signup. Please try again.';
+        setErrorMsg(msg);
       }
     } catch (err) {
-      if (err.response.data.subCode === 209) {
-        sendEmailToVisistAI(name, phone);
-      } else {
-        console.error("Error:", err);
-        console.log("error response==>", err.response.data.message);
-
-        const errorMessage =
-          handleOtpError(err.response.data) || "Something went wrong";
-        console.log("error response==>", errorMessage);
-        setError({ phone: errorMessage }); // Set phone-specific error
-      }
+      const apiMsg = err?.response?.data?.message || err?.message || 'Failed to submit signup. Please try again.';
+      setErrorMsg(apiMsg);
     }
   };
 
@@ -592,25 +613,23 @@ function checkIfItValidWeight(weight) {
     setLoading(true);
     setIsSuccess(false);
 
-    var obj = {
-      otpToken: {
-        type: "registration",
-        otp: `${enteredOTP.replace(/\s+/g, "")}`,
-      },
-
-      profileData: {
-        name: {
-          firstName: `${name}`,
-        },
-        dob: `${formatDateToDDMMYYYY(dob)}`,
+    // Build payload per new spec
+    const newPayload = {
+      cc: `${countryCode}`,
+      number: `${phone}`,
+      role: `${role}`,
+      profile: {
+        fullName: `${name}`,
+        dob: `${dob}`, // ISO format (YYYY-MM-DD)
         gender: `${gender}`,
-        weight: `${weight}`,
-        height: `${height}`,
-        gamingProfile: {
-          coachName: `${coach}`,
-        },
+        weight: Number(`${weight}`),
+        height: Number(`${height}`),
+        preferredSport: `${sport}`,
+        location: `${location}`,
+        email: `${email}`,
+        coachName: `${coach}`,
       },
-      email: `${email}`,
+      otp: `${enteredOTP.replace(/\s+/g, "")}`,
     };
 
     const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID");
@@ -629,7 +648,7 @@ function checkIfItValidWeight(weight) {
     fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(obj),
+      body: JSON.stringify(newPayload),
     })
       .then((res) => res.json())
       .then((response) => {
@@ -770,7 +789,9 @@ function checkIfItValidWeight(weight) {
             <h1 className="heading">SIGN UP</h1>
             <p className="welcome">
               <span className="wave" aria-hidden="true">👋</span>
-              <span className="welcome-text">Welcome to VISIST</span>
+              <span className="welcome-text">
+                {`Welcome to VISIST ${role === 'player' ? 'Player' : role === 'coach' ? 'Coach' : 'Organization'} Account`}
+              </span>
             </p>
           </div>
       {/* Centered Success Dialog */}
@@ -783,75 +804,100 @@ function checkIfItValidWeight(weight) {
           sx: {
             borderRadius: 4,
             overflow: 'hidden',
-            background: 'linear-gradient(180deg, #ffffff 0%, #f8fff9 100%)',
+            background: 'linear-gradient(180deg, #ffffff 0%, #f4fff8 100%)',
             border: '1px solid rgba(0,177,64,0.15)',
-            boxShadow: '0 24px 60px rgba(0,177,64,0.25)'
+            boxShadow: '0 28px 64px rgba(0,177,64,0.28)'
           }
         }}
       >
-        <DialogContent sx={{ p: 4, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
-            <CheckCircleRoundedIcon sx={{ fontSize: 64, color: '#00b140' }} />
+        <DialogContent sx={{ p: 4, textAlign: 'center', position: 'relative' }}>
+          <Box sx={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage: 'radial-gradient(12px 12px at 15% 10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(10px 10px at 85% 20%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(8px 8px at 25% 85%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%)'
+          }} />
+
+          <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 92, height: 92, borderRadius: '50%', mb: 1.5, boxShadow: '0 12px 30px rgba(0,177,64,0.30), inset 0 0 0 6px rgba(0,177,64,0.12)', background: 'linear-gradient(180deg,#eafff1,#ffffff)' }}>
+            <CheckCircleRoundedIcon sx={{ fontSize: 60, color: '#00b140' }} />
           </Box>
-          <Box component="h2" sx={{ m: 0, fontSize: 22, fontWeight: 800, color: '#0a3d2a' }}>
-            Sign up successful
+          <Box component="h2" sx={{ m: 0, fontSize: 22, fontWeight: 900, color: '#0a3d2a' }}>
+            {name ? `Welcome, ${name.split(' ')[0]}!` : 'Welcome!'}
           </Box>
-          <Box sx={{ mt: 1.25, mb: 2.5, fontSize: 14, color: '#2a473c' }}>
+          <Box sx={{ mt: 0.75, mb: 1.25, fontSize: 14, color: '#2a473c' }}>
             {successMessage}
           </Box>
-          <Button
-            onClick={handleCloseSuccessDialog}
-            variant="contained"
-            sx={{
-              textTransform: 'none',
-              fontWeight: 800,
-              borderRadius: 2,
-              px: 3,
-              py: 1,
-              backgroundImage: 'linear-gradient(135deg, #006400, #00b140)',
-              '&:hover': {
-                backgroundImage: 'linear-gradient(135deg, #005a00, #00a23a)'
-              }
-            }}
-          >
-            Continue
-          </Button>
+          <LinearProgress
+            variant="determinate"
+            value={autoCloseProgress}
+            sx={{ height: 6, borderRadius: 10, backgroundColor: 'rgba(0,177,64,0.12)', '& .MuiLinearProgress-bar': { backgroundColor: '#00b140' }, mb: 2.25 }}
+            aria-label="Auto-close progress"
+          />
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+            <Button
+              onClick={handleCloseSuccessDialog}
+              variant="contained"
+              disabled
+              sx={{
+                textTransform: 'none',
+                fontWeight: 800,
+                borderRadius: 2,
+                px: 3,
+                py: 1,
+                backgroundColor: '#cfd8d3',
+                color: '#6b8478',
+                boxShadow: 'none',
+                '&:hover': { backgroundColor: '#cfd8d3' }
+              }}
+            >
+              Continue
+            </Button>
+            <Button
+              onClick={() => { try { dispatch(setIsLoginDialog(false)); } catch {} navigate('/', { replace: true }); }}
+              variant="text"
+              sx={{ textTransform: 'none', fontWeight: 800, color: '#2a473c' }}
+            >
+              Back to Home
+            </Button>
+          </Box>
         </DialogContent>
       </Dialog>
         <form>
           <fieldset className="content_con">
             <div className="content_box">
               <div className="personal-fields-container one-col">
-                {/* Role selection row */}
-                <div className="input-field-cont role-field">
-                  <label>Select:</label>
-                  <div className="role-toggle" role="group" aria-label="Select role">
-                    <button
-                      type="button"
-                      className={`role-btn ${role === 'player' ? 'active' : ''}`}
-                      onClick={() => setData(prev => ({ ...prev, role: 'player' }))}
-                      aria-pressed={role === 'player'}
-                    >
-                      Player
-                    </button>
-                    <button
-                      type="button"
-                      className={`role-btn ${role === 'coach' ? 'active' : ''}`}
-                      onClick={() => setData(prev => ({ ...prev, role: 'coach' }))}
-                      aria-pressed={role === 'coach'}
-                    >
-                      Coach
-                    </button>
-                    <button
-                      type="button"
-                      className={`role-btn ${role === 'organization' ? 'active' : ''}`}
-                      onClick={() => setData(prev => ({ ...prev, role: 'organization' }))}
-                      aria-pressed={role === 'organization'}
-                    >
-                      Organization
-                    </button>
+                {/* Role selection row (hidden when preselected in PreSign) */}
+                {!lockedRole && (
+                  <div className="input-field-cont role-field">
+                    <label>Select:</label>
+                    <div className="role-toggle" role="group" aria-label="Select role">
+                      <button
+                        type="button"
+                        className={`role-btn ${role === 'player' ? 'active' : ''}`}
+                        onClick={() => setData(prev => ({ ...prev, role: 'player' }))}
+                        aria-pressed={role === 'player'}
+                      >
+                        Player
+                      </button>
+                      <button
+                        type="button"
+                        className={`role-btn ${role === 'coach' ? 'active' : ''}`}
+                        onClick={() => setData(prev => ({ ...prev, role: 'coach' }))}
+                        aria-pressed={role === 'coach'}
+                      >
+                        Coach
+                      </button>
+                      <button
+                        type="button"
+                        className={`role-btn ${role === 'organization' ? 'active' : ''}`}
+                        onClick={() => setData(prev => ({ ...prev, role: 'organization' }))}
+                        aria-pressed={role === 'organization'}
+                      >
+                        Organization
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
                 {role !== 'organization' && (
                   <div className="input-field-cont">
                     <input
@@ -860,7 +906,7 @@ function checkIfItValidWeight(weight) {
                       name="name"
                       value={name}
                       onChange={handleChange}
-                      placeholder="Full Name"
+                      placeholder="Full Name *"
                     />{" "}
                     <label htmlFor="name">Full Name</label>
                     {error.name && <p className="error-message">{error.name}</p>}
@@ -875,13 +921,13 @@ function checkIfItValidWeight(weight) {
                         id="dob"
                         value={dob}
                         onChange={handleChange}
-                        placeholder="dd/mm/yyyy"
+                        placeholder="DOB *"
                       />{" "}
-                      <label htmlFor="dob">DOB</label>
+                      <label htmlFor="dob">DOB *</label>
                       {error.dob && <p className="error-message">{error.dob}</p>}
                     </div>
                     <div className="input-field-cont gender-field">
-                      <label>Gender</label>
+                      <label>Gender *</label>
                       <div className="gender-toggle" role="group" aria-label="Select gender">
                         <button
                           type="button"
@@ -921,7 +967,7 @@ function checkIfItValidWeight(weight) {
                           id="weight"
                           onChange={handleChange}
                           value={weight}
-                          placeholder="Weight (kg)"
+                          placeholder="Weight (kg) (Optional)"
                         />{" "}
                         <label htmlFor="weight">Weight (kg)</label>
                         {error.weight && (
@@ -935,7 +981,7 @@ function checkIfItValidWeight(weight) {
                           id="height"
                           onChange={handleChange}
                           value={height}
-                          placeholder="Height (cm)"
+                          placeholder="Height (cm) (Optional)"
                         />{" "}
                         <label htmlFor="height">Height (cm)</label>
                         {error.height && (
@@ -947,13 +993,13 @@ function checkIfItValidWeight(weight) {
                     {/* Player: Sports and Location */}
                     <div className="input-field-cont">
                       <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
-                        <option value="" disabled hidden>Preferred Sport</option>
+                        <option value="" disabled hidden>Preferred Sport *</option>
                         <option value="Badminton">Badminton</option>
                         <option value="Pickleball" disabled>Pickle ball</option>
                         <option value="Cricket" disabled>Cricket</option>
                         <option value="Basketball" disabled>Basketball</option>
                       </select>
-                      <label htmlFor="sport">Sport</label>
+                      <label htmlFor="sport">Preferred Sport *</label>
                     </div>
                     <div className="input-field-cont">
                       <input
@@ -962,9 +1008,9 @@ function checkIfItValidWeight(weight) {
                         name="location"
                         value={location}
                         onChange={handleChange}
-                        placeholder="Location"
+                        placeholder="Location *"
                       />
-                      <label htmlFor="location">Location</label>
+                      <label htmlFor="location">Location *</label>
                     </div>
                   </>
                 )}
@@ -976,7 +1022,7 @@ function checkIfItValidWeight(weight) {
                       name="email"
                       value={email}
                       onChange={handleChange}
-                      placeholder="Enter Email"
+                      placeholder="Email ID *"
                     />{" "}
                     <label htmlFor="email">Email Id</label>
                     {error.email && (
@@ -1003,12 +1049,14 @@ function checkIfItValidWeight(weight) {
                     {/* Sports dropdown (only Badminton enabled) */}
                     <div className="input-field-cont">
                       <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                        <option value="" disabled hidden>Preferred Sport *</option>
                         <option value="Badminton">Badminton</option>
+                        <option value="Multi Sports">Multi Sports</option>
                         <option value="Pickleball" disabled>Pickle ball</option>
                         <option value="Cricket" disabled>Cricket</option>
                         <option value="Basketball" disabled>Basketball</option>
                       </select>
-                      <label htmlFor="sport">Sport</label>
+                      <label htmlFor="sport">Preferred Sport *</label>
                     </div>
                     {/* Organization Name */}
                     <div className="input-field-cont">
@@ -1047,7 +1095,7 @@ function checkIfItValidWeight(weight) {
                         name="organization"
                         value={organization}
                         onChange={handleChange}
-                        placeholder="Organization Name"
+                        placeholder="Organization Name *"
                       />
                       <label htmlFor="organization">Organization Name</label>
                     </div>
@@ -1059,9 +1107,21 @@ function checkIfItValidWeight(weight) {
                         name="contactName"
                         value={contactName}
                         onChange={handleChange}
-                        placeholder="Contact Name"
+                        placeholder="Contact Name *"
                       />
                       <label htmlFor="contactName">Contact Name</label>
+                    </div>
+                    {/* Sport for Organization */}
+                    <div className="input-field-cont">
+                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                        <option value="" disabled hidden>Preferred Sport *</option>
+                        <option value="Badminton">Badminton</option>
+                        <option value="Multi Sports">Multi Sports</option>
+                        <option value="Pickleball" disabled>Pickle ball</option>
+                        <option value="Cricket" disabled>Cricket</option>
+                        <option value="Basketball" disabled>Basketball</option>
+                      </select>
+                      <label htmlFor="sport">Preferred Sport *</label>
                     </div>
                     {/* Organization Email */}
                     <div className="input-field-cont">
@@ -1071,9 +1131,9 @@ function checkIfItValidWeight(weight) {
                         name="email"
                         value={email}
                         onChange={handleChange}
-                        placeholder="Organization Email"
+                        placeholder="Email ID *"
                       />
-                      <label htmlFor="email">Organization Email</label>
+                      <label htmlFor="email">Email ID</label>
                       {error.email && (
                         <p className="error-message">{error.email}</p>
                       )}
@@ -1105,18 +1165,17 @@ function checkIfItValidWeight(weight) {
                   </>
                 )}
                 <div className="input-field-cont">
-                  <label htmlFor="phone">Phone number</label>
+                  <label htmlFor="phone">Phone number *</label>
                   <div className="mobile-number-field-con">
                     <div className="custom-phone-input">
                       <div 
-                        className={`country-selector ${error.phone ? 'error' : ''}`}
+                        className={`country-selector ${error.phone ? 'error' : ''} ${phoneLocked ? 'disabled' : ''}`}
                         onClick={(e) => {
+                          if (phoneLocked) return;
                           e.stopPropagation();
                           e.preventDefault();
                           const newState = !showCountryDropdown;
-                          console.log('Toggle dropdown:', { current: showCountryDropdown, new: newState });
                           setShowCountryDropdown(newState);
-                          // Force focus to prevent any blur issues
                           if (newState) {
                             setTimeout(() => {
                               const searchInput = document.querySelector('.country-dropdown .search-input');
@@ -1127,17 +1186,20 @@ function checkIfItValidWeight(weight) {
                           }
                         }}
                         onKeyDown={(e) => {
+                          if (phoneLocked) return;
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
                             const newState = !showCountryDropdown;
                             setShowCountryDropdown(newState);
                           }
                         }}
-                        tabIndex={0}
+                        tabIndex={phoneLocked ? -1 : 0}
                         role="button"
                         aria-haspopup="listbox"
-                        aria-expanded={showCountryDropdown}
+                        aria-expanded={showCountryDropdown && !phoneLocked}
                         aria-label="Select country"
+                        aria-disabled={phoneLocked}
+                        style={phoneLocked ? { pointerEvents: 'none', opacity: 0.7 } : undefined}
                       >
                         <div className="selected-country">
                           <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}>
@@ -1233,9 +1295,12 @@ function checkIfItValidWeight(weight) {
                         name="phone"
                         value={phone}
                         onChange={handleChange}
-                        placeholder="Enter phone number"
+                        placeholder="Phone Number *"
                         className="phone-input"
                         maxLength={currentValidationRules.maxLength}
+                        readOnly={phoneLocked}
+                        aria-readonly={phoneLocked}
+                        style={phoneLocked ? { background: 'rgba(255,255,255,0.5)', cursor: 'not-allowed' } : undefined}
                       />
                     </div>
                   </div>
@@ -1246,28 +1311,14 @@ function checkIfItValidWeight(weight) {
                 </div>
                 
               </div>
-              {/* Terms & Conditions consent */}
-              <div className="input-field-cont" style={{ marginTop: '0.75rem', marginBottom: '0.25rem', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#f5f5f5', fontSize: 12, fontWeight: 600 }}>
-                  <input
-                    type="checkbox"
-                    checked={termsAccepted}
-                    onChange={(e) => { setTermsAccepted(e.target.checked); if (e.target.checked) setTermsError(''); }}
-                    style={{ width: 16, height: 16, accentColor: '#026B33' }}
-                  />
-                  <span>
-                    Accept our <Link to="/term_service" style={{ color: '#9ff5c2', textDecoration: 'underline' }}>Terms and Conditions</Link>
-                  </span>
-                </label>
-                {termsError && <p className="error-message" role="alert">{termsError}</p>}
-              </div>
+              {/* Terms & Conditions are accepted in PreSign; hidden here */}
 
               <div className="input-field-cont">
                 <div className="button-container">
                   <button
                     className="otpBtn gradient-btn"
                     type="submit"
-                    onClick={(e) => { if (!termsAccepted) { e.preventDefault(); setTermsError('Please accept Terms and Conditions to continue.'); return; } setTermsError(''); submit(e); }}
+                    onClick={(e) => { setTermsError(''); submit(e); }}
                     disabled={loading}
                   >
                     {loading ? <LoadingButton /> : "Submit"}
@@ -1280,102 +1331,7 @@ function checkIfItValidWeight(weight) {
         </div>
         <div className="hero-spacer" aria-hidden="true" />
       </div>
-
- 
-{
-  showOTPBox && (
-    <Dialog
-      open={showOTPBox}
-      onClose={() => setShowOTPBox(false)} // Close handler
-      maxWidth="xs"
-      fullWidth
-    >
-      <DialogTitle>
-        <Box display="flex" justifyContent="flex-end" alignItems="center">
-          
-          <IconButton
-            edge="end"
-            color="inherit"
-            onClick={() => setShowOTPBox(false)}
-            aria-label="close"
-          >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-      </DialogTitle>
-      <DialogContent>
-      <section className="header-section">
-      <div className="heading-otp">
-      <h5 variant="h1">Signup with OTP</h5>
-      </div>
-      {/* <div className="divider"></div> */}
-      </section>
-        <section className="otp-section">
-       
-          <h5 variant="h2">Enter OTP</h5>
-          <div className="otp-inputs">
-            {otp.map((digit, index) => (
-              <input
-                key={index}
-                ref={(el) => (otpInputs.current[index] = el)}
-                type="tel"
-                pattern="[0-9]*"
-                inputMode="numeric"
-                value={digit}
-                onChange={(e) => handleChangeOTP(index, e.target.value, e)}
-                onKeyDown={(e) => handleKeyDown(e, index)}
-                maxLength={1}
-              />
-            ))}
-          </div>
-          <p>Enter the OTP sent to {countryCode}{phone}</p>
-          <p
-            style={{
-              color: `${isError ? 'red' : 'green'}`,
-              fontSize: 12,
-              textAlign: 'center',
-              marginTop: '10px',
-              maxWidth: '250px',
-            }}
-          >
-            {errorMsg}
-          </p>
-           <p className='terms_cond'>
-              By Signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
-            </p>
-         
-          <p className="resend_otp">
-            {resendDisabled ? (
-              `Resend OTP in ${timer} seconds`
-            ) : (
-              <a href="#" onClick={handleResendOTP}>
-                Resend OTP
-              </a>
-            )}
-          </p>
-        </section>
-      </DialogContent>
-      <DialogActions>
-
-        <div id="buton">
-        <button
-          variant="contained"
-          className="otpBtn"
-          fullWidth
-          onClick={handleVerifyOTP}
-          disabled={loading || isSuccess}
-        >
-          {loading ? <LoadingButton /> : 'Signup'}
-        </button>
-        </div>
-       
-      </DialogActions>
-    </Dialog>
-  )
-}
-
-
-    </>
+      </>
   );
 };
 

@@ -2,11 +2,17 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dialog, DialogContent, IconButton, TextField, Box, Button, Checkbox, FormControlLabel, Divider, InputAdornment, Grow } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
-import MailOutlineRoundedIcon from '@mui/icons-material/MailOutlineRounded';
+import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
 import LockClockRoundedIcon from '@mui/icons-material/LockClockRounded';
-import validator from 'email-validator';
+import PlayCircleOutlineRoundedIcon from '@mui/icons-material/PlayCircleOutlineRounded';
+import AssignmentIndRoundedIcon from '@mui/icons-material/AssignmentIndRounded';
 import { useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { setIsLoginDialog } from '../../redux/reducers/loginSlice';
+import PhoneInput from 'react-phone-input-2';
+import 'react-phone-input-2/lib/style.css';
+import axios from 'axios';
+import { REQUEST_OTP_URL, VERIFY_OTP_URL } from '../../config/endpoints';
 
 const OtpInputs = ({ length = 4, value, setValue, disabled }) => {
   const inputsRef = useRef([]);
@@ -101,6 +107,7 @@ const AppleIcon = (props) => (
 
 export default function PreSignDialog({ open, onClose, onSuccess }) {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const [role, setRole] = useState('player');
   const handleOpenSignIn = () => {
     if (typeof onClose === 'function') onClose();
@@ -115,6 +122,13 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
   const [sent, setSent] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+  const [phoneCountry, setPhoneCountry] = useState({ dialCode: '91', countryCode: 'in' });
+  const [postVerify, setPostVerify] = useState(false);
+  const enterDetailsBtnRef = useRef(null);
+  const [verifyError, setVerifyError] = useState('');
+  const [loginCount, setLoginCount] = useState(() => {
+    try { return parseInt(localStorage.getItem('LOGIN_COUNT') || '0', 10) || 0; } catch { return 0; }
+  });
 
   useEffect(() => {
     if (!open) {
@@ -127,42 +141,97 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       setSent(false);
       setShowSuccess(false);
       setResendIn(0);
+      setVerifyError('');
     }
   }, [open]);
 
-  const canSend = useMemo(() => validator.validate(email) && !sending, [email, sending]);
+  // Basic mobile number validator: require exactly 10 digits in the NATIONAL number (excluding country dial code)
+  const isValidPhone = useMemo(() => {
+    const digits = (email || '').replace(/\D/g, '');
+    const dialLen = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '').length : 0;
+    const nationalLen = Math.max(0, digits.length - dialLen);
+    return nationalLen === 10;
+  }, [email, phoneCountry]);
+  const canSend = useMemo(() => isValidPhone && !sending, [isValidPhone, sending]);
   const canVerify = useMemo(() => sent && terms && otp.replace(/\D/g, '').length === 4 && !verifying, [sent, terms, otp, verifying]);
 
   const handleSendOtp = async () => {
-    const valid = validator.validate(email);
+    const valid = isValidPhone;
     if (!valid) {
-      setEmailError('Please enter a valid email');
+      setEmailError('Please enter a valid mobile number');
       return;
     }
     setEmailError('');
     setSending(true);
-    // TODO: Call backend to send OTP to email
-    setTimeout(() => {
+    try {
+      const digits = (email || '').replace(/\D/g, '');
+      const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
+      const ccWithPlus = `+${dial}`;
+      const national = digits.startsWith(dial) ? digits.slice(dial.length) : digits;
+      const payload = { cc: ccWithPlus, number: national, role };
+      console.debug('Request OTP payload', payload);
+      const { data } = await axios.post(REQUEST_OTP_URL, payload, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
+      if (data?.success) {
+        setSent(true);
+        setResendIn(30);
+      } else {
+        setEmailError(data?.message || 'Failed to send OTP. Please try again.');
+      }
+    } catch (err) {
+      console.error('OTP request failed', err?.response?.data || err?.message || err);
+      setEmailError(err?.response?.data?.message || 'Failed to send OTP. Please try again.');
+    } finally {
       setSending(false);
-      setSent(true);
-      setResendIn(30);
-    }, 900);
+    }
   };
 
   const handleVerify = async () => {
     if (!canVerify) return;
     setVerifying(true);
-    // TODO: Call backend to verify OTP for email
-    setTimeout(() => {
-      setVerifying(false);
+    setVerifyError('');
+    try {
+      const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
+      const ccWithPlus = `+${dial}`;
+      const digitsPhone = (email || '').replace(/\D/g, '');
+      const national = digitsPhone.startsWith(dial) ? digitsPhone.slice(dial.length) : digitsPhone;
+      const otpDigits = otp.replace(/\D/g, '');
+      const payload = { cc: ccWithPlus, number: national, otp: otpDigits };
+      console.debug('Verify OTP payload', payload);
+      const { data } = await axios.post(VERIFY_OTP_URL, payload, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
+      if (!data?.success) {
+        setVerifyError(data?.message || 'Invalid or expired OTP. Please try again.');
+        setVerifying(false);
+        return;
+      }
+
+      // Save values from response
+      try {
+        if (data?.token) localStorage.setItem('BQS_TOKEN', data.token);
+        if (data?.role) localStorage.setItem('PRESIGN_ROLE', data.role);
+        if (typeof data?.loginCount === 'number') {
+          localStorage.setItem('LOGIN_COUNT', String(data.loginCount));
+          setLoginCount(Number(data.loginCount));
+        }
+        if (data?.number) localStorage.setItem('PRESIGN_PHONE', String(data.number));
+        localStorage.setItem('PRESIGN_CC', ccWithPlus);
+      } catch {}
+
       setShowSuccess(true);
       setTimeout(() => {
         setShowSuccess(false);
-        try { localStorage.setItem('PRESIGN_ROLE', role); } catch {}
-        onSuccess?.(email);
-        onClose?.();
+        // Ensure fallbacks if response omitted some fields
+        try {
+          if (!localStorage.getItem('PRESIGN_ROLE')) localStorage.setItem('PRESIGN_ROLE', role);
+          if (!localStorage.getItem('PRESIGN_PHONE') && national) localStorage.setItem('PRESIGN_PHONE', national);
+        } catch {}
+        setPostVerify(true); // Show post-verify options
       }, 1200);
-    }, 900);
+    } catch (err) {
+      console.error('OTP verification failed', err?.response?.data || err?.message || err);
+      setVerifyError(err?.response?.data?.message || 'Invalid or expired OTP. Please try again.');
+    } finally {
+      setVerifying(false);
+    }
   };
 
   // Resend countdown
@@ -171,6 +240,13 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
     const t = setInterval(() => setResendIn((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(t);
   }, [resendIn]);
+
+  // Focus primary action when post-verify screen shows
+  useEffect(() => {
+    if (postVerify) {
+      setTimeout(() => enterDetailsBtnRef.current?.focus(), 50);
+    }
+  }, [postVerify]);
 
   // Auto-verify removed; user will click Verify & Continue
 
@@ -224,7 +300,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
               textTransform: 'uppercase'
             }}>Early Access</Box>
           </Box>
-          <Box sx={{ fontSize: 20, fontWeight: 500, color: '#0a3d2a', letterSpacing: 0.2, mt: 0.5 }}>Pre‑Register here</Box>
+          <Box sx={{ fontSize: 20, fontWeight: 500, color: '#0a3d2a', letterSpacing: 0.2, mt: 0.5 }}>EXPLORE!</Box>
           <Divider sx={{ width: '100%', my: 1, borderColor: '#6c8277' }} />
         </Box>
         <IconButton onClick={onClose} sx={{ color: '#243d33', position: 'absolute', right: 8, top: 8 }}>
@@ -233,63 +309,64 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       </Box>
       <DialogContent sx={{ pt: 1.25, pb: 2, px: 2 }} onKeyDown={handleKeyDownDialog}>
         {/* 1. Title is in header */}
-        {/* 2. Role selection */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.75, mb: 1 }}>
-          <Box sx={{color: '#0a3d2a', mr: 0.5, fontSize: 11.5, fontWeight: 800 }}>Register As:</Box>
-          {[
-            { key: 'player', label: 'Player' },
-            { key: 'coach', label: 'Coach' },
-            { key: 'organization', label: 'Organization' }
-          ].map(opt => (
-            <Button
-              key={opt.key}
-              size="small"
-              variant={role === opt.key ? 'contained' : 'outlined'}
-              onClick={() => setRole(opt.key)}
-              color="success"
-              disabled={sent}
-              sx={{
-                textTransform: 'none',
-                fontWeight: 800,
-                borderRadius: 999,
-                px: 1,
-                py: 0.15,
-                minWidth: 0,
-                backgroundImage: role === opt.key ? 'linear-gradient(135deg,#026B33)' : 'none',
-                borderColor: role === opt.key ? 'transparent' : 'rgba(0,0,0,0.15)',
-                color: role === opt.key ? '#fff' : '#264339',
-                fontSize: 10.5,
-                ...(role === opt.key
-                  ? { '&:hover': { backgroundImage: 'linear-gradient(135deg,#026B33)' } }
-                  : { '&:hover': { borderColor: '#026B33', color: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }),
-                // Preserve visual style when disabled (after OTP sent), just block interaction
-                '&.Mui-disabled': {
+        {/* 2. Role selection (hidden after verification) */}
+        {!postVerify && (
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.75, mb: 1 }}>
+            <Box sx={{color: '#0a3d2a', mr: 0.5, fontSize: 11.5, fontWeight: 800 }}>Register As:</Box>
+            {[
+              { key: 'player', label: 'Player' },
+              { key: 'coach', label: 'Coach' },
+              { key: 'organization', label: 'Organization' }
+            ].map(opt => (
+              <Button
+                key={opt.key}
+                size="small"
+                variant={role === opt.key ? 'contained' : 'outlined'}
+                onClick={() => setRole(opt.key)}
+                color="success"
+                disabled={sent}
+                sx={{
+                  textTransform: 'none',
+                  fontWeight: 800,
+                  borderRadius: 999,
+                  px: 1,
+                  py: 0.15,
+                  minWidth: 0,
                   backgroundImage: role === opt.key ? 'linear-gradient(135deg,#026B33)' : 'none',
                   borderColor: role === opt.key ? 'transparent' : 'rgba(0,0,0,0.15)',
                   color: role === opt.key ? '#fff' : '#264339',
-                  opacity: 1,
-                  cursor: 'not-allowed'
-                }
-              }}
-            >
-              {opt.label}
-            </Button>
-          ))}
-        </Box>
+                  fontSize: 10.5,
+                  ...(role === opt.key
+                    ? { '&:hover': { backgroundImage: 'linear-gradient(135deg,#026B33)' } }
+                    : { '&:hover': { borderColor: '#026B33', color: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }),
+                  '&.Mui-disabled': {
+                    backgroundImage: role === opt.key ? 'linear-gradient(135deg,#026B33)' : 'none',
+                    borderColor: role === opt.key ? 'transparent' : 'rgba(0,0,0,0.15)',
+                    color: role === opt.key ? '#fff' : '#264339',
+                    opacity: 1,
+                    cursor: 'not-allowed'
+                  }
+                }}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </Box>
+        )}
 
         {/* 3. Intro copy (dynamic) */}
         { !sent ? (
           <>
             <Box sx={{ textAlign: 'center', color: '#2a473c', fontSize: 14.5, mb: 0.2, marginTop: 3.5  }}>
-              Enter your email to get started
+              Enter your mobile number to get started
             </Box>
             <Box sx={{ textAlign: 'center', color: '#70877c', fontSize: 11, mb: 3.25 }}>
-              We’ll send a one‑time code. We never share your email.
+              We’ll send a one‑time code. We never share your number.
             </Box>
           </>
-        ) : (
+        ) : sent && !postVerify ? (
           <Box sx={{ textAlign: 'center', color: '#5a6d65', fontSize: 12, mt: 3.5, mb: 1 }}>
-            Incorrect Mail ID ({email})?{' '}
+            Incorrect mobile number ({email})?{' '}
             <Button
               variant="text"
               size="small"
@@ -299,47 +376,39 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
               Edit
             </Button>
           </Box>
-        ) }
+        ) : null }
 
         {/* 4. Email ID (hidden after Send OTP) */}
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {!sent && (
-            <TextField
-              label="Email ID"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              error={Boolean(emailError)}
-              helperText={emailError || ''}
-              FormHelperTextProps={{ sx: { mt: 0.25, minHeight: 0 } }}
-              placeholder="Enter your email"
-              fullWidth
-              size="small"
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <MailOutlineRoundedIcon sx={{ color: '#7c8a83' }} />
-                  </InputAdornment>
-                ),
-                sx: {
-                  '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: 'rgba(0,0,0,0.12)'
-                  },
-                  '&:hover .MuiOutlinedInput-notchedOutline': {
-                    borderColor: 'rgba(0,177,64,0.45)'
-                  },
-                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                    borderColor: '#00b140',
-                  },
-                  borderRadius: 2,
-                  bgcolor: '#fff'
-                }
-              }}
-              InputLabelProps={{
-                sx: { fontWeight: 700, color: '#61756c' }
-              }}
-              aria-label="Email address"
-            />
+            <Box>
+              <Box component="label" sx={{ display: 'block', mb: 0.5, fontWeight: 700, color: '#61756c', fontSize: 12 }}>
+                Mobile phone
+              </Box>
+              <PhoneInput
+                country={phoneCountry?.countryCode || 'in'}
+                value={email}
+                onChange={(value, country) => {
+                  setEmail(value);
+                  setPhoneCountry(country);
+                  if (emailError) setEmailError('');
+                }}
+                enableSearch
+                inputProps={{
+                  name: 'phone',
+                  required: true,
+                  autoComplete: 'tel',
+                  'aria-label': 'Mobile phone number'
+                }}
+                placeholder="Enter your mobile number"
+                containerStyle={{ width: '100%' }}
+                inputStyle={{ width: '100%', height: 40, borderRadius: 8 }}
+                buttonStyle={{ borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }}
+              />
+              {Boolean(emailError) && (
+                <Box sx={{ color: '#d32f2f', fontSize: 12, mt: 0.5 }}>{emailError}</Box>
+              )}
+            </Box>
           )}
 
           {/* Consent checkbox (only before OTP is sent) */}
@@ -348,10 +417,10 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
               control={<Checkbox size="small" checked={terms} onChange={(e) => setTerms(e.target.checked)} sx={{ color: '#7c8a83', '&.Mui-checked': { color: '#0a8f4a' } }} />}
               label={
                 <span style={{ color: '#2f4f3e' }}>
-                  By signing up, you agree to our{' '}
-                  <a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: '#0a8f4a', fontWeight: 700 }}>Privacy Policy</a>
+                  By signing up, you are accepting our{' '}
+                  <a href="/terms" target="_blank" rel="noreferrer" style={{ color: '#0a8f4a', fontWeight: 700 }}>Terms</a>
                   {' '}and{' '}
-                  <a href="/terms" target="_blank" rel="noreferrer" style={{ color: '#0a8f4a', fontWeight: 700 }}>Terms of Service</a>.
+                  <a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: '#0a8f4a', fontWeight: 700 }}>Conditions</a>.
                 </span>
               }
               sx={{
@@ -405,12 +474,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
           )}
 
           {/* 6. OTP */}
-          {sent && (
+          {sent && !postVerify && (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mt: 1 }}>
               <OtpInputs length={4} value={otp} setValue={setOtp} disabled={!sent} />
             </Box>
           )}
-          {sent && (
+          {sent && !postVerify && verifyError && (
+            <Box sx={{ textAlign: 'center', color: '#c62828', fontSize: 12, mt: 0.75 }}>{verifyError}</Box>
+          )}
+          {sent && !postVerify && (
             <>
               <Box sx={{ textAlign: 'center', color: '#5a6d65', fontSize: 12, marginTop:1 }}>
                 Didn’t get a code?
@@ -447,29 +519,94 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
             </>
           )}
 
-          {/* 7. OR */}
-          <Divider sx={{ my: 0 }}><span style={{ color:'#6c8277', fontSize:12, fontWeight:700 }}>OR</span></Divider>
+          {/* Post-verify options */}
+          {postVerify && (
+            <>
+              <Divider sx={{ my: 1.25 }} />
+              <Box sx={{ textAlign: 'center', mb: 1 }}>
+                <Box sx={{ fontSize: 16, fontWeight: 800, color: '#0a3d2a' }}>{loginCount > 1 ? 'Welcome Back! What would you like to do?' : 'You’re in! What would you like to do?'}</Box>
+                <Box sx={{ fontSize: 12, color: '#6b8478' }}>Choose an option to continue</Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
+                <Button
+                  variant="outlined"
+                  disabled
+                  sx={{
+                    flex: 1,
+                    textTransform: 'none',
+                    fontWeight: 800,
+                    borderRadius: 2,
+                    color: '#9aa7a1',
+                    borderColor: '#d6dedb',
+                    bgcolor: '#eef2f1',
+                    minHeight: 44,
+                    fontSize: 12,
+                  }}
+                >
+                  <PlayCircleOutlineRoundedIcon sx={{ mr: 1 }} /> Explore Playground
+                </Button>
+                <Button
+                  variant="contained"
+                  color="success"
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    try { localStorage.setItem('SIGNUP_PENDING', '1'); } catch {}
+                    // Force-close any login dialog and the current PreSign dialog
+                    try { dispatch(setIsLoginDialog(false)); } catch {}
+                    if (typeof onClose === 'function') onClose();
+                    // Navigate to signup as a clean route without full reload
+                    navigate('/signup', { replace: true });
+                  }}
+                  ref={enterDetailsBtnRef}
+                  sx={{
+                    flex: 1,
+                    textTransform: 'none',
+                    fontWeight: 900,
+                    borderRadius: 2,
+                    py: 0.6,
+                    backgroundColor: '#026B33',
+                    minHeight: 44,
+                    boxShadow: 'none',
+                    '&:hover': { backgroundColor: '#026B33' },
+                    '&:active': { backgroundColor: '#026B33' },
+                    '&.Mui-focusVisible': { backgroundColor: '#026B33' }
+                  }}
+                >
+                  <AssignmentIndRoundedIcon sx={{ mr: 1 }} /> Enter details
+                </Button>
+              </Box>
+            </>
+          )}
 
-          {/* 8-10. Social buttons */}
-          <Button variant="outlined" fullWidth startIcon={<GoogleIcon />} sx={{ textTransform:'none', fontWeight:500, borderRadius:2, color: '#000000', borderColor: '#000000', '&:hover': { color: '#026B33', borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }} onClick={() => console.log('Google OAuth')}>
-            Continue with Google
-          </Button>
-          <Button variant="outlined" fullWidth startIcon={<MicrosoftIcon />} sx={{ textTransform:'none', fontWeight:500, borderRadius:2, mt: 0.75, color: '#000000', borderColor: '#000000', '&:hover': { color: '#026B33', borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }} onClick={() => console.log('Microsoft OAuth')}>
-            Continue with Microsoft
-          </Button>
-          <Button variant="outlined" fullWidth startIcon={<AppleIcon />} sx={{ textTransform:'none', fontWeight:500, borderRadius:2, mt: 0.75, color: '#000000', borderColor: '#000000', mb: 1, '&:hover': { color: '#026B33', borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }} onClick={() => console.log('Apple OAuth')}>
-            Continue with Apple
-          </Button>
+          {/* 7-10. Social sign-in temporarily disabled */}
+          {false && (
+            <>
+              <Divider sx={{ my: 0 }}><span style={{ color:'#6c8277', fontSize:12, fontWeight:700 }}>OR</span></Divider>
+              <Button variant="outlined" fullWidth startIcon={<GoogleIcon />} sx={{ textTransform:'none', fontWeight:500, borderRadius:2, color: '#000000', borderColor: '#000000', '&:hover': { color: '#026B33', borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }} onClick={() => console.log('Google OAuth')}>
+                Continue with Google
+              </Button>
+              <Button variant="outlined" fullWidth startIcon={<MicrosoftIcon />} sx={{ textTransform:'none', fontWeight:500, borderRadius:2, mt: 0.75, color: '#000000', borderColor: '#000000', '&:hover': { color: '#026B33', borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }} onClick={() => console.log('Microsoft OAuth')}>
+                Continue with Microsoft
+              </Button>
+              <Button variant="outlined" fullWidth startIcon={<AppleIcon />} sx={{ textTransform:'none', fontWeight:500, borderRadius:2, mt: 0.75, color: '#000000', borderColor: '#000000', mb: 1, '&:hover': { color: '#026B33', borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }} onClick={() => console.log('Apple OAuth')}>
+                Continue with Apple
+              </Button>
+            </>
+          )}
 
           {/* Consent and manual verify removed; auto-verify will trigger once OTP is filled */}
 
-          {/* 13. Already have an account? */}
-          <Box sx={{ mt: 0, textAlign: 'center', fontSize: 12, color: '#2a473c' }}>
-            Already have an account?
-            <Button variant="text" size="small" onClick={handleOpenSignIn} sx={{ ml: 0.5, textTransform: 'none', fontWeight: 800, color: '#007a35' }}>
-              Sign in
-            </Button>
-          </Box>
+          {/* 13. Already have an account? (hidden after verification) */}
+          {!postVerify && (
+            <Box sx={{ mt: 0, textAlign: 'center', fontSize: 12, color: '#2a473c' }}>
+              Already have an account?
+              <Button variant="text" size="small" onClick={handleOpenSignIn} sx={{ ml: 0.5, textTransform: 'none', fontWeight: 800, color: '#007a35' }}>
+                Sign in
+              </Button>
+            </Box>
+          )}
 
           {showSuccess && (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: '#0a3d2a', fontWeight: 800, mt: 1.5 }}>

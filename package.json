@@ -3,7 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "@contently/videojs-annotation-comments": "^2.0.1",
     "@emotion/react": "^11.11.4",
     "@emotion/styled": "^11.11.5",
     "@ffmpeg/ffmpeg": "^0.12.15",
@@ -22,6 +21,7 @@
     "antd": "^5.27.1",
     "axios": "^1.6.8",
     "badhmintonweb": "file:",
+    "bootstrap": "^5.3.8",
     "dexie": "^4.0.4",
     "dexie-react-hooks": "^1.1.7",
     "email-validator": "^2.0.4",
