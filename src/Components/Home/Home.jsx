@@ -578,11 +578,12 @@ export default function Home() {
                 SMARTJOURNAL PLAYGROUND
                 </button>
               )}
-              <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>
-                START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}
-              </button>
             </div>
-            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>EXPLORE{isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
+            {!isAuthenticated && (
+              <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>
+                EXPLORE{isCTAClicked && <img src="/assets/CTAAnimation.gif" />}
+              </button>
+            )}
             <PreSignDialog
               open={showPreSign}
               onClose={() => setShowPreSign(false)}

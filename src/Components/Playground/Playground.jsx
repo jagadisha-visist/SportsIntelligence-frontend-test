@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useSelector, useDispatch } from 'react-redux';
+import { useLocation, useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 // import { useDropzone } from 'react-dropzone';
@@ -27,6 +28,7 @@ import ImmersiveEmptyState from './components/ImmersiveEmptyState';
 import { FaMicrophone, FaTrash as FaTrashIcon } from 'react-icons/fa';
 import { useCoachFeedback } from './hooks/useCoachFeedback';
 import { setStandaloneFeedbacks, addStandaloneFeedback as addStandaloneFeedbackAction, removeStandaloneFeedbackAtTime } from '../../redux/reducers/standaloneSlice';
+import { setIsLoginDialog } from '../../redux/reducers/loginSlice';
 import { createUpdateFeedback, getCoachFeedback } from '../../redux/network/coachAPI';
 
 // Resolve thumbnail path for a given option. Convention: /playground/<key>/thumbnail.jpg
@@ -48,6 +50,8 @@ export default function Playground() {
   const env = process.env.REACT_APP_ENV;
   const dispatch = useDispatch();
   const [pendingAnnotation, setPendingAnnotation] = useState(null); // normalized {x1,y1,x2,y2}
+  const location = useLocation();
+  const navigate = useNavigate();
   const [activeFeedbackId, setActiveFeedbackId] = useState(null);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editedCommentText, setEditedCommentText] = useState('');
@@ -67,6 +71,14 @@ export default function Playground() {
 
   // Highlight feedback when video pauses at/near its timestamp
   useEffect(() => {
+    // Ensure login modal is closed and any showLogin state is cleared on this public route
+    try { dispatch(setIsLoginDialog(false)); } catch {}
+    try {
+      if (location?.state) {
+        navigate('/playground', { replace: true, state: {} });
+      }
+    } catch {}
+
     const el = videoRef?.current;
     if (!el) return;
     const onPause = () => {

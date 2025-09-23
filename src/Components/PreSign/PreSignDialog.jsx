@@ -519,17 +519,24 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
               <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
                 <Button
                   variant="outlined"
-                  disabled
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    try { dispatch(setIsLoginDialog(false)); } catch {}
+                    if (typeof onClose === 'function') onClose();
+                    navigate('/playground', { replace: true });
+                  }}
                   sx={{
                     flex: 1,
                     textTransform: 'none',
                     fontWeight: 800,
                     borderRadius: 2,
-                    color: '#9aa7a1',
-                    borderColor: '#d6dedb',
+                    color: '#026B33',
+                    borderColor: '#026B33',
                     bgcolor: '#eef2f1',
                     minHeight: 50,
                     fontSize: 14,
+                    '&:hover': { borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' }
                   }}
                 >
                   <PlayCircleOutlineRoundedIcon sx={{ mr: 1 }} /> Explore Playground

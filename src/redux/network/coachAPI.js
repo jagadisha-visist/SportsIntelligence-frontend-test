@@ -26,7 +26,12 @@ export const getCoaches = (jwtToken) => {
         })
             .then(res => {
                 if (res.status === 401) {
-                    //Anauthorized user
+                    // Unauthorized user
+                    const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                    if (isPlayground) {
+                        try { localStorage.clear(); } catch {}
+                        return Promise.reject(new Error('Unauthorized on public route'));
+                    }
                     window.location = LOGIN_REDIRECT;
                     dispatch(setIsLoginDialog(true))
                     localStorage.clear();
@@ -64,6 +69,11 @@ export const createUpdateFeedback = async (jwtToken, formData, postId) => {
 
         if (response.status === 401) {
             // Unauthorized user
+            const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+            if (isPlayground) {
+                try { localStorage.clear(); } catch {}
+                throw new Error('Unauthorized on public route');
+            }
             localStorage.clear();
             window.location = LOGIN_REDIRECT;
             return;
@@ -96,6 +106,11 @@ export const fetchCachedFeedback = async (jwtToken, postId) => {
 
         if (response.status === 401) {
             // Unauthorized user
+            const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+            if (isPlayground) {
+                try { localStorage.clear(); } catch {}
+                throw new Error('Unauthorized on public route');
+            }
             localStorage.clear();
             window.location = LOGIN_REDIRECT;
             return;
@@ -126,6 +141,11 @@ export const getCoachFeedback = async (jwtToken, postId) => {
 
         if (response.status === 401) {
             // Unauthorized user
+            const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+            if (isPlayground) {
+                try { localStorage.clear(); } catch {}
+                throw new Error('Unauthorized on public route');
+            }
             localStorage.clear();
             window.location = LOGIN_REDIRECT;
             return;

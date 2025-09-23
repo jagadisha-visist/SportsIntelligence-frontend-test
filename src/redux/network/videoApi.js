@@ -67,8 +67,12 @@ export const getVideos = (jwtToken, formData) => {
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
+                        const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                        try { localStorage.clear(); } catch {}
+                        if (isPlayground) {
+                            return Promise.reject(new Error('Unauthorized on public route'));
+                        }
                         window.location = LOGIN_REDIRECT;
-                        localStorage.clear()
                         dispatch(setIsLoginDialog(true))
                     } else {
                         throw new Error(res.statusText || "Something went wrong");
@@ -199,10 +203,14 @@ export function getFetchPostContent(jwtToken, postId) {
 
             if (!response.ok) {
                 if (response.status === 401) {
-                    //Anauthorized user
+                    // Unauthorized user
+                    const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                    try { localStorage.clear(); } catch {}
+                    if (isPlayground) {
+                        throw new Error('Unauthorized on public route');
+                    }
                     window.location = LOGIN_REDIRECT;
                     dispatch(setIsLoginDialog(true))
-                    localStorage.clear();
                     return;
                 }
 

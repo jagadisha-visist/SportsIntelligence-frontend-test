@@ -26,6 +26,12 @@ export const getUserProfile = (jwtToken) => {
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
+                        const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                        if (isPlayground) {
+                            try { localStorage.clear(); } catch {}
+                            // Suppress hard redirect/login dialog on public route
+                            return Promise.reject(new Error('Unauthorized on public route'));
+                        }
                         window.location = LOGIN_REDIRECT;
                         dispatch(setIsLoginDialog(true))
                         localStorage.clear()
@@ -118,6 +124,11 @@ export const getUserProfilePic = (jwtToken) => {
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
+                        const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                        if (isPlayground) {
+                            try { localStorage.clear(); } catch {}
+                            return Promise.reject(new Error('Unauthorized on public route'));
+                        }
                         window.location = LOGIN_REDIRECT;
                         dispatch(setIsLoginDialog(true))
                         localStorage.clear()

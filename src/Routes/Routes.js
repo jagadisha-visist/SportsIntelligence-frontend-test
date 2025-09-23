@@ -80,15 +80,8 @@ export default function Routers() {
         <Route index element={<Home />} />
         {/* Signup should be reachable in all environments */}
         <Route path="signup" element={<SignupPage />} />
-        {/* Coach Playground (protected) */}
-        <Route 
-          path="/playground" 
-          element={
-            <ProtectedRoute allowedRoles={['coach']} requireAuth={true}>
-              <Playground />
-            </ProtectedRoute>
-          } 
-        />
+        {/* Playground: public route */}
+        <Route path="/playground" element={<Playground />} />
         {env === "users" ? (
           <>
             <Route path="blogs" element={<Blogs />} />
