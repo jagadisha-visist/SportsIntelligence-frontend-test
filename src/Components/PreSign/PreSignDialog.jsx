@@ -60,11 +60,11 @@ const OtpInputs = ({ length = 4, value, setValue, disabled }) => {
           onChange={(e) => handleChange(idx, e.target.value)}
           onKeyDown={(e) => handleKeyDown(e, idx)}
           type="password"
-          inputProps={{ maxLength: 1, inputMode: 'numeric', style: { textAlign: 'center', fontWeight: 800, letterSpacing: 1 }, autoComplete: 'one-time-code' }}
+          inputProps={{ maxLength: 1, inputMode: 'numeric', style: { textAlign: 'center', fontWeight: 800, letterSpacing: 1, fontSize: 18 }, autoComplete: 'one-time-code' }}
           disabled={disabled}
           size="small"
           sx={{
-            width: 43,
+            width: 52,
             '& .MuiOutlinedInput-root': {
               borderRadius: 2,
               bgcolor: disabled ? '#f3f5f4' : '#ffffff',
@@ -262,7 +262,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       open={open}
       onClose={onClose}
       fullWidth
-      maxWidth="xs"
+      maxWidth="sm"
       TransitionComponent={Grow}
       keepMounted
       PaperProps={{
@@ -274,7 +274,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
              radial-gradient(1200px 500px at 110% 110%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%),\
              linear-gradient(180deg, #ffffff 0%, #f7fff9 100%)',
           border: '1px solid rgba(0,177,64,0.14)',
-          maxWidth: 420,
+          maxWidth: 560,
           width: '100%'
         }
       }}
@@ -287,20 +287,8 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
     >
       <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', px: 2, pt: 1.75 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box sx={{
-              height: 20,
-              px: 0.75,
-              borderRadius: 999,
-              bgcolor: 'rgba(0,177,64,0.10)',
-              color: '#007a35',
-              fontSize: 11,
-              fontWeight: 800,
-              letterSpacing: 0.6,
-              textTransform: 'uppercase'
-            }}>Early Access</Box>
-          </Box>
-          <Box sx={{ fontSize: 20, fontWeight: 500, color: '#0a3d2a', letterSpacing: 0.2, mt: 0.5 }}>EXPLORE!</Box>
+          {/* Early Access badge removed */}
+          <Box sx={{ fontSize: 30, fontWeight: 500, color: '#0a3d2a', letterSpacing: 0.2, mt: 0.5 }}>EXPLORE!</Box>
           <Divider sx={{ width: '100%', my: 1, borderColor: '#6c8277' }} />
         </Box>
         <IconButton onClick={onClose} sx={{ color: '#243d33', position: 'absolute', right: 8, top: 8 }}>
@@ -311,8 +299,8 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         {/* 1. Title is in header */}
         {/* 2. Role selection (hidden after verification) */}
         {!postVerify && (
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.75, mb: 1 }}>
-            <Box sx={{color: '#0a3d2a', mr: 0.5, fontSize: 11.5, fontWeight: 800 }}>Register As:</Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.2, mb: 1 }}>
+            <Box sx={{color: '#0a3d2a', mr: 0.5, fontSize: 14, fontWeight: 800 }}>Register As:</Box>
             {[
               { key: 'player', label: 'Player' },
               { key: 'coach', label: 'Coach' },
@@ -329,13 +317,13 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                   textTransform: 'none',
                   fontWeight: 800,
                   borderRadius: 999,
-                  px: 1,
-                  py: 0.15,
+                  px: 1.25,
+                  py: 0.35,
                   minWidth: 0,
                   backgroundImage: role === opt.key ? 'linear-gradient(135deg,#026B33)' : 'none',
                   borderColor: role === opt.key ? 'transparent' : 'rgba(0,0,0,0.15)',
                   color: role === opt.key ? '#fff' : '#264339',
-                  fontSize: 10.5,
+                  fontSize: 13,
                   ...(role === opt.key
                     ? { '&:hover': { backgroundImage: 'linear-gradient(135deg,#026B33)' } }
                     : { '&:hover': { borderColor: '#026B33', color: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' } }),
@@ -357,16 +345,16 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         {/* 3. Intro copy (dynamic) */}
         { !sent ? (
           <>
-            <Box sx={{ textAlign: 'center', color: '#2a473c', fontSize: 14.5, mb: 0.2, marginTop: 3.5  }}>
+            <Box sx={{ textAlign: 'center', color: '#2a473c', fontSize: 18, mb: 0.2, marginTop: 3.5  }}>
               Enter your mobile number to get started
             </Box>
-            <Box sx={{ textAlign: 'center', color: '#70877c', fontSize: 11, mb: 3.25 }}>
+            <Box sx={{ textAlign: 'center', color: '#70877c', fontSize: 14, mb: 3.25 }}>
               We’ll send a one‑time code. We never share your number.
             </Box>
           </>
         ) : sent && !postVerify ? (
           <Box sx={{ textAlign: 'center', color: '#5a6d65', fontSize: 12, mt: 3.5, mb: 1 }}>
-            Incorrect mobile number ({email})?{' '}
+            OTP has been sent to ({email}).{' '}
             <Button
               variant="text"
               size="small"
@@ -382,7 +370,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {!sent && (
             <Box>
-              <Box component="label" sx={{ display: 'block', mb: 0.5, fontWeight: 700, color: '#61756c', fontSize: 12 }}>
+              <Box component="label" sx={{ display: 'block', mb: 0.5, fontWeight: 700, color: '#61756c', fontSize: 14.5 }}>
                 Mobile phone
               </Box>
               <PhoneInput
@@ -402,8 +390,8 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                 }}
                 placeholder="Enter your mobile number"
                 containerStyle={{ width: '100%' }}
-                inputStyle={{ width: '100%', height: 40, borderRadius: 8 }}
-                buttonStyle={{ borderTopLeftRadius: 8, borderBottomLeftRadius: 8 }}
+                inputStyle={{ width: '100%', height: 48, borderRadius: 10, fontSize: 16 }}
+                buttonStyle={{ borderTopLeftRadius: 10, borderBottomLeftRadius: 10 }}
               />
               {Boolean(emailError) && (
                 <Box sx={{ color: '#d32f2f', fontSize: 12, mt: 0.5 }}>{emailError}</Box>
@@ -428,7 +416,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                 mt: 0,
                 mb: 0.5,
                 '& .MuiFormControlLabel-label': {
-                  fontSize: 12,
+                  fontSize: 13.5,
                   lineHeight: 1.35,
                   color: '#2f4f3e'
                 },
@@ -455,7 +443,8 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                   textTransform: 'none',
                   fontWeight: 900,
                   borderRadius: 2,
-                  py: 0.6,
+                  py: 0.9,
+                  fontSize: 16,
                   backgroundImage: 'linear-gradient(135deg,#026B33)',
                   '&:hover': { backgroundImage: 'linear-gradient(135deg, #005a00, #00a23a)' },
                   '&:active': { backgroundImage: 'linear-gradient(135deg, #005a00, #00a23a)' },
@@ -484,7 +473,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
           )}
           {sent && !postVerify && (
             <>
-              <Box sx={{ textAlign: 'center', color: '#5a6d65', fontSize: 12, marginTop:1 }}>
+              <Box sx={{ textAlign: 'center', color: '#5a6d65', fontSize: 14, marginTop:1 }}>
                 Didn’t get a code?
                 <Button variant="text" size="small" onClick={handleSendOtp} disabled={resendIn > 0} sx={{ ml: 0.5, textTransform: 'none', fontWeight: 600 , color: '#026B33', px: 0.5, py: 0, minWidth: 'auto', lineHeight: 1 }}>
                   {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend' }
@@ -501,7 +490,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                   textTransform: 'none',
                   fontWeight: 900,
                   borderRadius: 2,
-                  py: 0.6,
+                  py: 0.9,
                   backgroundImage: 'linear-gradient(135deg,#026B33)',
                   '&:hover': { backgroundImage: 'linear-gradient(135deg, #005a00, #00a23a)' },
                   '&:active': { backgroundImage: 'linear-gradient(135deg, #005a00, #00a23a)' },
@@ -524,8 +513,8 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
             <>
               <Divider sx={{ my: 1.25 }} />
               <Box sx={{ textAlign: 'center', mb: 1 }}>
-                <Box sx={{ fontSize: 16, fontWeight: 800, color: '#0a3d2a' }}>{loginCount > 1 ? 'Welcome Back! What would you like to do?' : 'You’re in! What would you like to do?'}</Box>
-                <Box sx={{ fontSize: 12, color: '#6b8478' }}>Choose an option to continue</Box>
+                <Box sx={{ fontSize: 20, fontWeight: 800, color: '#0a3d2a' }}>{loginCount > 1 ? 'Welcome Back! What would you like to do?' : 'You’re in! What would you like to do?'}</Box>
+                <Box sx={{ fontSize: 14, color: '#6b8478' }}>Choose an option to continue</Box>
               </Box>
               <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
                 <Button
@@ -539,8 +528,8 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                     color: '#9aa7a1',
                     borderColor: '#d6dedb',
                     bgcolor: '#eef2f1',
-                    minHeight: 44,
-                    fontSize: 12,
+                    minHeight: 50,
+                    fontSize: 14,
                   }}
                 >
                   <PlayCircleOutlineRoundedIcon sx={{ mr: 1 }} /> Explore Playground
@@ -565,16 +554,17 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                     textTransform: 'none',
                     fontWeight: 900,
                     borderRadius: 2,
-                    py: 0.6,
+                    py: 0.9,
+                    fontSize: 16,
                     backgroundColor: '#026B33',
-                    minHeight: 44,
+                    minHeight: 50,
                     boxShadow: 'none',
                     '&:hover': { backgroundColor: '#026B33' },
                     '&:active': { backgroundColor: '#026B33' },
                     '&.Mui-focusVisible': { backgroundColor: '#026B33' }
                   }}
                 >
-                  <AssignmentIndRoundedIcon sx={{ mr: 1 }} /> Enter details
+                  <AssignmentIndRoundedIcon sx={{ mr: 1 }} /> Sign Up
                 </Button>
               </Box>
             </>
@@ -600,7 +590,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
 
           {/* 13. Already have an account? (hidden after verification) */}
           {!postVerify && (
-            <Box sx={{ mt: 0, textAlign: 'center', fontSize: 12, color: '#2a473c' }}>
+            <Box sx={{ mt: 0, textAlign: 'center', fontSize: 14, color: '#2a473c' }}>
               Already have an account?
               <Button variant="text" size="small" onClick={handleOpenSignIn} sx={{ ml: 0.5, textTransform: 'none', fontWeight: 800, color: '#007a35' }}>
                 Sign in

@@ -512,29 +512,22 @@ function checkIfItValidWeight(weight) {
   if (!name) formErrors.name = "Please your enter name";
   if (!dob) formErrors.dob = "Please enter your date of birth";
   if (!gender) formErrors.gender = "Please enter your gender";
-  if (!height) 
-    {
-      formErrors.height = "Please enter your height";
+  // Height and Weight are optional; validate only if provided
+  if (height) {
+    if (!checkIfItIsOnlyNumber(height)) {
+      formErrors.height = "Please enter number only";
+    } else if (!checkIfItValidHeight(height)) {
+      formErrors.height = `Height has to be range of ${heightLowerLimit} cms - ${heightHigherLimit} cms`;
     }
-  else if (!checkIfItIsOnlyNumber(height)) {
-    formErrors.height = "Please enter number only";
   }
 
-  else if (!checkIfItValidHeight(height)) {
-    formErrors.height = `Height has to be range of ${heightLowerLimit} cms - ${heightHigherLimit} cms`;
-  }
-
-
-  if (!weight) 
-    {
-      formErrors.weight = "Please enter your weight";
+  if (weight) {
+    if (!checkIfItIsOnlyNumber(weight)) {
+      formErrors.weight = "Please enter number only";
+    } else if (!checkIfItValidWeight(weight)) {
+      formErrors.weight = `Weight has to be range of ${weightLowerLimit} kgs - ${weightHigherLimit} kgs`;
     }
-  else if (!checkIfItIsOnlyNumber(weight)) 
-      { formErrors.weight = "Please enter number only";
-      }
-  else if (!checkIfItValidWeight(weight)) 
-      { formErrors.weight = `Weight has to be range of ${weightLowerLimit} kgs - ${weightHigherLimit} kgs`;;
-      }
+  }
 
   if (!phone) formErrors.phone = "Phone number is required.";
   else if (phone.length < 7 || phone.length > 15) {
@@ -571,12 +564,12 @@ function checkIfItValidWeight(weight) {
         fullName: name,
         dob, // YYYY-MM-DD from input
         gender,
-        weight: Number(weight),
-        height: Number(height),
+        weight: weight ? Number(weight) : undefined,
+        height: height ? Number(height) : undefined,
         preferredSport: sport,
         location,
         email,
-        coachName: coach,
+        coachName: coach ? coach : undefined,
       },
     };
 
@@ -584,7 +577,7 @@ function checkIfItValidWeight(weight) {
       const res = await axios.post(SIGNUP_URL, payload, { headers: { 'Content-Type': 'application/json' } });
       if (res.status >= 200 && res.status < 300 && (res.data?.success !== false)) {
         setIsSuccess(true);
-        setSuccessMessage('Your details were submitted successfully. Our team will reach out shortly.');
+        setSuccessMessage('Thanks for signing up. Your sign in information will be shared with you on your registered email.');
         setShowSuccessDialog(true);
       } else {
         const msg = res?.data?.message || 'Failed to submit signup. Please try again.';
@@ -799,18 +792,33 @@ function checkIfItValidWeight(weight) {
         open={showSuccessDialog}
         onClose={handleCloseSuccessDialog}
         fullWidth
-        maxWidth="xs"
+        maxWidth="sm"
         PaperProps={{
           sx: {
-            borderRadius: 4,
+            borderRadius: 5,
             overflow: 'hidden',
-            background: 'linear-gradient(180deg, #ffffff 0%, #f4fff8 100%)',
-            border: '1px solid rgba(0,177,64,0.15)',
-            boxShadow: '0 28px 64px rgba(0,177,64,0.28)'
+            background: 'radial-gradient(1200px 500px at 10% -10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), radial-gradient(1200px 500px at 110% 110%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), linear-gradient(180deg, #ffffff 0%, #f4fff8 100%)',
+            border: '1px solid rgba(0,177,64,0.18)',
+            boxShadow: '0 32px 80px rgba(0,177,64,0.30)'
           }
         }}
       >
-        <DialogContent sx={{ p: 4, textAlign: 'center', position: 'relative' }}>
+        <DialogContent sx={{
+          p: 5,
+          textAlign: 'center',
+          position: 'relative',
+          // Confetti keyframes scoped here
+          '@keyframes confetti': {
+            '0%': { transform: 'translateY(-10px) scale(0.9)', opacity: 0 },
+            '20%': { opacity: 1 },
+            '100%': { transform: 'translateY(40px) scale(1)', opacity: 0 }
+          },
+          '@keyframes pulseRing': {
+            '0%': { boxShadow: '0 0 0 0 rgba(0,177,64,0.35)' },
+            '70%': { boxShadow: '0 0 0 16px rgba(0,177,64,0)' },
+            '100%': { boxShadow: '0 0 0 0 rgba(0,177,64,0)' }
+          }
+        }}>
           <Box sx={{
             position: 'absolute',
             inset: 0,
@@ -818,22 +826,65 @@ function checkIfItValidWeight(weight) {
             backgroundImage: 'radial-gradient(12px 12px at 15% 10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(10px 10px at 85% 20%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(8px 8px at 25% 85%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%)'
           }} />
 
-          <Box sx={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 92, height: 92, borderRadius: '50%', mb: 1.5, boxShadow: '0 12px 30px rgba(0,177,64,0.30), inset 0 0 0 6px rgba(0,177,64,0.12)', background: 'linear-gradient(180deg,#eafff1,#ffffff)' }}>
-            <CheckCircleRoundedIcon sx={{ fontSize: 60, color: '#00b140' }} />
+          <Box sx={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 116,
+            height: 116,
+            borderRadius: '50%',
+            mb: 2,
+            boxShadow: '0 16px 40px rgba(0,177,64,0.35), inset 0 0 0 8px rgba(0,177,64,0.12)',
+            background: 'linear-gradient(180deg,#eafff1,#ffffff)'
+          }}>
+            <Box sx={{
+              position: 'absolute',
+              inset: -8,
+              borderRadius: '50%',
+              background: 'radial-gradient(closest-side, rgba(0,177,64,0.18), rgba(0,177,64,0) 70%)',
+              filter: 'blur(6px)'
+            }} />
+            {/* Pulsing ring */}
+            <Box sx={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '50%',
+              animation: 'pulseRing 1500ms ease-out 2'
+            }} />
+            <CheckCircleRoundedIcon sx={{ fontSize: 76, color: '#00b140' }} />
           </Box>
-          <Box component="h2" sx={{ m: 0, fontSize: 22, fontWeight: 900, color: '#0a3d2a' }}>
+          <Box component="h2" sx={{ m: 0, fontSize: 30, fontWeight: 900, color: '#0a3d2a', letterSpacing: 0.2 }}>
             {name ? `Welcome, ${name.split(' ')[0]}!` : 'Welcome!'}
           </Box>
-          <Box sx={{ mt: 0.75, mb: 1.25, fontSize: 14, color: '#2a473c' }}>
+          <Box sx={{ mt: 1, mb: 2, fontSize: 16, color: '#2a473c' }}>
             {successMessage}
           </Box>
           <LinearProgress
             variant="determinate"
             value={autoCloseProgress}
-            sx={{ height: 6, borderRadius: 10, backgroundColor: 'rgba(0,177,64,0.12)', '& .MuiLinearProgress-bar': { backgroundColor: '#00b140' }, mb: 2.25 }}
+            sx={{ height: 8, borderRadius: 999, backgroundColor: 'rgba(0,177,64,0.12)', '& .MuiLinearProgress-bar': { background: 'linear-gradient(90deg,#00b140,#00d34f)' }, mb: 3 }}
             aria-label="Auto-close progress"
           />
-          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+          {/* Confetti burst elements */}
+          <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+            {[...Array(10)].map((_, i) => (
+              <Box key={i} sx={{
+                position: 'absolute',
+                top: 64,
+                left: `calc(50% + ${i * 10 - 45}px)`,
+                width: 8,
+                height: 8,
+                borderRadius: i % 2 ? '2px' : '50%',
+                bgcolor: i % 3 === 0 ? '#00b140' : i % 3 === 1 ? '#00d34f' : '#1e7e34',
+                opacity: 0,
+                transform: 'translateY(-10px)',
+                animation: `confetti 900ms ease-out forwards`,
+                animationDelay: `${i * 40}ms`
+              }} />
+            ))}
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', mt: 0.5 }}>
             <Button
               onClick={handleCloseSuccessDialog}
               variant="contained"
@@ -842,8 +893,9 @@ function checkIfItValidWeight(weight) {
                 textTransform: 'none',
                 fontWeight: 800,
                 borderRadius: 2,
-                px: 3,
-                py: 1,
+                px: 3.5,
+                py: 1.1,
+                fontSize: 16,
                 backgroundColor: '#cfd8d3',
                 color: '#6b8478',
                 boxShadow: 'none',
@@ -855,7 +907,7 @@ function checkIfItValidWeight(weight) {
             <Button
               onClick={() => { try { dispatch(setIsLoginDialog(false)); } catch {} navigate('/', { replace: true }); }}
               variant="text"
-              sx={{ textTransform: 'none', fontWeight: 800, color: '#2a473c' }}
+              sx={{ textTransform: 'none', fontWeight: 900, color: '#0a3d2a', fontSize: 16 }}
             >
               Back to Home
             </Button>
@@ -871,445 +923,225 @@ function checkIfItValidWeight(weight) {
                   <div className="input-field-cont role-field">
                     <label>Select:</label>
                     <div className="role-toggle" role="group" aria-label="Select role">
-                      <button
-                        type="button"
-                        className={`role-btn ${role === 'player' ? 'active' : ''}`}
-                        onClick={() => setData(prev => ({ ...prev, role: 'player' }))}
-                        aria-pressed={role === 'player'}
-                      >
-                        Player
-                      </button>
-                      <button
-                        type="button"
-                        className={`role-btn ${role === 'coach' ? 'active' : ''}`}
-                        onClick={() => setData(prev => ({ ...prev, role: 'coach' }))}
-                        aria-pressed={role === 'coach'}
-                      >
-                        Coach
-                      </button>
-                      <button
-                        type="button"
-                        className={`role-btn ${role === 'organization' ? 'active' : ''}`}
-                        onClick={() => setData(prev => ({ ...prev, role: 'organization' }))}
-                        aria-pressed={role === 'organization'}
-                      >
-                        Organization
-                      </button>
+                      <button type="button" className={`role-btn ${role === 'player' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'player' }))} aria-pressed={role === 'player'}>Player</button>
+                      <button type="button" className={`role-btn ${role === 'coach' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'coach' }))} aria-pressed={role === 'coach'}>Coach</button>
+                      <button type="button" className={`role-btn ${role === 'organization' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'organization' }))} aria-pressed={role === 'organization'}>Organization</button>
                     </div>
                   </div>
                 )}
-                {role !== 'organization' && (
-                  <div className="input-field-cont">
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      value={name}
-                      onChange={handleChange}
-                      placeholder="Full Name *"
-                    />{" "}
-                    <label htmlFor="name">Full Name</label>
-                    {error.name && <p className="error-message">{error.name}</p>}
-                  </div>
-                )}
-                {role === 'player' && (
-                  <>
+
+                {/* Required details */}
+                <div className="form-section required-section">
+                  {role !== 'organization' && (
                     <div className="input-field-cont">
-                      <input
-                        type="date"
-                        name="dob"
-                        id="dob"
-                        value={dob}
-                        onChange={handleChange}
-                        placeholder="DOB *"
-                      />{" "}
-                      <label htmlFor="dob">DOB *</label>
-                      {error.dob && <p className="error-message">{error.dob}</p>}
+                      <input type="text" id="name" name="name" value={name} onChange={handleChange} placeholder="Full Name *" />{' '}
+                      <label htmlFor="name">Full Name</label>
+                      {error.name && <p className="error-message">{error.name}</p>}
                     </div>
-                    <div className="input-field-cont gender-field">
-                      <label>Gender *</label>
-                      <div className="gender-toggle" role="group" aria-label="Select gender">
-                        <button
-                          type="button"
-                          className={`gender-btn ${gender === 'male' ? 'active' : ''}`}
-                          onClick={() => setData(prev => ({ ...prev, gender: 'male' }))}
-                          aria-pressed={gender === 'male'}
-                        >
-                          Male
-                        </button>
-                        <button
-                          type="button"
-                          className={`gender-btn ${gender === 'female' ? 'active' : ''}`}
-                          onClick={() => setData(prev => ({ ...prev, gender: 'female' }))}
-                          aria-pressed={gender === 'female'}
-                        >
-                          Female
-                        </button>
-                        <button
-                          type="button"
-                          className={`gender-btn ${gender === 'other' ? 'active' : ''}`}
-                          onClick={() => setData(prev => ({ ...prev, gender: 'other' }))}
-                          aria-pressed={gender === 'other'}
-                        >
-                          Prefer Not to Say
-                        </button>
-                      </div>
-                      {error.gender && (
-                        <p className="error-message">{error.gender}</p>
-                      )}
-                    </div>
-                    {/* Weight and Height side-by-side */}
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', width: '92%', margin: '0 auto' }}>
-                      <div className="input-field-cont" style={{ marginInline: 0 }}>
+                  )}
+
+                  {role === 'player' && (
+                    <>
+                      <div className="input-field-cont">
                         <input
-                          type="text"
-                          name="weight"
-                          id="weight"
+                          type={dob ? 'date' : 'text'}
+                          name="dob"
+                          id="dob"
+                          value={dob}
                           onChange={handleChange}
-                          value={weight}
-                          placeholder="Weight (kg) (Optional)"
-                        />{" "}
-                        <label htmlFor="weight">Weight (kg)</label>
-                        {error.weight && (
-                          <p className="error-message">{error.weight}</p>
-                        )}
+                          placeholder="DOB *"
+                          onFocus={(e) => (e.target.type = 'date')}
+                          onBlur={(e) => {
+                            if (!e.target.value) e.target.type = 'text';
+                          }}
+                        />{' '}
+                        <label htmlFor="dob">DOB *</label>
+                        {error.dob && <p className="error-message">{error.dob}</p>}
                       </div>
-                      <div className="input-field-cont" style={{ marginInline: 0 }}>
-                        <input
-                          type="text"
-                          name="height"
-                          id="height"
-                          onChange={handleChange}
-                          value={height}
-                          placeholder="Height (cm) (Optional)"
-                        />{" "}
-                        <label htmlFor="height">Height (cm)</label>
-                        {error.height && (
-                          <p className="error-message">{error.height}</p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Player: Sports and Location */}
-                    <div className="input-field-cont">
-                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
-                        <option value="" disabled hidden>Preferred Sport *</option>
-                        <option value="Badminton">Badminton</option>
-                        <option value="Pickleball" disabled>Pickle ball</option>
-                        <option value="Cricket" disabled>Cricket</option>
-                        <option value="Basketball" disabled>Basketball</option>
-                      </select>
-                      <label htmlFor="sport">Preferred Sport *</label>
-                    </div>
-                    <div className="input-field-cont">
-                      <input
-                        type="text"
-                        id="location"
-                        name="location"
-                        value={location}
-                        onChange={handleChange}
-                        placeholder="Location *"
-                      />
-                      <label htmlFor="location">Location *</label>
-                    </div>
-                  </>
-                )}
-                {role !== 'organization' && (
-                  <div className="input-field-cont">
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      value={email}
-                      onChange={handleChange}
-                      placeholder="Email ID *"
-                    />{" "}
-                    <label htmlFor="email">Email Id</label>
-                    {error.email && (
-                      <p className="error-message">{error.email}</p>
-                    )}
-                  </div>
-                )}
-                {role === 'player' && (
-                  <div className="input-field-cont">
-                    <input
-                      type="text"
-                      id="coach"
-                      name="coach"
-                      value={coach}
-                      onChange={handleChange}
-                      placeholder={'Coach Name (Optional)'}
-                    />
-                    <label htmlFor="coach">Coach Name</label>
-                  </div>
-                )}
-
-                {role === 'coach' && (
-                  <>
-                    {/* Sports dropdown (only Badminton enabled) */}
-                    <div className="input-field-cont">
-                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
-                        <option value="" disabled hidden>Preferred Sport *</option>
-                        <option value="Badminton">Badminton</option>
-                        <option value="Multi Sports">Multi Sports</option>
-                        <option value="Pickleball" disabled>Pickle ball</option>
-                        <option value="Cricket" disabled>Cricket</option>
-                        <option value="Basketball" disabled>Basketball</option>
-                      </select>
-                      <label htmlFor="sport">Preferred Sport *</label>
-                    </div>
-                    {/* Organization Name */}
-                    <div className="input-field-cont">
-                      <input
-                        type="text"
-                        id="organization"
-                        name="organization"
-                        value={organization}
-                        onChange={handleChange}
-                        placeholder="Organization Name (Optional)"
-                      />
-                      <label htmlFor="organization">Organization Name (Optional)</label>
-                    </div>
-                    {/* Location */}
-                    <div className="input-field-cont">
-                      <input
-                        type="text"
-                        id="location"
-                        name="location"
-                        value={location}
-                        onChange={handleChange}
-                        placeholder="Location"
-                      />
-                      <label htmlFor="location">Location</label>
-                    </div>
-                  </>
-                )}
-
-                {role === 'organization' && (
-                  <>
-                    {/* Organization Name */}
-                    <div className="input-field-cont">
-                      <input
-                        type="text"
-                        id="organization"
-                        name="organization"
-                        value={organization}
-                        onChange={handleChange}
-                        placeholder="Organization Name *"
-                      />
-                      <label htmlFor="organization">Organization Name</label>
-                    </div>
-                    {/* Contact Name */}
-                    <div className="input-field-cont">
-                      <input
-                        type="text"
-                        id="contactName"
-                        name="contactName"
-                        value={contactName}
-                        onChange={handleChange}
-                        placeholder="Contact Name *"
-                      />
-                      <label htmlFor="contactName">Contact Name</label>
-                    </div>
-                    {/* Sport for Organization */}
-                    <div className="input-field-cont">
-                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
-                        <option value="" disabled hidden>Preferred Sport *</option>
-                        <option value="Badminton">Badminton</option>
-                        <option value="Multi Sports">Multi Sports</option>
-                        <option value="Pickleball" disabled>Pickle ball</option>
-                        <option value="Cricket" disabled>Cricket</option>
-                        <option value="Basketball" disabled>Basketball</option>
-                      </select>
-                      <label htmlFor="sport">Preferred Sport *</label>
-                    </div>
-                    {/* Organization Email */}
-                    <div className="input-field-cont">
-                      <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value={email}
-                        onChange={handleChange}
-                        placeholder="Email ID *"
-                      />
-                      <label htmlFor="email">Email ID</label>
-                      {error.email && (
-                        <p className="error-message">{error.email}</p>
-                      )}
-                    </div>
-                    {/* Location */}
-                    <div className="input-field-cont">
-                      <input
-                        type="text"
-                        id="location"
-                        name="location"
-                        value={location}
-                        onChange={handleChange}
-                        placeholder="Location"
-                      />
-                      <label htmlFor="location">Location</label>
-                    </div>
-                    {/* Website URL (Optional) */}
-                    <div className="input-field-cont">
-                      <input
-                        type="url"
-                        id="websiteUrl"
-                        name="websiteUrl"
-                        value={websiteUrl}
-                        onChange={handleChange}
-                        placeholder="Website URL (Optional)"
-                      />
-                      <label htmlFor="websiteUrl">Website URL (Optional)</label>
-                    </div>
-                  </>
-                )}
-                <div className="input-field-cont">
-                  <label htmlFor="phone">Phone number *</label>
-                  <div className="mobile-number-field-con">
-                    <div className="custom-phone-input">
-                      <div 
-                        className={`country-selector ${error.phone ? 'error' : ''} ${phoneLocked ? 'disabled' : ''}`}
-                        onClick={(e) => {
-                          if (phoneLocked) return;
-                          e.stopPropagation();
-                          e.preventDefault();
-                          const newState = !showCountryDropdown;
-                          setShowCountryDropdown(newState);
-                          if (newState) {
-                            setTimeout(() => {
-                              const searchInput = document.querySelector('.country-dropdown .search-input');
-                              if (searchInput) {
-                                searchInput.focus();
-                              }
-                            }, 100);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (phoneLocked) return;
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            const newState = !showCountryDropdown;
-                            setShowCountryDropdown(newState);
-                          }
-                        }}
-                        tabIndex={phoneLocked ? -1 : 0}
-                        role="button"
-                        aria-haspopup="listbox"
-                        aria-expanded={showCountryDropdown && !phoneLocked}
-                        aria-label="Select country"
-                        aria-disabled={phoneLocked}
-                        style={phoneLocked ? { pointerEvents: 'none', opacity: 0.7 } : undefined}
-                      >
-                        <div className="selected-country">
-                          <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}>
-                          </span>
-                          <span className="country-code">
-                            {countryCode || "+91"}
-                          </span>
-                          <span className="dropdown-arrow">▼</span>
+                      <div className="input-field-cont gender-field">
+                        <label>Gender *</label>
+                        <div className="gender-toggle" role="group" aria-label="Select gender">
+                          <button type="button" className={`gender-btn ${gender === 'male' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'male' }))} aria-pressed={gender === 'male'}>Male</button>
+                          <button type="button" className={`gender-btn ${gender === 'female' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'female' }))} aria-pressed={gender === 'female'}>Female</button>
+                          <button type="button" className={`gender-btn ${gender === 'other' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'other' }))} aria-pressed={gender === 'other'}>Prefer Not to Say</button>
                         </div>
-                        
-                        {showCountryDropdown && (
-                          <div className="country-dropdown" onClick={(e) => e.stopPropagation()}>
-                            <div className="dropdown-search">
-                              <input
-                                type="text"
-                                placeholder="Search countries..."
-                                value={countrySearch}
-                                onChange={(e) => {
-                                  console.log('Search input change:', e.target.value);
-                                  setCountrySearch(e.target.value);
-                                }}
-                                onClick={(e) => {
-                                  console.log('Search input clicked');
-                                  e.stopPropagation();
-                                }}
-                                onFocus={(e) => {
-                                  console.log('Search input focused');
-                                  e.stopPropagation();
-                                }}
-                                onBlur={(e) => {
-                                  console.log('Search input blurred');
-                                  // Don't close dropdown on blur
-                                  e.stopPropagation();
-                                }}
-                                className="search-input"
-                                aria-label="Search countries"
-                                autoComplete="off"
-                              />
-                            </div>
-                            <div className="countries-list" role="listbox" aria-label="Countries">
-                              {filteredCountries.length === 0 ? (
-                                <div className="country-option no-results">
-                                  <span className="no-results-text">No countries found</span>
-                                </div>
-                              ) : (
-                                filteredCountries.map((country, index) => {
-                                  // Add section divider after preferred countries
-                                  const showDivider = index > 0 && 
-                                    !filteredCountries[index - 1].isPreferred && 
-                                    country.isPreferred;
-                                  
-                                  return (
+                        {error.gender && <p className="error-message">{error.gender}</p>}
+                      </div>
+                      <div className="input-field-cont">
+                        <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                          <option value="" disabled hidden>Preferred Sport *</option>
+                          <option value="Badminton">Badminton</option>
+                          <option value="Pickleball" disabled>Pickle ball</option>
+                          <option value="Cricket" disabled>Cricket</option>
+                          <option value="Basketball" disabled>Basketball</option>
+                        </select>
+                        <label htmlFor="sport">Preferred Sport *</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location *" />
+                        <label htmlFor="location">Location *</label>
+                      </div>
+                    </>
+                  )}
+
+                  {role === 'coach' && (
+                    <div className="input-field-cont">
+                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                        <option value="" disabled hidden>Preferred Sport *</option>
+                        <option value="Badminton">Badminton</option>
+                        <option value="Multi Sports">Multi Sports</option>
+                        <option value="Pickleball" disabled>Pickle ball</option>
+                        <option value="Cricket" disabled>Cricket</option>
+                        <option value="Basketball" disabled>Basketball</option>
+                      </select>
+                      <label htmlFor="sport">Preferred Sport *</label>
+                    </div>
+                  )}
+
+                  {role === 'organization' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="organization" name="organization" value={organization} onChange={handleChange} placeholder="Organization Name *" />
+                        <label htmlFor="organization">Organization Name</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="contactName" name="contactName" value={contactName} onChange={handleChange} placeholder="Contact Name *" />
+                        <label htmlFor="contactName">Contact Name</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                          <option value="" disabled hidden>Preferred Sport *</option>
+                          <option value="Badminton">Badminton</option>
+                          <option value="Multi Sports">Multi Sports</option>
+                          <option value="Pickleball" disabled>Pickle ball</option>
+                          <option value="Cricket" disabled>Cricket</option>
+                          <option value="Basketball" disabled>Basketball</option>
+                        </select>
+                        <label htmlFor="sport">Preferred Sport *</label>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Email required for non-organization is already above; for organization we render email here as required */}
+                  {role !== 'organization' ? (
+                    <div className="input-field-cont">
+                      <input type="email" id="email" name="email" value={email} onChange={handleChange} placeholder="Email ID *" />{' '}
+                      <label htmlFor="email">Email Id</label>
+                      {error.email && <p className="error-message">{error.email}</p>}
+                    </div>
+                  ) : (
+                    <div className="input-field-cont">
+                      <input type="email" id="email" name="email" value={email} onChange={handleChange} placeholder="Email ID *" />
+                      <label htmlFor="email">Email ID</label>
+                      {error.email && <p className="error-message">{error.email}</p>}
+                    </div>
+                  )}
+
+                  {/* Phone - required for all */}
+                  <div className="input-field-cont">
+                    <label htmlFor="phone">Phone number *</label>
+                    <div className="mobile-number-field-con">
+                      <div className="custom-phone-input">
+                        <div className={`country-selector ${error.phone ? 'error' : ''} ${phoneLocked ? 'disabled' : ''}`}
+                          onClick={(e) => { if (phoneLocked) return; e.stopPropagation(); e.preventDefault(); const newState = !showCountryDropdown; setShowCountryDropdown(newState); if (newState) { setTimeout(() => { const searchInput = document.querySelector('.country-dropdown .search-input'); if (searchInput) { searchInput.focus(); } }, 100); } }}
+                          onKeyDown={(e) => { if (phoneLocked) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const newState = !showCountryDropdown; setShowCountryDropdown(newState); } }}
+                          tabIndex={phoneLocked ? -1 : 0}
+                          role="button"
+                          aria-haspopup="listbox"
+                          aria-expanded={showCountryDropdown && !phoneLocked}
+                          aria-label="Select country"
+                          aria-disabled={phoneLocked}
+                          style={phoneLocked ? { pointerEvents: 'none', opacity: 0.7 } : undefined}
+                        >
+                          <div className="selected-country">
+                            <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}></span>
+                            <span className="country-code">{countryCode || '+91'}</span>
+                            <span className="dropdown-arrow">▼</span>
+                          </div>
+                          {showCountryDropdown && (
+                            <div className="country-dropdown" onClick={(e) => e.stopPropagation()}>
+                              <div className="dropdown-search">
+                                <input type="text" placeholder="Search countries..." value={countrySearch} onChange={(e) => { setCountrySearch(e.target.value); }} className="search-input" aria-label="Search countries" autoComplete="off" />
+                              </div>
+                              <div className="countries-list" role="listbox" aria-label="Countries">
+                                {filteredCountries.length === 0 ? (
+                                  <div className="country-option no-results"><span className="no-results-text">No countries found</span></div>
+                                ) : (
+                                  filteredCountries.map((country, index) => (
                                     <React.Fragment key={country.code}>
-                                      {showDivider && (
-                                        <div className="country-option section-divider">
-                                          <span className="divider-text">All Countries</span>
-                                        </div>
-                                      )}
-                                      <div
-                                        className={`country-option ${countryCode === country.dialCode ? 'selected' : ''} ${country.isPreferred ? 'preferred' : ''}`}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          selectCountry(country.code);
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            selectCountry(country.code);
-                                          }
-                                        }}
-                                        role="option"
-                                        aria-selected={countryCode === country.dialCode}
-                                        tabIndex={0}
-                                      >
+                                      <div className={`country-option ${countryCode === country.dialCode ? 'selected' : ''} ${country.isPreferred ? 'preferred' : ''}`}
+                                        onClick={(e) => { e.stopPropagation(); selectCountry(country.code); }}
+                                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCountry(country.code); } }}
+                                        role="option" aria-selected={countryCode === country.dialCode} tabIndex={0}>
                                         <span className={`country-flag ${getCountryFlagClass(country.code)}`}></span>
                                         <span className="country-name">{country.name}</span>
                                         <span className="country-code">{country.dialCode}</span>
-                                        {countryCode === country.dialCode && (
-                                          <span className="selected-indicator">✓</span>
-                                        )}
+                                        {countryCode === country.dialCode && (<span className="selected-indicator">✓</span>)}
                                       </div>
                                     </React.Fragment>
-                                  );
-                                })
-                              )}
+                                  ))
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
+                        </div>
+                        <input type="tel" name="phone" value={phone} onChange={handleChange} placeholder="Phone Number *" className="phone-input" maxLength={currentValidationRules.maxLength} readOnly={phoneLocked} aria-readonly={phoneLocked} style={phoneLocked ? { background: 'rgba(255,255,255,0.5)', cursor: 'not-allowed' } : undefined} />
                       </div>
-                      
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={phone}
-                        onChange={handleChange}
-                        placeholder="Phone Number *"
-                        className="phone-input"
-                        maxLength={currentValidationRules.maxLength}
-                        readOnly={phoneLocked}
-                        aria-readonly={phoneLocked}
-                        style={phoneLocked ? { background: 'rgba(255,255,255,0.5)', cursor: 'not-allowed' } : undefined}
-                      />
                     </div>
+                    {error.phone && (<p className="error-message" role="alert" aria-live="polite">{error.phone}</p>)}
                   </div>
-                
-                  {error.phone && (
-                    <p className="error-message" role="alert" aria-live="polite">{error.phone}</p>
+                </div>
+
+                {/* Optional details */}
+                <div className="form-section optional-section">
+                  {role === 'player' && (
+                    <>
+                      {/* Weight and Height side-by-side */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', width: '92%', margin: '0 auto' }}>
+                        <div className="input-field-cont" style={{ marginInline: 0 }}>
+                          <input type="text" name="weight" id="weight" onChange={handleChange} value={weight} placeholder="Weight (kg) (Optional)" />{' '}
+                          <label htmlFor="weight">Weight (kg)</label>
+                          {error.weight && (<p className="error-message">{error.weight}</p>)}
+                        </div>
+                        <div className="input-field-cont" style={{ marginInline: 0 }}>
+                          <input type="text" name="height" id="height" onChange={handleChange} value={height} placeholder="Height (cm) (Optional)" />{' '}
+                          <label htmlFor="height">Height (cm)</label>
+                          {error.height && (<p className="error-message">{error.height}</p>)}
+                        </div>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="coach" name="coach" value={coach} onChange={handleChange} placeholder={'Coach Name (Optional)'} />
+                        <label htmlFor="coach">Coach Name</label>
+                      </div>
+                    </>
+                  )}
+
+                  {role === 'coach' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="organization" name="organization" value={organization} onChange={handleChange} placeholder="Organization Name (Optional)" />
+                        <label htmlFor="organization">Organization Name (Optional)</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location" />
+                        <label htmlFor="location">Location</label>
+                      </div>
+                    </>
+                  )}
+
+                  {role === 'organization' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location" />
+                        <label htmlFor="location">Location</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="url" id="websiteUrl" name="websiteUrl" value={websiteUrl} onChange={handleChange} placeholder="Website URL (Optional)" />
+                        <label htmlFor="websiteUrl">Website URL (Optional)</label>
+                      </div>
+                    </>
                   )}
                 </div>
-                
               </div>
               {/* Terms & Conditions are accepted in PreSign; hidden here */}
 
