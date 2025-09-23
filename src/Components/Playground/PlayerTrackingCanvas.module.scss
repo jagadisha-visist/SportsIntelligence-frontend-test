@@ -1,0 +1,129 @@
+// Player Tracking Canvas Styles
+
+.canvasContainer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.legend {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 8px 12px;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  font-size: 12px;
+  z-index: 10;
+
+  .legendItem {
+    display: flex;
+    align-items: center;
+    margin: 4px 0;
+  }
+
+  .legendColor {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    margin-right: 8px;
+    flex-shrink: 0;
+
+    &.playerA {
+      background-color: #60A5FA; // Light blue for Player 1
+    }
+
+    &.playerB {
+      background-color: #F59E0B; // Orange for Player 2
+    }
+
+    &.startPoint {
+      background-color: #22C55E; // Green for start point
+      border: 2px solid #166534;
+    }
+
+    &.endPoint {
+      background-color: #EF4444; // Red for end point
+      width: 12px;
+      height: 12px;
+      position: relative;
+      margin: 2px;
+
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 12px;
+        height: 2px;
+        background-color: #EF4444;
+      }
+
+      &::before {
+        transform: translate(-50%, -50%) rotate(45deg);
+      }
+
+      &::after {
+        transform: translate(-50%, -50%) rotate(-45deg);
+      }
+    }
+  }
+}
+
+.loading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.8);
+  z-index: 5;
+}
+
+.error {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 235, 235, 0.9);
+  color: #DC2626;
+  padding: 20px;
+  text-align: center;
+  z-index: 5;
+}
+
+.noData {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  color: #4B5563;
+  font-size: 14px;
+  text-align: center;
+  padding: 20px;
+  z-index: 5;
+}

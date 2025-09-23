@@ -1,0 +1,691 @@
+{
+  "match_id": "video3",
+  "video_file": "/home/ubuntu/paras/rally_videos/videos/video3/video3.mp4",
+  "summary_video_file": "/home/ubuntu/paras/rally_videos/videos/video3/rallies/video3_stitched.mp4",
+  "stitch_map_csv": "/home/ubuntu/paras/rally_videos/videos/video3/rallies/video3_stitched_map.csv",
+  "frame_rate": 30,
+  "resolution": "1920x1080",
+  "date": "2025-05-21",
+  "location": "Indoor Stadium A",
+  "event": "City Badminton Open 2025",
+  "match_type": "singles",
+  "final_score": {
+    "player_1": 15,
+    "player_2": 15
+  },
+  "players": {
+    "player_1": {
+      "name": "A",
+      "handedness": "right",
+      "team": null
+    },
+    "player_2": {
+      "name": "B",
+      "handedness": "right",
+      "team": null
+    }
+  },
+  "summary": "/home/ubuntu/paras/rally_videos/videos/video3/rallies/video3_rally_analysis.csv",
+  "rallies": [
+    {
+      "rally_id": 1,
+      "stitched_time": {
+        "stitched_start_s": 0.0,
+        "stitched_end_s": 13.196
+      },
+      "start_time_full_video": 6.27,
+      "end_time_full_video": 19.43,
+      "duration_s": 13.17,
+      "dist_A_m": 29.25,
+      "dist_B_m": 27.27,
+      "total_dist_m": 56.51,
+      "hits_count": {
+        "A": 5,
+        "B": 6
+      },
+      "winner": "B",
+      "score": {
+        "A": 0,
+        "B": 1
+      }
+    },
+    {
+      "rally_id": 2,
+      "stitched_time": {
+        "stitched_start_s": 14.195,
+        "stitched_end_s": 18.394
+      },
+      "start_time_full_video": 28.77,
+      "end_time_full_video": 32.93,
+      "duration_s": 4.17,
+      "dist_A_m": 8.52,
+      "dist_B_m": 5.45,
+      "total_dist_m": 13.97,
+      "hits_count": {
+        "A": 1,
+        "B": 2
+      },
+      "winner": "A",
+      "score": {
+        "A": 1,
+        "B": 1
+      }
+    },
+    {
+      "rally_id": 3,
+      "stitched_time": {
+        "stitched_start_s": 19.393,
+        "stitched_end_s": 35.888
+      },
+      "start_time_full_video": 40.87,
+      "end_time_full_video": 57.33,
+      "duration_s": 16.47,
+      "dist_A_m": 27.44,
+      "dist_B_m": 33.31,
+      "total_dist_m": 60.75,
+      "hits_count": {
+        "A": 7,
+        "B": 7
+      },
+      "winner": "A",
+      "score": {
+        "A": 2,
+        "B": 1
+      }
+    },
+    {
+      "rally_id": 4,
+      "stitched_time": {
+        "stitched_start_s": 36.887,
+        "stitched_end_s": 48.284
+      },
+      "start_time_full_video": 81.43,
+      "end_time_full_video": 92.8,
+      "duration_s": 11.37,
+      "dist_A_m": 22.57,
+      "dist_B_m": 21.49,
+      "total_dist_m": 44.06,
+      "hits_count": {
+        "A": 4,
+        "B": 5
+      },
+      "winner": "B",
+      "score": {
+        "A": 2,
+        "B": 2
+      }
+    },
+    {
+      "rally_id": 5,
+      "stitched_time": {
+        "stitched_start_s": 49.283,
+        "stitched_end_s": 59.48
+      },
+      "start_time_full_video": 121.43,
+      "end_time_full_video": 131.6,
+      "duration_s": 10.17,
+      "dist_A_m": 20.63,
+      "dist_B_m": 19.56,
+      "total_dist_m": 40.18,
+      "hits_count": {
+        "A": 4,
+        "B": 5
+      },
+      "winner": "B",
+      "score": {
+        "A": 2,
+        "B": 3
+      }
+    },
+    {
+      "rally_id": 6,
+      "stitched_time": {
+        "stitched_start_s": 60.479,
+        "stitched_end_s": 67.477
+      },
+      "start_time_full_video": 140.73,
+      "end_time_full_video": 147.7,
+      "duration_s": 6.97,
+      "dist_A_m": 14.71,
+      "dist_B_m": 10.88,
+      "total_dist_m": 25.59,
+      "hits_count": {
+        "A": 3,
+        "B": 3
+      },
+      "winner": "A",
+      "score": {
+        "A": 3,
+        "B": 3
+      }
+    },
+    {
+      "rally_id": 7,
+      "stitched_time": {
+        "stitched_start_s": 68.477,
+        "stitched_end_s": 79.806
+      },
+      "start_time_full_video": 157.7,
+      "end_time_full_video": 169.0,
+      "duration_s": 11.3,
+      "dist_A_m": 26.46,
+      "dist_B_m": 20.86,
+      "total_dist_m": 47.32,
+      "hits_count": {
+        "A": 5,
+        "B": 4
+      },
+      "winner": "A",
+      "score": {
+        "A": 4,
+        "B": 3
+      }
+    },
+    {
+      "rally_id": 8,
+      "stitched_time": {
+        "stitched_start_s": 80.806,
+        "stitched_end_s": 85.571
+      },
+      "start_time_full_video": 182.1,
+      "end_time_full_video": 186.83,
+      "duration_s": 4.73,
+      "dist_A_m": 8.7,
+      "dist_B_m": 6.43,
+      "total_dist_m": 15.13,
+      "hits_count": {
+        "A": 2,
+        "B": 1
+      },
+      "winner": "B",
+      "score": {
+        "A": 4,
+        "B": 4
+      }
+    },
+    {
+      "rally_id": 9,
+      "stitched_time": {
+        "stitched_start_s": 86.571,
+        "stitched_end_s": 89.803
+      },
+      "start_time_full_video": 196.33,
+      "end_time_full_video": 199.53,
+      "duration_s": 3.2,
+      "dist_A_m": 3.33,
+      "dist_B_m": 3.58,
+      "total_dist_m": 6.91,
+      "hits_count": {
+        "A": 1,
+        "B": 1
+      },
+      "winner": "B",
+      "score": {
+        "A": 4,
+        "B": 5
+      }
+    },
+    {
+      "rally_id": 10,
+      "stitched_time": {
+        "stitched_start_s": 90.802,
+        "stitched_end_s": 94.068
+      },
+      "start_time_full_video": 203.43,
+      "end_time_full_video": 206.67,
+      "duration_s": 3.23,
+      "dist_A_m": 5.36,
+      "dist_B_m": 4.43,
+      "total_dist_m": 9.79,
+      "hits_count": {
+        "A": 1,
+        "B": 1
+      },
+      "winner": "B",
+      "score": {
+        "A": 4,
+        "B": 6
+      }
+    },
+    {
+      "rally_id": 11,
+      "stitched_time": {
+        "stitched_start_s": 95.068,
+        "stitched_end_s": 104.831
+      },
+      "start_time_full_video": 214.83,
+      "end_time_full_video": 224.57,
+      "duration_s": 9.73,
+      "dist_A_m": 23.39,
+      "dist_B_m": 20.75,
+      "total_dist_m": 44.14,
+      "hits_count": {
+        "A": 4,
+        "B": 5
+      },
+      "winner": "A",
+      "score": {
+        "A": 5,
+        "B": 6
+      }
+    },
+    {
+      "rally_id": 12,
+      "stitched_time": {
+        "stitched_start_s": 105.831,
+        "stitched_end_s": 109.863
+      },
+      "start_time_full_video": 237.93,
+      "end_time_full_video": 241.93,
+      "duration_s": 4.0,
+      "dist_A_m": 5.72,
+      "dist_B_m": 6.8,
+      "total_dist_m": 12.52,
+      "hits_count": {
+        "A": 2,
+        "B": 1
+      },
+      "winner": "B",
+      "score": {
+        "A": 5,
+        "B": 7
+      }
+    },
+    {
+      "rally_id": 13,
+      "stitched_time": {
+        "stitched_start_s": 110.862,
+        "stitched_end_s": 117.393
+      },
+      "start_time_full_video": 249.57,
+      "end_time_full_video": 256.07,
+      "duration_s": 6.5,
+      "dist_A_m": 10.8,
+      "dist_B_m": 9.1,
+      "total_dist_m": 19.89,
+      "hits_count": {
+        "A": 2,
+        "B": 3
+      },
+      "winner": "A",
+      "score": {
+        "A": 6,
+        "B": 7
+      }
+    },
+    {
+      "rally_id": 14,
+      "stitched_time": {
+        "stitched_start_s": 118.393,
+        "stitched_end_s": 125.024
+      },
+      "start_time_full_video": 262.2,
+      "end_time_full_video": 268.8,
+      "duration_s": 6.6,
+      "dist_A_m": 11.71,
+      "dist_B_m": 11.62,
+      "total_dist_m": 23.33,
+      "hits_count": {
+        "A": 3,
+        "B": 3
+      },
+      "winner": "A",
+      "score": {
+        "A": 7,
+        "B": 7
+      }
+    },
+    {
+      "rally_id": 15,
+      "stitched_time": {
+        "stitched_start_s": 126.024,
+        "stitched_end_s": 139.519
+      },
+      "start_time_full_video": 280.47,
+      "end_time_full_video": 293.93,
+      "duration_s": 13.47,
+      "dist_A_m": 28.1,
+      "dist_B_m": 27.23,
+      "total_dist_m": 55.32,
+      "hits_count": {
+        "A": 6,
+        "B": 5
+      },
+      "winner": "B",
+      "score": {
+        "A": 7,
+        "B": 8
+      }
+    },
+    {
+      "rally_id": 16,
+      "stitched_time": {
+        "stitched_start_s": 140.519,
+        "stitched_end_s": 145.884
+      },
+      "start_time_full_video": 301.53,
+      "end_time_full_video": 306.87,
+      "duration_s": 5.33,
+      "dist_A_m": 2.18,
+      "dist_B_m": 5.82,
+      "total_dist_m": 8.0,
+      "hits_count": {
+        "A": 0,
+        "B": 1
+      },
+      "winner": "B",
+      "score": {
+        "A": 7,
+        "B": 9
+      }
+    },
+    {
+      "rally_id": 17,
+      "stitched_time": {
+        "stitched_start_s": 146.883,
+        "stitched_end_s": 152.382
+      },
+      "start_time_full_video": 309.77,
+      "end_time_full_video": 315.23,
+      "duration_s": 5.47,
+      "dist_A_m": 12.03,
+      "dist_B_m": 9.18,
+      "total_dist_m": 21.21,
+      "hits_count": {
+        "A": 2,
+        "B": 3
+      },
+      "winner": "A",
+      "score": {
+        "A": 8,
+        "B": 9
+      }
+    },
+    {
+      "rally_id": 18,
+      "stitched_time": {
+        "stitched_start_s": 153.381,
+        "stitched_end_s": 161.445
+      },
+      "start_time_full_video": 324.93,
+      "end_time_full_video": 332.97,
+      "duration_s": 8.03,
+      "dist_A_m": 18.04,
+      "dist_B_m": 17.78,
+      "total_dist_m": 35.82,
+      "hits_count": {
+        "A": 4,
+        "B": 4
+      },
+      "winner": "B",
+      "score": {
+        "A": 8,
+        "B": 10
+      }
+    },
+    {
+      "rally_id": 19,
+      "stitched_time": {
+        "stitched_start_s": 162.445,
+        "stitched_end_s": 173.108
+      },
+      "start_time_full_video": 347.67,
+      "end_time_full_video": 358.3,
+      "duration_s": 10.63,
+      "dist_A_m": 22.95,
+      "dist_B_m": 20.93,
+      "total_dist_m": 43.88,
+      "hits_count": {
+        "A": 4,
+        "B": 5
+      },
+      "winner": "B",
+      "score": {
+        "A": 8,
+        "B": 11
+      }
+    },
+    {
+      "rally_id": 20,
+      "stitched_time": {
+        "stitched_start_s": 174.108,
+        "stitched_end_s": 183.104
+      },
+      "start_time_full_video": 374.03,
+      "end_time_full_video": 383.0,
+      "duration_s": 8.97,
+      "dist_A_m": 20.42,
+      "dist_B_m": 15.72,
+      "total_dist_m": 36.13,
+      "hits_count": {
+        "A": 4,
+        "B": 4
+      },
+      "winner": "A",
+      "score": {
+        "A": 9,
+        "B": 11
+      }
+    },
+    {
+      "rally_id": 21,
+      "stitched_time": {
+        "stitched_start_s": 184.104,
+        "stitched_end_s": 191.735
+      },
+      "start_time_full_video": 395.5,
+      "end_time_full_video": 403.1,
+      "duration_s": 7.6,
+      "dist_A_m": 13.8,
+      "dist_B_m": 12.37,
+      "total_dist_m": 26.17,
+      "hits_count": {
+        "A": 3,
+        "B": 3
+      },
+      "winner": "A",
+      "score": {
+        "A": 10,
+        "B": 11
+      }
+    },
+    {
+      "rally_id": 22,
+      "stitched_time": {
+        "stitched_start_s": 192.735,
+        "stitched_end_s": 201.998
+      },
+      "start_time_full_video": 421.1,
+      "end_time_full_video": 430.33,
+      "duration_s": 9.23,
+      "dist_A_m": 17.55,
+      "dist_B_m": 19.8,
+      "total_dist_m": 37.35,
+      "hits_count": {
+        "A": 4,
+        "B": 4
+      },
+      "winner": "B",
+      "score": {
+        "A": 10,
+        "B": 12
+      }
+    },
+    {
+      "rally_id": 23,
+      "stitched_time": {
+        "stitched_start_s": 202.998,
+        "stitched_end_s": 207.829
+      },
+      "start_time_full_video": 445.97,
+      "end_time_full_video": 450.77,
+      "duration_s": 4.8,
+      "dist_A_m": 10.11,
+      "dist_B_m": 6.28,
+      "total_dist_m": 16.38,
+      "hits_count": {
+        "A": 2,
+        "B": 2
+      },
+      "winner": "A",
+      "score": {
+        "A": 11,
+        "B": 12
+      }
+    },
+    {
+      "rally_id": 24,
+      "stitched_time": {
+        "stitched_start_s": 208.829,
+        "stitched_end_s": 216.993
+      },
+      "start_time_full_video": 463.17,
+      "end_time_full_video": 471.3,
+      "duration_s": 8.13,
+      "dist_A_m": 20.25,
+      "dist_B_m": 13.27,
+      "total_dist_m": 33.52,
+      "hits_count": {
+        "A": 4,
+        "B": 3
+      },
+      "winner": "A",
+      "score": {
+        "A": 12,
+        "B": 12
+      }
+    },
+    {
+      "rally_id": 25,
+      "stitched_time": {
+        "stitched_start_s": 217.993,
+        "stitched_end_s": 220.825
+      },
+      "start_time_full_video": 486.3,
+      "end_time_full_video": 489.1,
+      "duration_s": 2.8,
+      "dist_A_m": 4.35,
+      "dist_B_m": 3.82,
+      "total_dist_m": 8.17,
+      "hits_count": {
+        "A": 1,
+        "B": 1
+      },
+      "winner": "B",
+      "score": {
+        "A": 12,
+        "B": 13
+      }
+    },
+    {
+      "rally_id": 26,
+      "stitched_time": {
+        "stitched_start_s": 221.825,
+        "stitched_end_s": 226.356
+      },
+      "start_time_full_video": 501.1,
+      "end_time_full_video": 505.6,
+      "duration_s": 4.5,
+      "dist_A_m": 9.83,
+      "dist_B_m": 9.84,
+      "total_dist_m": 19.67,
+      "hits_count": {
+        "A": 2,
+        "B": 2
+      },
+      "winner": "A",
+      "score": {
+        "A": 13,
+        "B": 13
+      }
+    },
+    {
+      "rally_id": 27,
+      "stitched_time": {
+        "stitched_start_s": 227.356,
+        "stitched_end_s": 235.153
+      },
+      "start_time_full_video": 513.97,
+      "end_time_full_video": 521.73,
+      "duration_s": 7.77,
+      "dist_A_m": 14.4,
+      "dist_B_m": 12.96,
+      "total_dist_m": 27.36,
+      "hits_count": {
+        "A": 3,
+        "B": 3
+      },
+      "winner": "A",
+      "score": {
+        "A": 14,
+        "B": 13
+      }
+    },
+    {
+      "rally_id": 28,
+      "stitched_time": {
+        "stitched_start_s": 236.153,
+        "stitched_end_s": 253.247
+      },
+      "start_time_full_video": 533.13,
+      "end_time_full_video": 550.2,
+      "duration_s": 17.07,
+      "dist_A_m": 27.47,
+      "dist_B_m": 29.95,
+      "total_dist_m": 57.43,
+      "hits_count": {
+        "A": 9,
+        "B": 9
+      },
+      "winner": "B",
+      "score": {
+        "A": 14,
+        "B": 14
+      }
+    },
+    {
+      "rally_id": 29,
+      "stitched_time": {
+        "stitched_start_s": 254.247,
+        "stitched_end_s": 258.312
+      },
+      "start_time_full_video": 578.43,
+      "end_time_full_video": 582.47,
+      "duration_s": 4.03,
+      "dist_A_m": 5.74,
+      "dist_B_m": 5.82,
+      "total_dist_m": 11.56,
+      "hits_count": {
+        "A": 1,
+        "B": 2
+      },
+      "winner": "A",
+      "score": {
+        "A": 15,
+        "B": 14
+      }
+    },
+    {
+      "rally_id": 30,
+      "stitched_time": {
+        "stitched_start_s": 259.312,
+        "stitched_end_s": 262.078
+      },
+      "start_time_full_video": 595.27,
+      "end_time_full_video": 598.0,
+      "duration_s": 2.73,
+      "dist_A_m": 4.99,
+      "dist_B_m": 4.04,
+      "total_dist_m": 9.04,
+      "hits_count": {
+        "A": 1,
+        "B": 1
+      },
+      "winner": "B",
+      "score": {
+        "A": 15,
+        "B": 15
+      }
+    }
+  ]
+}

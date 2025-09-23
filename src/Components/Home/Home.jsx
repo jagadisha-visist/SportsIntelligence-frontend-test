@@ -1,20 +1,26 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./Home.scss";
 import Slider from "react-slick";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import NorthIcon from '@mui/icons-material/North';
 import { faL } from "@fortawesome/free-solid-svg-icons";
 import { getAllTestimonials } from "../../redux/network/genericApi";
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import multisports from "../BlogDetails/multisports.jpg";
 import PreSignDialog from "../PreSign/PreSignDialog";
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
-  const userRole = localStorage.getItem("BQS_ROLE")
+  const userRole = localStorage.getItem("BQS_ROLE");
+  const token = localStorage.getItem("BQS_TOKEN");
+  const userData = useSelector((state) => state.user.profile);
   const dispatch = useDispatch();
+  
+  // Check if user is authenticated and is a coach
+  const isAuthenticated = !!token && userData?.value?.profileData;
+  const isCoach = userRole === 'coach';
   // console.log("testimonials===>", testimonials)
 
   const fetchTestimonials = async () => {
@@ -481,6 +487,19 @@ export default function Home() {
   //Button functionality
   const [isCTAClicked, setIsCTAClicked] = useState(false)
   const navigate = useNavigate();
+  const location = useLocation();
+  
+  // Handle login redirect after authentication
+  // Also clear the route state so it doesn't persist on back navigation
+  useEffect(() => {
+    if (location.state?.showLogin) {
+      if (!isAuthenticated) {
+        dispatch(setIsLoginDialog(true));
+      }
+      // Clear the state so the dialog doesn't pop again when navigating back
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, isAuthenticated, dispatch, navigate, location.pathname]);
   const [showPreSign, setShowPreSign] = useState(false);
 
   // CTA button: open Pre-Sign dialog
@@ -550,6 +569,19 @@ export default function Home() {
             <p>
               Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              {isAuthenticated && isCoach && (
+                <button
+                  onClick={() => navigate('/playground')}
+                  className="ctaButton ctaSecondary"
+                >
+                SMARTJOURNAL PLAYGROUND
+                </button>
+              )}
+              <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>
+                START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}
+              </button>
+            </div>
             <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>EXPLORE{isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
             <PreSignDialog
               open={showPreSign}

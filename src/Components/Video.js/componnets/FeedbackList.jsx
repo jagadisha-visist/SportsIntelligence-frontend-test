@@ -55,7 +55,7 @@ const FeedbackList = ({
           <p>Feedback not found</p>
         </div>
       ) : (
-        (annotations || []).sort((a, b) => {
+        Array.from(annotations || []).sort((a, b) => {
             const aActive = activeCommnet(a);
             const bActive = activeCommnet(b);
 

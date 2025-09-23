@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
+    "@contently/videojs-annotation-comments": "^2.0.1",
     "@emotion/react": "^11.11.4",
     "@emotion/styled": "^11.11.5",
     "@ffmpeg/ffmpeg": "^0.12.15",
@@ -43,6 +44,7 @@
     "react-ga4": "^2.1.0",
     "react-icons": "^5.1.0",
     "react-konva": "^18.2.10",
+    "react-markdown": "^9.1.0",
     "react-phone-input-2": "^2.15.1",
     "react-phone-number-input": "^3.4.12",
     "react-player": "^2.16.0",
@@ -56,6 +58,7 @@
     "react-tooltip": "^5.28.0",
     "react-use-audio-recorder": "^0.4.1",
     "react-video-js-player": "^1.1.1",
+    "remark-gfm": "^4.0.1",
     "sass": "^1.72.0",
     "scss": "^0.2.4",
     "slick-carousel": "^1.8.1",

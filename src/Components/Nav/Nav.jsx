@@ -249,7 +249,7 @@ export default function Nav() {
                   )}
                   {userRole === "coach" && (
                     <li>
-                      <NavLink to="/coach_flow">My Reviews</NavLink>
+                      <NavLink to="/coach_flow">My Dashboard</NavLink>
                     </li>
                   )}
                 </ul>
