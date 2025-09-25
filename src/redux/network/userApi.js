@@ -22,25 +22,46 @@ export const getUserProfile = (jwtToken) => {
             },
         })
             .then(res => {
-                // console.log("get profile response", res)
-                if (!res.ok) {
-                    if (res.status === 401) {
-                        // Unauthorized
-                        const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
-                        if (isPlayground) {
-                            try { localStorage.clear(); } catch {}
-                            // Suppress hard redirect/login dialog on public route
-                            return Promise.reject(new Error('Unauthorized on public route'));
-                        }
-                        window.location = LOGIN_REDIRECT;
-                        dispatch(setIsLoginDialog(true))
-                        localStorage.clear()
-                    } else {
-                        throw new Error(res.statusText);
+            // console.log("get profile response", res)
+            if (!res.ok) {
+                if (res.status === 401) {
+                    // Unauthorized
+                    const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                    const hasToken = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
+                    if (isPlayground && !hasToken) {
+                        // Explore mode: Suppress redirect/login on public route; keep auth state intact
+                        return Promise.reject(new Error('Unauthorized on public route'));
                     }
+                    // Try refreshing token once before clearing session
+                    return refreshToken(jwtToken)
+                        .then(r => r.json())
+                        .then(resp => {
+                            if (resp && resp.code === 200 && resp?.data?.token?.token) {
+                                try { localStorage.setItem('BQS_TOKEN', resp.data.token.token); } catch {}
+                                // Retry profile with new token
+                                dispatch(getUserProfile(resp.data.token.token));
+                                // Stop this chain; the retry will handle success/failure
+                                return Promise.reject(new Error('Retried after refresh'));
+                            }
+                            // Refresh failed: proceed to logout flow
+                            window.location = LOGIN_REDIRECT;
+                            dispatch(setIsLoginDialog(true));
+                            try { localStorage.clear(); } catch {}
+                            return Promise.reject(new Error('Unauthorized after refresh'));
+                        })
+                        .catch(() => {
+                            // Network/parse issues: fallback to logout
+                            window.location = LOGIN_REDIRECT;
+                            dispatch(setIsLoginDialog(true));
+                            try { localStorage.clear(); } catch {}
+                            return Promise.reject(new Error('Unauthorized after refresh (catch)'));
+                        });
+                } else {
+                    throw new Error(res.statusText);
                 }
-                return res.json();
-            })
+            }
+            return res.json();
+        })
             .then(response => {
                 // console.log("get profile response res.json(", response)
                 if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
@@ -125,13 +146,55 @@ export const getUserProfilePic = (jwtToken) => {
                     if (res.status === 401) {
                         // Unauthorized
                         const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
-                        if (isPlayground) {
-                            try { localStorage.clear(); } catch {}
+                        const hasToken = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
+                        if (isPlayground && !hasToken) {
+                            // Explore mode: Suppress redirect on public route; keep auth state intact
                             return Promise.reject(new Error('Unauthorized on public route'));
                         }
-                        window.location = LOGIN_REDIRECT;
-                        dispatch(setIsLoginDialog(true))
-                        localStorage.clear()
+                        // Try refresh once then retry pic fetch
+                        return refreshToken(jwtToken)
+                            .then(r => r.json())
+                            .then(resp => {
+                                if (resp && resp.code === 200 && resp?.data?.token?.token) {
+                                    const newTok = resp.data.token.token;
+                                    try { localStorage.setItem('BQS_TOKEN', newTok); } catch {}
+                                    // Retry the same call with new token
+                                    return fetch(new URL(GET_USER_PIC), {
+                                        method: 'GET',
+                                        headers: {
+                                            'Authorization': `Bearer ${newTok}`,
+                                            'Content-Type': 'image/jpeg'
+                                        }
+                                    });
+                                }
+                                window.location = LOGIN_REDIRECT;
+                                dispatch(setIsLoginDialog(true));
+                                try { localStorage.clear(); } catch {}
+                                return Promise.reject(new Error('Unauthorized after refresh'));
+                            })
+                            .then(r2 => {
+                                if (!r2 || !r2.ok) throw new Error('Retry failed');
+                                return r2.blob();
+                            })
+                            .then(blob => {
+                                if (blob.size === 0) throw new Error('Empty response received');
+                                const file = new File([blob], 'image', { type: 'image/jpeg' });
+                                const fr = new FileReader();
+                                fr.readAsDataURL(file);
+                                fr.addEventListener('load', () => {
+                                    const res64 = fr.result;
+                                    dispatch(USER_ACTION.success_GetProfilePic(res64));
+                                });
+                                // Short-circuit further then-chain since we handled dispatch here
+                                return Promise.reject(new Error('handled'));
+                            })
+                            .catch((e) => {
+                                if (String(e?.message || '') === 'handled') return Promise.reject(e);
+                                window.location = LOGIN_REDIRECT;
+                                dispatch(setIsLoginDialog(true));
+                                try { localStorage.clear(); } catch {}
+                                return Promise.reject(new Error('Unauthorized after refresh (catch)'));
+                            });
 
                     } else {
                         throw new Error(res.statusText);

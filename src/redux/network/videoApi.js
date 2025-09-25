@@ -68,8 +68,8 @@ export const getVideos = (jwtToken, formData) => {
                     if (res.status === 401) {
                         // Unauthorized
                         const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
-                        try { localStorage.clear(); } catch {}
                         if (isPlayground) {
+                            // Suppress redirect on public route; keep auth state intact
                             return Promise.reject(new Error('Unauthorized on public route'));
                         }
                         window.location = LOGIN_REDIRECT;
@@ -130,6 +130,11 @@ export const getUpdatedVideos = (jwtToken, formData) => {
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
+                        const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                        if (isPlayground) {
+                            // Suppress redirect on public route; keep auth state intact
+                            return Promise.reject(new Error('Unauthorized on public route'));
+                        }
                         window.location = LOGIN_REDIRECT;
                         localStorage.clear()
                         dispatch(setIsLoginDialog(true))
@@ -205,8 +210,8 @@ export function getFetchPostContent(jwtToken, postId) {
                 if (response.status === 401) {
                     // Unauthorized user
                     const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
-                    try { localStorage.clear(); } catch {}
                     if (isPlayground) {
+                        // Suppress redirect on public route; keep auth state intact
                         throw new Error('Unauthorized on public route');
                     }
                     window.location = LOGIN_REDIRECT;

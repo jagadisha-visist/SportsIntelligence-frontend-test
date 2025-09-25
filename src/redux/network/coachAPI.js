@@ -29,7 +29,7 @@ export const getCoaches = (jwtToken) => {
                     // Unauthorized user
                     const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
                     if (isPlayground) {
-                        try { localStorage.clear(); } catch {}
+                        // Suppress redirect on public route; keep auth state intact
                         return Promise.reject(new Error('Unauthorized on public route'));
                     }
                     window.location = LOGIN_REDIRECT;
@@ -71,7 +71,7 @@ export const createUpdateFeedback = async (jwtToken, formData, postId) => {
             // Unauthorized user
             const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
             if (isPlayground) {
-                try { localStorage.clear(); } catch {}
+                // Suppress redirect on public route; keep auth state intact
                 throw new Error('Unauthorized on public route');
             }
             localStorage.clear();
@@ -178,6 +178,11 @@ export const changeVideoPostStatus = async (jwtToken, formData, postId) => {
 
         if (response.status === 401) {
             // Unauthorized user
+            const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+            if (isPlayground) {
+                // Suppress redirect on public route; keep auth state intact
+                return;
+            }
             localStorage.clear();
             window.location = LOGIN_REDIRECT;
             return;

@@ -883,7 +883,29 @@ export default function Playground() {
 
   // Toggle checkboxes handler
   const handleCheckbox = (name) => {
-    setCheckboxes(prev => ({ ...prev, [name]: !prev[name] }));
+    setCheckboxes(prev => {
+      const next = { ...prev, [name]: !prev[name] };
+      // If user turns ON Range (cumulative), prepare the range analysis immediately
+      if (name === 'cumulative' && !prev.cumulative && next.cumulative) {
+        try {
+          // Derive first..last rally IDs from JSON and CSV to cover full match
+          const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
+          const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
+          const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
+          const all = Array.from(new Set([...(jsonIds || []), ...(csvIds || [])])).sort((a,b) => a-b);
+          if (all.length >= 1) {
+            const first = all[0];
+            const last = all[all.length - 1];
+            setCompareClicked(true);
+            setFetchedRallyIds(all.length === 1 ? [first] : [first, last]);
+            setFetchedCheckboxes(prevFetched => ({ ...prevFetched, cumulative: true }));
+            setCurrentRallyId(null); // ensure no single-rally card is shown
+            try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
+          }
+        } catch {}
+      }
+      return next;
+    });
   };
 
   // Handle rally selection change for first/second dropdowns
@@ -1904,7 +1926,10 @@ export default function Playground() {
     const isHeatmapIntent = /\b(heat\s*map|heatmap|player\s*moving\s*heat\s*map|occupancy\s*heat\s*map)\b/i.test(q);
     // Intent: user asks why a player lost the match -> show only overall win percentage
     const isWhyLoseIntent = /\bwhy\b[^?]*\bplayer\b[^?]*\b(lose|lost)\b[^?]*\bmatch\b/i.test(q);
-    const isCumulativeStatsIntent = /\b(cumulative\s*stats?|show\s*me\s*cumulative\s*stats?)\b/i.test(q);
+    // Treat both 'cumulative' and common misspelling 'cummulative', and generic 'range' mentions as Range intent
+    const isCumulativeStatsIntent = /\b(cu+mulative(?:\s*stats?)?|show\s*me\s*cu+mulative\s*stats?)\b/i.test(q);
+    const isRangeIntent = /\b(range|rally\s*range|range\s*analysis)\b/i.test(q);
+    const isRangeOrCumulative = isCumulativeStatsIntent || isRangeIntent;
     // If the question itself includes phase percentages, parse and display immediately
     let hadFromUser = false;
     try {
@@ -1943,11 +1968,13 @@ export default function Playground() {
       // Call BFF API
       const response = await analyzeRally(requestData);
       // Prefer markdown from backend when available (check common nesting shapes)
+      // We treat `_summary` or `summary_markdown/summary_md/markdown` as markdown for CHAT display.
+      // The plain `summary` (without underscore) remains available for right-panel logic elsewhere.
       const getSummaryMarkdown = (res) => {
           try {
             if (!res) return null;
             // Direct keys
-            const direct = res.summary_markdown || res.summary_md || res.markdown || res.summary;
+            const direct = res._summary || res.summary_markdown || res.summary_md || res.markdown || res.summary;
             if (typeof direct === 'string' && direct.trim()) return direct;
             // Common nests
             const nests = [res.data, res.result, res.search_results, res.answer, res.response, res.payload];
@@ -1955,13 +1982,13 @@ export default function Playground() {
               if (!n) continue;
               if (typeof n === 'string' && n.trim()) return n; // sometimes API returns a raw string
               if (typeof n === 'object') {
-                const s = n.summary_markdown || n.summary_md || n.markdown || n.summary;
+                const s = n._summary || n.summary_markdown || n.summary_md || n.markdown || n.summary;
                 if (typeof s === 'string' && s.trim()) return s;
               }
               if (Array.isArray(n)) {
                 for (const item of n) {
                   if (!item) continue;
-                  const s2 = item.summary_markdown || item.summary_md || item.markdown || item.summary || item.text_md;
+                  const s2 = item._summary || item.summary_markdown || item.summary_md || item.markdown || item.summary || item.text_md;
                   if (typeof s2 === 'string' && s2.trim()) return s2;
                 }
               }
@@ -1969,7 +1996,7 @@ export default function Playground() {
             // If root is array
             if (Array.isArray(res)) {
               for (const it of res) {
-                const s3 = it?.summary_markdown || it?.summary_md || it?.markdown || it?.summary;
+                const s3 = it?._summary || it?.summary_markdown || it?.summary_md || it?.markdown || it?.summary;
                 if (typeof s3 === 'string' && s3.trim()) return s3;
               }
             }
@@ -2087,7 +2114,7 @@ export default function Playground() {
             const normalized = foundIds.map(Number).filter(Number.isFinite);
             const unique = Array.from(new Set(normalized));
             // If user asked for Cumulative Stats, force ENTIRE match range and enable ALL cumulative visuals
-            if (isCumulativeStatsIntent) {
+            if (isRangeOrCumulative) {
               const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
               const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
               const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
@@ -2160,16 +2187,18 @@ export default function Playground() {
             // Allow up to 4 rallies from chat results (e.g., best/worst for both players)
             const finalIds = unique.slice(0, 4);
             try { console.log('[Chat] Setting fetchedRallyIds:', finalIds); } catch {}
-            // Always show chat-returned rally IDs on the right
-            setFetchedRallyIds(finalIds);
+            // If Range is active, preserve current range selection (do not clear)
+            if (!fetchedCheckboxes?.cumulative) {
+              setFetchedRallyIds(finalIds);
+            }
             // Preserve current visualization selections so visuals can render after chat
+            // IMPORTANT: Do NOT turn off cumulative if it was already on from Range checkbox; only turn it on when intent says so
             setFetchedCheckboxes(prev => ({
               ...prev,
               ...checkboxes,
               ...(isTrackingIntent ? { tracking: true } : {}),
               ...(isHeatmapIntent ? { heatmap: true } : {}),
-              // Show rally cards: disable cumulative unless explicitly requested by intent
-              ...(isCumulativeStatsIntent ? { cumulative: true } : { cumulative: false })
+              cumulative: isRangeOrCumulative ? true : prev.cumulative
             }));
             if (isTrackingIntent) {
               // Also mirror the live checkbox so UI shows it toggled on
@@ -2181,7 +2210,7 @@ export default function Playground() {
             // Bring the right panel into view for the user
             try { rightScrollRef?.current?.scrollTo?.({ top: 0, behavior: 'smooth' }); } catch {}
           }
-        } else if (isTrackingIntent || isHeatmapIntent || isCumulativeStatsIntent) {
+        } else if (isTrackingIntent || isHeatmapIntent || isRangeOrCumulative) {
           // If no rally IDs were returned but user asked for tracking, show something sensible
           // Prefer currentRallyId; else pick the smallest available from JSON/CSV
           const getId = (r) => r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo;
@@ -2196,7 +2225,7 @@ export default function Playground() {
           const jsonIds = Array.isArray(rallies) ? rallies.map(r => Number(getId(r))).filter(Number.isFinite) : [];
           const csvIds = Array.isArray(trackingData) ? trackingData.map(d => Number(d?.RallyID)).filter(Number.isFinite) : [];
           const all = Array.from(new Set([...jsonIds, ...csvIds])).sort((a,b) => a-b);
-          if (isCumulativeStatsIntent && all.length >= 1) {
+          if (isRangeOrCumulative && all.length >= 1) {
             // Show ENTIRE match range with ALL visuals cumulative
             const first = all[0];
             const last = all[all.length - 1];
@@ -2233,7 +2262,7 @@ export default function Playground() {
             if (Number.isFinite(fallback)) {
               setCompareClicked(true);
               setFetchedRallyIds([fallback]);
-              if (isCumulativeStatsIntent) {
+              if (isRangeOrCumulative) {
                 // Single rally fallback, still enable all visuals cumulatively
                 setFetchedCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));
                 setCheckboxes(prev => ({ ...prev, tracking: true, heatmap: true, occupancy: true, cumulative: true }));

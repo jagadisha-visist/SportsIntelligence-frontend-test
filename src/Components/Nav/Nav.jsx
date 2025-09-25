@@ -70,10 +70,12 @@ export default function Nav() {
   }, [alertMessage, alertType, dispatch]);
 
   useEffect(() => {
-    if (jwtToken && env !== "standalone" && !isSignupRoute && !isPlaygroundRoute) {
+    // Rehydrate profile whenever a token exists (including on Playground),
+    // relying on userApi guards to avoid clearing/redirecting on public routes.
+    if (jwtToken && env !== "standalone" && !isSignupRoute) {
       dispatch(getUserProfile(jwtToken));
     }
-  }, [jwtToken, dispatch, env, isSignupRoute, isPlaygroundRoute]);
+  }, [jwtToken, dispatch, env, isSignupRoute]);
 
   useEffect(() => {
     const changeNavbarColor = () => {
