@@ -65,6 +65,6 @@ export const SIGNUP_URL = `${AUTH_API_BASE_URL}/api/auth/signup`;
 // Default to current page protocol to avoid mixed-content when app is served over HTTPS.
 // Override with REACT_APP_BFF_API_URL for production (recommended to use an HTTPS domain with a valid cert).
 // Note: Host only, no port
-const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || '13.201.98.10:8005';
+const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || 'poc.visist.ai';
 export const BFF_API_BASE_URL = process.env.REACT_APP_BFF_API_URL || `${PAGE_PROTOCOL}//${DEFAULT_BFF_HOST}`;
 export const BFF_ANALYZE_API = `${BFF_API_BASE_URL}/analyze`;

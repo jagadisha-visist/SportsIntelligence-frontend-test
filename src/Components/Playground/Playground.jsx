@@ -904,6 +904,10 @@ export default function Playground() {
           }
         } catch {}
       }
+      // If user turns OFF Range, ensure fetched cumulative flag is also turned off so rally cards can show
+      if (name === 'cumulative' && prev.cumulative && !next.cumulative) {
+        setFetchedCheckboxes(prevFetched => ({ ...prevFetched, cumulative: false }));
+      }
       return next;
     });
   };
@@ -1878,13 +1882,33 @@ export default function Playground() {
     };
   }, [currentRallyId, rallies, matchStats]);
 
-  // Extract rally IDs from a freeform text, e.g., "rally 12"
+  // Extract rally IDs from a freeform text (markdown or plain), e.g.,
+  // "Rally 12", "shortest rally: 5", "best rally is 8"
   const extractRallyIdsFromText = (text) => {
     if (!text) return [];
     try {
-      const matches = [...String(text).matchAll(/rally\s*(\d+)/ig)];
-      const ids = matches.map(m => Number(m[1])).filter(n => Number.isFinite(n));
-      return [...new Set(ids)];
+      const s = String(text);
+      const found = new Set();
+      // Pattern 1: explicit "Rally <n>"
+      for (const m of s.matchAll(/rally\s*(\d+)/ig)) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n)) found.add(n);
+      }
+      // Pattern 2: keyword-based near-number (shortest/longest/best/worst) within small window
+      for (const m of s.matchAll(/\b(shortest|longest|best|worst)[^\d\n]{0,20}(\d{1,4})\b/ig)) {
+        const n = Number(m[2]);
+        if (Number.isFinite(n)) found.add(n);
+      }
+      // Pattern 3: explicit link forms like (rally://12) already render clickable, but capture number as well
+      for (const m of s.matchAll(/rally:\/\/(\d{1,4})/ig)) {
+        const n = Number(m[1]);
+        if (Number.isFinite(n)) found.add(n);
+      }
+      // Validate against available rally IDs from summary to avoid picking non-rally numbers (like percentages)
+      const validIds = new Set(
+        (Array.isArray(rallies) ? rallies : []).map(r => Number(r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo)).filter(Number.isFinite)
+      );
+      return Array.from(found).filter(n => validIds.has(n));
     } catch {
       return [];
     }
@@ -2176,9 +2200,9 @@ export default function Playground() {
             // Always reflect chat-returned rally IDs on the right (up to 4 cards)
 
             const least = unique.reduce((min, v) => (min == null || v < min ? v : min), null);
-            // If Range (cumulative) is selected, do NOT auto-open a single rally card.
+            // If Range (cumulative) is selected (live checkbox), do NOT auto-open a single rally card.
             // Otherwise, seek to and show the rally from the response as before.
-            if (least != null && !fetchedCheckboxes?.cumulative) {
+            if (least != null && !checkboxes?.cumulative) {
               setCurrentRallyId(least);
               seekToRally(least);
             }
@@ -2187,18 +2211,18 @@ export default function Playground() {
             // Allow up to 4 rallies from chat results (e.g., best/worst for both players)
             const finalIds = unique.slice(0, 4);
             try { console.log('[Chat] Setting fetchedRallyIds:', finalIds); } catch {}
-            // If Range is active, preserve current range selection (do not clear)
-            if (!fetchedCheckboxes?.cumulative) {
+            // If Range is active (live checkbox), preserve current range selection (do not clear)
+            if (!checkboxes?.cumulative) {
               setFetchedRallyIds(finalIds);
             }
             // Preserve current visualization selections so visuals can render after chat
-            // IMPORTANT: Do NOT turn off cumulative if it was already on from Range checkbox; only turn it on when intent says so
+            // IMPORTANT: Align cumulative to live checkbox unless chat intent explicitly enables range/cumulative
             setFetchedCheckboxes(prev => ({
               ...prev,
               ...checkboxes,
               ...(isTrackingIntent ? { tracking: true } : {}),
               ...(isHeatmapIntent ? { heatmap: true } : {}),
-              cumulative: isRangeOrCumulative ? true : prev.cumulative
+              cumulative: isRangeOrCumulative ? true : (checkboxes?.cumulative ? true : false)
             }));
             if (isTrackingIntent) {
               // Also mirror the live checkbox so UI shows it toggled on
