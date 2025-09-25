@@ -52,7 +52,7 @@ export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined
 
 // Pre-Sign/Auth endpoints: build from protocol + host (env-overridable)
 // Reuse page protocol for mixed-content safety, allow override via REACT_APP_AUTH_API_URL or REACT_APP_AUTH_HOST
-const DEFAULT_AUTH_HOST = process.env.REACT_APP_AUTH_HOST || '13.201.98.10:9006';
+const DEFAULT_AUTH_HOST = process.env.REACT_APP_AUTH_HOST || 'poc.visist.ai';
 const PAGE_PROTOCOL = (typeof window !== 'undefined' && window.location && window.location.protocol)
   ? window.location.protocol
   : 'http:';
