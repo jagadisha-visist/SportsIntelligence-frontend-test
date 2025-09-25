@@ -94,6 +94,39 @@ const SignupPage = () => {
     dispatch(setIsLoginDialog(false))  
   }, []);
 
+  // If user clicks browser Back from Signup, route to Home and show PreSign again
+  useEffect(() => {
+    // If we came from PreSign, ensure flag is set so Home opens the dialog
+    try {
+      if (sessionStorage.getItem('fromPreSignNav') === '1') {
+        sessionStorage.setItem('openPreSignOnReturn', '1');
+      }
+    } catch {}
+
+    const firedRef = { current: false };
+    const redirectOnce = () => {
+      if (firedRef.current) return;
+      firedRef.current = true;
+      try { sessionStorage.setItem('openPreSignOnReturn', '1'); } catch {}
+      navigate('/', { replace: true });
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onHash);
+    };
+
+    const onPop = () => redirectOnce();
+    const onHash = () => {
+      // If hash is no longer #/signup, treat as leaving signup via Back
+      if (window.location.hash !== '#/signup') redirectOnce();
+    };
+
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, [navigate]);
+
   const [resendDisabled, setResendDisabled] = useState(false);
    const [timer, setTimer] = useState(60);
   let intervalId;
@@ -122,6 +155,7 @@ const [errorMsg, setErrorMsg] = useState('');
 const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
 const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+const [showSignupLimitDialog, setShowSignupLimitDialog] = useState(false);
 const [successMessage, setSuccessMessage] = useState('Sign Up successful. Welcome!');
 const [autoCloseProgress, setAutoCloseProgress] = useState(0);
 const [alertMsg, setAlertMsg] = useState("")
@@ -131,13 +165,26 @@ const otpInputs = React.useRef([]);
   // Centered success dialog close handler (component scope)
   const handleCloseSuccessDialog = () => {
     setShowSuccessDialog(false);
-    const role = localStorage.getItem('BQS_ROLE');
-    if (!role) {
-      navigate('/');
-      return;
-    }
-    const nextRoute = (role === playerRole) ? '/upload' : '/coach_flow/pending-video';
-    navigate(nextRoute);
+    try {
+      sessionStorage.setItem('openPreSignOnReturn', '1');
+      sessionStorage.setItem('openPreSignStep', '3');
+      sessionStorage.setItem('openPreSignShowExploreInfo', '1'); // trigger Smartjournal popup
+    } catch {}
+    navigate('/', { replace: true });
+  };
+
+  // Continue button behavior: if LOGIN_COUNT > 5, show limit dialog; else proceed as usual
+  const handleContinueClick = () => {
+    try {
+      const raw = localStorage.getItem('LOGIN_COUNT');
+      const count = Number(raw || '0') || 0;
+      if (count > 5) {
+        setShowSignupLimitDialog(true);
+        setShowSuccessDialog(false);
+        return;
+      }
+    } catch {}
+    handleCloseSuccessDialog();
   };
 
   // Animate auto-close progress while the dialog is visible
@@ -508,10 +555,16 @@ function checkIfItValidWeight(weight) {
    // Initialize error state
    let formErrors = {};
 
-  // Validate all required fields
-  if (!name) formErrors.name = "Please your enter name";
-  if (!dob) formErrors.dob = "Please enter your date of birth";
-  if (!gender) formErrors.gender = "Please enter your gender";
+  // Validate required fields based on role
+  if (role !== 'organization') {
+    if (!name) formErrors.name = "Please enter your full name";
+  } else {
+    if (!organization) formErrors.organization = "Please enter your organization name";
+    if (!contactName) formErrors.contactName = "Please enter a contact name";
+  }
+
+  // Preferred sport required for all roles
+  if (!sport) formErrors.sport = "Please select your preferred sport";
   // Height and Weight are optional; validate only if provided
   if (height) {
     if (!checkIfItIsOnlyNumber(height)) {
@@ -536,14 +589,12 @@ function checkIfItValidWeight(weight) {
 
 
   // Email Validation
-  if (!email) 
-    {
-      formErrors.email = "Please enter your email";
-    }
-    else {
-        const emailError = validateEmail(email);
-        if (emailError) formErrors.email = emailError;
-    }
+  if (!email) {
+    formErrors.email = "Please enter your email";
+  } else {
+    const emailError = validateEmail(email);
+    if (emailError) formErrors.email = emailError;
+  }
     // Phone Error Check
     if (error && error.phone) {
       formErrors.phone = error.phone;
@@ -555,22 +606,27 @@ function checkIfItValidWeight(weight) {
       return;
     }
 
-    // Build new signup payload
+    // Build signup payload with ONLY non-empty optional fields
+    const profileBase = {
+      preferredSport: sport,
+      email,
+    };
+    const profileOptional = {
+      ...(role !== 'organization' && name ? { fullName: name } : {}),
+      ...(dob ? { dob } : {}),
+      ...(gender ? { gender } : {}),
+      ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
+      ...(height !== '' && height != null ? { height: Number(height) } : {}),
+      ...(location ? { location } : {}),
+      ...(coach ? { coachName: coach } : {}),
+      ...(role === 'organization' && organization ? { organization } : {}),
+      ...(role === 'organization' && contactName ? { contactName } : {}),
+    };
     const payload = {
       cc: countryCode,
       number: phone,
       role,
-      profile: {
-        fullName: name,
-        dob, // YYYY-MM-DD from input
-        gender,
-        weight: weight ? Number(weight) : undefined,
-        height: height ? Number(height) : undefined,
-        preferredSport: sport,
-        location,
-        email,
-        coachName: coach ? coach : undefined,
-      },
+      profile: { ...profileBase, ...profileOptional },
     };
 
     try {
@@ -606,23 +662,28 @@ function checkIfItValidWeight(weight) {
     setLoading(true);
     setIsSuccess(false);
 
-    // Build payload per new spec
+    // Build payload per new spec, excluding empty optional fields
+    const profileVerifyBase = {
+      preferredSport: sport,
+      email,
+    };
+    const profileVerifyOptional = {
+      ...(role !== 'organization' && name ? { fullName: name } : {}),
+      ...(dob ? { dob } : {}),
+      ...(gender ? { gender } : {}),
+      ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
+      ...(height !== '' && height != null ? { height: Number(height) } : {}),
+      ...(location ? { location } : {}),
+      ...(coach ? { coachName: coach } : {}),
+      ...(role === 'organization' && organization ? { organization } : {}),
+      ...(role === 'organization' && contactName ? { contactName } : {}),
+    };
     const newPayload = {
-      cc: `${countryCode}`,
-      number: `${phone}`,
-      role: `${role}`,
-      profile: {
-        fullName: `${name}`,
-        dob: `${dob}`, // ISO format (YYYY-MM-DD)
-        gender: `${gender}`,
-        weight: Number(`${weight}`),
-        height: Number(`${height}`),
-        preferredSport: `${sport}`,
-        location: `${location}`,
-        email: `${email}`,
-        coachName: `${coach}`,
-      },
-      otp: `${enteredOTP.replace(/\s+/g, "")}`,
+      cc: countryCode,
+      number: phone,
+      role,
+      profile: { ...profileVerifyBase, ...profileVerifyOptional },
+      otp: enteredOTP.replace(/\s+/g, ""),
     };
 
     const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID");
@@ -662,7 +723,12 @@ function checkIfItValidWeight(weight) {
             // fallback auto-close after 2.5s
             if (showSuccessDialog) {
               setShowSuccessDialog(false);
-              navigate(nextRoute);
+              try {
+                sessionStorage.setItem('openPreSignOnReturn', '1');
+                sessionStorage.setItem('openPreSignStep', '3');
+                sessionStorage.setItem('openPreSignShowExploreInfo', '1');
+              } catch {}
+              navigate('/', { replace: true });
             }
           }, 2500);
           // Navigation also occurs on explicit close via handleCloseSuccessDialog
@@ -786,6 +852,9 @@ function checkIfItValidWeight(weight) {
                 {`Welcome to VISIST ${role === 'player' ? 'Player' : role === 'coach' ? 'Coach' : 'Organization'} Account`}
               </span>
             </p>
+            <p style={{ marginTop: 4, marginBottom: 12, color: '#6b8478', fontSize: 13, fontWeight: 600 }}>
+              We never share your details.
+            </p>
           </div>
       {/* Centered Success Dialog */}
       <Dialog
@@ -886,9 +955,8 @@ function checkIfItValidWeight(weight) {
           </Box>
           <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', mt: 0.5 }}>
             <Button
-              onClick={handleCloseSuccessDialog}
+              onClick={handleContinueClick}
               variant="contained"
-              disabled
               sx={{
                 textTransform: 'none',
                 fontWeight: 800,
@@ -896,10 +964,10 @@ function checkIfItValidWeight(weight) {
                 px: 3.5,
                 py: 1.1,
                 fontSize: 16,
-                backgroundColor: '#cfd8d3',
-                color: '#6b8478',
-                boxShadow: 'none',
-                '&:hover': { backgroundColor: '#cfd8d3' }
+                backgroundColor: '#026B33',
+                color: '#ffffff',
+                boxShadow: '0 12px 24px rgba(2,107,51,0.25)',
+                '&:hover': { backgroundColor: '#026B33' }
               }}
             >
               Continue
@@ -914,11 +982,11 @@ function checkIfItValidWeight(weight) {
           </Box>
         </DialogContent>
       </Dialog>
-        <form>
-          <fieldset className="content_con">
-            <div className="content_box">
-              <div className="personal-fields-container one-col">
-                {/* Role selection row (hidden when preselected in PreSign) */}
+      <form>
+        <fieldset className="content_con">
+          <div className="content_box">
+            <div className="personal-fields-container one-col">
+              {/* Role selection row (hidden when preselected in PreSign) */}
                 {!lockedRole && (
                   <div className="input-field-cont role-field">
                     <label>Select:</label>
@@ -943,31 +1011,6 @@ function checkIfItValidWeight(weight) {
                   {role === 'player' && (
                     <>
                       <div className="input-field-cont">
-                        <input
-                          type={dob ? 'date' : 'text'}
-                          name="dob"
-                          id="dob"
-                          value={dob}
-                          onChange={handleChange}
-                          placeholder="DOB *"
-                          onFocus={(e) => (e.target.type = 'date')}
-                          onBlur={(e) => {
-                            if (!e.target.value) e.target.type = 'text';
-                          }}
-                        />{' '}
-                        <label htmlFor="dob">DOB *</label>
-                        {error.dob && <p className="error-message">{error.dob}</p>}
-                      </div>
-                      <div className="input-field-cont gender-field">
-                        <label>Gender *</label>
-                        <div className="gender-toggle" role="group" aria-label="Select gender">
-                          <button type="button" className={`gender-btn ${gender === 'male' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'male' }))} aria-pressed={gender === 'male'}>Male</button>
-                          <button type="button" className={`gender-btn ${gender === 'female' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'female' }))} aria-pressed={gender === 'female'}>Female</button>
-                          <button type="button" className={`gender-btn ${gender === 'other' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'other' }))} aria-pressed={gender === 'other'}>Prefer Not to Say</button>
-                        </div>
-                        {error.gender && <p className="error-message">{error.gender}</p>}
-                      </div>
-                      <div className="input-field-cont">
                         <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
                           <option value="" disabled hidden>Preferred Sport *</option>
                           <option value="Badminton">Badminton</option>
@@ -976,48 +1019,7 @@ function checkIfItValidWeight(weight) {
                           <option value="Basketball" disabled>Basketball</option>
                         </select>
                         <label htmlFor="sport">Preferred Sport *</label>
-                      </div>
-                      <div className="input-field-cont">
-                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location *" />
-                        <label htmlFor="location">Location *</label>
-                      </div>
-                    </>
-                  )}
-
-                  {role === 'coach' && (
-                    <div className="input-field-cont">
-                      <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
-                        <option value="" disabled hidden>Preferred Sport *</option>
-                        <option value="Badminton">Badminton</option>
-                        <option value="Multi Sports">Multi Sports</option>
-                        <option value="Pickleball" disabled>Pickle ball</option>
-                        <option value="Cricket" disabled>Cricket</option>
-                        <option value="Basketball" disabled>Basketball</option>
-                      </select>
-                      <label htmlFor="sport">Preferred Sport *</label>
-                    </div>
-                  )}
-
-                  {role === 'organization' && (
-                    <>
-                      <div className="input-field-cont">
-                        <input type="text" id="organization" name="organization" value={organization} onChange={handleChange} placeholder="Organization Name *" />
-                        <label htmlFor="organization">Organization Name</label>
-                      </div>
-                      <div className="input-field-cont">
-                        <input type="text" id="contactName" name="contactName" value={contactName} onChange={handleChange} placeholder="Contact Name *" />
-                        <label htmlFor="contactName">Contact Name</label>
-                      </div>
-                      <div className="input-field-cont">
-                        <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
-                          <option value="" disabled hidden>Preferred Sport *</option>
-                          <option value="Badminton">Badminton</option>
-                          <option value="Multi Sports">Multi Sports</option>
-                          <option value="Pickleball" disabled>Pickle ball</option>
-                          <option value="Cricket" disabled>Cricket</option>
-                          <option value="Basketball" disabled>Basketball</option>
-                        </select>
-                        <label htmlFor="sport">Preferred Sport *</label>
+                        {error.sport && <p className="error-message">{error.sport}</p>}
                       </div>
                     </>
                   )}
@@ -1096,6 +1098,32 @@ function checkIfItValidWeight(weight) {
                 <div className="form-section optional-section">
                   {role === 'player' && (
                     <>
+                      {/* Now optional: DOB, Gender, Location */}
+                      <div className="input-field-cont">
+                        <input
+                          type={dob ? 'date' : 'text'}
+                          name="dob"
+                          id="dob"
+                          value={dob}
+                          onChange={handleChange}
+                          placeholder="DOB (Optional)"
+                          onFocus={(e) => (e.target.type = 'date')}
+                          onBlur={(e) => { if (!e.target.value) e.target.type = 'text'; }}
+                        />{' '}
+                        <label htmlFor="dob">DOB (Optional)</label>
+                      </div>
+                      <div className="input-field-cont gender-field">
+                        <label>Gender</label>
+                        <div className="gender-toggle" role="group" aria-label="Select gender">
+                          <button type="button" className={`gender-btn ${gender === 'male' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'male' }))} aria-pressed={gender === 'male'}>Male</button>
+                          <button type="button" className={`gender-btn ${gender === 'female' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'female' }))} aria-pressed={gender === 'female'}>Female</button>
+                          <button type="button" className={`gender-btn ${gender === 'other' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'other' }))} aria-pressed={gender === 'other'}>Prefer Not to Say</button>
+                        </div>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
+                      </div>
                       {/* Weight and Height side-by-side */}
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', width: '92%', margin: '0 auto' }}>
                         <div className="input-field-cont" style={{ marginInline: 0 }}>
@@ -1123,8 +1151,8 @@ function checkIfItValidWeight(weight) {
                         <label htmlFor="organization">Organization Name (Optional)</label>
                       </div>
                       <div className="input-field-cont">
-                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location" />
-                        <label htmlFor="location">Location</label>
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
                       </div>
                     </>
                   )}

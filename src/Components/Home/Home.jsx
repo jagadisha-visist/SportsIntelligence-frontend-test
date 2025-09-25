@@ -502,6 +502,18 @@ export default function Home() {
   }, [location.state, isAuthenticated, dispatch, navigate, location.pathname]);
   const [showPreSign, setShowPreSign] = useState(false);
 
+  // If the user returns from /signup via browser Back, show PreSign again
+  useEffect(() => {
+    try {
+      const shouldOpen = sessionStorage.getItem('openPreSignOnReturn') === '1';
+      if (shouldOpen) {
+        setShowPreSign(true);
+        sessionStorage.removeItem('openPreSignOnReturn');
+        sessionStorage.removeItem('fromPreSignNav');
+      }
+    } catch {}
+  }, []);
+
   // CTA button: open Pre-Sign dialog
   const upload = () => {
     setShowPreSign(true);
@@ -589,6 +601,10 @@ export default function Home() {
               onClose={() => setShowPreSign(false)}
               onSuccess={() => {
                 setShowPreSign(false);
+                try {
+                  sessionStorage.setItem('openPreSignOnReturn', '1');
+                  sessionStorage.setItem('fromPreSignNav', '1');
+                } catch {}
                 navigate('/signup');
               }}
             />

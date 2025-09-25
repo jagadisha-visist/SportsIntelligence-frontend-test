@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { Dialog, DialogContent, Button, Grow } from '@mui/material';
 import { createPortal } from 'react-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -69,6 +70,24 @@ export default function Playground() {
   const coachFeedbackHook = useCoachFeedback(videoRef, playerRef);
   const { coachFeedbacks } = coachFeedbackHook;
 
+  // Auth state snapshot (used to gate trial-only behavior)
+  const isAuthed = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
+
+  // Trial mode: enabled when user comes from Explore in PreSign
+  const [trialMode, setTrialMode] = useState(() => {
+    try { return sessionStorage.getItem('PG_TRIAL_MODE') === '1'; } catch { return false; }
+  });
+  const [trialRandomizing, setTrialRandomizing] = useState(false);
+  const [trialExpired, setTrialExpired] = useState(false);
+  const trialTimerRef = useRef(null);
+  const trialSpinRef = useRef(null);
+  // Trial chat limits
+  const [trialAskCount, setTrialAskCount] = useState(() => {
+    try { return Number(sessionStorage.getItem('PG_TRIAL_ASK_COUNT') || 0) || 0; } catch { return 0; }
+  });
+  const TRIAL_ASK_LIMIT = 5;
+  const [trialChatLocked, setTrialChatLocked] = useState(false);
+
   // Highlight feedback when video pauses at/near its timestamp
   useEffect(() => {
     // Ensure login modal is closed and any showLogin state is cleared on this public route
@@ -76,6 +95,82 @@ export default function Playground() {
     try {
       if (location?.state) {
         navigate('/playground', { replace: true, state: {} });
+      }
+    } catch {}
+
+    // Initialize trial mode timers
+    try {
+      const authed = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
+      const isTrial = !authed && sessionStorage.getItem('PG_TRIAL_MODE') === '1';
+      setTrialMode(isTrial);
+      if (!authed && isTrial) {
+        // If number changed, reset any prior locks and counters
+        try {
+          const keyNow = sessionStorage.getItem('PG_TRIAL_PHONE_KEY') || '';
+          const keyPrev = sessionStorage.getItem('PG_TRIAL_PHONE_KEY_LAST') || '';
+          if (keyNow && keyNow !== keyPrev) {
+            sessionStorage.setItem('PG_TRIAL_PHONE_KEY_LAST', keyNow);
+            sessionStorage.setItem('PG_TRIAL_ASK_COUNT', '0');
+            setTrialChatLocked(false);
+            // Clear any miscellaneous locks that chat UI may rely on
+            try { sessionStorage.removeItem('TRIAL_CHAT_LOCKED'); } catch {}
+            try { localStorage.removeItem('TRIAL_CHAT_LOCKED'); } catch {}
+            try { localStorage.removeItem('PG_TRIAL_ASK_COUNT'); } catch {}
+          }
+        } catch {}
+        // Lock chat if limit already reached
+        try {
+          const raw = sessionStorage.getItem('PG_TRIAL_ASK_COUNT');
+          const cnt = Number(raw == null ? '0' : raw) || 0;
+          if (raw == null) sessionStorage.setItem('PG_TRIAL_ASK_COUNT', '0');
+          if (cnt >= TRIAL_ASK_LIMIT) setTrialChatLocked(true);
+        } catch {}
+        // Ensure a valid trial start timestamp exists; initialize if missing/invalid
+        let startedAt = Number(sessionStorage.getItem('PG_TRIAL_START'));
+        if (!Number.isFinite(startedAt) || startedAt <= 0) {
+          startedAt = Date.now();
+          try { sessionStorage.setItem('PG_TRIAL_START', String(startedAt)); } catch {}
+        }
+        // We no longer expire trial based on time; limit is questions asked (5)
+        setTrialExpired(false);
+        // Helper: pick a random video option for trial users when no selection exists
+        const pickRandomTrialVideo = () => {
+          try {
+            const opts = Array.isArray(allVideoOptions) ? allVideoOptions.filter(o => o && typeof o.value === 'string') : [];
+            if (!opts.length) return;
+            const idx = Math.floor(Math.random() * opts.length);
+            const chosen = opts[idx];
+            if (chosen && chosen.value) {
+              setSelectedVideo(chosen.value);
+              try { localStorage.setItem(SELECTED_VIDEO_KEY, chosen.value); } catch {}
+            }
+          } catch {}
+        };
+        // If no video selected yet, try restore from localStorage; otherwise randomize for Explore users
+        if ((!selectedVideo || selectedVideo === 'none')) {
+          let saved = null;
+          try {
+            const val = localStorage.getItem('PLAYGROUND_SELECTED_VIDEO');
+            if (val && typeof val === 'string' && val !== 'none') {
+              saved = val;
+              setSelectedVideo(saved);
+            }
+          } catch {}
+          // If Explore Now requested a forced random, override any saved selection once
+          try {
+            const force = sessionStorage.getItem('PG_TRIAL_FORCE_RANDOM') === '1';
+            if (force) {
+              // Start the randomizing spinner animation for better UX
+              startTrialRandomPick();
+              sessionStorage.removeItem('PG_TRIAL_FORCE_RANDOM');
+            } else if (!saved) {
+              // No saved selection? Start randomizing to avoid landing page for trial users
+              startTrialRandomPick();
+            }
+          } catch {
+            if (!saved) startTrialRandomPick();
+          }
+        }
       }
     } catch {}
 
@@ -100,6 +195,20 @@ export default function Playground() {
         setActiveFeedbackId(null);
       }
     };
+
+    const pickRandomTrialVideo = () => {
+      try {
+        const opts = Array.isArray(allVideoOptions) ? allVideoOptions.filter(o => o && typeof o.value === 'string') : [];
+        if (!opts.length) return;
+        const idx = Math.floor(Math.random() * opts.length);
+        const chosen = opts[idx];
+        if (chosen && chosen.value) {
+          setSelectedVideo(chosen.value);
+          try { localStorage.setItem(SELECTED_VIDEO_KEY, chosen.value); } catch {}
+        }
+      } catch {}
+    };
+
     const onPlay = () => {
       setActiveFeedbackId(null);
     };
@@ -110,6 +219,31 @@ export default function Playground() {
       el.removeEventListener('play', onPlay);
     };
   }, [videoRef, coachFeedbacks]);
+
+  useEffect(() => {
+    return () => {
+      try { if (trialTimerRef.current) clearTimeout(trialTimerRef.current); } catch {}
+      try { if (trialSpinRef.current) clearInterval(trialSpinRef.current); } catch {}
+    };
+  }, []);
+
+  const startTrialRandomPick = () => {
+    try {
+      if (!Array.isArray(allVideoOptions) || allVideoOptions.length === 0) return;
+      setTrialRandomizing(true);
+      let idx = 0;
+      trialSpinRef.current = setInterval(() => {
+        idx = Math.floor(Math.random() * allVideoOptions.length);
+        const opt = allVideoOptions[idx];
+        if (opt && opt.value) setSelectedVideo(opt.value);
+      }, 120);
+      setTimeout(() => {
+        try { trialSpinRef.current && clearInterval(trialSpinRef.current); } catch {}
+        trialSpinRef.current = null;
+        setTrialRandomizing(false);
+      }, 1500);
+    } catch {}
+  };
 
   // Delete handler compatible with FeedbackList signature (receives full annotation)
   const handleDeleteClick = (annotation) => {
@@ -459,6 +593,11 @@ export default function Playground() {
   };
 
   const handleSelectVideo = (opt) => {
+    if (trialMode && selectedVideo && selectedVideo !== 'none') {
+      // Lock selection in trial mode after first pick
+      setShowSelectVideoDialog(false);
+      return;
+    }
     try {
       const wants = opt && typeof opt.value === 'string' ? opt : null;
       // If a video is already selected and the user is choosing a different one, ask for confirmation first
@@ -489,6 +628,21 @@ export default function Playground() {
 
   // Unified entry point to request opening the Select Video dialog
   const requestOpenSelectDialog = () => {
+    // In trial mode, user cannot change the video; if none yet, trigger random pick
+    if (trialMode) {
+      if (!selectedVideo || selectedVideo === 'none') {
+        // Try restore first to avoid unnecessary randomization when coming back from signup
+        try {
+          const saved = localStorage.getItem('PLAYGROUND_SELECTED_VIDEO');
+          if (saved && typeof saved === 'string' && saved !== 'none') {
+            setSelectedVideo(saved);
+            return;
+          }
+        } catch {}
+        startTrialRandomPick();
+      }
+      return;
+    }
     if (selectedVideo && selectedVideo !== 'none') {
       // Ask confirmation before changing the video
       setPendingVideoOption(null);
@@ -603,12 +757,11 @@ export default function Playground() {
     } catch {}
   }, [allVideoOptions.length]);
 
-  // Persist selection to localStorage whenever it changes
+  // Persist selection to localStorage whenever it changes.
+  // Do NOT clear saved selection when selectedVideo is 'none' to preserve across back-navigation.
   useEffect(() => {
     try {
-      if (!selectedVideo || selectedVideo === 'none') {
-        localStorage.removeItem(SELECTED_VIDEO_KEY);
-      } else {
+      if (selectedVideo && selectedVideo !== 'none') {
         localStorage.setItem(SELECTED_VIDEO_KEY, selectedVideo);
       }
     } catch {}
@@ -876,13 +1029,25 @@ export default function Playground() {
         return;
       }
       
+      // Pre-clear any previous video's summary-dependent state to avoid showing stale counts
+      if (isMounted) {
+        setRallies([]);
+        setMatchStats(null);
+        setFirstRally('none');
+        setSecondRally('none');
+        setCurrentRallyId(null);
+      }
+      
       try {
         // 1. Load summary data
         if (!videoOption.summaryPath) {
           throw new Error('Summary path not defined for this video');
         }
         
-        const summaryResponse = await fetch(videoOption.summaryPath);
+        // Add a cache-busting param to ensure fresh data per switch (avoids CDN/browser cache reuse)
+        const bust = Date.now();
+        const summaryUrl = `${videoOption.summaryPath}${videoOption.summaryPath.includes('?') ? '&' : '?'}v=${bust}`;
+        const summaryResponse = await fetch(summaryUrl, { cache: 'no-store' });
         if (!summaryResponse.ok) {
           throw new Error(`Failed to load summary: ${summaryResponse.status}`);
         }
@@ -1705,6 +1870,25 @@ export default function Playground() {
 
   // Handle chat question
   const handleQuestion = async (q) => {
+    // Enforce trial question limit
+    if (trialMode && trialChatLocked) {
+      setChat((prev) => [...prev, { sender: 'bot', text: 'Your trial session has been expired. Please Sign Up to explore more.' }]);
+      return;
+    }
+    if (trialMode) {
+      const next = (trialAskCount || 0) + 1;
+      setTrialAskCount(next);
+      try { sessionStorage.setItem('PG_TRIAL_ASK_COUNT', String(next)); } catch {}
+      if (next > TRIAL_ASK_LIMIT) {
+        setTrialChatLocked(true);
+        setChat((prev) => [...prev, { sender: 'bot', text: 'Your trial session has been expired. Please Sign Up to explore more.' }]);
+        return;
+      }
+      if (next === TRIAL_ASK_LIMIT) {
+        // Allow this question, but lock further ones after response
+        setTimeout(() => setTrialChatLocked(true), 0);
+      }
+    }
     // Check if video is selected
     if (selectedVideo === 'none') {
       setChat((prev) => [...prev, { sender: 'user', text: q }]);
@@ -1965,8 +2149,9 @@ export default function Playground() {
             // Always reflect chat-returned rally IDs on the right (up to 4 cards)
 
             const least = unique.reduce((min, v) => (min == null || v < min ? v : min), null);
-            // Seek to the least rally ID
-            if (least != null) {
+            // If Range (cumulative) is selected, do NOT auto-open a single rally card.
+            // Otherwise, seek to and show the rally from the response as before.
+            if (least != null && !fetchedCheckboxes?.cumulative) {
               setCurrentRallyId(least);
               seekToRally(least);
             }
@@ -2303,6 +2488,131 @@ export default function Playground() {
 
   return (
     <div className={styles.playgroundContainer}>
+      {/* Trial randomizing overlay */}
+      {trialRandomizing && createPortal(
+        <div style={{ position:'fixed', inset:0, backdropFilter:'blur(10px)', background:'radial-gradient(1200px 500px at 10% -10%, rgba(0,177,64,0.08), transparent 60%), radial-gradient(1200px 500px at 110% 110%, rgba(0,177,64,0.08), transparent 60%), rgba(0,0,0,0.35)', zIndex: 2000 }}>
+          <style>{`
+            @keyframes breathe { 0% { transform: scale(0.98); } 50% { transform: scale(1.01); } 100% { transform: scale(0.98); } }
+            @keyframes floatUp { 0% { transform: translateY(8px) scale(0.9); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-36px) scale(1); opacity: 0; } }
+            @keyframes shine { 0% { opacity: 0.1; transform: translateX(-120%);} 100% { opacity: 0.28; transform: translateX(120%);} }
+            @keyframes glow { 0% { box-shadow: 0 0 0 0 rgba(0,177,64,0.25);} 70% { box-shadow: 0 0 0 18px rgba(0,177,64,0);} 100% { box-shadow: 0 0 0 0 rgba(0,177,64,0);} }
+            .twinkle { position:absolute; width:8px; height:8px; border-radius:50%; background: #00b140; filter: blur(0.5px); animation: floatUp 1300ms ease-out forwards; }
+          `}</style>
+          <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <div style={{ position:'relative', padding: 28, borderRadius: 20, background:'linear-gradient(180deg,#ffffff,#f4fff8)', border:'1px solid rgba(0,177,64,0.22)', boxShadow:'0 28px 72px rgba(0,177,64,0.28)', textAlign:'center', animation:'breathe 2200ms ease-in-out infinite' }}>
+              <div style={{ position:'absolute', inset:-8, borderRadius:24, pointerEvents:'none', animation:'glow 1500ms ease-out infinite' }} />
+              <div style={{ position:'absolute', top:0, left:0, right:0, height:4, background:'linear-gradient(90deg, transparent, rgba(0,177,64,0.25), transparent)', opacity:0.4 }} />
+              <div style={{ fontWeight:900, color:'#0a3d2a', fontSize:22, marginBottom:14 }}>Curating a match for you…</div>
+
+              {/* Hero thumbnail with soft crossfade */}
+              {(() => {
+                const current = allVideoOptions.find(o => o.value === selectedVideo) || allVideoOptions[0];
+                const src = current ? getThumbnailUrlFor(current) : null;
+                return (
+                  <div style={{ position:'relative', width: 420, maxWidth: '80vw', height: 240, margin:'0 auto 10px', borderRadius: 16, overflow:'hidden', border:'1px solid rgba(0,0,0,0.08)' }}>
+                    <div style={{ position:'absolute', inset:0, background:'linear-gradient(135deg, rgba(0,177,64,0.08), transparent 60%)', zIndex:2 }} />
+                    <img src={src} alt="curating" style={{ width:'100%', height:'100%', objectFit:'cover', transition:'opacity 360ms ease', opacity:1 }} />
+                    <div style={{ position:'absolute', inset:0, background:'linear-gradient(45deg, transparent, rgba(255,255,255,0.35), transparent)', transform:'skewX(-8deg)', animation:'shine 1200ms ease-in-out infinite', zIndex:3 }} />
+                  </div>
+                );
+              })()}
+
+              {/* Mini filmstrip */}
+              <div className={styles.spinRow} style={{ display:'flex', gap:10, alignItems:'center', justifyContent:'center', opacity:0.95 }}>
+                {allVideoOptions.slice(0,8).map((o,i)=> (
+                  <div key={i} style={{ width:74, height:50, borderRadius:10, overflow:'hidden', border:'1px solid rgba(0,0,0,0.06)', transform:`rotate(${(i%2? -2.5:2.5)}deg)` }}>
+                    <img src={getThumbnailUrlFor(o)} alt={o.label} style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+                  </div>
+                ))}
+              </div>
+              <div style={{ marginTop:14, color:'#2a473c' }}>Sit back and relax while we pick a great one…</div>
+
+              {/* Floating twinkles */}
+              {[...Array(12)].map((_,i)=> (
+                <span key={i} className="twinkle" style={{ left: `${20 + Math.random()*60}%`, bottom: `${-8 + Math.random()*8}px`, animationDelay:`${i*70}ms`, background: i%3===0? '#00b140' : i%3===1? '#00d34f':'#1e7e34' }} />
+              ))}
+            </div>
+          </div>
+        </div>, document.body)
+      }
+
+      {/* Trial expiry dialog - premium styling */}
+      <Dialog
+        open={trialExpired}
+        onClose={() => {}}
+        fullWidth
+        maxWidth="sm"
+        TransitionComponent={Grow}
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            overflow: 'hidden',
+            background:
+              'radial-gradient(1200px 500px at 10% -10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%),\
+               radial-gradient(1200px 500px at 110% 110%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%),\
+               linear-gradient(180deg, #ffffff 0%, #f7fff9 100%)',
+            border: '1px solid rgba(0,177,64,0.14)',
+            boxShadow: '0 28px 72px rgba(0,0,0,0.25)'
+          }
+        }}
+        BackdropProps={{
+          sx: { background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)' }
+        }}
+      >
+        <DialogContent sx={{ p: 0 }}>
+          <div style={{ position:'relative', padding: 20 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:12, padding:'8px 12px', background:'rgba(0,177,64,0.08)', border:'1px solid rgba(0,177,64,0.25)', color:'#026B33', fontWeight:800, width:'fit-content', borderRadius:999, margin:'10px auto 6px' }}>
+              <img src="/playground/shuttle.png" alt="Shuttlecock" width={22} height={22} />
+              <span>SmartJournal Trial</span>
+            </div>
+            <div style={{ textAlign:'center', margin:'4px 12px 6px' }}>
+              <div style={{ fontSize: 24, fontWeight: 900, color: '#0a3d2a' }}>Your Trial Session Has Ended</div>
+              <div style={{ color:'#2a473c', marginTop: 6, fontSize: 15 }}>
+                Please sign up to continue exploring SmartJournal Playground.
+              </div>
+            </div>
+
+            {/* Benefit bullets */}
+            <div style={{ display:'flex', gap:10, justifyContent:'center', flexWrap:'wrap', margin:'10px 12px 0' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 10px', borderRadius:999, background:'#eef7f1', color:'#0a3d2a', fontWeight:700, fontSize:13, border:'1px solid rgba(0,177,64,0.18)' }}>✔ Full video choice</div>
+              <div style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 10px', borderRadius:999, background:'#eef7f1', color:'#0a3d2a', fontWeight:700, fontSize:13, border:'1px solid rgba(0,177,64,0.18)' }}>✔ Deep analytics</div>
+              <div style={{ display:'flex', alignItems:'center', gap:6, padding:'6px 10px', borderRadius:999, background:'#eef7f1', color:'#0a3d2a', fontWeight:700, fontSize:13, border:'1px solid rgba(0,177,64,0.18)' }}>✔ Coach insights</div>
+            </div>
+
+            {/* CTA Row */}
+            <div style={{ display:'flex', gap:10, justifyContent:'center', marginTop: 16, paddingBottom: 4 }}>
+              <Button
+                onClick={() => { setTrialExpired(false); navigate('/'); }}
+                sx={{ textTransform:'none', fontWeight:800, color:'#026B33' }}
+              >
+                Back to Home
+              </Button>
+              <Button
+                variant="contained"
+                color="success"
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem('openPreSignOnReturn','1');
+                    sessionStorage.setItem('openPreSignStep','3');
+                  } catch {}
+                  navigate('/signup');
+                }}
+                sx={{
+                  textTransform:'none',
+                  fontWeight: 900,
+                  borderRadius: 2,
+                  px: 2.25,
+                  backgroundImage: 'linear-gradient(135deg,#026B33,#00b140)',
+                  boxShadow: '0 10px 24px rgba(0,177,64,0.28)',
+                  '&:hover': { backgroundImage: 'linear-gradient(135deg,#026B33,#00923a)' }
+                }}
+              >
+                Sign Up
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
       {/* Background Court */}
       <div className={styles.courtBackground}>
         <div className={styles.court}>
@@ -2329,13 +2639,12 @@ export default function Playground() {
                 className={`${styles.dropzone} ${styles.uploaded}`}
                 role="button"
                 tabIndex={0}
-                onClick={() => setShowConfirmChangeVideo(true)}
+                onClick={() => { if (trialMode) return; setShowConfirmChangeVideo(true); }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    setShowConfirmChangeVideo(true);
-                  }
+                  if (trialMode) return;
+                  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowConfirmChangeVideo(true); }
                 }}
+                style={trialMode ? { pointerEvents: 'none', cursor: 'default', opacity: 1 } : undefined}
               >
                 <img
                   className={styles.dropzonePreview}
@@ -2343,9 +2652,8 @@ export default function Playground() {
                   alt={(VIDEO_OPTIONS.find(o => o.value === selectedVideo)?.label || selectedVideo) + ' thumbnail'}
                   onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = '/assets/1st.jpeg.jpg'; }}
                   onClick={(e) => {
+                    if (trialMode) return;
                     e.stopPropagation();
-                    // Clicking the current video thumbnail should request opening the select dialog
-                    // after confirmation. Mark this intent so the Yes, Change branch opens the modal.
                     setPendingVideoOption(null);
                     setPendingOpenSelect(true);
                     setShowConfirmChangeVideo(true);
@@ -2355,6 +2663,7 @@ export default function Playground() {
                   className={styles.dropzoneText}
                   style={{ width: '100%', textAlign: 'center' }}
                   onClick={(e) => {
+                    if (trialMode) return;
                     e.stopPropagation();
                     setPendingVideoOption(null);
                     setPendingOpenSelect(true);
@@ -2381,7 +2690,10 @@ export default function Playground() {
               <div className={`${styles.controlsSection} ${styles.controlsFuturistic} ${styles.controlsCompact}`}>
                 {/* Player Tracking Visualization moved to right section */}
                 <div className={styles.checkboxes}>
-                  <label><input type="checkbox" checked={checkboxes.coach} onChange={() => handleCheckbox('coach')} /> Coach Feedback</label>
+                  {/* Hide Coach Feedback for trial users */}
+                  {!trialMode && (
+                    <label><input type="checkbox" checked={checkboxes.coach} onChange={() => handleCheckbox('coach')} /> Coach Feedback</label>
+                  )}
                   <label><input type="checkbox" checked={checkboxes.tracking} onChange={() => handleCheckbox('tracking')} /> Player Tracking</label>
                   <label><input type="checkbox" checked={checkboxes.heatmap} onChange={() => handleCheckbox('heatmap')} /> Heatmap</label>
                   <label><input type="checkbox" checked={checkboxes.occupancy} onChange={() => handleCheckbox('occupancy')} /> Occupancy</label>
@@ -2488,7 +2800,7 @@ export default function Playground() {
               <div
                 className={styles.videoWrapper}
                 onDragOver={(e) => { e.preventDefault(); }}
-                onDrop={(e) => { e.preventDefault(); requestOpenSelectDialog(); }}
+                onDrop={(e) => { e.preventDefault(); if (!trialMode) requestOpenSelectDialog(); }}
               >
                 {/* Always define refs at the top level to avoid conditional hook calls */}
                 {selectedVideo !== 'none' && (() => {
@@ -2501,19 +2813,19 @@ export default function Playground() {
                       env={"standalone"}
                       videoLoaded={true}
                       videoContent={{ videoContentUrl: src }}
-                      standAloneFeedbacks={standaloneAnnotations}
+                      standAloneFeedbacks={trialMode ? [] : standaloneAnnotations}
                       // Show markers based solely on standalone annotations so that
                       // using Clear All Feedbacks also clears timeline markers.
-                      annotations={Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []}
-                      setAnnotations={() => {}}
+                      annotations={trialMode ? [] : (Array.isArray(standaloneAnnotations) ? standaloneAnnotations : [])}
+                      setAnnotations={() => { /* disabled in trial */ }}
                       setLoading={() => {}}
-                      addStandaloneFeedback={(payload) => dispatch(addStandaloneFeedbackAction(payload))}
-                      pendingAnnotation={pendingAnnotation}
-                      onPendingAnnotationChange={setPendingAnnotation}
+                      addStandaloneFeedback={(payload) => { if (!trialMode) dispatch(addStandaloneFeedbackAction(payload)); }}
+                      pendingAnnotation={trialMode ? null : pendingAnnotation}
+                      onPendingAnnotationChange={trialMode ? () => {} : setPendingAnnotation}
                       playerRef={playerRef}
                       videoRef={videoRef}
                       isPlayerSide={true}
-                      showAnnotations={true}
+                      showAnnotations={!trialMode}
                       videoKey={src}
                       currentTime={videoSeekTime}
                       setCurrentTime={() => {}} // Required prop but we don't need to track time changes
@@ -2530,7 +2842,7 @@ export default function Playground() {
                   <div
                     className={styles.videoPlaceholder}
                     onDragOver={(e) => { e.preventDefault(); }}
-                    onDrop={(e) => { e.preventDefault(); requestOpenSelectDialog(); }}
+                    onDrop={(e) => { e.preventDefault(); if (!trialMode) requestOpenSelectDialog(); }}
                   >
                     <img
                       src="/playground/shuttle.png"
@@ -2544,7 +2856,9 @@ export default function Playground() {
                     <button
                       type="button"
                       className={styles.selectVideoCta}
-                      onClick={requestOpenSelectDialog}
+                      onClick={trialMode ? undefined : requestOpenSelectDialog}
+                      disabled={!!trialMode}
+                      style={trialMode ? { pointerEvents: 'none', opacity: 0.7, cursor: 'not-allowed' } : undefined}
                     >
                       Select a Video
                     </button>
@@ -2553,8 +2867,8 @@ export default function Playground() {
               </div>
               {/* Player Tracking Visualization has been moved to the right section */}
               <div className={styles.matchStats}>
-                 {checkboxes.coach && selectedVideo && selectedVideo !== 'none' ? (
-                   <div className={cfStyles.sidebar}>
+                 {!trialMode && checkboxes.coach && selectedVideo && selectedVideo !== 'none' ? (
+                  <div className={cfStyles.sidebar}>
                      {/* Composer controls (text + voice) EXACT markup from CreateFeedback for matching styles */}
                      <h4>Add Feedback</h4>
                       <div className={cfStyles.feedback_input_container}>
@@ -2756,7 +3070,7 @@ export default function Playground() {
                     key={i} 
                     className={styles.questionBubble}
                     onClick={() => handleQuestion(q)}
-                    disabled={chatLoading}
+                    disabled={chatLoading || (trialMode && trialChatLocked)}
                     type="button"
                   >
                     {q}
@@ -2826,13 +3140,19 @@ export default function Playground() {
                 type="text"
                 value={input}
                 onChange={handleInput}
-                placeholder="Ask anything…"
-                disabled={chatLoading}
+                placeholder={
+                  trialMode
+                    ? (trialChatLocked
+                        ? 'Trial limit reached — please Sign Up to ask more'
+                        : 'In Trial Mode, you can ask up to 5 questions…')
+                    : 'Ask anything…'
+                }
+                disabled={chatLoading || (trialMode && trialChatLocked)}
               />
               <button 
                 className={styles.searchBtn} 
                 type="submit"
-                disabled={chatLoading}
+                disabled={chatLoading || (trialMode && trialChatLocked)}
               >
                 {chatLoading ? (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -2896,9 +3216,11 @@ export default function Playground() {
                           <button
                             key={opt.value}
                             type="button"
-                            onClick={() => handleSelectVideo(opt)}
+                            onClick={trialMode ? undefined : () => handleSelectVideo(opt)}
                             className={styles.videoCardSmall}
                             aria-label={`Select ${opt.label || opt.value}`}
+                            disabled={!!trialMode}
+                            style={trialMode ? { pointerEvents: 'none', opacity: 0.7, cursor: 'not-allowed' } : undefined}
                           >
                             <img
                               className={styles.videoThumbSmall}
@@ -3255,6 +3577,15 @@ export default function Playground() {
                   return selectedVideo || 'n';
                 }
               })();
+
+              // If authenticated (e.g., coach login), ensure trial flags are cleared so full features are available
+              if (isAuthed) {
+                try {
+                  sessionStorage.removeItem('PG_TRIAL_MODE');
+                  sessionStorage.removeItem('PG_TRIAL_START');
+                  sessionStorage.removeItem('PG_TRIAL_FORCE_RANDOM');
+                } catch {}
+              }
 
               return (
                 <>

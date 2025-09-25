@@ -7,7 +7,7 @@ import LockClockRoundedIcon from '@mui/icons-material/LockClockRounded';
 import PlayCircleOutlineRoundedIcon from '@mui/icons-material/PlayCircleOutlineRounded';
 import AssignmentIndRoundedIcon from '@mui/icons-material/AssignmentIndRounded';
 import { useDispatch } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { setIsLoginDialog } from '../../redux/reducers/loginSlice';
 import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
@@ -35,6 +35,20 @@ const OtpInputs = ({ length = 4, value, setValue, disabled }) => {
     }
     wasDisabledRef.current = disabled;
   }, [disabled]);
+
+  useEffect(() => {
+    if (!wasDisabledRef.current && disabled) {
+      // When disabled becomes true, keep focus on current input
+      const currentIndex = inputsRef.current.findIndex(input => input && input === document.activeElement);
+      if (currentIndex !== -1) {
+        inputsRef.current[currentIndex]?.blur();
+      }
+    }
+    wasDisabledRef.current = disabled;
+  }, [disabled]);
+
+  // (Dialog history handling is implemented in PreSignDialog where `open`/`onClose` exist)
+
   const handleKeyDown = (e, idx) => {
     if (e.key === 'Backspace' && !value[idx] && idx > 0) inputsRef.current[idx - 1]?.focus();
   };
@@ -129,6 +143,149 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
   const [loginCount, setLoginCount] = useState(() => {
     try { return parseInt(localStorage.getItem('LOGIN_COUNT') || '0', 10) || 0; } catch { return 0; }
   });
+  // Explore info dialog state (after clicking Explore Playground)
+  const [showExploreInfo, setShowExploreInfo] = useState(false);
+  // Explore attempt limit dialog
+  const [showLimitDialog, setShowLimitDialog] = useState(false);
+
+  // Helpers to manage Explore attempts per verified phone
+  const getExploreAttemptKey = () => {
+    try {
+      const cc = localStorage.getItem('PRESIGN_CC') || '';
+      const pn = localStorage.getItem('PRESIGN_PHONE') || '';
+      const key = `EXPLORE_ATTEMPTS_${cc}${pn}`;
+      return key;
+    } catch { return 'EXPLORE_ATTEMPTS_'; }
+  };
+  const getExploreAttempts = () => {
+    try { return parseInt(localStorage.getItem(getExploreAttemptKey()) || '0', 10) || 0; } catch { return 0; }
+  };
+  const incExploreAttempts = () => {
+    try {
+      const key = getExploreAttemptKey();
+      const next = (parseInt(localStorage.getItem(key) || '0', 10) || 0) + 1;
+      localStorage.setItem(key, String(next));
+      return next;
+    } catch { return 0; }
+  };
+
+  // Manage dialog as its own history session so Back closes it
+  const sessionPushedRef = useRef(false);
+  const closedByBackRef = useRef(false);
+  const stepPushCountRef = useRef(0); // how many extra states we pushed for steps
+  const popHandlerRef = useRef(null);
+  const prevSentRef = useRef(false);
+  const prevPostVerifyRef = useRef(false);
+
+  useEffect(() => {
+    const getCurrentStep = () => (postVerify ? 3 : sent ? 2 : 1);
+    const handlePopState = (e) => {
+      const state = e?.state || {};
+      const targetStep = state && state.presignSession ? (state.step || 1) : null;
+      const currentStep = getCurrentStep();
+
+      if (targetStep !== null) {
+        // Determine direction by comparing steps
+        if (targetStep > currentStep) {
+          // Block all forward navigation within modal (steps 1-3)
+          try { window.history.go(-1); } catch {}
+          return;
+        }
+        if (targetStep < currentStep) {
+          // Back navigation
+          if (targetStep === 2) {
+            // From 3 -> 2
+            if (!sent) setSent(true);
+            setPostVerify(false);
+            return;
+          }
+          if (targetStep === 1) {
+            // From 2 -> 1
+            setSent(false);
+            setOtp(''.padEnd(4, ''));
+            setVerifyError('');
+            setPostVerify(false);
+            return;
+          }
+        }
+        // targetStep === currentStep: no-op
+        return;
+      }
+
+      // No presign state: treat as close
+      closedByBackRef.current = true;
+      if (typeof onClose === 'function') onClose();
+    };
+    if (open) {
+      try { window.history.pushState({ presignSession: true, step: 1 }, '', window.location.href); } catch {}
+      sessionPushedRef.current = true;
+      popHandlerRef.current = handlePopState;
+      window.addEventListener('popstate', popHandlerRef.current);
+      // If a return-step was requested (e.g., from Signup/Playground), restore that step
+      try {
+        const stepStr = sessionStorage.getItem('openPreSignStep');
+        if (stepStr === '3') {
+          if (!sent) setSent(true);
+          setPostVerify(true);
+        }
+        // If Explore Info (Smartjournal) should be shown, trigger it now
+        const wantExploreInfo = sessionStorage.getItem('openPreSignShowExploreInfo') === '1';
+        if (wantExploreInfo) {
+          if (!sent) setSent(true);
+          setPostVerify(true);
+          setShowExploreInfo(true);
+        }
+        sessionStorage.removeItem('openPreSignStep');
+        sessionStorage.removeItem('openPreSignShowExploreInfo');
+      } catch {}
+    }
+    return () => {
+      if (popHandlerRef.current) window.removeEventListener('popstate', popHandlerRef.current);
+    };
+  }, [open, onClose, sent, postVerify]);
+
+  // When advancing steps, push a history state so Back navigates within dialog
+  useEffect(() => {
+    // Detect transition 1 -> 2
+    if (open && !prevSentRef.current && sent) {
+      try { window.history.pushState({ presignSession: true, step: 2 }, '', window.location.href); stepPushCountRef.current += 1; } catch {}
+    }
+    // Detect transition 2 -> 3
+    if (open && !prevPostVerifyRef.current && postVerify) {
+      try { window.history.pushState({ presignSession: true, step: 3 }, '', window.location.href); stepPushCountRef.current += 1; } catch {}
+    }
+    prevSentRef.current = sent;
+    prevPostVerifyRef.current = postVerify;
+  }, [open, sent, postVerify]);
+
+  // If dialog closed via UI (not by Back), pop all pushed states to keep history clean
+  useEffect(() => {
+    if (!open && sessionPushedRef.current) {
+      if (!closedByBackRef.current) {
+        const steps = stepPushCountRef.current + 1; // step states + initial open state
+        try { window.history.go(-steps); } catch {}
+      }
+      sessionPushedRef.current = false;
+      closedByBackRef.current = false;
+      stepPushCountRef.current = 0;
+      prevSentRef.current = false;
+      prevPostVerifyRef.current = false;
+    }
+  }, [open]);
+
+  // History handling for Explore Info sub-dialog
+  useEffect(() => {
+    const handlePopState = () => {
+      setShowExploreInfo(false);
+    };
+    if (showExploreInfo) {
+      try { window.history.pushState({ presignExploreInfo: true }, '', window.location.href); } catch {}
+      window.addEventListener('popstate', handlePopState);
+    }
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [showExploreInfo]);
 
   useEffect(() => {
     if (!open) {
@@ -195,6 +352,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       const digitsPhone = (email || '').replace(/\D/g, '');
       const national = digitsPhone.startsWith(dial) ? digitsPhone.slice(dial.length) : digitsPhone;
       const otpDigits = otp.replace(/\D/g, '');
+
       const payload = { cc: ccWithPlus, number: national, otp: otpDigits };
       console.debug('Verify OTP payload', payload);
       const { data } = await axios.post(VERIFY_OTP_URL, payload, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
@@ -204,9 +362,9 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         return;
       }
 
-      // Save values from response
+      // Save minimal values from response. Do NOT authenticate here.
       try {
-        if (data?.token) localStorage.setItem('BQS_TOKEN', data.token);
+        // Intentionally DO NOT set BQS_TOKEN or BQS_ROLE here to avoid switching to coach environment.
         if (data?.role) localStorage.setItem('PRESIGN_ROLE', data.role);
         if (typeof data?.loginCount === 'number') {
           localStorage.setItem('LOGIN_COUNT', String(data.loginCount));
@@ -214,6 +372,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         }
         if (data?.number) localStorage.setItem('PRESIGN_PHONE', String(data.number));
         localStorage.setItem('PRESIGN_CC', ccWithPlus);
+        // Reset trial chat state if this is a NEW verified number
+        try {
+          const newKey = `${ccWithPlus}${national}`;
+          const prevKey = sessionStorage.getItem('PG_TRIAL_PHONE_KEY') || '';
+          if (newKey && newKey !== prevKey) {
+            sessionStorage.setItem('PG_TRIAL_ASK_COUNT', '0');
+            sessionStorage.setItem('PG_TRIAL_PHONE_KEY', newKey);
+          }
+        } catch {}
       } catch {}
 
       setShowSuccess(true);
@@ -258,6 +425,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
   };
 
   return (
+    <>
     <Dialog
       open={open}
       onClose={onClose}
@@ -297,8 +465,8 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       </Box>
       <DialogContent sx={{ pt: 1.25, pb: 2, px: 2 }} onKeyDown={handleKeyDownDialog}>
         {/* 1. Title is in header */}
-        {/* 2. Role selection (hidden after verification) */}
-        {!postVerify && (
+        {/* 2. Role selection (step 1 only). Step 2 shows static summary */}
+        {!sent && (
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.2, mb: 1 }}>
             <Box sx={{color: '#0a3d2a', mr: 0.5, fontSize: 14, fontWeight: 800 }}>Register As:</Box>
             {[
@@ -341,6 +509,14 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
             ))}
           </Box>
         )}
+        {sent && !postVerify && (
+          <Box sx={{ display:'flex', alignItems:'center', justifyContent:'center', gap: 0.75, mb: 1 }}>
+            <Box sx={{ color:'#0a3d2a', fontSize:14, fontWeight:800 }}>Registering as:</Box>
+            <Box sx={{ color:'#016a33', fontSize:14, fontWeight:900, px:1, py:0.25, borderRadius:999, bgcolor:'rgba(2,107,51,0.08)', border:'1px solid rgba(2,107,51,0.25)' }}>
+              {role.charAt(0).toUpperCase() + role.slice(1)}
+            </Box>
+          </Box>
+        )}
 
         {/* 3. Intro copy (dynamic) */}
         { !sent ? (
@@ -354,7 +530,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
           </>
         ) : sent && !postVerify ? (
           <Box sx={{ textAlign: 'center', color: '#5a6d65', fontSize: 12, mt: 3.5, mb: 1 }}>
-            OTP has been sent to ({email}).{' '}
+            OTP has been sent to (+{email}).{' '}
             <Button
               variant="text"
               size="small"
@@ -406,9 +582,9 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
               label={
                 <span style={{ color: '#2f4f3e' }}>
                   By signing up, you are accepting our{' '}
-                  <a href="/terms" target="_blank" rel="noreferrer" style={{ color: '#0a8f4a', fontWeight: 700 }}>Terms</a>
+                  <Link to="/term_service" style={{ color: '#0a8f4a', fontWeight: 700 }}>Terms</Link>
                   {' '}and{' '}
-                  <a href="/privacy-policy" target="_blank" rel="noreferrer" style={{ color: '#0a8f4a', fontWeight: 700 }}>Conditions</a>.
+                  <Link to="/privacy_policy" style={{ color: '#0a8f4a', fontWeight: 700 }}>Conditions</Link>.
                 </span>
               }
               sx={{
@@ -522,9 +698,14 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    try { dispatch(setIsLoginDialog(false)); } catch {}
-                    if (typeof onClose === 'function') onClose();
-                    navigate('/playground', { replace: true });
+                    // Enforce 5-attempt limit per verified number before showing Explore Info
+                    const attempts = getExploreAttempts();
+                    if (attempts >= 5) {
+                      setShowLimitDialog(true);
+                      return;
+                    }
+                    // Open Explore Info instead of immediate navigate
+                    setShowExploreInfo(true);
                   }}
                   sx={{
                     flex: 1,
@@ -552,8 +733,13 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                     // Force-close any login dialog and the current PreSign dialog
                     try { dispatch(setIsLoginDialog(false)); } catch {}
                     if (typeof onClose === 'function') onClose();
-                    // Navigate to signup as a clean route without full reload
-                    navigate('/signup', { replace: true });
+                    // Mark that Back should reopen PreSign at step 3
+                    try {
+                      sessionStorage.setItem('openPreSignOnReturn', '1');
+                      sessionStorage.setItem('openPreSignStep', '3');
+                      sessionStorage.setItem('fromPreSignNav', '1');
+                    } catch {}
+                    navigate('/signup');
                   }}
                   ref={enterDetailsBtnRef}
                   sx={{
@@ -613,5 +799,158 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         </Box>
       </DialogContent>
     </Dialog>
+    {/* Explore Info Dialog */}
+    <Dialog open={showExploreInfo} onClose={() => setShowExploreInfo(false)} fullWidth maxWidth="sm" TransitionComponent={Grow}
+      PaperProps={{ sx: { borderRadius: 5, overflow: 'hidden', background: 'linear-gradient(180deg,#ffffff 0%, #f6fff9 100%)', border: '1px solid rgba(0,177,64,0.14)', boxShadow:'0 30px 80px rgba(0,0,0,0.28)' } }}
+      BackdropProps={{ sx: { background: 'rgba(0,0,0,0.50)', backdropFilter: 'blur(10px)' } }}
+    >
+      <Box sx={{ position:'relative', px:2.5, pt:2.5 }}>
+        <IconButton onClick={() => setShowExploreInfo(false)} sx={{ position:'absolute', right:8, top:8, color:'#1d3a2f' }}>
+          <CloseIcon />
+        </IconButton>
+        <Box sx={{ textAlign:'left' }}>
+          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>SmartJournal</Box>
+          <Box sx={{ mt:0.5, fontSize:13.5, color:'#5c746a', textAlign:'center', fontWeight:500 }}>
+            An AI‑powered, cloud‑based personal journal for athletes
+          </Box>
+        </Box>
+        <Box sx={{ mt:1.25, mb:1.5, height:1, background:'linear-gradient(90deg, rgba(2,107,51,0.35), rgba(2,107,51,0.10) 50%, rgba(2,107,51,0.00))', borderRadius:1 }} />
+      </Box>
+      <DialogContent sx={{ pb:2.75, px:2.5 }}>
+        <Box sx={{ color:'#2a473c', fontSize:17, lineHeight:1.7, mb:1.25 ,fontWeight:700,textAlign:'center'}}>
+          Dive into the playground to experience how our AI analyzes match videos and explore features:
+        </Box>
+        <Box sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: '1fr 1fr 1fr' },
+          gap: 2,
+        }}>
+          {[
+            { src: '/playground/sample/heatmap.png', title: 'Heatmap' },
+            { src: '/playground/sample/tracking.png', title: 'Tracking' },
+            { src: '/playground/sample/occupancy.png', title: 'Occupancy' },
+          ].map((card, idx) => (
+            <Box key={idx} sx={{
+              borderRadius: 3,
+              px: 2,
+              py: 2,
+              background: 'linear-gradient(180deg, #ffffff, #f7fbf9)',
+              border: '1px solid rgba(0,0,0,0.08)',
+              boxShadow: '0 14px 32px rgba(0,0,0,0.10)',
+              transition: 'transform 220ms ease, box-shadow 220ms ease',
+              '&:hover': { transform: 'translateY(-4px)', boxShadow: '0 22px 44px rgba(0,0,0,0.12)' },
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center'
+            }}>
+              {/* Framed tall image */}
+              <Box sx={{
+                width: '82%',
+                maxWidth: 260,
+                borderRadius: 2,
+                p: 1.2,
+                background: '#eaf4ef',
+                border: '1px solid rgba(2,107,51,0.35)',
+                boxShadow: 'inset 0 0 0 2px rgba(2,107,51,0.12)'
+              }}>
+                <Box sx={{ position: 'relative', width: '100%', pt: '170%', borderRadius: 1.5, overflow: 'hidden', background: 'linear-gradient(180deg,#0b6a35 0%, #09532a 100%)' }}>
+                  <Box component="img" src={card.src} alt={card.title} sx={{
+                    position: 'absolute', inset: 0,
+                    width: '100%', height: '100%', objectFit: 'cover'
+                  }} />
+                </Box>
+              </Box>
+              {/* Pill label */}
+              <Box sx={{
+                mt: 1.25,
+                px: 2,
+                py: 0.6,
+                borderRadius: 999,
+                background: '#ffffff',
+                border: '1px solid rgba(0,0,0,0.10)',
+                boxShadow: '0 6px 16px rgba(0,0,0,0.08)',
+                fontWeight: 600,
+                color: '#0a3d2a',
+                fontSize: 11.5,
+              }}>
+                {card.title}
+              </Box>
+            </Box>
+          ))}
+        </Box>
+        <Box sx={{ display:'flex', justifyContent:'center' }}>
+          <Button variant="contained" color="success" onClick={() => {
+            try {
+              sessionStorage.setItem('openPreSignOnReturn','1');
+              sessionStorage.setItem('openPreSignStep','3');
+              sessionStorage.setItem('PG_TRIAL_MODE','1');
+              sessionStorage.setItem('PG_TRIAL_START', String(Date.now()));
+              sessionStorage.setItem('PG_TRIAL_ASK_COUNT', '0');
+              // Tag the current verified phone for per-number scoping
+              try {
+                const digits = (email || '').replace(/\D/g, '');
+                const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
+                const ccWithPlusBtn = `+${dial}`;
+                const nationalBtn = digits.startsWith(dial) ? digits.slice(dial.length) : digits;
+                if (nationalBtn) sessionStorage.setItem('PG_TRIAL_PHONE_KEY', `${ccWithPlusBtn}${nationalBtn}`);
+              } catch {}
+              // Force the Playground to randomize a video on first entry
+              sessionStorage.setItem('PG_TRIAL_FORCE_RANDOM','1');
+            } catch {}
+            // Count this Explore start against the limit
+            incExploreAttempts();
+            if (typeof onClose === 'function') onClose();
+            setShowExploreInfo(false);
+            navigate('/playground');
+          }} sx={{ mt:2.25, textTransform:'none', fontWeight:900, borderRadius:999, px:3.25, py:1.1, backgroundImage: 'linear-gradient(135deg,#026B33,#00b140)', boxShadow:'0 14px 30px rgba(0,177,64,0.28)', '&:hover': { backgroundImage: 'linear-gradient(135deg,#026B33,#00923a)' } }}>
+            Explore Now
+          </Button>
+        </Box>
+      </DialogContent>
+    </Dialog>
+    {/* Explore Limit Dialog */}
+    <Dialog
+      open={showLimitDialog}
+      onClose={() => setShowLimitDialog(false)}
+      fullWidth
+      maxWidth="sm"
+      TransitionComponent={Grow}
+      PaperProps={{ sx: { borderRadius: 3, overflow: 'hidden', background: 'linear-gradient(180deg,#ffffff,#f7fff9)', border: '1px solid rgba(0,177,64,0.14)' } }}
+      BackdropProps={{ sx: { background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(8px)' } }}
+    >
+      <DialogContent sx={{ p: 0 }}>
+        <Box sx={{ p: 2 }}>
+          <Box sx={{ display:'flex', alignItems:'center', gap:1.25, px:1.5, py:0.75, mx:'auto', mb:1, width:'fit-content', borderRadius:999, bgcolor:'rgba(0,177,64,0.08)', border:'1px solid rgba(0,177,64,0.25)', color:'#026B33', fontWeight:800 }}>
+            <Box component="img" src="/playground/shuttle.png" alt="Shuttlecock" sx={{ width:20, height:20 }} />
+            <span>SmartJournal Trial</span>
+          </Box>
+          <Box sx={{ textAlign:'center' }}>
+            <Box sx={{ fontSize:22, fontWeight:900, color:'#0a3d2a' }}>Reached Limit</Box>
+            <Box sx={{ color:'#2a473c', mt:0.5 }}>You have used 5 trial visits. Please Sign Up to explore more.</Box>
+          </Box>
+          <Divider sx={{ my:1.25 }} />
+          <Box sx={{ display:'flex', gap:1, justifyContent:'center', pb:0.5 }}>
+            <Button onClick={() => setShowLimitDialog(false)} sx={{ textTransform:'none', fontWeight:800, color:'#026B33' }}>Back</Button>
+            <Button
+              variant="contained"
+              color="success"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem('openPreSignOnReturn','1');
+                  sessionStorage.setItem('openPreSignStep','3');
+                } catch {}
+                if (typeof onClose === 'function') onClose();
+                setShowLimitDialog(false);
+                navigate('/signup');
+              }}
+              sx={{ textTransform:'none', fontWeight:900, borderRadius:2 }}
+            >
+              Sign Up
+            </Button>
+          </Box>
+        </Box>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }

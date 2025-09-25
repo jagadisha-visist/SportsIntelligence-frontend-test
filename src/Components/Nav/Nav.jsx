@@ -112,7 +112,17 @@ export default function Nav() {
   const handleLoginClick = (e) => {
     e.preventDefault();
     e.stopPropagation(); // Prevent event from bubbling up
-    if (isSignupRoute || isPlaygroundRoute) {
+    // If Explore Playground (trial) user on playground, go straight to Sign Up
+    try {
+      const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1';
+      if (!jwtToken && isPlaygroundRoute && isTrialExplore) {
+        sessionStorage.setItem('openPreSignOnReturn','1');
+        sessionStorage.setItem('openPreSignStep','3');
+        navigate('/signup');
+        return;
+      }
+    } catch {}
+    if (isSignupRoute) {
       // Do not open login dialog from Nav while signing up
       return;
     }
@@ -258,9 +268,14 @@ export default function Nav() {
             </div>
             <div className="profile-container" onClick={env === "standalone" ? chooseUsers : handleLoginClick} ref={profileRef} style={{ zIndex: 1000 }}>
               <LightTooltip title={
-                env === "standalone"
-                  ? (selectedRole || "Login")
-                  : (jwtToken && firstName ? firstName : "Login")
+                (() => {
+                  if (env === 'standalone') return (selectedRole || 'Login');
+                  try {
+                    const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1';
+                    if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up';
+                  } catch {}
+                  return (jwtToken && firstName ? firstName : 'Login');
+                })()
               } placement="bottom-end">
                 <div className="profile-info">
                   {profilePic ? (
@@ -273,7 +288,14 @@ export default function Nav() {
                   <div className="profile-text">
                     <div className="profile-name-wrapper">
                       <span className="profile-name">{
-                        env === "standalone" ? (selectedRole || "Login") : (jwtToken ? (firstName || "Account") : "Login")
+                        (() => {
+                          if (env === 'standalone') return (selectedRole || 'Login');
+                          try {
+                            const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1';
+                            if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up';
+                          } catch {}
+                          return (jwtToken ? (firstName || 'Account') : 'Login');
+                        })()
                       }</span>
                       {(jwtToken || env === "standalone") && (
                         <svg className="dropdown-arrow" width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -347,7 +369,7 @@ export default function Nav() {
             </Link>
           </div>
           <div className="profile-container" onClick={handleLoginClick} ref={profileRef} style={{ zIndex: 1000 }}>
-            <LightTooltip title={(jwtToken && firstName) ? firstName : "Login"} placement="bottom-end">
+            <LightTooltip title={(() => { try { const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1'; if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up'; } catch {} return ((jwtToken && firstName) ? firstName : 'Login'); })()} placement="bottom-end">
               <div className="profile-info">
                 {profilePic ? (
                   <Avatar src={profilePic} alt="Profile" sx={{ width: 30, height: 30 }} />
@@ -356,7 +378,7 @@ export default function Nav() {
                 )}
                 <div className="profile-text">
                   <div className="profile-name-wrapper">
-                    <span className="profile-name">{jwtToken ? (firstName || "Account") : "Login"}</span>
+                    <span className="profile-name">{(() => { try { const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1'; if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up'; } catch {} return (jwtToken ? (firstName || 'Account') : 'Login'); })()}</span>
                     {jwtToken && (
                       <svg className={`dropdown-arrow ${dropdownVisible ? 'active' : ''}`} width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M2 4L6 8L10 4" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
