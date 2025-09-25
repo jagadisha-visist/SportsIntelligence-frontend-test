@@ -2,7 +2,7 @@ import "./utils/videojsWarnings"; // Suppress VideoJS deprecation warnings - mus
 import "./App.scss";
 import Routers from "./Routes/Routes";
 import { useEffect } from "react";
-import { refreshToken, userLogout } from "./redux/network/userApi";
+import { refreshToken, userLogout, getUserProfile, getUserProfilePic } from "./redux/network/userApi";
 import { setAlertMessage, setAlertType } from "./redux/reducers/alertSlice";
 import { useDispatch } from "react-redux";
 import ReactGA from "react-ga4";
@@ -67,6 +67,14 @@ function App() {
   //   }
   //   return () => clearInterval(refreshedIntervalId);
   // }, [jwtToken]);
+
+  // Rehydrate user profile on app load/refresh if token exists (works on all routes including Playground)
+  useEffect(() => {
+    if (jwtToken) {
+      try { dispatch(getUserProfile(jwtToken)); } catch {}
+      try { dispatch(getUserProfilePic(jwtToken)); } catch {}
+    }
+  }, [jwtToken, dispatch]);
 
   return (
     <div className="App">

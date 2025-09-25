@@ -19,14 +19,17 @@
     "@testing-library/react": "^13.4.0",
     "@testing-library/user-event": "^13.5.0",
     "annotator": "^1.2.2",
+    "antd": "^5.27.1",
     "axios": "^1.6.8",
     "badhmintonweb": "file:",
+    "bootstrap": "^5.3.8",
     "dexie": "^4.0.4",
     "dexie-react-hooks": "^1.1.7",
     "email-validator": "^2.0.4",
     "emailjs-com": "^3.2.0",
     "env-cmd": "^10.1.0",
     "fabric": "^6.4.3",
+    "flag-icons": "^7.5.0",
     "fs": "^0.0.1-security",
     "fs-extra": "^11.2.0",
     "interactjs": "^1.10.27",
@@ -41,7 +44,9 @@
     "react-ga4": "^2.1.0",
     "react-icons": "^5.1.0",
     "react-konva": "^18.2.10",
+    "react-markdown": "^9.1.0",
     "react-phone-input-2": "^2.15.1",
+    "react-phone-number-input": "^3.4.12",
     "react-player": "^2.16.0",
     "react-redux": "^9.1.0",
     "react-resizable": "^3.0.5",
@@ -53,6 +58,7 @@
     "react-tooltip": "^5.28.0",
     "react-use-audio-recorder": "^0.4.1",
     "react-video-js-player": "^1.1.1",
+    "remark-gfm": "^4.0.1",
     "sass": "^1.72.0",
     "scss": "^0.2.4",
     "slick-carousel": "^1.8.1",
@@ -70,22 +76,14 @@
   "scripts": {
     "start:standalone": "env-cmd -f .env.standalone react-scripts start",
     "build:standalone": "env-cmd -f .env.standalone react-scripts build",
-    
     "start:local": "env-cmd -f .env.local react-scripts start",
     "build:local": "env-cmd -f .env.local react-scripts build",
-
-    
     "start:poc": "env-cmd -f .env.poc react-scripts start",
     "build:poc": "env-cmd -f .env.poc react-scripts build",
-
-    
     "start:staging": "env-cmd -f .env.staging react-scripts start",
     "build:staging": "env-cmd -f .env.staging react-scripts build",
-
-    
     "start:production": "env-cmd -f .env.production react-scripts start",
     "build:production": "env-cmd -f .env.production react-scripts build"
-
   },
   "eslintConfig": {
     "extends": [

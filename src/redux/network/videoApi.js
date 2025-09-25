@@ -1,3 +1,4 @@
+import { classRegistry } from "fabric";
 import { DELETE_GAME_POST, GET_VIDEO_UPLOAD_QUOTA, GET_FETCH_GAME_POST_FILE, GET_FETCH_REVIEW_POST_FILE, GET_POST_CONTENT, GET_VIDEO_STANDALONE, LOGIN_REDIRECT, MARK_FAV_GAME_POST, POST_ALL_POST_COUNT, POST_LIST_POST } from "../../config/endpoints";
 
 import { setIsLoginDialog } from "../reducers/loginSlice";
@@ -7,7 +8,7 @@ const env = process.env.REACT_APP_ENV;
 export const getAllPostCounts = (jwtToken, formData) => {
     return dispatch => {
         dispatch(isStarted_GetVideosCount());
-        let apiUrl = new URL(POST_LIST_POST); // Use the same endpoint as getVideos
+        let apiUrl = new URL(POST_ALL_POST_COUNT); // Use the same endpoint as getVideos
 
         fetch(apiUrl, {
             method: "POST",
@@ -18,12 +19,20 @@ export const getAllPostCounts = (jwtToken, formData) => {
             body: JSON.stringify(formData)
         })
         .then(res => res.json())
+
         .then(response => {
             if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
                 throw new Error('Server error: ' + response.message);
             }
             // Extract the count
-            const count = response.data.totalNumberOfRecords;
+            const count = response.data.count;
+            console.log("🔢 Count API Response:", {
+                code: response.code,
+                message: response.message,
+                count: count,
+                responseData: response.data,
+                formData: formData
+            });
             dispatch(success_GetVideosCount(count));
         })
         .catch(error => {
@@ -58,8 +67,12 @@ export const getVideos = (jwtToken, formData) => {
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
+                        const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                        if (isPlayground) {
+                            // Suppress redirect on public route; keep auth state intact
+                            return Promise.reject(new Error('Unauthorized on public route'));
+                        }
                         window.location = LOGIN_REDIRECT;
-                        localStorage.clear()
                         dispatch(setIsLoginDialog(true))
                     } else {
                         throw new Error(res.statusText || "Something went wrong");
@@ -72,6 +85,23 @@ export const getVideos = (jwtToken, formData) => {
                 if (!response || !response.hasOwnProperty('code') || response.code !== 200) {
                     throw new Error('Server error: ' + response.message);
                 }
+                
+                // Debug the response data
+                console.log("🔍 API Response Debug:", {
+                    code: response.code,
+                    message: response.message,
+                    totalNumberOfRecords: response.data?.totalNumberOfRecords,
+                    searchResultsLength: response.data?.searchResults?.length || 0,
+                    hasSearchResults: !!response.data?.searchResults,
+                    searchResultsSample: response.data?.searchResults?.slice(0, 2) || [],
+                    formData: formData
+                });
+                
+                if (response.data?.totalNumberOfRecords > 0 && (!response.data?.searchResults || response.data.searchResults.length === 0)) {
+                    console.warn("⚠️ API returned empty searchResults despite totalNumberOfRecords > 0");
+                    console.warn("This might indicate a pagination or filtering issue");
+                }
+                
                 dispatch(success_GetVideo(response.data));
             })
             .catch(error => {
@@ -100,6 +130,11 @@ export const getUpdatedVideos = (jwtToken, formData) => {
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
+                        const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                        if (isPlayground) {
+                            // Suppress redirect on public route; keep auth state intact
+                            return Promise.reject(new Error('Unauthorized on public route'));
+                        }
                         window.location = LOGIN_REDIRECT;
                         localStorage.clear()
                         dispatch(setIsLoginDialog(true))
@@ -173,10 +208,14 @@ export function getFetchPostContent(jwtToken, postId) {
 
             if (!response.ok) {
                 if (response.status === 401) {
-                    //Anauthorized user
+                    // Unauthorized user
+                    const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
+                    if (isPlayground) {
+                        // Suppress redirect on public route; keep auth state intact
+                        throw new Error('Unauthorized on public route');
+                    }
                     window.location = LOGIN_REDIRECT;
                     dispatch(setIsLoginDialog(true))
-                    localStorage.clear();
                     return;
                 }
 

@@ -1,65 +1,639 @@
 @import '../../SCSS/variables';
 
+// Hero background wrapper with ultra-HD badminton image
+.signup-hero {
+    position: relative;
+    min-height: 94vh;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(360px, 520px) 1fr;
+    gap: 0;
+    // background image is set inline in JSX to avoid loader resolution issues
+    // background-image: url('/assets/visistbg.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+/* Extra small phones */
+@media screen and (max-width: 380px) {
+    .personalDetails_con {
+        max-width: 320px;
+        padding: 1.2rem 0.5rem;
+
+        .heading { font-size: 1.1rem; }
+
+        .content_con {
+            margin-top: 0.8rem;
+
+            .content_box { padding: 0.6rem; }
+
+            .input-field-cont {
+                label { font-size: 8px; }
+                input, select { padding: 0.35rem 0.55rem; font-size: 8px; }
+
+                .custom-phone-input {
+                    .phone-input { font-size: 13px; padding: 0.35rem 0.55rem; }
+                }
+
+                .button-container {
+                    margin-top: 12px;
+                    button { font-size: 16px; padding: 0.16rem 1.2rem; }
+                }
+            }
+        }
+    }
+}
+
+/* Responsive overrides — desktop (>1200px) remains unchanged */
+@media (max-width: 1199px) {
+  .signup-hero {
+    grid-template-columns: 1fr; /* collapse side column */
+    justify-items: center; /* center children horizontally */
+    align-items: start;
+  }
+  .glass-panel {
+    margin: 2.5rem auto 1.25rem auto !important; /* exactly centered */
+    justify-self: center;
+  }
+  .personalDetails_con {
+    max-width: 680px;
+    margin: 0 auto; /* centered */
+  }
+}
+
+@media (max-width: 991px) {
+  .glass-panel { margin: 2rem auto 1rem auto !important; justify-self: center; }
+  .personalDetails_con {
+    max-width: 560px;
+    .heading { font-size: 1.4rem; }
+  }
+  .welcome { font-size: 1.3rem; }
+}
+
+@media (max-width: 767px) {
+  .glass-panel { margin: 1.5rem auto 0.9rem auto !important; justify-self: center; }
+  .personalDetails_con {
+    max-width: 520px;
+    padding: 0.8rem;
+  }
+  .welcome { font-size: 1.15rem; gap: 6px; }
+}
+
+@media (max-width: 480px) {
+  .glass-panel { margin: 1.25rem auto 0.8rem auto !important; justify-self: center; }
+  .personalDetails_con { max-width: 100%; padding: 0.7rem; }
+  .welcome { font-size: 1.05rem; }
+}
+
+// Hard override: ensure single column across all breakpoints
+.personalDetails_con .content_con .content_box .personal-fields-container {
+  grid-template-columns: 1fr !important;
+}
+
+// Frosted glass panel on the left
+.glass-panel {
+    backdrop-filter: blur(12px) saturate(110%);
+    -webkit-backdrop-filter: blur(12px) saturate(110%);
+    background: rgba(255, 255, 255, 0);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 16px;
+    box-shadow: 0 12px 36px rgba(0,0,0,0.18);
+    margin: 2.5rem 1rem 1rem 6rem;
+    align-self: start;
+}
+
+.hero-spacer { /* ensures image remains dominant on wide screens */
+    display: block;
+}
+
+// Panel header with welcome and progress steps
+.panel-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+    text-align: center;
+}
+
+.welcome {
+    color: #fefefe;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+    text-align: center;
+    font-size: 1.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    
+    .wave {
+        display: inline-block;
+        transform-origin: 70% 70%;
+        animation: wave-hand 2.2s ease-in-out 0.2s infinite;
+        filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+    }
+    
+    .welcome-text {
+        background: linear-gradient(90deg, #ffffff, #d8ffe7);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        animation: shimmer 2.8s linear infinite;
+        text-shadow: 0 1px 12px rgba(0, 177, 64, 0.12);
+        white-space: nowrap;
+        font-size: 1.1rem;
+        line-height: 1.1;
+    }
+}
+
+@keyframes wave-hand {
+  0% { transform: rotate(0deg); }
+  10% { transform: rotate(16deg); }
+  20% { transform: rotate(-8deg); }
+  30% { transform: rotate(14deg); }
+  40% { transform: rotate(-4deg); }
+  50% { transform: rotate(10deg); }
+  60%, 100% { transform: rotate(0deg); }
+}
+
+@keyframes shimmer {
+  0% { filter: brightness(1); }
+  50% { filter: brightness(1.15); }
+  100% { filter: brightness(1); }
+}
+
+.progress-steps {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0.25rem;
+
+    .step {
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(255,255,255,0.55);
+        border: 1px solid rgba(0,0,0,0.06);
+        font-size: 12px;
+        font-weight: 700;
+        color: #0a3d2a;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        &.active {
+            background: linear-gradient(135deg, #006400, #00b140);
+            color: #fff;
+            border-color: transparent;
+        }
+    }
+    .connector {
+        flex: 0 0 24px;
+        height: 2px;
+        background: linear-gradient(90deg, rgba(0,100,0,0.4), rgba(0,177,64,0.7));
+        border-radius: 2px;
+    }
+}
+
+// Gender toggle buttons
+.gender-toggle {
+    display: inline-flex;
+    gap: 6px;
+    .gender-btn {
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(0,0,0,0.08);
+        background: rgba(255,255,255,0.7);
+        font-weight: 600;
+        font-size: 10px;
+        color: #0f5132;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+        &:hover { transform: translateY(-1px); }
+        &.active {
+            background: linear-gradient(135deg, rgba(0,100,0,0.12), rgba(0,177,64,0.18));
+            border-color: rgba(0,177,64,0.5);
+            box-shadow: 0 0 0 3px rgba(0,177,64,0.18);
+        }
+    }
+}
+
+// Responsive: collapse to single column on smaller screens
+@media (max-width: 900px) {
+  .personalDetails_con {
+    .content_con {
+      .content_box {
+        .personal-fields-container {
+          grid-template-columns: 1fr;
+        }
+      }
+    }
+  }
+}
+
+// Gradient primary button with ripple
+.gradient-btn {
+    position: relative;
+    overflow: hidden;
+    background-image: linear-gradient(135deg, #006400, #00b140) !important;
+    color: #fff !important;
+    transform: translateZ(0);
+    transition: transform 0.15s ease, box-shadow 0.2s ease;
+    box-shadow: 0 10px 20px rgba(0, 177, 64, 0.25);
+    &:hover {
+        transform: translateY(-2px) scale(1.02);
+        box-shadow: 0 12px 24px rgba(0, 177, 64, 0.32);
+    }
+    &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 0;
+        height: 0;
+        background: radial-gradient(circle, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 60%);
+        transform: translate(-50%, -50%);
+        transition: width 0.45s ease, height 0.45s ease;
+        pointer-events: none;
+    }
+    &:active::after {
+        width: 300px;
+        height: 300px;
+    }
+}
+
+// Global styles for PhoneInput component
+.PhoneInput {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid #e1e5e9;
+    border-radius: 10px;
+    background-color: #ffffff;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    position: relative;
+    
+    &:hover {
+        border-color: #c7d1d9;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+    
+    &:focus-within {
+        border-color: $cta_color;
+        box-shadow: 0 0 0 2px rgba($cta_color, 0.12);
+    }
+    
+    &.error {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.12);
+        
+        &:focus-within {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.2);
+        }
+    }
+    
+    .PhoneInputCountry {
+        display: flex;
+        align-items: center;
+        margin-right: 0.5rem;
+        cursor: pointer;
+        padding: 0.5rem;
+        border-radius: 6px 0 0 6px;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        min-width: 60px;
+        
+        &:hover {
+            background-color: #f8f9fa;
+        }
+        
+        &:active {
+            background-color: #e9ecef;
+            transform: scale(0.96);
+        }
+        
+        .PhoneInputCountryIcon {
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 3px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+        
+        .PhoneInputCountrySelectArrow {
+            margin-left: 0.5rem;
+            border-left: 0.2rem solid transparent;
+            border-right: 0.2rem solid transparent;
+            border-top: 0.2rem solid #6c757d;
+            transition: transform 0.2s ease;
+        }
+        
+        &:hover .PhoneInputCountrySelectArrow {
+            transform: rotate(180deg);
+            border-top-color: #495057;
+        }
+    }
+    
+    .PhoneInputInput {
+        flex: 1;
+        padding: 0.625rem 0.875rem;
+        outline: none;
+        border: none;
+        border-radius: 0 10px 10px 0;
+        text-align: start;
+        font-size: 20px;
+        color: $black_text_color;
+        font-weight: 500;
+        cursor: text;
+        transition: all 0.2s ease;
+        background: transparent;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        
+        &:focus {
+            background-color: rgba($secondary_color, 0.02);
+        }
+        
+        &::placeholder {
+            color: #adb5bd;
+            font-size: 16px;
+            font-weight: 400;
+        }
+        
+        &::-webkit-input-placeholder {
+            color: #adb5bd;
+            font-size: 16px;
+            font-weight: 400;
+        }
+    }
+}
+
+// Country dropdown styles
+.PhoneInputCountrySelect {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 1000;
+    background: #ffffff;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.08);
+    max-height: 280px;
+    overflow-y: auto;
+    min-width: 240px;
+    max-width: 280px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    animation: dropdownSlideIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    
+    &::-webkit-scrollbar {
+        width: 4px;
+    }
+    
+    &::-webkit-scrollbar-track {
+        background: #f8f9fa;
+        border-radius: 2px;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+        background: #dee2e6;
+        border-radius: 2px;
+        
+        &:hover {
+            background: #adb5bd;
+        }
+    }
+    
+    .PhoneInputCountryOption {
+        display: flex;
+        align-items: center;
+        padding: 0.625rem 0.875rem;
+        cursor: pointer;
+        transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        border-bottom: 1px solid #f8f9fa;
+        
+        &:last-child {
+            border-bottom: none;
+        }
+        
+        &:hover {
+            background-color: #f8f9fa;
+        }
+        
+        &:active {
+            background-color: #e9ecef;
+        }
+        
+        .PhoneInputCountryIcon {
+            width: 1.25rem;
+            height: 1.25rem;
+            margin-right: 0.75rem;
+            border-radius: 3px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+        
+        .PhoneInputCountryName {
+            font-size: 13px;
+            color: #212529;
+            margin-right: 0.5rem;
+            font-weight: 500;
+            flex: 1;
+            white-space: nowrap;
+        }
+        
+        .PhoneInputCountryCallingCode {
+            font-size: 13px;
+            color: #6c757d;
+            font-weight: 600;
+            font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+        }
+    }
+}
+
+// Dropdown animation
+@keyframes dropdownSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
 .personalDetails_con {
     width: 100%;
-    padding: 2rem 3rem;
+    max-width: 560px;
+    padding: 1rem;
 
     .heading {
         text-transform: uppercase;
-        font-size: 5rem;
+        font-size: 1.6rem;
         font-weight: 800;
-        color: $cta_color;
+        color: #0a3d2a;
+        letter-spacing: -0.02em;
     }
 
     .content_con {
         width: 100%;
-        margin-top: 1.5rem;
+        margin-top: 0.6rem;
 
         .content_box {
-            border: 1px solid $cta_color;
-            padding: 2rem;
-            border-radius: 15px;
-            box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.1), 3px 2px 13px rgba(0, 0, 0, 0.1);
-            margin-bottom: 2rem;
+            border: 1px solid rgba(255,255,255,0.30);
+            background: rgba(255, 255, 255, 0);
+            padding: 0.6rem;
+            border-radius: 14px;
+            margin-bottom: 0.45rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
 
             .personal-fields-container {
                 display: grid;
-                grid-template-columns: repeat(2, 1fr);
-                margin-top: 2rem;
+                grid-template-columns: 1fr;
+                margin-top: 0.15rem;
+            }
+
+            /* Role field: label left, chips right (single row) */
+            .input-field-cont.role-field {
+                flex-direction: row !important;
+                align-items: center;
+                justify-content: flex-start;
+                margin: 0 0 0.5rem 1rem; /* reduced top/bottom spacing */
+
+                label {
+                    display: inline-block !important;
+                    margin: 0 10px 0 10px;
+                    color: #ffffff;
+                    font-weight: 700;
+                    font-size: 17px;
+                }
+
+                .role-toggle {
+                    display: inline-flex;
+                    flex-wrap: nowrap;
+                }
+
+                .role-btn {
+                    position: relative;
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px; /* space between circle and text */
+                    padding: 4px 8px; /* slightly smaller */
+                    border: none;
+                    background: transparent;
+                    color: #ffffff;
+                    font-weight: 700;
+                    font-size: 12px; /* label size slightly smaller */
+                    cursor: pointer;
+                    transition: transform 0.12s ease, filter 0.2s ease;
+                    /* circular green ring on the left */
+                    &::before {
+                        content: '';
+                        width: 18px; /* smaller circle */
+                        height: 18px;
+                        border-radius: 50%;
+                        background: #ffffff; /* empty state pure white */
+                        box-shadow: inset 0 0 0 2px #e1e5e9, 0 1px 3px rgba(0,0,0,0.08); /* light grey ring */
+                        display: inline-block;
+                    }
+                    &:hover { transform: translateY(-1px); filter: brightness(1.05); }
+                    &.active::before {
+                        box-shadow: inset 0 0 0 4px #00b140, 0 0 8px rgba(0,177,64,0.25);
+                        background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f7fff9 80%, #effff4 100%);
+                    }
+                }
+            }
+
+            /* Ensure Gender row stays in a single line (override generic column layout) */
+            .input-field-cont.gender-field {
+                flex-direction: row !important;
+                align-items: center;
+                justify-content: flex-start;
+                gap: 0.5rem;
+            }
+            .input-field-cont.gender-field label {
+                display: inline-block !important;
+                margin: 0px 0px 0px 10px;
+                color: #ffffff;
+                font-weight: 700;
+                font-size: 17px;
+            }
+            .input-field-cont.gender-field .gender-toggle {
+                display: inline-flex;
+                gap: 6px;
+                flex-wrap: nowrap;
+            }
+
+            // Gender field: label left, chips right (single row)
+            .gender-field {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.5rem;
+                
+                label {
+                    display: inline-block !important; // override global hidden label
+                    color: #0a3d2a;
+                    font-weight: 700;
+                    font-size: 0.9rem;
+                    margin: 0;
+                    min-width: 72px;
+                    text-align: left;
+                }
+                .gender-toggle { flex-wrap: nowrap; }
             }
 
             .input-field-cont {
+                position: relative;
                 display: flex;
                 flex-direction: column;
-                gap: 0.6rem;
-                margin-inline: 1rem;
-                margin-bottom: 1.2rem;
+                gap: 0.15rem;
+                margin: 0 0.1rem;
 
-                label {
-                    font-weight: bolder;
-                    margin-bottom: 10px;
-                    font-size: 20px;
-                    font-weight: 700;
-                    cursor: pointer;
-                    color: $cta_color;
-                }
+                // Labels are kept for accessibility but visually hidden
+                label { display: none; }
                 p.error-message{
-                    color: red;
+                    color: #dc3545;
+                    font-size: 12px;
+                    font-weight: 500;
+                    margin: 0;
+                    padding: 0;
+                    background: none;
+                    border: none;
                 }
                 input,
                 select {
-                    padding: 0.5rem 1rem;
+                    padding: 0 10px;
                     outline: none;
-                    border-radius: 10px;
-                    border: 1px solid grey;
+                    border-radius: 8px;
+                    border: 1px solid rgba(0,0,0,0.08);
                     text-align: start;
-                    font-size: 24px;
-                    color: $black_text_color;
+                    font-size: 15px;
+                    line-height: 1.2;
+                    color: #0b2a1e;
                     font-weight: 500;
-                    cursor: pointer;
+                    cursor: text;
                     width: 100%;
+                    height: 34px;
+                    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+                    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                    background: rgba(255,255,255,0.8);
+                    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+                    
+                    &:hover {
+                        border-color: rgba(0,0,0,0.14);
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+                    }
+                    
                     &:focus {
-                        background-color: $secondary_color;
+                        background: rgba(255,255,255,0.95);
+                        border-color: rgba(0,177,64,0.5);
+                        box-shadow: 0 0 0 2px rgba(0,177,64,0.16);
+                    }
+                
+                    &::placeholder {
+                        color: #828c9a;
+                        font-weight: 400;
+                        font-size: 17px;
                     }
                 }
 
@@ -69,7 +643,10 @@
             .mobile-number-field-con {
                 background-color: $white;
                 display: flex;
+                align-items: center;
+                gap: 0.35rem;
                 border-radius: 10px;
+                height: 34px;
 
                 select,
                 input {
@@ -83,16 +660,83 @@
                     }
                 }
 
-
+                // Custom styles for PhoneInput component
+                .phone-input-field {
+                    width: 100%;
+                
+                    .PhoneInputCountry {
+                        margin-right: 0.5rem;
+                    
+                        .PhoneInputCountryIcon {
+                            width: 1.5rem;
+                            height: 1.5rem;
+                            border-radius: 2px;
+                            overflow: hidden;
+                        }
+                    
+                        .PhoneInputCountrySelectArrow {
+                            margin-left: 0.5rem;
+                            border-left: 0.3rem solid transparent;
+                            border-right: 0.3rem solid transparent;
+                            border-top: 0.3rem solid #666;
+                        }
+                    }
+                    
+                    .PhoneInputInput {
+                        padding: 0.35rem 0.6rem;
+                        outline: none;
+                        border-radius: 8px;
+                        border: 1px solid grey;
+                        text-align: start;
+                        font-size: 11.5px;
+                        color: $black_text_color;
+                        font-weight: 500;
+                        cursor: pointer;
+                        width: 100%;
+                        height: 34px;
+                        
+                        &:focus {
+                            background-color: $secondary_color;
+                        }
+                    }
+                }
+            }
+            
+            // Help text styles
+            .phone-help-text {
+                display: block;
+                margin-top: 0.375rem;
+                margin-left: 0.5rem;
+                font-size: 12px;
+                color: #6c757d;
+                font-style: normal;
+                font-weight: 400;
+                line-height: 1.3;
+                transition: color 0.2s ease;
+                
+                &:hover {
+                    color: #495057;
+                }
+            }
+            
+            // Simple error message styling
+            .error-message {
+                color: #dc3545;
+                font-size: 12px;
+                font-weight: 500;
+                margin: 0;
+                padding: 0;
+                background: none;
+                border: none;
+                box-shadow: none;
             }
 
             .button-container {
                 display: flex;
                 justify-content: center;
                 align-items: center;
-                width: 50%;
-                margin-left: 25%;
-                margin-top: 20px;
+                width: 100%;
+                margin: 4px 0 0;
                 // .otpBtn {
                 //     background-color: $cta_color;
                 //     // padding: 1rem;
@@ -119,26 +763,13 @@
                 //     }
                 //   }
                 button {
-                    width: 300px; /* Adjust as needed */
-                    padding: 0.5rem 3rem;
-                    background-color: $primary_color !important; /* Ensure this variable is defined */
-                    color: $white; /* Set text color explicitly */
-                    border: none; /* Remove default border if needed */
-                    border-radius: 5px;
-                    // border: 1px solid $white;
-                    font-size: 24px;
-                    font-weight: 700;
-                    text-align: center;
-                    box-shadow: none;
-                    background-image: none;
-
-                    &:hover {
-                      transition: all 0.1s ease-in 0.1s;
-                      background-color: $white !important;
-                      color: $cta_color;
-                      border: 1px solid $cta_color;
-                      }
-                     
+                    width: 100%;
+                    padding: 0.55rem 1.1rem;
+                    border: none;
+                    border-radius: 12px;
+                    font-size: 14px;
+                    font-weight: 800;
+                    letter-spacing: 0.3px;
                 }
               
             }
@@ -166,7 +797,7 @@
 
                 .personal-fields-container {
                     grid-template-columns: repeat(2, 1fr);
-                    margin-top: 2rem;
+                    margin-top: 0;
                 }
 
                 .input-field-cont {
@@ -192,490 +823,12 @@
                             background-color: $secondary_color;
                         }
                     }
-
-                }
-
-                .mobile-number-field-con {
-
-                    select,
-                    input {
-                        box-shadow: 0px 0px 0px;
-                        cursor: pointer;
-                        width: 100%; 
-
-                        &:hover {
-                            cursor: auto;
-                        }
-                    }
-
-
-                }
-
-                .button-container {
-                    display: flex;
-  justify-content: center;
-  align-items: center;
-
-                    button {
-                        width: 100%; /* Adjust as needed */
-                        padding: 0.5rem 3rem;
-                        background-color: $primary_color !important; /* Ensure this variable is defined */
-                        color: $white; /* Set text color explicitly */
-                        border: none; /* Remove default border if needed */
-                        border-radius: 5px;
-                        font-size: 24px;
-                        font-weight: 700;
-                        text-align: center;
-                        box-shadow: none;
-                        &:hover {
-                            transition: all 0.1s ease-in 0.1s;
-                            background-color: $white !important;
-                            color: $cta_color;
-                            border: 1px solid $cta_color;
-                            }
-      
-                    }
                 }
             }
         }
     }
 }
-
-@media screen and (max-width: 1199px) {
-    .personalDetails_con {
-        width: 100%;
-        padding: 1rem 2.5rem;
-
-        .heading {
-            font-size: 3.8rem;
-        }
-
-        .content_con {
-            margin-top: 1.5rem;
-
-            .content_box {
-                padding: 1.5rem;
-                margin-bottom: 2rem;
-
-                .personal-fields-container {
-                    grid-template-columns: repeat(2, 1fr);
-                    margin-top: 2rem;
-                }
-
-                .input-field-cont {
-                    flex-direction: column;
-                    gap: 0.4rem;
-                    margin-inline: 1rem;
-                    margin-bottom: 1.2rem;
-
-                    label {
-                        font-weight: bolder;
-                        margin-bottom: 5px;
-                        font-size: 18px;
-                    }
-
-                    input,
-                    select {
-                        padding: 0.5rem 1rem;
-                        border-radius: 10px;
-                        text-align: start;
-                        font-size: 18px;
-
-                        &:focus {
-                            background-color: $secondary_color;
-                        }
-                    }
-
-                }
-
-                .mobile-number-field-con {
-
-                    select,
-                    input {
-                        box-shadow: 0px 0px 0px;
-                        cursor: pointer;
-
-                        &:hover {
-                            cursor: auto;
-                        }
-                    }
-
-
-                }
-
-                .button-container {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-
-                    button {
-                        width: 100%; /* Adjust as needed */
-                        padding: 0.5rem 3rem;
-                        background-color: $primary_color !important; /* Ensure this variable is defined */
-                        color: $white; /* Set text color explicitly */
-                        border: none; /* Remove default border if needed */
-                        border-radius: 5px;
-                        font-size: 24px;
-                        font-weight: 700;
-                        text-align: center;
-                        box-shadow: none;
-                        &:hover {
-                            transition: all 0.1s ease-in 0.1s;
-                            background-color: $white !important;
-                            color: $cta_color;
-                            border: 1px solid $cta_color;
-                            }
-      
-                    }
-                }
-            }
-        }
-    }
-}
-
-@media screen and (max-width: 991px) {
-    .personalDetails_con {
-        width: 100%;
-        padding: 1rem 1.2rem;
-
-        .heading {
-            font-size: 3rem;
-        }
-
-        .content_con {
-            margin-top: 1.5rem;
-
-            .content_box {
-                padding: 1rem;
-                margin-bottom: 2rem;
-
-                .personal-fields-container {
-                    grid-template-columns: repeat(2, 1fr);
-                    margin-top: 2rem;
-                }
-
-                .input-field-cont {
-                    flex-direction: column;
-                    gap: 0.2rem;
-                    margin-inline: 0.5rem;
-                    margin-bottom: 1.2rem;
-
-                    label {
-                        font-weight: bolder;
-                        margin-bottom: 5px;
-                        font-size: 14px;
-                    }
-
-                    input,
-                    select {
-                        padding: 0.5rem 0.8rem;
-                        border-radius: 10px;
-                        text-align: start;
-                        font-size: 14px;
-
-                        &:focus {
-                            background-color: $secondary_color;
-                        }
-                    }
-
-                }
-
-                .mobile-number-field-con {
-
-                    select,
-                    input {
-                        box-shadow: 0px 0px 0px;
-                        cursor: pointer;
-
-                        &:hover {
-                            cursor: auto;
-                        }
-                    }
-
-
-                }
-
-                .button-container {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-
-                    button {
-                        width: 100%; /* Adjust as needed */
-                        padding: 0.5rem 3rem;
-                        background-color: $primary_color !important; /* Ensure this variable is defined */
-                        color: $white; /* Set text color explicitly */
-                        border: none; /* Remove default border if needed */
-                        border-radius: 5px;
-                        font-size: 24px;
-                        font-weight: 700;
-                        text-align: center;
-                        box-shadow: none;
-
-                        &:hover {
-                            transition: all 0.1s ease-in 0.1s;
-                            background-color: $white !important;
-                            color: $cta_color;
-                            border: 1px solid $cta_color;
-                            }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@media screen and (max-width: 767px) {
-    .personalDetails_con {
-        width: 100%;
-        padding: 3rem 1rem;
-
-        .heading {
-            font-size: 2.5rem;
-        }
-
-        .content_con {
-            margin-top: 1.5rem;
-
-            .content_box {
-                padding: 0.8rem;
-                margin-bottom: 1.5rem;
-
-                .personal-fields-container {
-                    grid-template-columns: repeat(2, 1fr);
-                    margin-top: 1rem;
-                }
-
-                .input-field-cont {
-                    flex-direction: column;
-                    gap: 0.1rem;
-                    margin-inline: 0.2rem;
-                    margin-bottom: 1rem;
-
-                    label {
-                        font-weight: bolder;
-                        margin-bottom: 5px;
-                        font-size: 12px;
-                    }
-
-                    input,
-                    select {
-                        padding: 0.5rem 0.8rem;
-                        border-radius: 10px;
-                        text-align: start;
-                        font-size: 12px;
-
-                        &:focus {
-                            background-color: $secondary_color;
-                        }
-                    }
-
-                }
-
-                .mobile-number-field-con {
-
-                    select,
-                    input {
-                        box-shadow: 0px 0px 0px;
-                        cursor: pointer;
-
-                        &:hover {
-                            cursor: auto;
-                        }
-                    }
-
-
-                }
-            }
-        }
-    }
-}
-
-@media screen and (max-width: 640px) {
-    .personalDetails_con {
-        width: 100%;
-        padding: 2rem 0.8rem;
-
-        .heading {
-            font-size: 2.1rem;
-        }
-
-        .content_con {
-            margin-top: 1.2rem;
-
-            .content_box {
-                padding: 1rem;
-                margin-bottom: 1.2rem;
-
-                .personal-fields-container {
-                    grid-template-columns: repeat(1, 1fr);
-                    margin-top: 1rem;
-                }
-
-                .input-field-cont {
-                    flex-direction: column;
-                    gap: 0.1rem;
-                    margin-inline: 0.2rem;
-                    margin-bottom: 1rem;
-
-                    label {
-                        font-weight: bolder;
-                        margin-bottom: 5px;
-                        font-size: 11px;
-                    }
-
-                    input,
-                    select {
-                        padding: 0.5rem 0.8rem;
-                        border-radius: 10px;
-                        text-align: start;
-                        font-size: 11px;
-
-                        &:focus {
-                            background-color: $secondary_color;
-                        }
-                    }
-
-
-                }
-
-                .mobile-number-field-con {
-
-                    select,
-                    input {
-                        box-shadow: 0px 0px 0px;
-                        cursor: pointer;
-
-                        &:hover {
-                            cursor: auto;
-                        }
-                    }
-
-
-
-                }
-
-                .button-container {
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-
-                    button {
-                        width: 100%; /* Adjust as needed */
-                        padding: 0.2rem 1.8rem;
-                        background-color: $primary_color !important; /* Ensure this variable is defined */
-                        color: $white; /* Set text color explicitly */
-                        border: none; /* Remove default border if needed */
-                        border-radius: 5px;
-                        font-size: 24px;
-                        font-weight: 700;
-                        text-align: center;
-                        box-shadow: none;
-
-                        &:hover {
-                            transition: all 0.1s ease-in 0.1s;
-                            background-color: $white !important;
-                            color: $cta_color;
-                            border: 1px solid $cta_color;
-                            }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@media screen and (max-width: 500px) {
-    .personalDetails_con {
-        width: 100%;
-        padding: 2rem 0.5rem;
-
-        .heading {
-            font-size: 1.4rem;
-        }
-
-        .content_con {
-            margin-top: 1rem;
-
-            .content_box {
-                padding: 1rem;
-                margin-bottom: 1.2rem;
-                .personal-fields-container {
-                    grid-template-columns: repeat(1, 1fr);
-                    margin-top: 0.8rem;
-                }
-
-                .input-field-cont {
-                    flex-direction: column;
-                    gap: 0.1rem;
-                    margin-inline: 0.2rem;
-                    margin-bottom: 0.8rem;
-
-                    label {
-                        font-weight: bolder;
-                        margin-bottom: 5px;
-                        font-size: 8px;
-                    }
-
-                    input,
-                    select {
-                        padding: 0.5rem 0.8rem;
-                        border-radius: 10px;
-                        text-align: start;
-                        font-size: 8px;
-
-                        &:focus {
-                            background-color: $secondary_color;
-                        }
-                    }
-                    .button-container {
-                        display: flex;
-                        justify-content: center;
-                        align-items: center;
-                        width: 50%;
-                        margin-left: 30%;
-                        margin-top: 20px;
-                        button {
-                        //    width: 200px;
-                            padding: 0.2rem 1.8rem;
-                            background-color: $primary_color !important; /* Ensure this variable is defined */
-                            color: $white; /* Set text color explicitly */
-                            border: none; /* Remove default border if needed */
-                            border-radius: 5px;
-                            font-size: 24px;
-                            font-weight: 700;
-                            text-align: center;
-                            box-shadow: none;
-    
-                            &:hover {
-                                transition: all 0.1s ease-in 0.1s;
-                                background-color: $white !important;
-                                color: $cta_color;
-                                border: 1px solid $cta_color;
-                                }
-                        }
-                    }
-
-                }
-
-                .mobile-number-field-con {
-
-                    select,
-                    input {
-                        box-shadow: 0px 0px 0px;
-                        cursor: pointer;
-
-                        &:hover {
-                            cursor: auto;
-                        }
-                    }
-
-
-                }
-            }
-        }
-    }
-}
+ 
 
 //otp
 .header-section {
@@ -790,3 +943,329 @@
         }
       }
 }
+
+// Custom Phone Input Styles
+.custom-phone-input {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid #e1e5e9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+    height: 38px;
+    
+    .country-selector {
+        position: relative;
+        min-width: 90px;
+        max-width: 90px;
+        height: 100%;
+        cursor: pointer;
+        user-select: none;
+        border-right: 1px solid #e1e5e9;
+        
+        .selected-country {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0 0.6rem;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            transition: all 0.2s ease;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            
+            &:hover {
+                border-color: #c7d1d9;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+            }
+            
+            .country-flag {
+                font-size: 1rem;
+                line-height: 1;
+                min-width: 1rem;
+                display: inline-block;
+                text-align: center;
+                width: 1.15rem;
+                height: 1.15rem;
+                vertical-align: middle;
+                filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+                
+                // Flag-icons CSS classes
+                &.fi {
+                    background-size: contain;
+                    background-position: center;
+                    background-repeat: no-repeat;
+                    border-radius: 2px;
+                    overflow: hidden;
+                }
+            }
+            
+            .country-code {
+                font-size: 12px;
+                font-weight: 500;
+                color: #495057;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            
+            .country-arrow {
+                margin-left: auto;
+                color: #6c757d;
+                font-size: 10px;
+                transition: transform 0.2s ease;
+            }
+        }
+        
+        &.error .selected-country {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.12);
+        }
+        
+        .country-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            margin-top: 4px;
+            width: 280px;
+            max-height: 300px;
+            background: #ffffff;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            overflow-y: auto;
+            
+            .dropdown-search {
+                padding: 0.75rem;
+                border-bottom: 1px solid #e9ecef;
+                
+                input {
+                    width: 100%;
+                    padding: 0.5rem 0.75rem;
+                    border: 1px solid #dee2e6;
+                    border-radius: 6px;
+                    font-size: 14px;
+                    
+                    &:focus {
+                        outline: none;
+                        border-color: #80bdff;
+                        box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+                    }
+                }
+            }
+            
+            .countries-list {
+                max-height: 250px;
+                overflow-y: auto;
+                }
+                
+                &::-webkit-scrollbar-thumb {
+                    background: #dee2e6;
+                    border-radius: 2px;
+                    
+                    &:hover {
+                        background: #adb5bd;
+                    }
+                }
+                
+                .country-option {
+                    display: flex;
+                    align-items: center;
+                    gap: 0.75rem;
+                    padding: 0.75rem;
+                    cursor: pointer;
+                    transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+                    border-bottom: 1px solid #f8f9fa;
+                    position: relative;
+                    pointer-events: auto;
+                    
+                    &:last-child {
+                        border-bottom: none;
+                    }
+                    
+                    &:hover {
+                        background-color: #f8f9fa;
+                    }
+                    
+                    &:active {
+                        background-color: #e9ecef;
+                        transform: scale(0.98);
+                    }
+                    
+                    &.selected {
+                        background-color: rgba($cta_color, 0.08);
+                        border-left: 3px solid $cta_color;
+                        
+                        .country-name {
+                            color: $cta_color;
+                            font-weight: 600;
+                        }
+                    }
+                    
+                    &.preferred {
+                        background-color: rgba($cta_color, 0.03);
+                        border-left: 2px solid rgba($cta_color, 0.3);
+                        
+                        &:before {
+                            content: "★";
+                            position: absolute;
+                            left: 0.5rem;
+                            top: 50%;
+                            transform: translateY(-50%);
+                            color: $cta_color;
+                            font-size: 10px;
+                            opacity: 0.6;
+                        }
+                        
+                        .country-name {
+                            font-weight: 600;
+                        }
+                    }
+                    
+                    &.section-divider {
+                        background-color: #f8f9fa;
+                        border-left: none;
+                        padding: 0.5rem 0.75rem;
+                        cursor: default;
+                        
+                        &:hover {
+                            background-color: #f8f9fa;
+                        }
+                        
+                        .divider-text {
+                            font-size: 11px;
+                            color: #6c757d;
+                            font-weight: 600;
+                            text-transform: uppercase;
+                            letter-spacing: 0.5px;
+                            text-align: center;
+                            width: 100%;
+                        }
+                    }
+                    
+                    &.no-results {
+                        background-color: #f8f9fa;
+                        border-left: none;
+                        padding: 0.75rem;
+                        cursor: default;
+                        text-align: center;
+                        
+                        &:hover {
+                            background-color: #f8f9fa;
+                        }
+                        
+                        .no-results-text {
+                            font-size: 13px;
+                            color: #6c757d;
+                            font-weight: 500;
+                            font-style: italic;
+                            width: 100%;
+                        }
+                    }
+                    
+                    .country-flag {
+                        font-size: 1.25rem;
+                        line-height: 1;
+                        min-width: 1.25rem;
+                        display: inline-block;
+                        text-align: center;
+                        width: 1.5rem;
+                        height: 1.5rem;
+                        vertical-align: middle;
+                        filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+                        
+                        // Flag-icons CSS classes
+                        &.fi {
+                            background-size: contain;
+                            background-position: center;
+                            background-repeat: no-repeat;
+                            border-radius: 2px;
+                            overflow: hidden;
+                        }
+                    }
+                    
+                    .country-name {
+                        flex: 1;
+                        font-size: 14px;
+                        color: #212529;
+                        font-weight: 500;
+                        white-space: nowrap;
+                    }
+                    
+                    .country-code {
+                        font-size: 13px;
+                        color: #6c757d;
+                        font-weight: 600;
+                        font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+                        min-width: 3rem;
+                        text-align: right;
+                    }
+                    
+                    .selected-indicator {
+                        color: $cta_color;
+                        font-weight: bold;
+                        font-size: 14px;
+                        margin-left: 0.5rem;
+                        min-width: 1rem;
+                        text-align: center;
+                    }
+                }
+            }
+        }
+    }
+    
+    .phone-input {
+        flex: 1;
+        min-width: 0;
+        position: relative;
+        height: 100%;
+        
+        input {
+            width: 100%;
+            height: 100%;
+            padding: 0 0.75rem;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            color: #212529;
+            box-sizing: border-box;
+            
+            &::placeholder {
+                color: #6c757d;
+                opacity: 0.7;
+            }
+            
+            &:focus {
+                outline: none;
+            }
+        }
+        
+        .error-message {
+            position: absolute;
+            bottom: -18px;
+            left: 0;
+            font-size: 12px;
+            color: #dc3545;
+        }
+    }
+    
+    // States for the container
+    .custom-phone-input {
+        &:focus-within {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+        
+        // Error state for the container
+        &.error {
+            border-color: #dc3545;
+            
+            &:focus-within {
+                box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+            }
+        }
+    }

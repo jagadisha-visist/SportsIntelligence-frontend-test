@@ -33,7 +33,6 @@ export const videoSlice = createSlice({
         success_GetVideo: (state, action) => {
            
             let { payload } = action;
-            console.log('GET-Video: ', payload)
             state.video.isStarted = false;
             state.video.isError = false;
             state.video.error = '';
@@ -41,7 +40,6 @@ export const videoSlice = createSlice({
             state.video.totalNumberOfRecords = payload.totalNumberOfRecords;
         },
         error_GetVideo: (state, action) => {
-            console.log(action)
             let { payload } = action;
             state.video.isStarted = false;
             state.video.isError = true;
@@ -60,7 +58,6 @@ export const videoSlice = createSlice({
             state.videoContent.videoContentUrl = payload;
         },
         error_GetFetchVideoContent: (state, action) => {
-            console.log(action)
             let { payload } = action;
             state.videoContent.isStartedvideoContent = false;
             state.videoContent.isvideoContentError = true;
@@ -72,7 +69,6 @@ export const videoSlice = createSlice({
             state.videosCount.isError = false;
         },
         success_GetVideosCount: (state, action) => {
-            console.log('GET-Video: ', action.payload)
             let { payload } = action;
             state.videosCount.isStarted = false;
             state.videosCount.isError = false;
@@ -80,7 +76,6 @@ export const videoSlice = createSlice({
             state.videosCount.data = payload;
         },
         error_GetVideosCount: (state, action) => {
-            console.log(action)
             let { payload } = action;
             state.videosCount.isStarted = false;
             state.videosCount.isError = true;
@@ -107,7 +102,6 @@ export const videoSlice = createSlice({
             state.videoSortDropdown.resetToDefault = !state.videoSortDropdown.resetToDefault
         },
         AddStandAloneVideo: (state, action) => {
-            console.log('GET-Video: ', action.payload)
             let { payload } = action;
             state.video.data = [...state.video.data, payload]
         },
@@ -118,6 +112,25 @@ export const videoSlice = createSlice({
                 video.state = videoState;
             }
 
+        },
+        appendVideosToList: (state, action) => {
+            const { newVideos, appendToEnd = true } = action.payload;
+            
+            if (appendToEnd) {
+                // Append videos to the end of the list
+                state.video.data = [...state.video.data, ...newVideos];
+            } else {
+                // Prepend videos to the beginning of the list
+                state.video.data = [...newVideos, ...state.video.data];
+            }
+            // Total count unchanged here; leave as-is
+        },
+        updateVideoList: (state, action) => {
+            const { videos, totalNumberOfRecords } = action.payload;
+            state.video.data = videos;
+            if (typeof totalNumberOfRecords === 'number') {
+                state.video.totalNumberOfRecords = totalNumberOfRecords;
+            }
         }
 
 
@@ -125,7 +138,7 @@ export const videoSlice = createSlice({
     }
 })
 
-export const { isStarted_GetVideo, success_GetVideo, error_GetVideo, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent, isStarted_GetVideosCount, success_GetVideosCount, error_GetVideosCount, deleteVideoPost, toggleFavVideoPost, toggleVideoSortDropdown, AddStandAloneVideo, UpdateStandAloneVideoStatus } = videoSlice.actions
+export const { isStarted_GetVideo, success_GetVideo, error_GetVideo, isStarted_GetFetchVideoContent, success_GetFetchVideoContent, error_GetFetchVideoContent, isStarted_GetVideosCount, success_GetVideosCount, error_GetVideosCount, deleteVideoPost, toggleFavVideoPost, toggleVideoSortDropdown, AddStandAloneVideo, UpdateStandAloneVideoStatus, appendVideosToList, updateVideoList } = videoSlice.actions
 
 export default videoSlice.reducer;
 

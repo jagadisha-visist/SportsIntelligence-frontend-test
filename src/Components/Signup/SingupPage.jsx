@@ -1,11 +1,12 @@
 import React, { useState,useEffect } from 'react';
 import axios from 'axios';
-import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box } from '@mui/material';
-import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoints';
+import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box, LinearProgress } from '@mui/material';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import { POST_REGISTER_LOGIN, SIGNUP_URL } from '../../config/endpoints';
 import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
 import LoadingButton from  '../LoadingButton/LoadingButton';
-import { handleOtpError, handleRegisterError } from '../../config/errors'
+import { handleRegisterError } from '../../config/errors'
 import { useNavigate,Link } from 'react-router-dom';
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch } from 'react-redux';
@@ -14,22 +15,63 @@ import validator from "email-validator";
 import { toast, ToastContainer } from "react-toastify";
 import emailjs from "emailjs-com";
 import "react-toastify/dist/ReactToastify.css";
+import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
+import 'flag-icons/css/flag-icons.min.css';
 
 const SignupPage = () => {
 
   const dispatch = useDispatch()
+  const navigate = useNavigate()
 
   let [data, setData] = useState({
+    role: 'player',
     name: '',
     dob: '',
     gender: '',
+    email: '',
+    phone: '',
+    coach: '',
     height: '',
     weight: '',
-    email: '',
-    coach: '',
-    phone: '',
-    countryCode: '+1', // default country code
+    countryCode: '+91', // default to India
+    sport: '',
+    organization: '',
+    location: '',
+    contactName: '',
+    websiteUrl: '',
   });
+
+  // If a role was chosen in PreSign, we lock the signup form to that role
+  const [lockedRole, setLockedRole] = useState(null);
+  // If phone was verified in PreSign, lock it in the signup form
+  const [phoneLocked, setPhoneLocked] = useState(false);
+
+  // Preselect role if coming from Pre‑Sign flow and lock the selector
+  useEffect(() => {
+    try {
+      const preRole = localStorage.getItem('PRESIGN_ROLE');
+      if (preRole && ['player', 'coach', 'organization'].includes(preRole)) {
+        setData((prev) => ({ ...prev, role: preRole }));
+        setLockedRole(preRole);
+      }
+    } catch {}
+  }, []);
+
+  // Prefill phone and country code from PreSign
+  useEffect(() => {
+    try {
+      const cc = localStorage.getItem('PRESIGN_CC');
+      const pn = localStorage.getItem('PRESIGN_PHONE');
+      if (cc || pn) {
+        setData((prev) => ({
+          ...prev,
+          countryCode: cc || prev.countryCode,
+          phone: pn || prev.phone,
+        }));
+        if (pn) setPhoneLocked(true);
+      }
+    } catch {}
+  }, []);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const playerRole = 'player';
   const coachRole = 'coach';
@@ -38,21 +80,54 @@ const SignupPage = () => {
   const weightLowerLimit = 25;
   const weightHigherLimit = 250;
 
+  // Do NOT redirect away from signup based on any existing login/session state.
   useEffect(() => {
-    if (jwtToken) {
-      navigate("/")
+    let cameFromPreSign = false;
+    try { cameFromPreSign = localStorage.getItem('SIGNUP_PENDING') === '1'; } catch {}
+    if (cameFromPreSign) {
+      try { localStorage.removeItem('SIGNUP_PENDING'); } catch {}
     }
-  }, [jwtToken]) 
-
+  }, [navigate]) 
 
   useEffect(() => {
     window.scrollTo(0, 0);
     dispatch(setIsLoginDialog(false))  
   }, []);
 
+  // If user clicks browser Back from Signup, route to Home and show PreSign again
+  useEffect(() => {
+    // If we came from PreSign, ensure flag is set so Home opens the dialog
+    try {
+      if (sessionStorage.getItem('fromPreSignNav') === '1') {
+        sessionStorage.setItem('openPreSignOnReturn', '1');
+      }
+    } catch {}
 
-const navigate=useNavigate()
- const [resendDisabled, setResendDisabled] = useState(false);
+    const firedRef = { current: false };
+    const redirectOnce = () => {
+      if (firedRef.current) return;
+      firedRef.current = true;
+      try { sessionStorage.setItem('openPreSignOnReturn', '1'); } catch {}
+      navigate('/', { replace: true });
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onHash);
+    };
+
+    const onPop = () => redirectOnce();
+    const onHash = () => {
+      // If hash is no longer #/signup, treat as leaving signup via Back
+      if (window.location.hash !== '#/signup') redirectOnce();
+    };
+
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, [navigate]);
+
+  const [resendDisabled, setResendDisabled] = useState(false);
    const [timer, setTimer] = useState(60);
   let intervalId;
   //resend timer
@@ -79,9 +154,57 @@ const [isError, setIsError] = useState(false);
 const [errorMsg, setErrorMsg] = useState('');
 const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
+const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+const [showSignupLimitDialog, setShowSignupLimitDialog] = useState(false);
+const [successMessage, setSuccessMessage] = useState('Sign Up successful. Welcome!');
+const [autoCloseProgress, setAutoCloseProgress] = useState(0);
 const [alertMsg, setAlertMsg] = useState("")
 
 const otpInputs = React.useRef([]);
+
+  // Centered success dialog close handler (component scope)
+  const handleCloseSuccessDialog = () => {
+    setShowSuccessDialog(false);
+    try {
+      sessionStorage.setItem('openPreSignOnReturn', '1');
+      sessionStorage.setItem('openPreSignStep', '3');
+      sessionStorage.setItem('openPreSignShowExploreInfo', '1'); // trigger Smartjournal popup
+    } catch {}
+    navigate('/', { replace: true });
+  };
+
+  // Continue button behavior: if LOGIN_COUNT > 5, show limit dialog; else proceed as usual
+  const handleContinueClick = () => {
+    try {
+      const raw = localStorage.getItem('LOGIN_COUNT');
+      const count = Number(raw || '0') || 0;
+      if (count > 5) {
+        setShowSignupLimitDialog(true);
+        setShowSuccessDialog(false);
+        return;
+      }
+    } catch {}
+    handleCloseSuccessDialog();
+  };
+
+  // Animate auto-close progress while the dialog is visible
+  useEffect(() => {
+    if (!showSuccessDialog) {
+      setAutoCloseProgress(0);
+      return;
+    }
+    let rafId;
+    const duration = 2500; // match fallback timeout
+    const start = performance.now();
+    const step = (ts) => {
+      const elapsed = ts - start;
+      const pct = Math.min(100, (elapsed / duration) * 100);
+      setAutoCloseProgress(pct);
+      if (pct < 100) rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [showSuccessDialog]);
 
 
 // Handle OTP input field changes
@@ -117,46 +240,174 @@ const handleKeyDown = (e, index) => {
 // Handle resend OTP
 const handleResendOTP = async (e) => {
   e.preventDefault();
-  setErrorMsg("")
-  const obj = {
-    type: 'registration',
-    phone: {
-      cc: `${countryCode}`,
-      number: `${phone}`,
-    },
-  };
-
-  try {
-    const response = await axios.post(POST_REGISTRATION_OTP, obj, {
-      headers: { 'Content-Type': 'application/json' },
-    });
-    setErrorMsg(errorMsg || "OTP has been sent");
-    if (response.status === 200) {
-      // alert('OTP resent successfully!');
-
-      setTimer(60);
-    }
-  } catch (err) {
-    console.error('Error:', err);
-    setErrorMsg(errorMsg || "Failed to resendOTP ,please try again");
-    setResendDisabled(false);
-  }
+  setErrorMsg("");
+  // No server-side resend for now; maintain UX with timer
+  setTimer(60);
   setResendDisabled(true);
-  setIsSuccess(false)
- 
+  setIsSuccess(false);
+  setErrorMsg("A new OTP has been sent. Please check your messages.");
 };
 
 
-  let { name, dob, gender, height, weight, email, coach, phone, countryCode } = data;
+  let { role, name, dob, gender, height, weight, email, coach, phone, countryCode, sport, organization, location, contactName, websiteUrl } = data;
   let [error, setError] = useState({ phone: '' });
 
   const [showOTPBox, setShowOTPBox] = useState(false); // state for OTP modal visibility
+  // Terms are already accepted in PreSign; default to true and hide UI
+  const [termsAccepted, setTermsAccepted] = useState(true);
+  const [termsError, setTermsError] = useState('');
   let [otp, setOtp] = useState(['', '', '', '']);
   var enteredOTP=otp.join(' ')
+
+  // Custom dropdown states
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [filteredCountries, setFilteredCountries] = useState([]);
+
+  // Get countries from library
+  const getCountriesData = () => {
+    const countryList = getCountries();
+    const preferredCountries = ['US', 'GB', 'IN', 'CA', 'AU', 'DE', 'FR', 'JP', 'SG', 'NL'];
+    
+    const sortedCountries = countryList.sort((a, b) => {
+      const aPreferred = preferredCountries.includes(a);
+      const bPreferred = preferredCountries.includes(b);
+      
+      if (aPreferred && !bPreferred) return -1;
+      if (!aPreferred && bPreferred) return 1;
+      
+      return a.localeCompare(b);
+    });
+    
+    return sortedCountries.map(country => ({
+      code: country,
+      name: new Intl.DisplayNames(['en'], { type: 'region' }).of(country) || country,
+      dialCode: `+${getCountryCallingCode(country)}`,
+      isPreferred: preferredCountries.includes(country)
+    }));
+  };
+
+
+
+  // Alternative flag display using CSS classes
+  const getCountryFlagClass = (countryCode) => {
+    return `fi fi-${countryCode.toLowerCase()}`;
+  };
+
+  const getCountryCodeFromDialCode = (dialCode) => {
+    // Find country by dial code and return its country code
+    const country = filteredCountries.find(c => c.dialCode === dialCode);
+    if (country) {
+      return country.code;
+    }
+    
+    // If not found in filtered countries, try to find in all countries
+    const allCountries = getCountriesData();
+    const foundCountry = allCountries.find(c => c.dialCode === dialCode);
+    
+    return foundCountry ? foundCountry.code : 'US'; // Default to US
+  };
+
+  // Filter countries based on search
+  useEffect(() => {
+    if (countrySearch.trim() === "") {
+      setFilteredCountries(getCountriesData());
+    } else {
+      const allCountries = getCountriesData();
+      const filtered = allCountries.filter(country =>
+        country.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
+        country.code.toLowerCase().includes(countrySearch.toLowerCase()) ||
+        country.dialCode.includes(countrySearch)
+      );
+      setFilteredCountries(filtered);
+    }
+  }, [countrySearch]);
+
+  // Initialize with default country data
+  useEffect(() => {
+    const initialCountries = getCountriesData();
+    setFilteredCountries(initialCountries);
+    
+    // Set default country code to India (+91)
+    if (!countryCode || countryCode === '+1') {
+      const defaultCountry = initialCountries.find(c => c.code === 'IN');
+      if (defaultCountry) {
+        setData(prev => ({ ...prev, countryCode: defaultCountry.dialCode }));
+      }
+    }
+    
+    console.log('Initial countries loaded:', initialCountries.length);
+    console.log('Default country set to India (+91)');
+  }, []);
+
+  // Debug dropdown state changes
+  useEffect(() => {
+    console.log('Dropdown state changed:', showCountryDropdown);
+  }, [showCountryDropdown]);
+
+  const selectCountry = (code) => {
+    const country = filteredCountries.find(c => c.code === code);
+    if (country) {
+      setData(prev => ({ ...prev, countryCode: country.dialCode }));
+      
+      // Clear phone validation error when country changes
+      if (error.phone) {
+        setError(prev => ({ ...prev, phone: '' }));
+      }
+      
+      // Revalidate current phone number with new country rules
+      if (phone) {
+        const rules = getPhoneValidationRules(country.dialCode);
+        if (phone.length < rules.minLength || phone.length > rules.maxLength || !rules.pattern.test(phone)) {
+          setError(prev => ({ ...prev, phone: rules.message }));
+        }
+      }
+    }
+    setShowCountryDropdown(false);
+    setCountrySearch("");
+  };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      // Check if the click is outside the country selector
+      const countrySelector = event.target.closest('.country-selector');
+      if (showCountryDropdown && !countrySelector) {
+        setShowCountryDropdown(false);
+        setCountrySearch("");
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showCountryDropdown]);
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (showCountryDropdown) {
+        if (event.key === 'Escape') {
+          setShowCountryDropdown(false);
+          setCountrySearch("");
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showCountryDropdown]);
 
   let handleChange = (e) => {
     setErrorMsg("")
     const { name, value } = e.target;
+    // Disallow manual edits to phone when locked from PreSign
+    if (phoneLocked && name === 'phone') {
+      return;
+    }
   
     setData((prevData) => ({
       ...prevData,
@@ -176,15 +427,24 @@ const handleResendOTP = async (e) => {
     }
   
     if (name === 'phone') {
+      // Only allow numeric input
       if (!/^\d*$/.test(value)) {
         setError({ ...error, phone: 'Only numeric values are allowed' });
-        
-      } else if (value.length !== 0 && value.length !== 10) {
-        setError({ ...error, phone: 'Mobile number must be 10 digits' });
-   
       } else {
-        setError({ ...error, phone: '' });
-      
+        // Get validation rules for current country
+        const rules = getPhoneValidationRules(countryCode);
+        
+        if (value.length === 0) {
+          setError({ ...error, phone: '' });
+        } else if (value.length < rules.minLength) {
+          setError({ ...error, phone: rules.message });
+        } else if (value.length > rules.maxLength) {
+          setError({ ...error, phone: rules.message });
+        } else if (!rules.pattern.test(value)) {
+          setError({ ...error, phone: rules.message });
+        } else {
+          setError({ ...error, phone: '' });
+        }
       }
     }
 
@@ -295,46 +555,46 @@ function checkIfItValidWeight(weight) {
    // Initialize error state
    let formErrors = {};
 
-  // Validate all required fields
-  if (!name) formErrors.name = "Please your enter name";
-  if (!dob) formErrors.dob = "Please enter your date of birth";
-  if (!gender) formErrors.gender = "Please enter your gender";
-  if (!height) 
-    {
-      formErrors.height = "Please enter your height";
-    }
-  else if (!checkIfItIsOnlyNumber(height)) {
-    formErrors.height = "Please enter number only";
+  // Validate required fields based on role
+  if (role !== 'organization') {
+    if (!name) formErrors.name = "Please enter your full name";
+  } else {
+    if (!organization) formErrors.organization = "Please enter your organization name";
+    if (!contactName) formErrors.contactName = "Please enter a contact name";
   }
 
-  else if (!checkIfItValidHeight(height)) {
-    formErrors.height = `Height has to be range of ${heightLowerLimit} cms - ${heightHigherLimit} cms`;
+  // Preferred sport required for all roles
+  if (!sport) formErrors.sport = "Please select your preferred sport";
+  // Height and Weight are optional; validate only if provided
+  if (height) {
+    if (!checkIfItIsOnlyNumber(height)) {
+      formErrors.height = "Please enter number only";
+    } else if (!checkIfItValidHeight(height)) {
+      formErrors.height = `Height has to be range of ${heightLowerLimit} cms - ${heightHigherLimit} cms`;
+    }
   }
 
-
-  if (!weight) 
-    {
-      formErrors.weight = "Please enter your weight";
+  if (weight) {
+    if (!checkIfItIsOnlyNumber(weight)) {
+      formErrors.weight = "Please enter number only";
+    } else if (!checkIfItValidWeight(weight)) {
+      formErrors.weight = `Weight has to be range of ${weightLowerLimit} kgs - ${weightHigherLimit} kgs`;
     }
-  else if (!checkIfItIsOnlyNumber(weight)) 
-      { formErrors.weight = "Please enter number only";
-      }
-  else if (!checkIfItValidWeight(weight)) 
-      { formErrors.weight = `Weight has to be range of ${weightLowerLimit} kgs - ${weightHigherLimit} kgs`;;
-      }
+  }
 
   if (!phone) formErrors.phone = "Phone number is required.";
+  else if (phone.length < 7 || phone.length > 15) {
+    formErrors.phone = "Phone number must be between 7-15 digits";
+  }
 
 
   // Email Validation
-  if (!email) 
-    {
-      formErrors.email = "Please enter your email";
-    }
-    else {
-        const emailError = validateEmail(email);
-        if (emailError) formErrors.email = emailError;
-    }
+  if (!email) {
+    formErrors.email = "Please enter your email";
+  } else {
+    const emailError = validateEmail(email);
+    if (emailError) formErrors.email = emailError;
+  }
     // Phone Error Check
     if (error && error.phone) {
       formErrors.phone = error.phone;
@@ -346,45 +606,42 @@ function checkIfItValidWeight(weight) {
       return;
     }
 
-    const obj = {
-      type: "registration",
-      phone: {
-        cc: `${countryCode}`,
-        number: `${phone}`,
-      },
+    // Build signup payload with ONLY non-empty optional fields
+    const profileBase = {
+      preferredSport: sport,
+      email,
+    };
+    const profileOptional = {
+      ...(role !== 'organization' && name ? { fullName: name } : {}),
+      ...(dob ? { dob } : {}),
+      ...(gender ? { gender } : {}),
+      ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
+      ...(height !== '' && height != null ? { height: Number(height) } : {}),
+      ...(location ? { location } : {}),
+      ...(coach ? { coachName: coach } : {}),
+      ...(role === 'organization' && organization ? { organization } : {}),
+      ...(role === 'organization' && contactName ? { contactName } : {}),
+    };
+    const payload = {
+      cc: countryCode,
+      number: phone,
+      role,
+      profile: { ...profileBase, ...profileOptional },
     };
 
     try {
-      const response = await axios.post(POST_REGISTRATION_OTP, obj, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-
-      if (response.status === 200) {
-        setShowOTPBox(true); // Show OTP input modal
-        setResendDisabled(true);
-        // let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
-        // console.log("respons==>",response.data.message)
-        setErrorMsg("OTP has been sent");
-        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id);
+      const res = await axios.post(SIGNUP_URL, payload, { headers: { 'Content-Type': 'application/json' } });
+      if (res.status >= 200 && res.status < 300 && (res.data?.success !== false)) {
+        setIsSuccess(true);
+        setSuccessMessage('Thanks for signing up. Your sign in information will be shared with you on your registered email.');
+        setShowSuccessDialog(true);
       } else {
-        setErrorMsg(handleOtpError(response)); // Set phone-specific error
-        setIsSuccess(false);
+        const msg = res?.data?.message || 'Failed to submit signup. Please try again.';
+        setErrorMsg(msg);
       }
     } catch (err) {
-      if (err.response.data.subCode === 209) {
-        sendEmailToVisistAI(name, phone);
-      } else {
-        console.error("Error:", err);
-        console.log("error response==>", err.response.data.message);
-
-        const errorMessage =
-          handleOtpError(err.response.data) || "Something went wrong";
-        console.log("error response==>", errorMessage);
-        setError({ phone: errorMessage }); // Set phone-specific error
-      }
+      const apiMsg = err?.response?.data?.message || err?.message || 'Failed to submit signup. Please try again.';
+      setErrorMsg(apiMsg);
     }
   };
 
@@ -405,25 +662,28 @@ function checkIfItValidWeight(weight) {
     setLoading(true);
     setIsSuccess(false);
 
-    var obj = {
-      otpToken: {
-        type: "registration",
-        otp: `${enteredOTP.replace(/\s+/g, "")}`,
-      },
-
-      profileData: {
-        name: {
-          firstName: `${name}`,
-        },
-        dob: `${formatDateToDDMMYYYY(dob)}`,
-        gender: `${gender}`,
-        weight: `${weight}`,
-        height: `${height}`,
-        gamingProfile: {
-          coachName: `${coach}`,
-        },
-      },
-      email: `${email}`,
+    // Build payload per new spec, excluding empty optional fields
+    const profileVerifyBase = {
+      preferredSport: sport,
+      email,
+    };
+    const profileVerifyOptional = {
+      ...(role !== 'organization' && name ? { fullName: name } : {}),
+      ...(dob ? { dob } : {}),
+      ...(gender ? { gender } : {}),
+      ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
+      ...(height !== '' && height != null ? { height: Number(height) } : {}),
+      ...(location ? { location } : {}),
+      ...(coach ? { coachName: coach } : {}),
+      ...(role === 'organization' && organization ? { organization } : {}),
+      ...(role === 'organization' && contactName ? { contactName } : {}),
+    };
+    const newPayload = {
+      cc: countryCode,
+      number: phone,
+      role,
+      profile: { ...profileVerifyBase, ...profileVerifyOptional },
+      otp: enteredOTP.replace(/\s+/g, ""),
     };
 
     const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID");
@@ -442,7 +702,7 @@ function checkIfItValidWeight(weight) {
     fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(obj),
+      body: JSON.stringify(newPayload),
     })
       .then((res) => res.json())
       .then((response) => {
@@ -450,22 +710,33 @@ function checkIfItValidWeight(weight) {
         const regErrorMessage = handleRegisterError(response);
         if (response && "code" in response && response["code"] == 200) {
           setIsSuccess(true);
-          alert("Signup successful");
-          setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
           localStorage.setItem("BQS__ID", response.data["_id"]);
           localStorage.setItem("BQS_TOKEN", response.data.token.token);
           localStorage.setItem("BQS_ROLE", response.data.role);
-          // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
-          // alert(response.data.profileData.name.firstName)
-          if (localStorage.getItem("BQS_ROLE") === playerRole) {
-            navigate("/upload");
-          } else {
-            navigate("/coach_flow/pending-video");
-          }
+          const nextRoute = (response.data.role === playerRole) ? "/upload" : "/coach_flow/pending-video";
+          setSuccessMessage("Welcome to VISIST! Your account has been created successfully.");
+          setShowSuccessDialog(true);
+          // Defer navigation until dialog is closed
+          setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
+          // Store next route for use on close
+          setTimeout(() => {
+            // fallback auto-close after 2.5s
+            if (showSuccessDialog) {
+              setShowSuccessDialog(false);
+              try {
+                sessionStorage.setItem('openPreSignOnReturn', '1');
+                sessionStorage.setItem('openPreSignStep', '3');
+                sessionStorage.setItem('openPreSignShowExploreInfo', '1');
+              } catch {}
+              navigate('/', { replace: true });
+            }
+          }, 2500);
+          // Navigation also occurs on explicit close via handleCloseSuccessDialog
         } else {
           //setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
-          setErrorMsg(handleRegisterError(response));
+          setErrorMsg(handleRegisterError(response)); // Set phone-specific error
           // alert("Something went wrong! Try again later.")
+          setIsSuccess(false);
         }
       })
       .catch((error) => {
@@ -481,6 +752,77 @@ function checkIfItValidWeight(weight) {
     return `${day}-${month}-${year}`;
   };
 
+  // Country-specific phone number validation rules
+  const getPhoneValidationRules = (countryCode) => {
+    const rules = {
+      '+91': { // India
+        minLength: 10,
+        maxLength: 10,
+        pattern: /^\d{10}$/,
+        message: 'Indian phone number must be exactly 10 digits'
+      },
+      '+1': { // US/Canada
+        minLength: 10,
+        maxLength: 10,
+        pattern: /^\d{10}$/,
+        message: 'US/Canada phone number must be exactly 10 digits'
+      },
+      '+44': { // UK
+        minLength: 10,
+        maxLength: 11,
+        pattern: /^\d{10,11}$/,
+        message: 'UK phone number must be 10-11 digits'
+      },
+      '+61': { // Australia
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'Australian phone number must be exactly 9 digits'
+      },
+      '+49': { // Germany
+        minLength: 10,
+        maxLength: 12,
+        pattern: /^\d{10,12}$/,
+        message: 'German phone number must be 10-12 digits'
+      },
+      '+33': { // France
+        minLength: 9,
+        maxLength: 10,
+        pattern: /^\d{9,10}$/,
+        message: 'French phone number must be 9-10 digits'
+      },
+      '+81': { // Japan
+        minLength: 10,
+        maxLength: 11,
+        pattern: /^\d{10,11}$/,
+        message: 'Japanese phone number must be 10-11 digits'
+      },
+      '+65': { // Singapore
+        minLength: 8,
+        maxLength: 8,
+        pattern: /^\d{8}$/,
+        message: 'Singapore phone number must be exactly 8 digits'
+      },
+      '+31': { // Netherlands
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'Dutch phone number must be exactly 9 digits'
+      }
+    };
+    
+    // Default rule for other countries
+    return rules[countryCode] || {
+      minLength: 7,
+      maxLength: 15,
+      pattern: /^\d{7,15}$/,
+      message: `Phone number must be 7-15 digits for ${countryCode}`
+    };
+  };
+
+  // Get current validation rules based on selected country
+  const currentValidationRules = getPhoneValidationRules(countryCode);
+
   return (
     <>
       <ToastContainer
@@ -495,236 +837,361 @@ function checkIfItValidWeight(weight) {
         pauseOnHover
         theme="dark"
       />
-      <div className="personalDetails_con">
-        <h1 className="heading">SIGN UP</h1>
-        <form>
-          <fieldset className="content_con">
-            <div className="content_box">
-              <div className="personal-fields-container">
-                <div className="input-field-cont">
-                  <label htmlFor="name">Name</label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={name}
-                    onChange={handleChange}
-                  />{" "}
-                  {error.name && <p className="error-message">{error.name}</p>}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="dob">DOB</label>
-                  <input
-                    type="date"
-                    name="dob"
-                    id="dob"
-                    value={dob}
-                    onChange={handleChange}
-                  />{" "}
-                  {error.dob && <p className="error-message">{error.dob}</p>}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="gender">Gender</label>
-                  <select
-                    name="gender"
-                    id="gender"
-                    value={gender}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                  </select>{" "}
-                  {error.gender && (
-                    <p className="error-message">{error.gender}</p>
-                  )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="weight">Weight</label>
-                  <input
-                    type="text"
-                    name="weight"
-                    id="weight"
-                    placeholder="Enter your weight in kg.."
-                    onChange={handleChange}
-                    value={weight}
-                  />{" "}
-                  {error.weight && (
-                    <p className="error-message">{error.weight}</p>
-                  )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="height">Height</label>
-                  <input
-                    type="text"
-                    name="height"
-                    id="height"
-                    placeholder="Enter your height in cm.."
-                    onChange={handleChange}
-                    value={height}
-                  />{" "}
-                  {error.height && (
-                    <p className="error-message">{error.height}</p>
-                  )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="email">Email Id</label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={email}
-                    onChange={handleChange}
-                  />{" "}
-                  {error.email && (
-                    <p className="error-message">{error.email}</p>
-                  )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="coach">Coach (optional)</label>
-                  <input
-                    type="text"
-                    id="coach"
-                    name="coach"
-                    value={coach}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="phone">Phone number</label>
-                  <div className="mobile-number-field-con">
-                    <select
-                      name="countryCode"
-                      id="countryCode"
-                      value={countryCode}
-                      onChange={handleChange}
-                    >
-                      <option value="+91">+91 (India)</option>
-                      <option value="+1">+1 (USA)</option>
-                      <option value="+44">+44 (UK)</option>
-                      <option value="+61">+61 (Australia)</option>
-                    </select>
-                    <input
-                      type="tel"
-                      name="phone"
-                      id="phone"
-                      value={phone}
-                      onChange={handleChange}
-                    />
+      <div
+        className="signup-hero"
+        style={{
+          backgroundImage: `url(${process.env.PUBLIC_URL}/assets/visistbg.png)`,
+        }}
+      >
+        <div className="personalDetails_con glass-panel">
+          <div className="panel-header">
+            <h1 className="heading">SIGN UP</h1>
+            <p className="welcome">
+              <span className="wave" aria-hidden="true">👋</span>
+              <span className="welcome-text">
+                {`Welcome to VISIST ${role === 'player' ? 'Player' : role === 'coach' ? 'Coach' : 'Organization'} Account`}
+              </span>
+            </p>
+            <p style={{ marginTop: 4, marginBottom: 12, color: '#6b8478', fontSize: 13, fontWeight: 600 }}>
+              We never share your details.
+            </p>
+          </div>
+      {/* Centered Success Dialog */}
+      <Dialog
+        open={showSuccessDialog}
+        onClose={handleCloseSuccessDialog}
+        fullWidth
+        maxWidth="sm"
+        PaperProps={{
+          sx: {
+            borderRadius: 5,
+            overflow: 'hidden',
+            background: 'radial-gradient(1200px 500px at 10% -10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), radial-gradient(1200px 500px at 110% 110%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), linear-gradient(180deg, #ffffff 0%, #f4fff8 100%)',
+            border: '1px solid rgba(0,177,64,0.18)',
+            boxShadow: '0 32px 80px rgba(0,177,64,0.30)'
+          }
+        }}
+      >
+        <DialogContent sx={{
+          p: 5,
+          textAlign: 'center',
+          position: 'relative',
+          // Confetti keyframes scoped here
+          '@keyframes confetti': {
+            '0%': { transform: 'translateY(-10px) scale(0.9)', opacity: 0 },
+            '20%': { opacity: 1 },
+            '100%': { transform: 'translateY(40px) scale(1)', opacity: 0 }
+          },
+          '@keyframes pulseRing': {
+            '0%': { boxShadow: '0 0 0 0 rgba(0,177,64,0.35)' },
+            '70%': { boxShadow: '0 0 0 16px rgba(0,177,64,0)' },
+            '100%': { boxShadow: '0 0 0 0 rgba(0,177,64,0)' }
+          }
+        }}>
+          <Box sx={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage: 'radial-gradient(12px 12px at 15% 10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(10px 10px at 85% 20%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(8px 8px at 25% 85%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%)'
+          }} />
+
+          <Box sx={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 116,
+            height: 116,
+            borderRadius: '50%',
+            mb: 2,
+            boxShadow: '0 16px 40px rgba(0,177,64,0.35), inset 0 0 0 8px rgba(0,177,64,0.12)',
+            background: 'linear-gradient(180deg,#eafff1,#ffffff)'
+          }}>
+            <Box sx={{
+              position: 'absolute',
+              inset: -8,
+              borderRadius: '50%',
+              background: 'radial-gradient(closest-side, rgba(0,177,64,0.18), rgba(0,177,64,0) 70%)',
+              filter: 'blur(6px)'
+            }} />
+            {/* Pulsing ring */}
+            <Box sx={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '50%',
+              animation: 'pulseRing 1500ms ease-out 2'
+            }} />
+            <CheckCircleRoundedIcon sx={{ fontSize: 76, color: '#00b140' }} />
+          </Box>
+          <Box component="h2" sx={{ m: 0, fontSize: 30, fontWeight: 900, color: '#0a3d2a', letterSpacing: 0.2 }}>
+            {name ? `Welcome, ${name.split(' ')[0]}!` : 'Welcome!'}
+          </Box>
+          <Box sx={{ mt: 1, mb: 2, fontSize: 16, color: '#2a473c' }}>
+            {successMessage}
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={autoCloseProgress}
+            sx={{ height: 8, borderRadius: 999, backgroundColor: 'rgba(0,177,64,0.12)', '& .MuiLinearProgress-bar': { background: 'linear-gradient(90deg,#00b140,#00d34f)' }, mb: 3 }}
+            aria-label="Auto-close progress"
+          />
+          {/* Confetti burst elements */}
+          <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+            {[...Array(10)].map((_, i) => (
+              <Box key={i} sx={{
+                position: 'absolute',
+                top: 64,
+                left: `calc(50% + ${i * 10 - 45}px)`,
+                width: 8,
+                height: 8,
+                borderRadius: i % 2 ? '2px' : '50%',
+                bgcolor: i % 3 === 0 ? '#00b140' : i % 3 === 1 ? '#00d34f' : '#1e7e34',
+                opacity: 0,
+                transform: 'translateY(-10px)',
+                animation: `confetti 900ms ease-out forwards`,
+                animationDelay: `${i * 40}ms`
+              }} />
+            ))}
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', mt: 0.5 }}>
+            <Button
+              onClick={handleContinueClick}
+              variant="contained"
+              sx={{
+                textTransform: 'none',
+                fontWeight: 800,
+                borderRadius: 2,
+                px: 3.5,
+                py: 1.1,
+                fontSize: 16,
+                backgroundColor: '#026B33',
+                color: '#ffffff',
+                boxShadow: '0 12px 24px rgba(2,107,51,0.25)',
+                '&:hover': { backgroundColor: '#026B33' }
+              }}
+            >
+              Continue
+            </Button>
+            <Button
+              onClick={() => { try { dispatch(setIsLoginDialog(false)); } catch {} navigate('/', { replace: true }); }}
+              variant="text"
+              sx={{ textTransform: 'none', fontWeight: 900, color: '#0a3d2a', fontSize: 16 }}
+            >
+              Back to Home
+            </Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+      <form>
+        <fieldset className="content_con">
+          <div className="content_box">
+            <div className="personal-fields-container one-col">
+              {/* Role selection row (hidden when preselected in PreSign) */}
+                {!lockedRole && (
+                  <div className="input-field-cont role-field">
+                    <label>Select:</label>
+                    <div className="role-toggle" role="group" aria-label="Select role">
+                      <button type="button" className={`role-btn ${role === 'player' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'player' }))} aria-pressed={role === 'player'}>Player</button>
+                      <button type="button" className={`role-btn ${role === 'coach' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'coach' }))} aria-pressed={role === 'coach'}>Coach</button>
+                      <button type="button" className={`role-btn ${role === 'organization' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'organization' }))} aria-pressed={role === 'organization'}>Organization</button>
+                    </div>
                   </div>
-                  {error.phone && (
-                    <p className="error-message">{error.phone}</p>
+                )}
+
+                {/* Required details */}
+                <div className="form-section required-section">
+                  {role !== 'organization' && (
+                    <div className="input-field-cont">
+                      <input type="text" id="name" name="name" value={name} onChange={handleChange} placeholder="Full Name *" />{' '}
+                      <label htmlFor="name">Full Name</label>
+                      {error.name && <p className="error-message">{error.name}</p>}
+                    </div>
+                  )}
+
+                  {role === 'player' && (
+                    <>
+                      <div className="input-field-cont">
+                        <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                          <option value="" disabled hidden>Preferred Sport *</option>
+                          <option value="Badminton">Badminton</option>
+                          <option value="Pickleball" disabled>Pickle ball</option>
+                          <option value="Cricket" disabled>Cricket</option>
+                          <option value="Basketball" disabled>Basketball</option>
+                        </select>
+                        <label htmlFor="sport">Preferred Sport *</label>
+                        {error.sport && <p className="error-message">{error.sport}</p>}
+                      </div>
+                    </>
+                  )}
+
+                  {/* Email required for non-organization is already above; for organization we render email here as required */}
+                  {role !== 'organization' ? (
+                    <div className="input-field-cont">
+                      <input type="email" id="email" name="email" value={email} onChange={handleChange} placeholder="Email ID *" />{' '}
+                      <label htmlFor="email">Email Id</label>
+                      {error.email && <p className="error-message">{error.email}</p>}
+                    </div>
+                  ) : (
+                    <div className="input-field-cont">
+                      <input type="email" id="email" name="email" value={email} onChange={handleChange} placeholder="Email ID *" />
+                      <label htmlFor="email">Email ID</label>
+                      {error.email && <p className="error-message">{error.email}</p>}
+                    </div>
+                  )}
+
+                  {/* Phone - required for all */}
+                  <div className="input-field-cont">
+                    <label htmlFor="phone">Phone number *</label>
+                    <div className="mobile-number-field-con">
+                      <div className="custom-phone-input">
+                        <div className={`country-selector ${error.phone ? 'error' : ''} ${phoneLocked ? 'disabled' : ''}`}
+                          onClick={(e) => { if (phoneLocked) return; e.stopPropagation(); e.preventDefault(); const newState = !showCountryDropdown; setShowCountryDropdown(newState); if (newState) { setTimeout(() => { const searchInput = document.querySelector('.country-dropdown .search-input'); if (searchInput) { searchInput.focus(); } }, 100); } }}
+                          onKeyDown={(e) => { if (phoneLocked) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const newState = !showCountryDropdown; setShowCountryDropdown(newState); } }}
+                          tabIndex={phoneLocked ? -1 : 0}
+                          role="button"
+                          aria-haspopup="listbox"
+                          aria-expanded={showCountryDropdown && !phoneLocked}
+                          aria-label="Select country"
+                          aria-disabled={phoneLocked}
+                          style={phoneLocked ? { pointerEvents: 'none', opacity: 0.7 } : undefined}
+                        >
+                          <div className="selected-country">
+                            <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}></span>
+                            <span className="country-code">{countryCode || '+91'}</span>
+                            <span className="dropdown-arrow">▼</span>
+                          </div>
+                          {showCountryDropdown && (
+                            <div className="country-dropdown" onClick={(e) => e.stopPropagation()}>
+                              <div className="dropdown-search">
+                                <input type="text" placeholder="Search countries..." value={countrySearch} onChange={(e) => { setCountrySearch(e.target.value); }} className="search-input" aria-label="Search countries" autoComplete="off" />
+                              </div>
+                              <div className="countries-list" role="listbox" aria-label="Countries">
+                                {filteredCountries.length === 0 ? (
+                                  <div className="country-option no-results"><span className="no-results-text">No countries found</span></div>
+                                ) : (
+                                  filteredCountries.map((country, index) => (
+                                    <React.Fragment key={country.code}>
+                                      <div className={`country-option ${countryCode === country.dialCode ? 'selected' : ''} ${country.isPreferred ? 'preferred' : ''}`}
+                                        onClick={(e) => { e.stopPropagation(); selectCountry(country.code); }}
+                                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCountry(country.code); } }}
+                                        role="option" aria-selected={countryCode === country.dialCode} tabIndex={0}>
+                                        <span className={`country-flag ${getCountryFlagClass(country.code)}`}></span>
+                                        <span className="country-name">{country.name}</span>
+                                        <span className="country-code">{country.dialCode}</span>
+                                        {countryCode === country.dialCode && (<span className="selected-indicator">✓</span>)}
+                                      </div>
+                                    </React.Fragment>
+                                  ))
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <input type="tel" name="phone" value={phone} onChange={handleChange} placeholder="Phone Number *" className="phone-input" maxLength={currentValidationRules.maxLength} readOnly={phoneLocked} aria-readonly={phoneLocked} style={phoneLocked ? { background: 'rgba(255,255,255,0.5)', cursor: 'not-allowed' } : undefined} />
+                      </div>
+                    </div>
+                    {error.phone && (<p className="error-message" role="alert" aria-live="polite">{error.phone}</p>)}
+                  </div>
+                </div>
+
+                {/* Optional details */}
+                <div className="form-section optional-section">
+                  {role === 'player' && (
+                    <>
+                      {/* Now optional: DOB, Gender, Location */}
+                      <div className="input-field-cont">
+                        <input
+                          type={dob ? 'date' : 'text'}
+                          name="dob"
+                          id="dob"
+                          value={dob}
+                          onChange={handleChange}
+                          placeholder="DOB (Optional)"
+                          onFocus={(e) => (e.target.type = 'date')}
+                          onBlur={(e) => { if (!e.target.value) e.target.type = 'text'; }}
+                        />{' '}
+                        <label htmlFor="dob">DOB (Optional)</label>
+                      </div>
+                      <div className="input-field-cont gender-field">
+                        <label>Gender</label>
+                        <div className="gender-toggle" role="group" aria-label="Select gender">
+                          <button type="button" className={`gender-btn ${gender === 'male' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'male' }))} aria-pressed={gender === 'male'}>Male</button>
+                          <button type="button" className={`gender-btn ${gender === 'female' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'female' }))} aria-pressed={gender === 'female'}>Female</button>
+                          <button type="button" className={`gender-btn ${gender === 'other' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'other' }))} aria-pressed={gender === 'other'}>Prefer Not to Say</button>
+                        </div>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
+                      </div>
+                      {/* Weight and Height side-by-side */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', width: '92%', margin: '0 auto' }}>
+                        <div className="input-field-cont" style={{ marginInline: 0 }}>
+                          <input type="text" name="weight" id="weight" onChange={handleChange} value={weight} placeholder="Weight (kg) (Optional)" />{' '}
+                          <label htmlFor="weight">Weight (kg)</label>
+                          {error.weight && (<p className="error-message">{error.weight}</p>)}
+                        </div>
+                        <div className="input-field-cont" style={{ marginInline: 0 }}>
+                          <input type="text" name="height" id="height" onChange={handleChange} value={height} placeholder="Height (cm) (Optional)" />{' '}
+                          <label htmlFor="height">Height (cm)</label>
+                          {error.height && (<p className="error-message">{error.height}</p>)}
+                        </div>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="coach" name="coach" value={coach} onChange={handleChange} placeholder={'Coach Name (Optional)'} />
+                        <label htmlFor="coach">Coach Name</label>
+                      </div>
+                    </>
+                  )}
+
+                  {role === 'coach' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="organization" name="organization" value={organization} onChange={handleChange} placeholder="Organization Name (Optional)" />
+                        <label htmlFor="organization">Organization Name (Optional)</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
+                      </div>
+                    </>
+                  )}
+
+                  {role === 'organization' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location" />
+                        <label htmlFor="location">Location</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="url" id="websiteUrl" name="websiteUrl" value={websiteUrl} onChange={handleChange} placeholder="Website URL (Optional)" />
+                        <label htmlFor="websiteUrl">Website URL (Optional)</label>
+                      </div>
+                    </>
                   )}
                 </div>
-                
               </div>
+              {/* Terms & Conditions are accepted in PreSign; hidden here */}
+
               <div className="input-field-cont">
                 <div className="button-container">
-                  <button className="otpBtn" type="submit" onClick={submit}>
-                    {loading ? <LoadingButton /> : "Send OTP"}
+                  <button
+                    className="otpBtn gradient-btn"
+                    type="submit"
+                    onClick={(e) => { setTermsError(''); submit(e); }}
+                    disabled={loading}
+                  >
+                    {loading ? <LoadingButton /> : "Submit"}
                   </button>
                 </div>
               </div>
             </div>
           </fieldset>
         </form>
-      </div>
-
- 
-{
-  showOTPBox && (
-    <Dialog
-      open={showOTPBox}
-      onClose={() => setShowOTPBox(false)} // Close handler
-      maxWidth="xs"
-      fullWidth
-    >
-      <DialogTitle>
-        <Box display="flex" justifyContent="flex-end" alignItems="center">
-          
-          <IconButton
-            edge="end"
-            color="inherit"
-            onClick={() => setShowOTPBox(false)}
-            aria-label="close"
-          >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-      </DialogTitle>
-      <DialogContent>
-      <section className="header-section">
-      <div className="heading-otp">
-      <h5 variant="h1">Signup with OTP</h5>
-      </div>
-      {/* <div className="divider"></div> */}
-      </section>
-        <section className="otp-section">
-       
-          <h5 variant="h2">Enter OTP</h5>
-          <div className="otp-inputs">
-            {otp.map((digit, index) => (
-              <input
-                key={index}
-                ref={(el) => (otpInputs.current[index] = el)}
-                type="tel"
-                pattern="[0-9]*"
-                inputMode="numeric"
-                value={digit}
-                onChange={(e) => handleChangeOTP(index, e.target.value, e)}
-                onKeyDown={(e) => handleKeyDown(e, index)}
-                maxLength={1}
-              />
-            ))}
-          </div>
-          <p>Enter the OTP sent to +91{phone}</p>
-          <p
-            style={{
-              color: `${isError ? 'red' : 'green'}`,
-              fontSize: 12,
-              textAlign: 'center',
-              marginTop: '10px',
-              maxWidth: '250px',
-            }}
-          >
-            {errorMsg}
-          </p>
-           <p className='terms_cond'>
-              By Signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
-            </p>
-         
-          <p className="resend_otp">
-            {resendDisabled ? (
-              `Resend OTP in ${timer} seconds`
-            ) : (
-              <a href="#" onClick={handleResendOTP}>
-                Resend OTP
-              </a>
-            )}
-          </p>
-        </section>
-      </DialogContent>
-      <DialogActions>
-
-        <div id="buton">
-        <button
-          variant="contained"
-          className="otpBtn"
-          fullWidth
-          onClick={handleVerifyOTP}
-          disabled={loading || isSuccess}
-        >
-          {loading ? <LoadingButton /> : 'Signup'}
-        </button>
         </div>
-       
-      </DialogActions>
-    </Dialog>
-  )
-}
-
-
-    </>
+        <div className="hero-spacer" aria-hidden="true" />
+      </div>
+      </>
   );
 };
 

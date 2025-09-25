@@ -2,11 +2,11 @@
 
 .personalDetails_con {
     width: 100%;
-    padding: 2rem 3rem;
+    padding: 1rem 2rem;
 
     .heading {
         text-transform: uppercase;
-        font-size: 5rem;
+        font-size: 3rem;
         font-weight: 800;
         color: $cta_color;
     }
@@ -87,7 +87,6 @@
             .personal-fields-container {
                 display: grid;
                 grid-template-columns: repeat(2, 1fr);
-                margin-top: 2rem;
             }
 
             .additional-fields-container {
@@ -99,7 +98,6 @@
             .input-field-cont {
                 display: flex;
                 flex-direction: column;
-                gap: 0.6rem;
                 margin-inline: 1rem;
                 margin-bottom: 1.2rem;
 
@@ -120,9 +118,9 @@
                     border-radius: 10px;
                     border: 1px solid grey;
                     text-align: start;
-                    font-size: 24px;
+                    font-size: 17px;
                     color: $black_text_color;
-                    font-weight: 500;
+                    font-weight: 400;
                     cursor: pointer;
 
                     &:focus {
@@ -270,7 +268,6 @@
 
                 .personal-fields-container {
                     grid-template-columns: repeat(2, 1fr);
-                    margin-top: 2rem;
                 }
 
                 .additional-fields-container {
@@ -280,7 +277,6 @@
 
                 .input-field-cont {
                     flex-direction: column;
-                    gap: 0.4rem;
                     margin-inline: 1rem;
                     margin-bottom: 1.2rem;
 
@@ -339,6 +335,94 @@
                         }
                     }
 
+                    /* Library PhoneInput shrink */
+                    .PhoneInput {
+                        display: flex;
+                        align-items: center;
+                        height: 38px;
+                        
+                        .PhoneInputCountry {
+                            margin-right: 0.5rem;
+                            
+                            .PhoneInputCountrySelect {
+                                display: flex;
+                                align-items: center;
+                                padding: 0 0.5rem;
+                                height: 38px;
+                                border: 1px solid #e1e5e9;
+                                border-radius: 6px;
+                                background: #fff;
+                            }
+                            
+                            .PhoneInputCountryIcon { 
+                                width: 1rem; 
+                                height: 1rem; 
+                                margin-right: 4px;
+                            }
+                            
+                            .PhoneInputCountrySelectArrow {
+                                margin-left: 0.25rem;
+                                border-left: 0.25rem solid transparent;
+                                border-right: 0.25rem solid transparent;
+                                border-top: 0.25rem solid #6c757d;
+                                transition: transform 0.2s ease;
+                            }
+                            
+                            select {
+                                position: absolute;
+                                top: 0;
+                                left: 0;
+                                height: 100%;
+                                width: 100%;
+                                z-index: 1;
+                                opacity: 0;
+                                cursor: pointer;
+                            }
+                        }
+                        
+                        .PhoneInputInput { 
+                            font-size: 14px; 
+                            padding: 0 0.75rem;
+                            height: 38px;
+                            border: 1px solid #e1e5e9;
+                            border-radius: 6px;
+                            width: 100%;
+                            
+                            &:focus {
+                                outline: none;
+                                border-color: #80bdff;
+                                box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+                            }
+                        }
+                    }
+
+                    /* Custom phone input shrink (if used on this page) */
+                    .custom-phone-input {
+                        display: flex;
+                        align-items: center;
+                        gap: 0.5rem;
+                        width: 100%;
+                        height: 38px;
+                        
+                        .country-selector {
+                            position: relative;
+                            min-width: 90px;
+                            max-width: 120px;
+                            height: 38px;
+                            
+                            .selected-country {
+                                padding: 0 0.6rem;
+                                height: 100%;
+                                border-radius: 6px;
+                                border: 1px solid #e1e5e9;
+                                display: flex;
+                                align-items: center;
+                                background: #fff;
+                                .country-flag { font-size: 0.95rem; }
+                                .country-code { font-size: 12px; }
+                            }
+                        }
+                    }
 
                 }
 
@@ -426,7 +510,6 @@
 
                 .personal-fields-container {
                     grid-template-columns: repeat(2, 1fr);
-                    margin-top: 2rem;
                 }
 
                 .additional-fields-container {
@@ -436,7 +519,6 @@
 
                 .input-field-cont {
                     flex-direction: column;
-                    gap: 0.4rem;
                     margin-inline: 1rem;
                     margin-bottom: 1.2rem;
 
@@ -900,16 +982,16 @@
                     label {
                         font-weight: bolder;
                         margin-bottom: 5px;
-                        font-size: 11px;
+                        font-size: 10px; /* slightly smaller labels on small screens */
                     }
 
                     input,
                     textarea,
                     select {
-                        padding: 0.5rem 0.8rem;
+                        padding: 0.45rem 0.7rem; /* slightly smaller height */
                         border-radius: 10px;
                         text-align: start;
-                        font-size: 11px;
+                        font-size: 10px; /* slightly smaller text */
 
                         &:focus {
                             background-color: $secondary_color;

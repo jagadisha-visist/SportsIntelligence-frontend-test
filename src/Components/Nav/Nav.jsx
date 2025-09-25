@@ -25,6 +25,8 @@ const LightTooltip = styled(({ className, ...props }) => (
 export default function Nav() {
   const navigate = useNavigate();
   const location = useLocation();
+  const isSignupRoute = location.pathname === '/signup';
+  const isPlaygroundRoute = location.pathname === '/playground';
   const { isLoginDialog } = useSelector(state => state.login);
   const [openDialog, setOpenDialog] = useState(false);
   const [token, setToken] = useState("");
@@ -49,8 +51,13 @@ export default function Nav() {
   const profileRef = useRef(null);
 
   useEffect(() => {
+    // Do not show login dialog over the signup page or playground page
+    if (isSignupRoute || isPlaygroundRoute) {
+      setOpenDialog(false);
+      return;
+    }
     setOpenDialog(isLoginDialog);
-  }, [isLoginDialog]);
+  }, [isLoginDialog, isSignupRoute, isPlaygroundRoute]);
 
   useEffect(() => {
     if (alertMessage && alertType) {
@@ -63,10 +70,12 @@ export default function Nav() {
   }, [alertMessage, alertType, dispatch]);
 
   useEffect(() => {
-    if (jwtToken && env !== "standalone") {
+    // Rehydrate profile whenever a token exists (including on Playground),
+    // relying on userApi guards to avoid clearing/redirecting on public routes.
+    if (jwtToken && env !== "standalone" && !isSignupRoute) {
       dispatch(getUserProfile(jwtToken));
     }
-  }, [jwtToken, dispatch]);
+  }, [jwtToken, dispatch, env, isSignupRoute]);
 
   useEffect(() => {
     const changeNavbarColor = () => {
@@ -81,8 +90,8 @@ export default function Nav() {
       if (profileRef.current && !profileRef.current.contains(event.target)) {
         setAnchorEl(null);
         setDropdownVisible(false);
-      } else if (profileRef.current && profileRef.current.contains(event.target) && !jwtToken) {
-        // Ensure login dialog opens if not logged in
+      } else if (!isSignupRoute && !isPlaygroundRoute && profileRef.current && profileRef.current.contains(event.target) && !jwtToken) {
+        // Ensure login dialog opens if not logged in, except on signup route
         dispatch(setIsLoginDialog(true));
       }
     };
@@ -91,7 +100,7 @@ export default function Nav() {
     return () => {
       document.removeEventListener("click", handleClickOutside);
     };
-  }, [jwtToken, dispatch]);
+  }, [jwtToken, dispatch, isSignupRoute, isPlaygroundRoute]);
 
   const handleCloseDialog = () => {
     dispatch(setIsLoginDialog(false));
@@ -105,6 +114,20 @@ export default function Nav() {
   const handleLoginClick = (e) => {
     e.preventDefault();
     e.stopPropagation(); // Prevent event from bubbling up
+    // If Explore Playground (trial) user on playground, go straight to Sign Up
+    try {
+      const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1';
+      if (!jwtToken && isPlaygroundRoute && isTrialExplore) {
+        sessionStorage.setItem('openPreSignOnReturn','1');
+        sessionStorage.setItem('openPreSignStep','3');
+        navigate('/signup');
+        return;
+      }
+    } catch {}
+    if (isSignupRoute) {
+      // Do not open login dialog from Nav while signing up
+      return;
+    }
     if (jwtToken) {
       if (window.innerWidth > 768) {
         setAnchorEl(anchorEl ? null : e.currentTarget); // Toggle Menu
@@ -239,14 +262,23 @@ export default function Nav() {
                   )}
                   {userRole === "coach" && (
                     <li>
-                      <NavLink to="/coach_flow">My Reviews</NavLink>
+                      <NavLink to="/coach_flow">My Dashboard</NavLink>
                     </li>
                   )}
                 </ul>
               )}
             </div>
             <div className="profile-container" onClick={env === "standalone" ? chooseUsers : handleLoginClick} ref={profileRef} style={{ zIndex: 1000 }}>
-              <LightTooltip title={env === "standalone" ? (selectedRole ? selectedRole : "Login") : (firstName ? firstName : "Login")} placement="bottom-end">
+              <LightTooltip title={
+                (() => {
+                  if (env === 'standalone') return (selectedRole || 'Login');
+                  try {
+                    const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1';
+                    if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up';
+                  } catch {}
+                  return (jwtToken && firstName ? firstName : 'Login');
+                })()
+              } placement="bottom-end">
                 <div className="profile-info">
                   {profilePic ? (
                     <Avatar src={profilePic} alt="Profile" sx={{ width: 40, height: 40 }} />
@@ -257,15 +289,28 @@ export default function Nav() {
                   )}
                   <div className="profile-text">
                     <div className="profile-name-wrapper">
-                      <span className="profile-name">{env === "standalone" ? (selectedRole || "Login") : (firstName || "Login")}</span>
+                      <span className="profile-name">{
+                        (() => {
+                          if (env === 'standalone') return (selectedRole || 'Login');
+                          try {
+                            const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1';
+                            if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up';
+                          } catch {}
+                          return (jwtToken ? (firstName || 'Account') : 'Login');
+                        })()
+                      }</span>
                       {(jwtToken || env === "standalone") && (
                         <svg className="dropdown-arrow" width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
                           <path d="M2 4L6 8L10 4" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                         </svg>
                       )}
                     </div>
-                    {(firstName || selectedRole) && (userRole || standaloneData.userRole) && (
-                      <span className="profile-role">{(env === "standalone" ? standaloneData.userRole : userRole)?.charAt(0).toUpperCase() + (env === "standalone" ? standaloneData.userRole : userRole)?.slice(1)}</span>
+                    {(
+                      env === "standalone"
+                        ? (selectedRole && standaloneData.userRole)
+                        : (jwtToken && firstName && userRole)
+                      ) && (
+                        <span className="profile-role">{(env === "standalone" ? standaloneData.userRole : userRole)?.charAt(0).toUpperCase() + (env === "standalone" ? standaloneData.userRole : userRole)?.slice(1)}</span>
                     )}
                   </div>
                 </div>
@@ -307,7 +352,7 @@ export default function Nav() {
           </div>
         </div>
       </nav>
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
+      <Dialog open={openDialog && !isSignupRoute && !isPlaygroundRoute} onClose={handleCloseDialog}>
         <DialogTitle style={{ textAlign: "end" }}>
           <Button onClick={handleCloseDialog} sx={{ fontSize: { xs: '14px', sm: '18px', md: '20px', lg: '24px' }, color: "#000000" }}>
             <i className="fa-solid fa-xmark"></i>
@@ -326,7 +371,7 @@ export default function Nav() {
             </Link>
           </div>
           <div className="profile-container" onClick={handleLoginClick} ref={profileRef} style={{ zIndex: 1000 }}>
-            <LightTooltip title={firstName ? firstName : "Login"} placement="bottom-end">
+            <LightTooltip title={(() => { try { const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1'; if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up'; } catch {} return ((jwtToken && firstName) ? firstName : 'Login'); })()} placement="bottom-end">
               <div className="profile-info">
                 {profilePic ? (
                   <Avatar src={profilePic} alt="Profile" sx={{ width: 30, height: 30 }} />
@@ -335,14 +380,14 @@ export default function Nav() {
                 )}
                 <div className="profile-text">
                   <div className="profile-name-wrapper">
-                    <span className="profile-name">{firstName || "Login"}</span>
+                    <span className="profile-name">{(() => { try { const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1'; if (!jwtToken && isPlaygroundRoute && isTrialExplore) return 'Sign Up'; } catch {} return (jwtToken ? (firstName || 'Account') : 'Login'); })()}</span>
                     {jwtToken && (
                       <svg className={`dropdown-arrow ${dropdownVisible ? 'active' : ''}`} width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <path d="M2 4L6 8L10 4" stroke="#FFFFFF" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                     )}
                   </div>
-                  {firstName && userRole && (
+                  {jwtToken && firstName && userRole && (
                     <span className="profile-role">{userRole.charAt(0).toUpperCase() + userRole.slice(1)}</span>
                   )}
                 </div>

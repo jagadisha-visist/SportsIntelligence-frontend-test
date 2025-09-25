@@ -1,17 +1,13 @@
 import React, { useState, useRef, useEffect } from "react";
-import {
-  Alert,
-  Button,
-  FormControl,
-  MenuItem,
-  Select,
-  TextField,
-} from "@mui/material";
+import { Input, Button, Alert } from "antd";
 import "./LoginPage.scss";
 import { Link, useNavigate } from "react-router-dom";
 import { POST_LOGIN_OTP, POST_LOGIN_OTP_VERIFY } from "../../config/endpoints";
 import LoadingButton from "../LoadingButton/LoadingButton";
 import { handleLoginError, handleOtpError } from '../../config/errors'
+import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
+import 'flag-icons/css/flag-icons.min.css';
+import PreSignDialog from "../PreSign/PreSignDialog";
 
 import { SERVER_MESSAGE } from "../../config/settings";
 
@@ -35,7 +31,12 @@ const LoginPage = ({ onCancelDialog }) => {
   const [isSuccess, setIsSuccess] = useState(false);
   const [alertMsg, setAlertMsg] = useState("")
   const [redirectionPath, setRedirectionPath] = useState('/')
+  const [showPreSign, setShowPreSign] = useState(false);
 
+  // Country selector states
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
+  const [countrySearch, setCountrySearch] = useState("");
+  const [filteredCountries, setFilteredCountries] = useState([]);
 
   const inputRef = useRef(null);
 
@@ -65,6 +66,107 @@ const LoginPage = ({ onCancelDialog }) => {
     }
   }, [isSuccess]);
 
+  // Country selector functions
+  const getCountriesData = () => {
+    const countryList = getCountries();
+    const preferredCountries = ['US', 'GB', 'IN', 'CA', 'AU', 'DE', 'FR', 'JP', 'SG', 'NL'];
+    
+    const sortedCountries = countryList.sort((a, b) => {
+      const aPreferred = preferredCountries.includes(a);
+      const bPreferred = preferredCountries.includes(b);
+      
+      if (aPreferred && !bPreferred) return -1;
+      if (!aPreferred && bPreferred) return 1;
+      
+      return a.localeCompare(b);
+    });
+    
+    return sortedCountries.map(country => ({
+      code: country,
+      name: new Intl.DisplayNames(['en'], { type: 'region' }).of(country) || country,
+      dialCode: `+${getCountryCallingCode(country)}`,
+      isPreferred: preferredCountries.includes(country)
+    }));
+  };
+
+  const getCountryFlagClass = (countryCode) => {
+    return `fi fi-${countryCode.toLowerCase()}`;
+  };
+
+  const getCountryCodeFromDialCode = (dialCode) => {
+    const country = filteredCountries.find(c => c.dialCode === dialCode);
+    if (country) {
+      return country.code;
+    }
+    
+    const allCountries = getCountriesData();
+    const foundCountry = allCountries.find(c => c.dialCode === dialCode);
+    
+    return foundCountry ? foundCountry.code : 'IN';
+  };
+
+  // Filter countries based on search
+  useEffect(() => {
+    if (countrySearch.trim() === "") {
+      setFilteredCountries(getCountriesData());
+    } else {
+      const allCountries = getCountriesData();
+      const filtered = allCountries.filter(country =>
+        country.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
+        country.code.toLowerCase().includes(countrySearch.toLowerCase()) ||
+        country.dialCode.includes(countrySearch)
+      );
+      setFilteredCountries(filtered);
+    }
+  }, [countrySearch]);
+
+  // Initialize with default country data
+  useEffect(() => {
+    const initialCountries = getCountriesData();
+    setFilteredCountries(initialCountries);
+    
+    // Set default country code to India (+91)
+    if (!countryCode || countryCode === '+1') {
+      const defaultCountry = initialCountries.find(c => c.code === 'IN');
+      if (defaultCountry) {
+        setcountryCode(defaultCountry.dialCode);
+      }
+    }
+  }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      const countrySelector = event.target.closest('.country-selector');
+      if (showCountryDropdown && !countrySelector) {
+        setShowCountryDropdown(false);
+        setCountrySearch("");
+      }
+    };
+    
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showCountryDropdown]);
+
+  // Keyboard navigation support
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (showCountryDropdown) {
+        if (event.key === 'Escape') {
+          setShowCountryDropdown(false);
+          setCountrySearch("");
+        }
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [showCountryDropdown]);
+
   let intervalId;
 
   useEffect(() => {
@@ -87,9 +189,10 @@ const LoginPage = ({ onCancelDialog }) => {
   const handleSendOTP = () => {
     setErrorMsg('');
     setAlertMsg("")
-    if (!/^\d{10}$/.test(mobileNumber)) {
+    const rules = getPhoneValidationRules(countryCode);
+    if (!rules.pattern.test(mobileNumber)) {
       setIsError(true)
-      setErrorMsg("Please enter valid mobile number")
+      setErrorMsg(rules.message);
       return;
     }
     setLoading(true);
@@ -153,7 +256,7 @@ const LoginPage = ({ onCancelDialog }) => {
     setLoading(true);
     var obj = {
       "phone": {
-        "cc": "+91",
+        "cc": countryCode,
         "number": mobileNumber
       },
       "otp": optInString,
@@ -201,7 +304,8 @@ const LoginPage = ({ onCancelDialog }) => {
   const handleChangeMobileNumber = (e) => {
     const value = e.target.value;
     setErrorMsg('');
-    if (/^\d*$/.test(value) && value.length <= 10) {
+    const rules = getPhoneValidationRules(countryCode);
+    if (/^\d*$/.test(value) && value.length <= rules.maxLength) {
       setMobileNumber(value);
     }
   };
@@ -232,9 +336,82 @@ const LoginPage = ({ onCancelDialog }) => {
     setErrorMsg("")
   }
 
-  const handleChangeCountryCode = (event) => {
-    setcountryCode(event.target.value);
-  }
+  const selectCountry = (code) => {
+    const country = filteredCountries.find(c => c.code === code);
+    if (country) {
+      setcountryCode(country.dialCode);
+    }
+    setShowCountryDropdown(false);
+    setCountrySearch("");
+  };
+
+  // Country-specific phone number validation rules
+  const getPhoneValidationRules = (countryCode) => {
+    const rules = {
+      '+91': { // India
+        minLength: 10,
+        maxLength: 10,
+        pattern: /^\d{10}$/,
+        message: 'Indian phone number must be exactly 10 digits'
+      },
+      '+1': { // US/Canada
+        minLength: 10,
+        maxLength: 10,
+        pattern: /^\d{10}$/,
+        message: 'US/Canada phone number must be exactly 10 digits'
+      },
+      '+44': { // UK
+        minLength: 10,
+        maxLength: 11,
+        pattern: /^\d{10,11}$/,
+        message: 'UK phone number must be 10-11 digits'
+      },
+      '+61': { // Australia
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'Australian phone number must be exactly 9 digits'
+      },
+      '+49': { // Germany
+        minLength: 10,
+        maxLength: 12,
+        pattern: /^\d{10,12}$/,
+        message: 'German phone number must be 10-12 digits'
+      },
+      '+33': { // France
+        minLength: 9,
+        maxLength: 10,
+        pattern: /^\d{9,10}$/,
+        message: 'French phone number must be 9-10 digits'
+      },
+      '+81': { // Japan
+        minLength: 10,
+        maxLength: 11,
+        pattern: /^\d{10,11}$/,
+        message: 'Japanese phone number must be 10-11 digits'
+      },
+      '+65': { // Singapore
+        minLength: 8,
+        maxLength: 8,
+        pattern: /^\d{8}$/,
+        message: 'Singapore phone number must be exactly 8 digits'
+      },
+      '+31': { // Netherlands
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'Dutch phone number must be exactly 9 digits'
+      }
+    };
+    
+    // Default rule for other countries
+    return rules[countryCode] || {
+      minLength: 7,
+      maxLength: 15,
+      pattern: /^\d{7,15}$/,
+      message: `Phone number must be 7-15 digits for ${countryCode}`
+    };
+  };
 
   const handleKeyDown = (e, index) => {
     if (e.key === 'Backspace' && !otp[index] && index > 0 && otpInputs.current[index - 1]) {
@@ -252,11 +429,15 @@ const LoginPage = ({ onCancelDialog }) => {
   };
 
   return (
+    <>
     <div className="login-page">
       {
-        isSuccess && alertMsg && <Alert sx={{ maxWidth: "100%" }}>
-          {alertMsg}
-        </Alert>
+        isSuccess && alertMsg && <Alert
+          message={alertMsg}
+          type="success"
+          showIcon
+          className="success-alert"
+        />
       }
 
       {
@@ -278,37 +459,127 @@ const LoginPage = ({ onCancelDialog }) => {
                 <h5 variant="h2">Enter your mobile number</h5>
                 <div className="input_wrp">
                   <div className="country-code-input">
-                    <FormControl>
-                      <Select
-                        labelId="country-code-label"
-                        label="Country Code"
-                        value={countryCode}
-                        onChange={handleChangeCountryCode}
-                      >
-                        <MenuItem value="+91">+91</MenuItem>
-                      </Select>
-                    </FormControl>
+                    <div 
+                      className="country-selector"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        const newState = !showCountryDropdown;
+                        setShowCountryDropdown(newState);
+                        if (newState) {
+                          setTimeout(() => {
+                            const searchInput = document.querySelector('.country-dropdown .search-input');
+                            if (searchInput) {
+                              searchInput.focus();
+                            }
+                          }, 100);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          const newState = !showCountryDropdown;
+                          setShowCountryDropdown(newState);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                      aria-haspopup="listbox"
+                      aria-expanded={showCountryDropdown}
+                      aria-label="Select country"
+                    >
+                      <div className="selected-country">
+                        <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}>
+                        </span>
+                        <span className="country-code">
+                          {countryCode || "+91"}
+                        </span>
+                        <span className="dropdown-arrow">▼</span>
+                      </div>
+                      
+                      {showCountryDropdown && (
+                        <div className="country-dropdown" onClick={(e) => e.stopPropagation()}>
+                          <div className="dropdown-search">
+                            <input
+                              type="text"
+                              placeholder="Search countries by name, code, or dial code..."
+                              value={countrySearch}
+                              onChange={(e) => setCountrySearch(e.target.value)}
+                              onClick={(e) => e.stopPropagation()}
+                              onFocus={(e) => e.stopPropagation()}
+                              onBlur={(e) => e.stopPropagation()}
+                              className="search-input"
+                              aria-label="Search countries"
+                              autoComplete="off"
+                            />
+                          </div>
+                          <div className="countries-list" role="listbox" aria-label="Countries">
+                            {filteredCountries.length === 0 ? (
+                              <div className="country-option no-results">
+                                <span className="no-results-text">No countries found matching "{countrySearch}"</span>
+                              </div>
+                            ) : (
+                              filteredCountries.map((country, index) => {
+                                const showDivider = index > 0 && 
+                                  !filteredCountries[index - 1].isPreferred && 
+                                  country.isPreferred;
+                                
+                                return (
+                                  <React.Fragment key={country.code}>
+                                    {showDivider && (
+                                      <div className="country-option section-divider">
+                                        <span className="divider-text">Popular Countries</span>
+                                      </div>
+                                    )}
+                                    <div
+                                      className={`country-option ${countryCode === country.dialCode ? 'selected' : ''} ${country.isPreferred ? 'preferred' : ''}`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        selectCountry(country.code);
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          selectCountry(country.code);
+                                        }
+                                      }}
+                                      role="option"
+                                      aria-selected={countryCode === country.dialCode}
+                                      tabIndex={0}
+                                      title={`${country.name} (${country.dialCode})`}
+                                    >
+                                      <span className={`country-flag ${getCountryFlagClass(country.code)}`}></span>
+                                      <div className="country-info">
+                                        <span className="country-name">{country.name}</span>
+                                        <span className="country-code-small">{country.code}</span>
+                                      </div>
+                                      <span className="country-code">{country.dialCode}</span>
+                                      {countryCode === country.dialCode && (
+                                        <span className="selected-indicator">✓</span>
+                                      )}
+                                    </div>
+                                  </React.Fragment>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                   <div className="mobile-number-input">
-                    <TextField
-                      variant="outlined"
-                      label="Mobile Number"
+                    <Input
+                      placeholder="Mobile Number"
                       value={mobileNumber}
                       type="tel"
                       pattern="[0-9]*"
                       inputMode="numeric"
                       onChange={(e) => handleChangeMobileNumber(e)}
                       onKeyDown={(e) => handleOnKeyDownMobileNumber(e)}
-                      inputRef={inputRef}
-                      sx={{
-                        fontSize: {
-                          xs: '14px',
-                          sm: '18px',
-                          md: '20px',
-                          lg: '24px',
-                        },
-                        color: "#000000"
-                      }}
+                      ref={inputRef}
+                      maxLength={getPhoneValidationRules(countryCode).maxLength}
+                      size="large"
+                      className="ant-input-custom"
                     />
                   </div>
                 </div>
@@ -316,14 +587,19 @@ const LoginPage = ({ onCancelDialog }) => {
                   By signing up, you agree to our <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
                 </p>
 
-                <p style={{ color: `${isError ? "red" : "green"}`, fontSize: 14 }}>{errorMsg}</p>
+                {errorMsg && (
+                  <p className={`${isError ? 'error-message' : 'success-message'}`}>
+                    {errorMsg}
+                  </p>
+                )}
 
                 <Button
-                  variant="contained"
+                  type="primary"
                   className="otpBtn"
-                  fullWidth
+                  size="large"
+                  block
                   onClick={handleSendOTP}
-                  disabled={loading}
+                  loading={loading}
                 >
                   {loading ? <LoadingButton /> : "Send OTP"}
                 </Button>
@@ -334,7 +610,8 @@ const LoginPage = ({ onCancelDialog }) => {
                     </p>
                     :
                     <p>
-                      Don't have an account?<Link to='/signup' >Sign up</Link>{" "}
+                      Don't have an account?
+                      <Link to='' onClick={(e) => { e.preventDefault(); setShowPreSign(true); }}>Explore</Link>{" "}
                     </p>
                 }
               </div>
@@ -344,14 +621,16 @@ const LoginPage = ({ onCancelDialog }) => {
       }
       {
         showOTPBox && (
-          <>
-            <section className="header-section">
-              <div className="heading">
-                <h5 variant="h1">Login with OTP</h5>
-              </div>
-            </section>
-            <section className="otp-section">
-              <h5 variant="h2">Enter OTP</h5>
+          <div className="otp-container">
+            {/* OTP Header */}
+            <div className="otp-header">
+              <h1 className="otp-title">Login with OTP</h1>
+              <h2 className="otp-subtitle">Enter OTP</h2>
+            </div>
+
+            {/* OTP Input Form */}
+            <div className="otp-form">
+              {/* OTP Input Fields */}
               <div className="otp-inputs">
                 {otp.map((digit, index) => (
                   <input
@@ -366,34 +645,78 @@ const LoginPage = ({ onCancelDialog }) => {
                     onKeyDown={(e) => handleKeyDown(e, index)}
                     autoComplete="off"
                     className="otp-input"
+                    placeholder=""
                   />
                 ))}
               </div>
-              <p>Enter the OTP sent to +91{mobileNumber}</p>
-              <p style={{ color: `${isError ? "red" : "green"}`, fontSize: 12, textAlign: "center", marginTop: "10px", maxWidth: "250px" }}>{errorMsg}</p>
-              <p className="resend_otp">
-                {resendDisabled ? (
-                  `Resend OTP in ${timer} seconds`
-                ) : (
-                  <a href="#" onClick={handleResendOTP}>
-                    Resend OTP
-                  </a>
+
+              {/* OTP Instructions */}
+              <div className="otp-instructions">
+                <p className="phone-info">
+                  Enter the OTP sent to <strong>{countryCode}{mobileNumber}</strong>
+                </p>
+                
+                {/* Success Message */}
+                {errorMsg && !isError && (
+                  <div className="success-banner">
+                    <span className="success-icon">✓</span>
+                    <span className="success-text">{errorMsg}</span>
+                  </div>
                 )}
-              </p>
-              <Button
-                variant="contained"
-                className="otpBtn"
-                fullWidth
-                onClick={handleVerifyOTP}
-                disabled={loading || isSuccess}
-              >
-                {loading ? <LoadingButton /> : "Login"}
-              </Button>
-            </section>
-          </>
+
+                {/* Error Message */}
+                {errorMsg && isError && (
+                  <div className="error-message">
+                    {errorMsg}
+                  </div>
+                )}
+              </div>
+
+              {/* Resend OTP */}
+              <div className="resend-otp">
+                {resendDisabled ? (
+                  <span className="resend-timer">
+                    Resend OTP in <strong>{timer}</strong> seconds
+                  </span>
+                ) : (
+                  <button 
+                    type="button" 
+                    onClick={handleResendOTP}
+                    className="resend-link"
+                  >
+                    Resend OTP
+                  </button>
+                )}
+              </div>
+
+              {/* Login Button */}
+              <div className="button-container">
+                <Button
+                  type="primary"
+                  className="login-btn"
+                  size="large"
+                  onClick={handleVerifyOTP}
+                  loading={loading}
+                  disabled={isSuccess}
+                >
+                  {loading ? <LoadingButton /> : "Login"}
+                </Button>
+              </div>
+            </div>
+          </div>
         )
       }
     </div >
+    <PreSignDialog
+      open={showPreSign}
+      onClose={() => setShowPreSign(false)}
+      onSuccess={() => {
+        setShowPreSign(false);
+        navigate('/signup');
+        onCancelDialog && onCancelDialog();
+      }}
+    />
+    </>
   );
 };
 

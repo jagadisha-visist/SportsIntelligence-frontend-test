@@ -50,59 +50,721 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    width: 100%;
 
     p {
       font-size: 14px;
       opacity: 0.7;
       font-weight: 300;
+      margin: 16px 0;
+      line-height: 1.5;
 
+      >a {
+        text-decoration: none;
+        color: $cta_color;
+        padding-left: 5px;
+        font-weight: 500;
+        transition: color 0.2s ease;
+
+        &:hover {
+          color: darken($cta_color, 10%);
+          text-decoration: underline;
+        }
+      }
+
+      &.error-message {
+        color: #d32f2f;
+        background: #ffebee;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 1px solid #ffcdd2;
+        margin: 16px 0;
+        font-weight: 500;
+        opacity: 1;
+        text-align: center;
+
+        @media (max-width: 480px) {
+          padding: 10px 14px;
+          font-size: 13px;
+        }
+      }
+
+      &.success-message {
+        color: #2e7d32;
+        background: #e8f5e8;
+        padding: 12px 16px;
+        border-radius: 8px;
+        border: 1px solid #c8e6c9;
+        margin: 16px 0;
+        font-weight: 500;
+        opacity: 1;
+        text-align: center;
+
+        @media (max-width: 480px) {
+          padding: 10px 14px;
+          font-size: 13px;
+        }
+      }
     }
 
     .mobile-login {
-      // width: 300px;
-      width: 90%;
+      width: 100%;
+      max-width: 450px;
+      padding: 0 20px;
+
+      @media (max-width: 480px) {
+        padding: 0 16px;
+      }
 
       h5 {
-        font-size: 18px;
+        font-size: 20px;
         font-weight: 600;
-        padding-bottom: 15px;
+        padding-bottom: 20px;
+        color: #333;
+        margin: 0 0 24px 0;
+
+        @media (max-width: 480px) {
+          font-size: 18px;
+          padding-bottom: 16px;
+          margin: 0 0 20px 0;
+        }
       }
 
       .input_wrp {
         display: flex;
         align-items: center;
         justify-content: center;
+        gap: 0;
+        margin-bottom: 24px;
+        background: white;
+        border: 1px solid #d9d9d9;
+        border-radius: 8px;
+        padding: 4px;
+        transition: border-color 0.2s ease;
+        max-width: 400px;
+        width: 100%;
+
+        &:hover {
+          border-color: darken($cta_color, 20%);
+        }
+
+        &:focus-within {
+          border-color: $cta_color;
+        }
+
+        @media (max-width: 480px) {
+          flex-direction: column;
+          gap: 0;
+          padding: 6px;
+          border-radius: 8px;
+        }
 
         input {
           border: none;
         }
+
+        .country-code-input {
+          margin-bottom: 0;
+          flex-shrink: 0;
+          position: relative;
+          border-right: 1px solid #f0f0f0;
+          padding-right: 8px;
+
+          @media (max-width: 480px) {
+            border-right: none;
+            border-bottom: 1px solid #f0f0f0;
+            padding-right: 0;
+            padding-bottom: 6px;
+            margin-bottom: 6px;
+            width: 100%;
+          }
+
+          .country-selector {
+            border: none;
+            box-shadow: none;
+            border-radius: 8px;
+            width: 90px;
+            background: transparent;
+            transition: all 0.2s ease;
+
+            @media (max-width: 480px) {
+              width: 100%;
+              max-width: 150px;
+            }
+
+            &:hover {
+              background: #f8f9fa;
+            }
+
+            &:focus-within {
+              background: rgba($cta_color, 0.05);
+            }
+
+            .selected-country {
+              padding: 12px 12px;
+              min-height: 48px;
+              border-radius: 8px;
+              justify-content: center;
+
+              @media (max-width: 480px) {
+                padding: 10px 12px;
+                min-height: 44px;
+                justify-content: center;
+              }
+
+              .country-flag {
+                width: 20px;
+                height: 15px;
+                border-radius: 3px;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+                margin-right: 6px;
+              }
+
+              .country-code {
+                font-weight: 600;
+                color: #1976d2;
+                font-size: 13px;
+              }
+
+              .dropdown-arrow {
+                color: #666;
+                font-size: 8px;
+                margin-left: 4px;
+              }
+            }
+          }
+        }
+
+        .mobile-number-input {
+          margin-bottom: 0;
+          flex: 1;
+          min-width: 0;
+
+          @media (max-width: 480px) {
+            width: 100%;
+            min-width: unset;
+          }
+
+          .ant-input-custom {
+            border: none;
+            box-shadow: none;
+            background: transparent;
+            border-radius: 6px;
+            height: 48px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #262626;
+            padding: 12px 16px;
+
+            @media (max-width: 480px) {
+              height: 44px;
+              padding: 10px 14px;
+              font-size: 15px;
+            }
+
+            &:hover {
+              background: #fafafa;
+            }
+
+            &:focus {
+              background: rgba($cta_color, 0.05);
+            }
+
+            &::placeholder {
+              color: #bfbfbf;
+              font-weight: 400;
+            }
+          }
+
+          .ant-input:focus {
+            border-color: $cta_color;
+          }
+        }
       }
 
+      // Custom Ant Design Button styling
+      .otpBtn {
+        background: $cta_color !important;
+        border: none !important;
+        border-radius: 8px !important;
+        height: 52px !important;
+        font-size: 18px !important;
+        font-weight: 700 !important;
+        text-transform: none !important;
+        letter-spacing: 0.5px !important;
+        transition: all 0.3s ease !important;
+        box-shadow: 0 4px 12px rgba($cta_color, 0.3) !important;
+        color: white !important;
+        width: 100% !important;
+        max-width: 400px !important;
+
+        @media (max-width: 480px) {
+          height: 48px !important;
+          font-size: 16px !important;
+        }
+
+        &:hover {
+          background: darken($cta_color, 10%) !important;
+          transform: translateY(-2px) !important;
+          box-shadow: 0 6px 20px rgba($cta_color, 0.4) !important;
+        }
+
+        &:active {
+          transform: translateY(0) !important;
+        }
+
+        &:focus {
+          background: $cta_color !important;
+          box-shadow: 0 0 0 3px rgba($cta_color, 0.2) !important;
+        }
+
+        // Override Ant Design default styles
+        &.ant-btn {
+          background: $cta_color !important;
+          border-color: $cta_color !important;
+          color: white !important;
+          
+          &:hover {
+            background: darken($cta_color, 10%) !important;
+            border-color: darken($cta_color, 10%) !important;
+          }
+          
+          &:focus {
+            background: $cta_color !important;
+            border-color: $cta_color !important;
+          }
+        }
+      }
+
+      // Paragraph and link styles
       p {
         font-size: 14px;
-        // margin: 1rem;
-        margin-top: 0.6rem;
-        font-weight: 500;
-        color: #494949;
-        width: 100%;
+        opacity: 0.7;
+        font-weight: 300;
+        margin: 16px 0;
+        line-height: 1.5;
 
         >a {
           text-decoration: none;
           color: $cta_color;
           padding-left: 5px;
+          font-weight: 500;
+          transition: color 0.2s ease;
+
+          &:hover {
+            color: darken($cta_color, 10%);
+            text-decoration: underline;
+          }
+        }
+
+        &.error-message {
+          color: #d32f2f;
+          background: #ffebee;
+          padding: 12px 16px;
+          border-radius: 8px;
+          border: 1px solid #ffcdd2;
+          margin: 16px 0;
+          font-weight: 500;
+          opacity: 1;
+          text-align: center;
+
+          @media (max-width: 480px) {
+            padding: 10px 14px;
+            font-size: 13px;
+          }
+        }
+
+        &.success-message {
+          color: #2e7d32;
+          background: #e8f5e8;
+          padding: 12px 16px;
+          border-radius: 8px;
+          border: 1px solid #c8e6c9;
+          margin: 16px 0;
+          font-weight: 500;
+          opacity: 1;
+          text-align: center;
+
+          @media (max-width: 480px) {
+            padding: 10px 14px;
+            font-size: 13px;
+          }
         }
       }
 
-      .country-code-input {
-        margin-bottom: 10px;
+      // Success Alert styling
+      .success-alert {
+        margin-bottom: 20px;
+        border-radius: 8px;
+        border: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+
+        .ant-alert-message {
+          font-weight: 500;
+          font-size: 14px;
+        }
       }
 
-      .mobile-number-input {
-        margin-bottom: 10px;
+      // Country selector styles
+      .country-selector {
+        position: relative;
+        display: inline-block;
+        width: 90px;
+        cursor: pointer;
+        user-select: none;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        transition: background-color 0.2s ease;
+
+        @media (max-width: 480px) {
+          width: 100%;
+          max-width: 150px;
+        }
+
+        &:hover {
+          background: #f5f5f5;
+        }
+
+        &:focus-within {
+          background: rgba($cta_color, 0.05);
+        }
+
+        .selected-country {
+          display: flex;
+          align-items: center;
+          padding: 10px 12px;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 500;
+          min-height: 48px;
+          border-radius: 6px;
+          justify-content: center;
+
+          @media (max-width: 480px) {
+            padding: 8px 10px;
+            min-height: 44px;
+            justify-content: center;
+          }
+
+          .country-flag {
+            width: 18px;
+            height: 14px;
+            border-radius: 2px;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1px solid #f0f0f0;
+            margin-right: 4px;
+          }
+
+          .country-code {
+            font-weight: 500;
+            color: #262626;
+            font-size: 13px;
+          }
+
+          .dropdown-arrow {
+            color: #8c8c8c;
+            font-size: 8px;
+            margin-left: 4px;
+            transition: transform 0.2s ease;
+          }
+        }
+
+        &:focus-within .dropdown-arrow {
+          transform: rotate(180deg);
+        }
+
+        &:focus-within .country-dropdown {
+          animation: dropdownSlideIn 0.3s ease-out;
+        }
       }
 
-      button {
-        margin-top: 40px;
+      // Clean dropdown styles from SignupPage
+      .country-dropdown {
+        position: absolute;
+        top: calc(100% + 4px);
+        left: -30px;
+        right: -30px;
+        z-index: 9999;
+        background: #ffffff;
+        border: 1px solid #e1e5e9;
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.08);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        animation: dropdownSlideIn 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        max-height: 400px;
+        overflow: hidden;
+        transform-origin: top center;
+        min-width: 320px;
+        max-width: 400px;
+        pointer-events: auto;
+        width: calc(100% + 60px);
+
+        @media (max-width: 480px) {
+          left: -40px;
+          right: -40px;
+          width: calc(100% + 80px);
+          max-height: 320px;
+          min-width: 280px;
+          max-width: 320px;
+        }
+
+        .dropdown-search {
+          padding: 0.75rem;
+          border-bottom: 1px solid #f8f9fa;
+          background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+          pointer-events: auto;
+
+          @media (max-width: 480px) {
+            padding: 0.5rem;
+          }
+
+          .search-input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #e1e5e9;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s ease;
+            background: #ffffff;
+            pointer-events: auto;
+
+            @media (max-width: 480px) {
+              padding: 0.375rem 0.625rem;
+              font-size: 13px;
+            }
+
+            &:focus {
+              background: #ffffff;
+              border-color: $cta_color;
+              box-shadow: 0 0 0 2px rgba($cta_color, 0.12);
+            }
+
+            &::placeholder {
+              color: #adb5bd;
+              font-size: 13px;
+            }
+          }
+        }
+
+        .countries-list {
+          max-height: 300px;
+          overflow-y: auto;
+          pointer-events: auto;
+
+          @media (max-width: 480px) {
+            max-height: 240px;
+          }
+
+          &::-webkit-scrollbar {
+            width: 4px;
+          }
+
+          &::-webkit-scrollbar-track {
+            background: #f8f9fa;
+            border-radius: 2px;
+          }
+
+          &::-webkit-scrollbar-thumb {
+            background: #dee2e6;
+            border-radius: 2px;
+
+            &:hover {
+              background: #adb5bd;
+            }
+          }
+
+          .country-option {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            border-bottom: 1px solid #f8f9fa;
+            position: relative;
+            pointer-events: auto;
+
+            @media (max-width: 480px) {
+              padding: 0.5rem 0.75rem;
+              gap: 0.5rem;
+            }
+
+            &:last-child {
+              border-bottom: none;
+            }
+
+            &:hover {
+              background-color: #f8f9fa;
+            }
+
+            &:active {
+              background-color: #e9ecef;
+              transform: scale(0.98);
+            }
+
+            &.selected {
+              background-color: rgba($cta_color, 0.08);
+              border-left: 3px solid $cta_color;
+
+              .country-name {
+                color: $cta_color;
+                font-weight: 600;
+              }
+            }
+
+            &.preferred {
+              background-color: rgba($cta_color, 0.03);
+              border-left: 2px solid rgba($cta_color, 0.3);
+
+              &:before {
+                content: "★";
+                position: absolute;
+                left: 0.5rem;
+                top: 50%;
+                transform: translateY(-50%);
+                color: $cta_color;
+                font-size: 10px;
+                opacity: 0.6;
+              }
+
+              .country-name {
+                font-weight: 600;
+              }
+            }
+
+            &.section-divider {
+              background-color: #f8f9fa;
+              border-left: none;
+              padding: 0.5rem 0.75rem;
+              cursor: default;
+
+              @media (max-width: 480px) {
+                padding: 0.375rem 0.625rem;
+              }
+
+              &:hover {
+                background-color: #f8f9fa;
+              }
+
+              .divider-text {
+                font-size: 11px;
+                color: #6c757d;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+                text-align: center;
+                width: 100%;
+              }
+            }
+
+            &.no-results {
+              background-color: #f8f9fa;
+              border-left: none;
+              padding: 0.75rem;
+              cursor: default;
+              text-align: center;
+
+              @media (max-width: 480px) {
+                padding: 0.5rem;
+              }
+
+              &:hover {
+                background-color: #f8f9fa;
+              }
+
+              .no-results-text {
+                font-size: 13px;
+                color: #6c757d;
+                font-weight: 500;
+                font-style: italic;
+                width: 100%;
+              }
+            }
+
+            .country-flag {
+              font-size: 1.25rem;
+              line-height: 1;
+              min-width: 1.25rem;
+              display: inline-block;
+              text-align: center;
+              width: 1.5rem;
+              height: 1.5rem;
+              vertical-align: middle;
+              filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.1));
+
+              @media (max-width: 480px) {
+                font-size: 1.1rem;
+                width: 1.3rem;
+                height: 1.3rem;
+                min-width: 1.1rem;
+              }
+
+              // Flag-icons CSS classes
+              &.fi {
+                background-size: contain;
+                background-position: center;
+                background-repeat: no-repeat;
+                border-radius: 2px;
+                overflow: hidden;
+              }
+            }
+
+            .country-name {
+              flex: 1;
+              font-size: 14px;
+              color: #212529;
+              font-weight: 500;
+              white-space: nowrap;
+
+              @media (max-width: 480px) {
+                font-size: 12px;
+              }
+            }
+
+            .country-code {
+              font-size: 13px;
+              color: #6c757d;
+              font-weight: 600;
+              font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+              min-width: 3rem;
+              text-align: right;
+
+              @media (max-width: 480px) {
+                font-size: 12px;
+                min-width: 2.5rem;
+              }
+            }
+
+            .selected-indicator {
+              color: $cta_color;
+              font-weight: bold;
+              font-size: 14px;
+              margin-left: 0.5rem;
+              min-width: 1rem;
+              text-align: center;
+
+              @media (max-width: 480px) {
+                font-size: 12px;
+                margin-left: 0.25rem;
+              }
+            }
+          }
+        }
+      }
+
+      @keyframes dropdownSlideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-8px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
       }
     }
   }
@@ -119,6 +781,272 @@
       background-color: rgba($color: $cta_color, $alpha: 0.8);
 
     }
+  }
+
+  // OTP Container - Professional Design
+  .otp-container {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    animation: slideInUp 0.4s ease-out;
+
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 480px) {
+      padding: 16px 12px;
+      border-radius: 16px;
+      margin: 0 16px;
+      max-width: 100%;
+    }
+
+    // Subtle background pattern
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(circle at 20% 80%, rgba($cta_color, 0.02) 0%, transparent 50%),
+                  radial-gradient(circle at 80% 20%, rgba($cta_color, 0.02) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    // Ensure content is above background
+    .otp-header,
+    .otp-form {
+      position: relative;
+      z-index: 1;
+    }
+  }
+
+  // OTP Header
+  .otp-header {
+    margin-bottom: 16px;
+
+    .otp-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a202c;
+      margin: 0 0 6px 0;
+      line-height: 1.2;
+
+      @media (max-width: 480px) {
+        font-size: 22px;
+      }
+    }
+
+    .otp-subtitle {
+      font-size: 16px;
+      font-weight: 500;
+      color: #4a5568;
+      margin: 0;
+      line-height: 1.3;
+    }
+  }
+
+  // OTP Form
+  .otp-form {
+    .otp-inputs {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 16px;
+
+      @media (max-width: 480px) {
+        gap: 6px;
+      }
+
+      .otp-input {
+        width: 44px;
+        height: 44px;
+        text-align: center;
+        font-size: 18px;
+        font-weight: 600;
+        border: 2px solid #e2e8f0;
+        border-radius: 8px;
+        outline: none;
+        transition: all 0.2s ease;
+        background: white;
+        color: #1a202c;
+
+        @media (max-width: 480px) {
+          width: 40px;
+          height: 40px;
+          font-size: 16px;
+        }
+
+        &:focus {
+          border-color: $cta_color;
+          background: rgba($cta_color, 0.02);
+        }
+
+        &:hover {
+          border-color: darken($cta_color, 20%);
+        }
+
+        &::placeholder {
+          color: #cbd5e0;
+        }
+
+        // Active state when filled
+        &:not(:placeholder-shown) {
+          border-color: $cta_color;
+          background: rgba($cta_color, 0.04);
+        }
+      }
+    }
+
+    .otp-instructions {
+      margin-bottom: 16px;
+
+      .phone-info {
+        font-size: 14px;
+        color: #4a5568;
+        margin: 0 0 12px 0;
+        line-height: 1.4;
+
+        strong {
+          color: #1a202c;
+          font-weight: 600;
+        }
+      }
+
+      .success-banner {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #f0fdf4;
+        color: #15803d;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #bbf7d0;
+        margin-bottom: 12px;
+        font-size: 13px;
+
+        .success-icon {
+          font-size: 16px;
+          font-weight: bold;
+          color: #16a34a;
+        }
+
+        .success-text {
+          font-weight: 500;
+          color: #15803d;
+        }
+      }
+
+      .error-message {
+        background: #fef2f2;
+        color: #dc2626;
+        padding: 10px 14px;
+        border-radius: 8px;
+        border: 1px solid #fecaca;
+        margin-bottom: 12px;
+        font-weight: 500;
+        font-size: 13px;
+      }
+    }
+
+    .resend-otp {
+      margin-bottom: 16px;
+
+      .resend-timer {
+        font-size: 13px;
+        color: #4a5568;
+
+        strong {
+          color: $cta_color;
+          font-weight: 600;
+        }
+      }
+
+      .resend-link {
+        background: none;
+        border: none;
+        color: $cta_color;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        transition: color 0.2s ease;
+        padding: 6px 10px;
+        border-radius: 6px;
+
+        &:hover {
+          color: darken($cta_color, 10%);
+          background: rgba($cta_color, 0.05);
+        }
+      }
+    }
+  }
+
+  // Login Button
+  .login-btn {
+    background: $cta_color !important;
+    border: none !important;
+    border-radius: 8px !important;
+    height: 44px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    letter-spacing: 0.3px !important;
+    transition: all 0.2s ease !important;
+    color: white !important;
+    width: 100% !important;
+    max-width: 240px !important;
+
+    &:hover {
+      background: darken($cta_color, 8%) !important;
+    }
+
+    &:focus {
+      background: $cta_color !important;
+    }
+
+    &:disabled {
+      background: #d1d5db !important;
+      color: #6b7280 !important;
+      cursor: not-allowed !important;
+    }
+
+    &.ant-btn {
+      background: $cta_color !important;
+      border-color: $cta_color !important;
+      color: white !important;
+      
+      &:hover {
+        background: darken($cta_color, 8%) !important;
+        border-color: darken($cta_color, 8%) !important;
+      }
+      
+      &:focus {
+        background: $cta_color !important;
+        border-color: $cta_color !important;
+      }
+    }
+  }
+
+  // Button Container for OTP
+  .button-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 12px;
   }
 }
 
@@ -293,13 +1221,7 @@
           }
         }
 
-        .country-code-input {
-          margin-bottom: 10px;
-        }
 
-        .mobile-number-input {
-          margin-bottom: 10px;
-        }
 
         button {
           margin-top: 40px;
@@ -917,6 +1839,7 @@
     /* Your existing styles for login page */
 
     .otp-section {
+
 
       h5 {
         font-size: 12px;

@@ -1,19 +1,26 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./Home.scss";
 import Slider from "react-slick";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import NorthIcon from '@mui/icons-material/North';
 import { faL } from "@fortawesome/free-solid-svg-icons";
 import { getAllTestimonials } from "../../redux/network/genericApi";
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import multisports from "../BlogDetails/multisports.jpg";
+import PreSignDialog from "../PreSign/PreSignDialog";
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
-  const userRole = localStorage.getItem("BQS_ROLE")
+  const userRole = localStorage.getItem("BQS_ROLE");
+  const token = localStorage.getItem("BQS_TOKEN");
+  const userData = useSelector((state) => state.user.profile);
   const dispatch = useDispatch();
+  
+  // Check if user is authenticated and is a coach
+  const isAuthenticated = !!token && userData?.value?.profileData;
+  const isCoach = userRole === 'coach';
   // console.log("testimonials===>", testimonials)
 
   const fetchTestimonials = async () => {
@@ -73,6 +80,8 @@ export default function Home() {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isArrowHover, setisArrowHover] = useState(false)
 
+  // (removed earlier duplicate upload; see single upload handler below)
+
   const handleArrowButtonMouseEnter = () => {
     setisArrowHover(true);
   };
@@ -93,7 +102,7 @@ export default function Home() {
         ? "/game-posts/game-videos"
         : userRole === "coach"
           ? "/coach_flow/pending-video"
-          : dispatch(setIsLoginDialog(true))
+          : null
     },
     {
       head: "Request Your ",
@@ -105,7 +114,7 @@ export default function Home() {
         ? "/game-posts/game-videos"
         : userRole === "coach"
           ? "/coach_flow/pending-video"
-          : dispatch(setIsLoginDialog(true))
+          : null
     },
     {
       head: "Access All Your Videos and Reports ",
@@ -118,7 +127,7 @@ export default function Home() {
         ? "/game-posts/game-videos"
         : userRole === "coach"
           ? "/coach_flow/pending-video"
-          : dispatch(setIsLoginDialog(true))
+          : null
     },
   ];
   const blog = [
@@ -478,22 +487,37 @@ export default function Home() {
   //Button functionality
   const [isCTAClicked, setIsCTAClicked] = useState(false)
   const navigate = useNavigate();
-
-  const upload = () => {
-    setIsCTAClicked((prevState) => !prevState)
-    setTimeout(() => {
-
-      if (userRole === "player") {
-        navigate('/game-posts/game-videos');
-      } else if (userRole === "coach") {
-        navigate('/coach_flow/pending-video');
-      } else {
-        dispatch(setIsLoginDialog(true))
+  const location = useLocation();
+  
+  // Handle login redirect after authentication
+  // Also clear the route state so it doesn't persist on back navigation
+  useEffect(() => {
+    if (location.state?.showLogin) {
+      if (!isAuthenticated) {
+        dispatch(setIsLoginDialog(true));
       }
+      // Clear the state so the dialog doesn't pop again when navigating back
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, isAuthenticated, dispatch, navigate, location.pathname]);
+  const [showPreSign, setShowPreSign] = useState(false);
 
-      window.scrollTo(0, 0);
-      setIsCTAClicked((prevState) => !prevState)
-    }, 1500)
+  // If the user returns from /signup via browser Back, show PreSign again
+  useEffect(() => {
+    try {
+      const shouldOpen = sessionStorage.getItem('openPreSignOnReturn') === '1';
+      if (shouldOpen) {
+        setShowPreSign(true);
+        sessionStorage.removeItem('openPreSignOnReturn');
+        sessionStorage.removeItem('fromPreSignNav');
+      }
+    } catch {}
+  }, []);
+
+  // CTA button: open Pre-Sign dialog
+  const upload = () => {
+    setShowPreSign(true);
+    window.scrollTo(0, 0);
   }
   const nextSectionRef = useRef(null);
 
@@ -507,7 +531,8 @@ export default function Home() {
     } else if (userRole === "coach") {
       navigate('/coach_flow/pending-video');
     } else {
-      dispatch(setIsLoginDialog(true))
+      setShowPreSign(true);
+      window.scrollTo(0, 0);
     }
   }
 
@@ -556,7 +581,33 @@ export default function Home() {
             <p>
               Transform Your Game with Instant Access to Your Training and Match Videos, Powered by Our Visual Intelligence Platform<sup>TM</sup>. Get Continuous, In-Depth Feedback That Elevates Your Performance to the Next Level!
             </p>
-            <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>START FREE TRIAL {isCTAClicked && <img src="/assets/CTAAnimation.gif" />}</button>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              {isAuthenticated && isCoach && (
+                <button
+                  onClick={() => navigate('/playground')}
+                  className="ctaButton ctaSecondary"
+                >
+                SMARTJOURNAL PLAYGROUND
+                </button>
+              )}
+            </div>
+            {!isAuthenticated && (
+              <button onClick={upload} className={`ctaButton ${isCTAClicked && "ctaClicked"}`}>
+                EXPLORE{isCTAClicked && <img src="/assets/CTAAnimation.gif" />}
+              </button>
+            )}
+            <PreSignDialog
+              open={showPreSign}
+              onClose={() => setShowPreSign(false)}
+              onSuccess={() => {
+                setShowPreSign(false);
+                try {
+                  sessionStorage.setItem('openPreSignOnReturn', '1');
+                  sessionStorage.setItem('fromPreSignNav', '1');
+                } catch {}
+                navigate('/signup');
+              }}
+            />
           </div>
           <button className="arrow_dwn"
             onClick={scrollToNextSection} >{isArrowHover ? <img src="/assets/Down_arrow_Hover.svg" /> : <img src="/assets/Down_arrow_Default.svg" />}</button>
@@ -578,8 +629,12 @@ export default function Home() {
                   <h4>{ele.head}<br /><p >{ele.scnSnap}</p><span className={"darkGrrenSpan"}>{ele.sanp}</span></h4>
                   <p>{ele.pera}</p>
                   <button type="button" onClick={() => {
-                    navigate(ele.redirectionPath)
-                    window.scrollTo(0, 0);
+                    if (ele.redirectionPath) {
+                      navigate(ele.redirectionPath);
+                      window.scrollTo(0, 0);
+                    } else {
+                      setShowPreSign(true);
+                    }
                   }}>{ele.btn}</button>
                 </div>
                 <img src={ele.img} alt="" />

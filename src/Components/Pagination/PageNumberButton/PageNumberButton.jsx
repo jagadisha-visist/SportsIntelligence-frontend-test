@@ -1,17 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import './PageNumberButton.scss';
+const PageNumberButton = ({ pageNumber, isSelected, onClick }) => {
+    const handleClick = () => {
+        console.log(`📄 PageNumberButton clicked: ${pageNumber}`);
+        onClick(pageNumber);
+    };
 
-const PageNumberButton = ({pageNumber,skip,setSkip}) => {
+    return (
+        <button 
+            id="pageNumberButton" 
+            className={`${isSelected ? 'pageNumberButtonSelected' : 'pageNumberButton'}`} 
+            onClick={handleClick}
+            title={`Go to page ${pageNumber}`}
+            disabled={isSelected}
 
-    return(
-        <button id = "pageNumberButton" 
-                className ={` ${pageNumber === skip + 1 ? 'pageNumberButtonSelected' : 'pageNumberButton'} `} onClick={() => setSkip(pageNumber - 1)}>
+        >
             {pageNumber}
         </button>
-        );
-
-
-
+    );
 };
 
 export default PageNumberButton;
