@@ -1359,7 +1359,17 @@ export default function Playground() {
       if (!selectedVideo || selectedVideo === 'none' || !currentRallyId) return;
       try {
         setRallyApiLoading(true);
-        const userId = (() => { try { return String(localStorage.getItem('BQS__ID') || localStorage.getItem('userId') || ''); } catch { return ''; } })();
+        const userId = (() => {
+          try {
+            const authed = localStorage.getItem('BQS__ID') || localStorage.getItem('userId');
+            if (authed) return String(authed);
+            const key = sessionStorage.getItem('PG_TRIAL_PHONE_KEY') || '';
+            const cc = localStorage.getItem('PRESIGN_CC') || '';
+            const pn = localStorage.getItem('PRESIGN_PHONE') || '';
+            const composed = (cc && pn) ? `${cc}${pn}` : '';
+            return String(key || composed || 'explore-user');
+          } catch { return 'explore-user'; }
+        })();
         const requestData = {
           video_name: selectedVideo,
           rally_ids: [Number(currentRallyId)].filter(Number.isFinite),
@@ -1979,7 +1989,17 @@ export default function Playground() {
     // Continue to request/handle response
     try {
       // Prepare request data
-      const userId = (() => { try { return String(localStorage.getItem('BQS__ID') || localStorage.getItem('userId') || ''); } catch { return ''; } })();
+      const userId = (() => {
+        try {
+          const authed = localStorage.getItem('BQS__ID') || localStorage.getItem('userId');
+          if (authed) return String(authed);
+          const key = sessionStorage.getItem('PG_TRIAL_PHONE_KEY') || '';
+          const cc = localStorage.getItem('PRESIGN_CC') || '';
+          const pn = localStorage.getItem('PRESIGN_PHONE') || '';
+          const composed = (cc && pn) ? `${cc}${pn}` : '';
+          return String(key || composed || 'explore-user');
+        } catch { return 'explore-user'; }
+      })();
       const requestData = {
         video_name: selectedVideo,
         query: q,
