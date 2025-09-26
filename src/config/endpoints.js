@@ -50,21 +50,15 @@ export const COACH_MANUAL_FEEDBACK = `${BORQS_URL}/assetmgmt/post/{postId}/coach
 export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined-report`;
 
 
-// Pre-Sign/Auth endpoints: build from protocol + host (env-overridable)
-// Reuse page protocol for mixed-content safety, allow override via REACT_APP_AUTH_API_URL or REACT_APP_AUTH_HOST
+// Pre-Sign/Auth endpoints: always use HTTPS unless a full URL override is provided
 const DEFAULT_AUTH_HOST = process.env.REACT_APP_AUTH_HOST || 'poc.visist.ai';
-const PAGE_PROTOCOL = (typeof window !== 'undefined' && window.location && window.location.protocol)
-  ? window.location.protocol
-  : 'http:';
-export const AUTH_API_BASE_URL = process.env.REACT_APP_AUTH_API_URL || `${PAGE_PROTOCOL}//${DEFAULT_AUTH_HOST}`;
+export const AUTH_API_BASE_URL = process.env.REACT_APP_AUTH_API_URL || `https://${DEFAULT_AUTH_HOST}`;
 export const REQUEST_OTP_URL = `${AUTH_API_BASE_URL}/api/auth/request-otp`;
 export const VERIFY_OTP_URL = `${AUTH_API_BASE_URL}/api/auth/verify-otp`;
 export const SIGNUP_URL = `${AUTH_API_BASE_URL}/api/auth/signup`;
 
-// BFF API endpoints
-// Default to current page protocol to avoid mixed-content when app is served over HTTPS.
-// Override with REACT_APP_BFF_API_URL for production (recommended to use an HTTPS domain with a valid cert).
-// Note: Host only, no port
+// BFF API endpoints: always use HTTPS unless a full URL override is provided
+// Note: Host-only env (REACT_APP_BFF_HOST) is combined with https://
 const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || 'poc.visist.ai';
-export const BFF_API_BASE_URL = process.env.REACT_APP_BFF_API_URL || `${PAGE_PROTOCOL}//${DEFAULT_BFF_HOST}`;
+export const BFF_API_BASE_URL = process.env.REACT_APP_BFF_API_URL || `https://${DEFAULT_BFF_HOST}`;
 export const BFF_ANALYZE_API = `${BFF_API_BASE_URL}/analyze`;
