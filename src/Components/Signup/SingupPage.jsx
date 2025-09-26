@@ -57,6 +57,9 @@ const SignupPage = () => {
     } catch {}
   }, []);
 
+  // Ensure the sport select shows placeholder until the user selects a value
+  // No automatic defaults; validation will require selection before submit
+
   // Prefill phone and country code from PreSign
   useEffect(() => {
     try {
@@ -104,6 +107,29 @@ const SignupPage = () => {
     } catch {}
 
     const firedRef = { current: false };
+
+// Build a concise plain-text summary adapted to the user's role
+const buildSignupPlainText = (form) => {
+  const lines = [];
+  const role = form?.role || '-';
+  const name = role === 'organization'
+    ? (form?.contactName || form?.organization || 'Organization')
+    : (form?.name || 'User');
+  lines.push(`Role: ${role}`);
+  lines.push(`Name: ${name}`);
+  if (role === 'organization' && form?.organization) lines.push(`Organization: ${form.organization}`);
+  if (form?.sport) lines.push(`Sport: ${form.sport}`);
+  if (form?.email) lines.push(`Email: ${form.email}`);
+  if (form?.countryCode || form?.phone) lines.push(`Phone: ${(form?.countryCode || '')} ${(form?.phone || '')}`.trim());
+  if (form?.gender) lines.push(`Gender: ${form.gender}`);
+  if (form?.dob) lines.push(`DOB: ${form.dob}`);
+  if (form?.height) lines.push(`Height (cm): ${form.height}`);
+  if (form?.weight) lines.push(`Weight (kg): ${form.weight}`);
+  if (form?.coach) lines.push(`Coach: ${form.coach}`);
+  if (form?.location) lines.push(`Location: ${form.location}`);
+  if (form?.websiteUrl) lines.push(`Website: ${form.websiteUrl}`);
+  return lines.join('\n');
+};
     const redirectOnce = () => {
       if (firedRef.current) return;
       firedRef.current = true;
@@ -502,61 +528,101 @@ function checkIfItValidWeight(weight) {
   return weight >= weightLowerLimit && weight <= weightHigherLimit ? true  : false;
 }
 
-  const sendEmailToVisistAI = (name, phone) => {
-    const templateParams = {
-      to_name: "Visist.AI",
-      from_name: name,
-      message: `Name: ${name}, Mobile No: ${phone}`,
-    };
-    setLoading(true);
+// Build a structured HTML table for email notifications with all signup details
+const buildSignupEmailHtml = (form) => {
+  const safe = (v) => (v == null || v === '' ? '-' : String(v));
+  const rows = [
+    ['Role', safe(form.role)],
+    ['Full Name', safe(form.role === 'organization' ? form.contactName : form.name)],
+    ['Organization', safe(form.role === 'organization' ? form.organization : '')],
+    ['Email', safe(form.email)],
+    ['Phone', `${safe(form.countryCode)} ${safe(form.phone)}`],
+    ['Preferred Sport', safe(form.sport)],
+    ['Gender', safe(form.gender)],
+    ['DOB', safe(form.dob)],
+    ['Height (cm)', safe(form.height)],
+    ['Weight (kg)', safe(form.weight)],
+    ['Coach Name', safe(form.coach)],
+    ['Location', safe(form.location)],
+    ['Website', safe(form.websiteUrl)],
+  ];
+  const tr = rows.map(([k, v]) => `
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e6eee9;background:#f7fff9;font-weight:600;color:#0a3d2a;white-space:nowrap;">${k}</td>
+      <td style="padding:8px 12px;border:1px solid #e6eee9;color:#1f3a2f;">${v}</td>
+    </tr>
+  `).join('');
+  return `
+    <table style="border-collapse:collapse;border:1px solid #e6eee9;min-width:480px;">${tr}</table>
+    <p style="margin:12px 0 0 0;color:#2a473c;">Submitted at: ${new Date().toISOString()}</p>
+  `;
+};
 
-    emailjs
-      .send(
-        "service_g3g1fvg",
-        "template_acvo2f8",
-        templateParams,
-        "bYVVrfFc_rSWzL0qZ"
-      )
-      .then(
-        (response) => {
-          console.log(
-            "Email sent successfully!",
-            response.status,
-            response.text
-          );
-          setData({
-            name: "",
-            dob: "",
-            gender: "",
-            height: "",
-            weight: "",
-            email: "",
-            coach: "",
-            phone: "",
-            countryCode: "+1", // default country code
-          });
-          setLoading(false);
+// Build a concise plain-text summary adapted to the user's role
+const buildSignupPlainText = (form) => {
+  const lines = [];
+  const role = form?.role || '-';
+  const name = role === 'organization'
+    ? (form?.contactName || form?.organization || 'Organization')
+    : (form?.name || 'User');
+  lines.push(`Role: ${role}`);
+  lines.push(`Name: ${name}`);
+  if (role === 'organization' && form?.organization) lines.push(`Organization: ${form.organization}`);
+  if (form?.sport) lines.push(`Sport: ${form.sport}`);
+  if (form?.email) lines.push(`Email: ${form.email}`);
+  if (form?.countryCode || form?.phone) lines.push(`Phone: ${(form?.countryCode || '')} ${(form?.phone || '')}`.trim());
+  if (form?.gender) lines.push(`Gender: ${form.gender}`);
+  if (form?.dob) lines.push(`DOB: ${form.dob}`);
+  if (form?.height) lines.push(`Height (cm): ${form.height}`);
+  if (form?.weight) lines.push(`Weight (kg): ${form.weight}`);
+  if (form?.coach) lines.push(`Coach: ${form.coach}`);
+  if (form?.location) lines.push(`Location: ${form.location}`);
+  if (form?.websiteUrl) lines.push(`Website: ${form.websiteUrl}`);
+  return lines.join('\n');
+};
 
-          toast.success(
-            "Your Details are sent to Visist.AI. You will be contacted soon."
-          );
-        },
-        (error) => {
-          setLoading(false);
-          console.error("Failed to send email.", error);
-          toast.error("Failed to send email. Please try again later.");
-        }
-      );
+// Send ALL signup details using your EmailJS service/template
+const sendSignupDetailsEmail = async (form) => {
+  const subject = `New Signup • ${form.role === 'organization' ? (form.organization || 'Org') : (form.name || 'User')} • ${form.sport || 'N/A'}`;
+  const notifyEmail = process.env.REACT_APP_SIGNUP_NOTIFY_EMAIL || 'support@visist.ai';
+  const EMAILJS_SERVICE = process.env.REACT_APP_EMAILJS_SERVICE_ID || 'service_fsityif';
+  const EMAILJS_TEMPLATE = process.env.REACT_APP_EMAILJS_TEMPLATE_ID || 'template_3elyneh';
+  const EMAILJS_PUBLIC_KEY = process.env.REACT_APP_EMAILJS_PUBLIC_KEY || 'xIhcseyB7eZFS6bHt';
+  const templateParams = {
+    subject,
+    to_name: 'VISIST AI',
+    // If your EmailJS template supports dynamic recipients, use this variable in the "To" field.
+    to_email: notifyEmail,
+    from_name: form.role === 'organization' ? (form.contactName || 'Organization') : (form.name || 'User'),
+    // Extra aliases to match your template side fields
+    name: form.role === 'organization' ? (form.contactName || 'Organization') : (form.name || 'User'),
+    email: form.email,
+    message: buildSignupPlainText(form),
   };
+  try {
+    console.debug('[SignupEmail] Sending via EmailJS', { service: EMAILJS_SERVICE, template: EMAILJS_TEMPLATE, templateParams });
+    const resp = await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE, templateParams, EMAILJS_PUBLIC_KEY);
+    console.debug('[SignupEmail] EmailJS response', resp);
+    try { toast.success('Signup notification email queued.'); } catch {}
+  } catch (err) {
+    try { console.error('Signup email send failed:', err?.message || err); } catch {}
+    try { toast.error('Could not send signup notification email. Check console for details.'); } catch {}
+  }
+};
+
 
   let submit = async (e) => {
     e.preventDefault();
+    try { console.log('[Signup] Submit clicked', { role, data }); } catch {}
     
    // Initialize error state
    let formErrors = {};
 
+  // Normalize role for consistent comparisons
+  const normalizedRole = (role || '').toLowerCase();
+
   // Validate required fields based on role
-  if (role !== 'organization') {
+  if (normalizedRole !== 'organization') {
     if (!name) formErrors.name = "Please enter your full name";
   } else {
     if (!organization) formErrors.organization = "Please enter your organization name";
@@ -607,40 +673,66 @@ function checkIfItValidWeight(weight) {
     }
 
     // Build signup payload with ONLY non-empty optional fields
-    const profileBase = {
-      preferredSport: sport,
-      email,
-    };
+    const profileBase = (
+      normalizedRole === 'organization'
+        ? { preferredSport: sport, organizationEmail: email }
+        : { preferredSport: sport, email }
+    );
     const profileOptional = {
-      ...(role !== 'organization' && name ? { fullName: name } : {}),
+      ...(normalizedRole !== 'organization' && name ? { fullName: name } : {}),
       ...(dob ? { dob } : {}),
       ...(gender ? { gender } : {}),
       ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
       ...(height !== '' && height != null ? { height: Number(height) } : {}),
       ...(location ? { location } : {}),
       ...(coach ? { coachName: coach } : {}),
-      ...(role === 'organization' && organization ? { organization } : {}),
-      ...(role === 'organization' && contactName ? { contactName } : {}),
+      ...(normalizedRole === 'organization' && organization ? { organizationName: organization } : {}),
+      ...(normalizedRole === 'organization' && contactName ? { contactName } : {}),
     };
     const payload = {
       cc: countryCode,
       number: phone,
-      role,
+      role: normalizedRole,
       profile: { ...profileBase, ...profileOptional },
     };
 
+    // Debug: ensure payload is produced for coach role
+    try { console.debug('[Signup] Submitting payload', { role: normalizedRole, payload }); } catch {}
+
     try {
+      try { console.log('[Signup] Posting to', SIGNUP_URL, payload); } catch {}
       const res = await axios.post(SIGNUP_URL, payload, { headers: { 'Content-Type': 'application/json' } });
       if (res.status >= 200 && res.status < 300 && (res.data?.success !== false)) {
+        try { console.log('[Signup] Signup success', { status: res.status, role: normalizedRole, resData: res.data }); } catch {}
         setIsSuccess(true);
         setSuccessMessage('Thanks for signing up. Your sign in information will be shared with you on your registered email.');
         setShowSuccessDialog(true);
+        // Fire-and-forget: email all signup details for whitelisting
+        sendSignupDetailsEmail({
+          role,
+          name,
+          dob,
+          gender,
+          email,
+          phone,
+          countryCode,
+          coach,
+          height,
+          weight,
+          sport,
+          organization,
+          location,
+          contactName,
+          websiteUrl,
+        });
       } else {
         const msg = res?.data?.message || 'Failed to submit signup. Please try again.';
+        try { console.error('[Signup] Signup API returned failure', { status: res?.status, data: res?.data, msg }); } catch {}
         setErrorMsg(msg);
       }
     } catch (err) {
       const apiMsg = err?.response?.data?.message || err?.message || 'Failed to submit signup. Please try again.';
+      try { console.error('[Signup] Signup API error', { error: err, apiMsg }); } catch {}
       setErrorMsg(apiMsg);
     }
   };
@@ -659,32 +751,37 @@ function checkIfItValidWeight(weight) {
   //handling verify otp
 
   const handleVerifyOTP = async () => {
+    try { console.log('[Signup] Verify OTP clicked', { enteredOTP, role }); } catch {}
     setLoading(true);
     setIsSuccess(false);
 
     // Build payload per new spec, excluding empty optional fields
-    const profileVerifyBase = {
-      preferredSport: sport,
-      email,
-    };
+    const profileVerifyBase = (
+      (role || '').toLowerCase() === 'organization'
+        ? { preferredSport: sport, organizationEmail: email }
+        : { preferredSport: sport, email }
+    );
     const profileVerifyOptional = {
-      ...(role !== 'organization' && name ? { fullName: name } : {}),
+      ...((role || '').toLowerCase() !== 'organization' && name ? { fullName: name } : {}),
       ...(dob ? { dob } : {}),
       ...(gender ? { gender } : {}),
       ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
       ...(height !== '' && height != null ? { height: Number(height) } : {}),
       ...(location ? { location } : {}),
       ...(coach ? { coachName: coach } : {}),
-      ...(role === 'organization' && organization ? { organization } : {}),
-      ...(role === 'organization' && contactName ? { contactName } : {}),
+      ...(((role || '').toLowerCase() === 'organization') && organization ? { organizationName: organization } : {}),
+      ...(((role || '').toLowerCase() === 'organization') && contactName ? { contactName } : {}),
     };
     const newPayload = {
       cc: countryCode,
       number: phone,
-      role,
+      role: (role || '').toLowerCase(),
       profile: { ...profileVerifyBase, ...profileVerifyOptional },
       otp: enteredOTP.replace(/\s+/g, ""),
     };
+
+    // Debug: OTP verify payload
+    try { console.log('[Signup] Verify OTP payload', { role: (role || '').toLowerCase(), newPayload }); } catch {}
 
     const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID");
     // const BQS_ID = localStorage.getItem('BQS__ID');
@@ -1008,7 +1105,22 @@ function checkIfItValidWeight(weight) {
                     </div>
                   )}
 
-                  {role === 'player' && (
+                  {role === 'organization' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="organization" name="organization" value={organization} onChange={handleChange} placeholder="Organization Name *" />
+                        <label htmlFor="organization">Organization Name</label>
+                        {error.organization && <p className="error-message">{error.organization}</p>}
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="contactName" name="contactName" value={contactName} onChange={handleChange} placeholder="Contact Name *" />
+                        <label htmlFor="contactName">Contact Name</label>
+                        {error.contactName && <p className="error-message">{error.contactName}</p>}
+                      </div>
+                    </>
+                  )}
+
+                  {true && (
                     <>
                       <div className="input-field-cont">
                         <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
@@ -1017,6 +1129,7 @@ function checkIfItValidWeight(weight) {
                           <option value="Pickleball" disabled>Pickle ball</option>
                           <option value="Cricket" disabled>Cricket</option>
                           <option value="Basketball" disabled>Basketball</option>
+                          <option value="Multi Sports">Multi Sports</option>
                         </select>
                         <label htmlFor="sport">Preferred Sport *</label>
                         {error.sport && <p className="error-message">{error.sport}</p>}
@@ -1160,8 +1273,8 @@ function checkIfItValidWeight(weight) {
                   {role === 'organization' && (
                     <>
                       <div className="input-field-cont">
-                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location" />
-                        <label htmlFor="location">Location</label>
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
                       </div>
                       <div className="input-field-cont">
                         <input type="url" id="websiteUrl" name="websiteUrl" value={websiteUrl} onChange={handleChange} placeholder="Website URL (Optional)" />
