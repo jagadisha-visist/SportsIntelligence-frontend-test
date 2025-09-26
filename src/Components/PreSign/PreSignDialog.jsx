@@ -885,7 +885,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
               sessionStorage.setItem('openPreSignStep','3');
               sessionStorage.setItem('PG_TRIAL_MODE','1');
               sessionStorage.setItem('PG_TRIAL_START', String(Date.now()));
-              sessionStorage.setItem('PG_TRIAL_ASK_COUNT', '0');
+              // Do NOT reset PG_TRIAL_ASK_COUNT here; preserve existing count to respect trial limits
               // Tag the current verified phone for per-number scoping
               try {
                 const digits = (email || '').replace(/\D/g, '');
@@ -894,8 +894,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                 const nationalBtn = digits.startsWith(dial) ? digits.slice(dial.length) : digits;
                 if (nationalBtn) sessionStorage.setItem('PG_TRIAL_PHONE_KEY', `${ccWithPlusBtn}${nationalBtn}`);
               } catch {}
-              // Force the Playground to randomize a video on first entry
-              sessionStorage.setItem('PG_TRIAL_FORCE_RANDOM','1');
+              // Only force-randomize if there is no previously selected video
+              try {
+                const savedSel = localStorage.getItem('PLAYGROUND_SELECTED_VIDEO');
+                if (!savedSel || savedSel === 'none') {
+                  sessionStorage.setItem('PG_TRIAL_FORCE_RANDOM','1');
+                } else {
+                  sessionStorage.removeItem('PG_TRIAL_FORCE_RANDOM');
+                }
+              } catch {}
             } catch {}
             // Count this Explore start against the limit
             incExploreAttempts();
