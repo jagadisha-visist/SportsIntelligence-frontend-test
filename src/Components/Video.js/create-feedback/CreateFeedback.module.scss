@@ -146,7 +146,7 @@
     position: absolute;
     top: 16px;
     right: 16px;
-    z-index: 20;
+    z-index: 3000;
     pointer-events: none;
     animation: fadeInSlide 0.3s ease-out;
   }
@@ -599,6 +599,7 @@
     left: 0;
     pointer-events: auto;
     z-index: 1;
+    // no bottom inset; let stage fill container
   }
 
   .custom_loader {
@@ -1036,6 +1037,7 @@
         left: 0;
         pointer-events: auto;
         touch-action: none;
+        // no bottom inset on mobile
       }
 
       .custom_loader {

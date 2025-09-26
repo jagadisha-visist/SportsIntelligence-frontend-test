@@ -1,6 +1,7 @@
 import { LOGIN_REDIRECT, GET_USER_INFO, POST_USER_LOGOUT, POST_REFRESH_TOKEN, POST_UPDATE_USER_PIC, GET_USER_PIC, PUT_UPDATE_USER_INFO, BUY_CREDIT } from '../../config/endpoints';
 import { setAlertMessage, setAlertType } from '../reducers/alertSlice';
 import { setIsLoginDialog } from '../reducers/loginSlice';
+import { clear_User } from '../reducers/userSlice';
 
 // import {
 //     LOGIN_REDIRECT, GET_ALL_USERS_EP, POST_USER_EP, DELETE_USER_EP, PUT_USER_EP,
@@ -22,6 +23,7 @@ export const getUserProfile = (jwtToken) => {
             },
         })
             .then(res => {
+
             // console.log("get profile response", res)
             if (!res.ok) {
                 if (res.status === 401) {
@@ -103,6 +105,7 @@ export const UpdateUserProfile = (jwtToken, formData) => {
                     window.location = LOGIN_REDIRECT;
                     dispatch(setIsLoginDialog(true))
                     localStorage.clear()
+                    dispatch(clear_User())
                 } else {
                     throw new Error(res.statusText);
                 }
@@ -145,6 +148,7 @@ export const getUserProfilePic = (jwtToken) => {
                 if (!res.ok) {
                     if (res.status === 401) {
                         // Unauthorized
+
                         const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
                         const hasToken = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
                         if (isPlayground && !hasToken) {
@@ -195,6 +199,7 @@ export const getUserProfilePic = (jwtToken) => {
                                 try { localStorage.clear(); } catch {}
                                 return Promise.reject(new Error('Unauthorized after refresh (catch)'));
                             });
+
 
                     } else {
                         throw new Error(res.statusText);

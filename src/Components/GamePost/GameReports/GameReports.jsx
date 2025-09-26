@@ -171,9 +171,9 @@ const GameReports = () => {
         const conditions = { "poster": userId };
 
         if (filterOption === "reviewed") {
-            conditions.state = "reviewed";
+            conditions.state = ["reviewed"];
         } else if (filterOption === "favourites") {
-            conditions.state = "reviewed";
+            conditions.state = ["reviewed"];
             conditions.fav = true;
         }
 

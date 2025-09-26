@@ -113,6 +113,32 @@ ol {
   z-index: 9999;
 }
 
+/* Global override: Always drop the playback rate menu BELOW the speed button */
+.video-js .vjs-control-bar .vjs-playback-rate.vjs-menu-button-open > .vjs-menu,
+.video-js .vjs-control-bar .vjs-playback-rate.vjs-menu-button-popup > .vjs-menu,
+.video-js .vjs-control-bar .vjs-playback-rate.vjs-menu-button-inline > .vjs-menu,
+.video-js .vjs-control-bar .vjs-playback-rate > .vjs-menu,
+.video-js .vjs-control-bar .vjs-playback-rate > .vjs-menu.vjs-lock-showing {
+  position: absolute !important;
+  top: calc(100% + 6px) !important; /* open downward below the button */
+  bottom: auto !important;
+  left: 0 !important;
+  right: auto !important;
+  transform: none !important; /* cancel any upward transforms */
+  z-index: 20000 !important; /* above overlays while paused */
+}
+
+/* Remove any inner content upward transforms and keep a small gap */
+.video-js .vjs-control-bar .vjs-playback-rate > .vjs-menu .vjs-menu-content {
+  transform: none !important;
+  margin-top: 0 !important;
+}
+
+/* Ensure the control bar allows dropdown to overflow outside its bounds */
+.video-js .vjs-control-bar {
+  overflow: visible !important;
+}
+
 
 
 
