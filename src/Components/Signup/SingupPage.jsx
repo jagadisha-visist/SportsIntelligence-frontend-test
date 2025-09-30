@@ -117,7 +117,8 @@ const buildSignupPlainText = (form) => {
     : (form?.name || 'User');
   lines.push(`Role: ${role}`);
   lines.push(`Name: ${name}`);
-  if (role === 'organization' && form?.organization) lines.push(`Organization: ${form.organization}`);
+  // Include Organization whenever provided, regardless of role
+  if (form?.organization) lines.push(`Organization: ${form.organization}`);
   if (form?.sport) lines.push(`Sport: ${form.sport}`);
   if (form?.email) lines.push(`Email: ${form.email}`);
   if (form?.countryCode || form?.phone) lines.push(`Phone: ${(form?.countryCode || '')} ${(form?.phone || '')}`.trim());
@@ -534,7 +535,8 @@ const buildSignupEmailHtml = (form) => {
   const rows = [
     ['Role', safe(form.role)],
     ['Full Name', safe(form.role === 'organization' ? form.contactName : form.name)],
-    ['Organization', safe(form.role === 'organization' ? form.organization : '')],
+    // Include Organization whenever provided, regardless of role
+    ['Organization', safe(form.organization)],
     ['Email', safe(form.email)],
     ['Phone', `${safe(form.countryCode)} ${safe(form.phone)}`],
     ['Preferred Sport', safe(form.sport)],
@@ -583,7 +585,9 @@ const buildSignupPlainText = (form) => {
 
 // Send ALL signup details using your EmailJS service/template
 const sendSignupDetailsEmail = async (form) => {
-  const subject = `New Signup • ${form.role === 'organization' ? (form.organization || 'Org') : (form.name || 'User')} • ${form.sport || 'N/A'}`;
+  const displayName = form.role === 'organization' ? (form.contactName || form.organization || 'Org') : (form.name || 'User');
+  const subjectOrg = form.organization ? ` • ${form.organization}` : '';
+  const subject = `New Signup • ${displayName}${subjectOrg} • ${form.sport || 'N/A'}`;
   const notifyEmail = process.env.REACT_APP_SIGNUP_NOTIFY_EMAIL || 'support@visist.ai';
   const EMAILJS_SERVICE = process.env.REACT_APP_EMAILJS_SERVICE_ID || 'service_fsityif';
   const EMAILJS_TEMPLATE = process.env.REACT_APP_EMAILJS_TEMPLATE_ID || 'template_3elyneh';
