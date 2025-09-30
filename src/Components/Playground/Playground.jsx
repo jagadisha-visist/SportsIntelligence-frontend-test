@@ -203,7 +203,7 @@ export default function Playground() {
         const idx = Math.floor(Math.random() * opts.length);
         const chosen = opts[idx];
         if (chosen && chosen.value) {
-          setSelectedVideo(chosen.value);
+          setSelectedVideoSafe(chosen.value);
           try { localStorage.setItem(SELECTED_VIDEO_KEY, chosen.value); } catch {}
         }
       } catch {}
@@ -235,7 +235,7 @@ export default function Playground() {
       trialSpinRef.current = setInterval(() => {
         idx = Math.floor(Math.random() * allVideoOptions.length);
         const opt = allVideoOptions[idx];
-        if (opt && opt.value) setSelectedVideo(opt.value);
+        if (opt && opt.value) setSelectedVideoSafe(opt.value);
       }, 120);
       setTimeout(() => {
         try { trialSpinRef.current && clearInterval(trialSpinRef.current); } catch {}
@@ -558,6 +558,35 @@ export default function Playground() {
   const [selectedVideo, setSelectedVideo] = useState('none');
   const SELECTED_VIDEO_KEY = 'PLAYGROUND_SELECTED_VIDEO';
 
+  // Cache summary per video to prevent redundant fetches across UI actions
+  const summaryCacheRef = useRef({}); // key: video value => { rallies, matchStats }
+  const summaryInFlightRef = useRef(null); // { video, promise }
+
+  // Idempotent setter for selectedVideo to avoid re-triggers with same value
+  const setSelectedVideoSafe = (value) => {
+    setSelectedVideo((prev) => (prev === value ? prev : value));
+  };
+
+  // Normalize bot text to avoid entire responses rendering as code blocks
+  const normalizeLLMText = (s) => {
+    try {
+      if (s == null) return s;
+      let t = String(s).replace(/^\uFEFF/, '').trim();
+      // If the whole message is fenced with triple backticks, unwrap it
+      const fenceRe = /^```[a-zA-Z0-9_-]*\n([\s\S]*?)\n```\s*$/m;
+      const m = t.match(fenceRe);
+      if (m) t = m[1].trim();
+      // If all non-empty lines share a 4-space indent (markdown code), remove it
+      const lines = t.split('\n');
+      const meaningful = lines.filter(l => l.trim().length > 0);
+      const allFourSpace = meaningful.length > 0 && meaningful.every(l => l.startsWith('    '));
+      if (allFourSpace) t = lines.map(l => (l.startsWith('    ') ? l.slice(4) : l)).join('\n');
+      return t;
+    } catch {
+      return s;
+    }
+  };
+
   // Dynamic video options fetched from backend (Match Videos)
   const [dynamicVideoOptions, setDynamicVideoOptions] = useState([]);
   const allVideoOptions = (Array.isArray(dynamicVideoOptions) && dynamicVideoOptions.length > 0)
@@ -608,7 +637,7 @@ export default function Playground() {
         return;
       }
       if (wants && typeof wants.value === 'string') {
-        setSelectedVideo(wants.value);
+        setSelectedVideoSafe(wants.value);
         try { console.debug('[PG] handleSelectVideo -> value:', wants.value, 'postId:', wants?.postId); } catch {}
         // If option carries a backend postId, remember it for refresh
         const pid = (wants && typeof wants.postId === 'string' && wants.postId.trim().length > 0) ? wants.postId.trim() : null;
@@ -1101,6 +1130,31 @@ export default function Playground() {
           
           summaryData = cleanData(summaryData);
           
+          // Update cache
+          const cacheEntry = {
+            rallies: (summaryData.rallies?.length ? ([...summaryData.rallies]
+              .map((r, idx) => {
+                const ridRaw = (r?.rally_id ?? r?.RallyID ?? r?.id ?? r?.number ?? r?.rallyNo ?? (idx + 1));
+                const rally_id = Number.isFinite(Number(ridRaw)) ? Number(ridRaw) : (idx + 1);
+                return { ...r, rally_id };
+              })
+              .sort((a, b) => {
+                const as = Number(a?.stitched_time?.stitched_start_s);
+                const bs = Number(b?.stitched_time?.stitched_start_s);
+                const aF = Number.isFinite(as);
+                const bF = Number.isFinite(bs);
+                if (aF && bF) return as - bs;
+                if (aF && !bF) return -1;
+                if (!aF && bF) return 1;
+                const aid = Number(a?.rally_id);
+                const bid = Number(b?.rally_id);
+                if (Number.isFinite(aid) && Number.isFinite(bid)) return aid - bid;
+                return 0;
+              })) : []),
+            matchStats: (summaryData.match_stats || summaryData) || null,
+          };
+          summaryCacheRef.current[selectedVideo] = cacheEntry;
+
           if (isMounted) {
             // 2. Process rallies from summary data
             if (summaryData.rallies?.length > 0) {
@@ -1222,7 +1276,7 @@ export default function Playground() {
     return () => { isMounted = false; };
   }, [dispatch, selectedVideo, allVideoOptions.length]);
 
-  // When rallies are loaded for a selected video, auto-show cumulative Heatmap and Occupancy (first..last rally by ID)
+  // When rallies are loaded for a selected video, optionally auto-show visuals (do NOT auto-enable occupancy)
   useEffect(() => {
     try {
       if (!selectedVideo || selectedVideo === 'none') return;
@@ -1251,7 +1305,7 @@ export default function Playground() {
       setFetchedCheckboxes(prev => ({
         ...prev,
         heatmap: true,
-        occupancy: true,
+        occupancy: false,
         cumulative: true,
       }));
       setCompareClicked(true);
@@ -1928,7 +1982,7 @@ export default function Playground() {
   const handleQuestion = async (q) => {
     // Enforce trial question limit
     if (trialMode && trialChatLocked) {
-      setChat((prev) => [...prev, { sender: 'bot', text: 'Your trial session has been expired. Please Sign Up to explore more.' }]);
+      setTrialExpired(true);
       return;
     }
     if (trialMode) {
@@ -1937,7 +1991,7 @@ export default function Playground() {
       try { sessionStorage.setItem('PG_TRIAL_ASK_COUNT', String(next)); } catch {}
       if (next > TRIAL_ASK_LIMIT) {
         setTrialChatLocked(true);
-        setChat((prev) => [...prev, { sender: 'bot', text: 'Your trial session has been expired. Please Sign Up to explore more.' }]);
+        setTrialExpired(true);
         return;
       }
       if (next === TRIAL_ASK_LIMIT) {
@@ -2639,9 +2693,9 @@ export default function Playground() {
               <span>SmartJournal Trial</span>
             </div>
             <div style={{ textAlign:'center', margin:'4px 12px 6px' }}>
-              <div style={{ fontSize: 24, fontWeight: 900, color: '#0a3d2a' }}>Your Trial Session Has Ended</div>
+              <div style={{ fontSize: 24, fontWeight: 900, color: '#0a3d2a' }}>Your Free Question Limit Is Reached</div>
               <div style={{ color:'#2a473c', marginTop: 6, fontSize: 15 }}>
-                Please sign up to continue exploring SmartJournal Playground.
+                Kindly Sign Up to ask more questions and continue exploring SmartJournal.
               </div>
             </div>
 
@@ -3142,8 +3196,11 @@ export default function Playground() {
                   <button 
                     key={i} 
                     className={styles.questionBubble}
-                    onClick={() => handleQuestion(q)}
-                    disabled={chatLoading || (trialMode && trialChatLocked)}
+                    onClick={() => {
+                      if (trialMode && trialChatLocked) { setTrialExpired(true); return; }
+                      handleQuestion(q);
+                    }}
+                    disabled={chatLoading}
                     type="button"
                   >
                     {q}
@@ -3188,7 +3245,7 @@ export default function Playground() {
                             )
                           }}
                         >
-                          {String(msg.text || '')}
+                          {normalizeLLMText(String(msg.text || ''))}
                         </ReactMarkdown>
                       </div>
                     </div>
@@ -3213,6 +3270,7 @@ export default function Playground() {
                 type="text"
                 value={input}
                 onChange={handleInput}
+                onClick={() => { if (trialMode && trialChatLocked) setTrialExpired(true); }}
                 placeholder={
                   trialMode
                     ? (trialChatLocked
@@ -3220,12 +3278,12 @@ export default function Playground() {
                         : 'In Trial Mode, you can ask up to 5 questions…')
                     : 'Ask anything…'
                 }
-                disabled={chatLoading || (trialMode && trialChatLocked)}
+                disabled={chatLoading}
               />
               <button 
                 className={styles.searchBtn} 
                 type="submit"
-                disabled={chatLoading || (trialMode && trialChatLocked)}
+                disabled={chatLoading}
               >
                 {chatLoading ? (
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>

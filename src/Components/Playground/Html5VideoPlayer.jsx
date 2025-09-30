@@ -130,11 +130,20 @@ export default function Html5VideoPlayer({
       const tag = (active && active.tagName) || '';
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || (active && active.isContentEditable);
       if (isTyping) return;
+      // Ignore auto-repeat to prevent rapid-fire seeks
+      if (e.repeat) return;
 
       const el = ref.current;
       const hasCtrl = e.ctrlKey || e.metaKey; // support Cmd on mac
       const key = e.key;
       const code = e.code;
+      // Simple throttle for seek actions
+      const now = Date.now();
+      const throttleOk = () => {
+        if (now - (lastSeekAtRef.current || 0) < 120) return false;
+        lastSeekAtRef.current = now;
+        return true;
+      };
 
       // Space: Play/Pause
       if (key === ' ' || code === 'Space') {
@@ -144,16 +153,16 @@ export default function Html5VideoPlayer({
       }
 
       // Arrow Left/Right: seek 5s
-      if (code === 'ArrowLeft') { e.preventDefault(); seekBy(-5); return; }
-      if (code === 'ArrowRight') { e.preventDefault(); seekBy(5); return; }
+      if (code === 'ArrowLeft') { e.preventDefault(); if (throttleOk()) seekBy(-5); return; }
+      if (code === 'ArrowRight') { e.preventDefault(); if (throttleOk()) seekBy(5); return; }
 
       // Arrow Up/Down: volume up/down
       if (code === 'ArrowUp') { e.preventDefault(); changeVolume(Math.min(1, (Number(el?.volume)||0) + 0.05)); return; }
       if (code === 'ArrowDown') { e.preventDefault(); changeVolume(Math.max(0, (Number(el?.volume)||0) - 0.05)); return; }
 
       // PageUp/PageDown: seek 10s
-      if (code === 'PageUp') { e.preventDefault(); seekBy(10); return; }
-      if (code === 'PageDown') { e.preventDefault(); seekBy(-10); return; }
+      if (code === 'PageUp') { e.preventDefault(); if (throttleOk()) seekBy(10); return; }
+      if (code === 'PageDown') { e.preventDefault(); if (throttleOk()) seekBy(-10); return; }
 
       // Home/End: jump to start/end
       if (code === 'Home') { e.preventDefault(); try { if (el) el.currentTime = 0; } catch {} return; }
@@ -164,7 +173,7 @@ export default function Html5VideoPlayer({
         e.preventDefault();
         const pct = key === '0' ? 0 : Number(key) * 10;
         const dur = Number(el?.duration) || 0;
-        try { if (el && dur > 0) el.currentTime = (pct / 100) * dur; } catch {}
+        try { if (el && dur > 0) { setSeekingGuard(350); el.currentTime = (pct / 100) * dur; } } catch {}
         return;
       }
 
@@ -202,13 +211,26 @@ export default function Html5VideoPlayer({
     },
   }), [ref]);
 
-  const seekBy = (delta) => {
+  // Throttle and guard seeking to avoid spamming range requests
+  const lastSeekAtRef = useRef(0);
+  const seekingGuardRef = useRef(false);
+  const setSeekingGuard = (ms = 350) => {
+    seekingGuardRef.current = true;
+    try { clearTimeout(setSeekingGuard._t); } catch {}
+    setSeekingGuard._t = setTimeout(() => { seekingGuardRef.current = false; }, ms);
+  };
+
+  const doSeekBy = (delta) => {
     const el = ref.current;
     if (!el) return;
     try {
       const next = Math.max(0, Math.min((Number(el.duration) || 0), Number(el.currentTime || 0) + delta));
       el.currentTime = next;
     } catch {}
+  };
+  const seekBy = (delta) => {
+    setSeekingGuard(350);
+    doSeekBy(delta);
   };
 
   const togglePlay = () => {
