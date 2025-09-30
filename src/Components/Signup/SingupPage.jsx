@@ -686,7 +686,9 @@ const sendSignupDetailsEmail = async (form) => {
       ...(height !== '' && height != null ? { height: Number(height) } : {}),
       ...(location ? { location } : {}),
       ...(coach ? { coachName: coach } : {}),
-      ...(normalizedRole === 'organization' && organization ? { organizationName: organization } : {}),
+      // Always send organizationName when provided, regardless of role
+      ...(organization ? { organizationName: organization } : {}),
+      // Keep contactName restricted to organization role unless specified otherwise
       ...(normalizedRole === 'organization' && contactName ? { contactName } : {}),
     };
     const payload = {
@@ -769,7 +771,9 @@ const sendSignupDetailsEmail = async (form) => {
       ...(height !== '' && height != null ? { height: Number(height) } : {}),
       ...(location ? { location } : {}),
       ...(coach ? { coachName: coach } : {}),
-      ...(((role || '').toLowerCase() === 'organization') && organization ? { organizationName: organization } : {}),
+      // Always send organizationName when provided, regardless of role
+      ...(organization ? { organizationName: organization } : {}),
+      // Keep contactName restricted to organization role unless specified otherwise
       ...(((role || '').toLowerCase() === 'organization') && contactName ? { contactName } : {}),
     };
     const newPayload = {
