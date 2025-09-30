@@ -2,9 +2,6 @@
 
 export const PREDEFINED_QUESTIONS = [
   'What is the average rally duration?',
-  'Show me player tracking data',
-  'Show me cumulative stats',
-  'Show me player movement heatmap',
   'What is the win percentage in each phase?',
   /*'Show me rally intensity over time'*/,
   'Which was the longest rally',
@@ -12,7 +9,10 @@ export const PREDEFINED_QUESTIONS = [
   'Which player won the match?',
   'Which player lost the match?',
   'Distance covered by a player',
-  'Best and worst rally of both players'
+  'Best and worst rally of both players',
+  'Show me player tracking data',
+  'Show me cumulative stats',
+  'Show me player movement heatmap'
 ];
 
 // Video options - matching the existing folder structure
