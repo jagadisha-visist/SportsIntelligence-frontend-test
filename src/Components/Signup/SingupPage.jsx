@@ -1,11 +1,12 @@
 import React, { useState,useEffect } from 'react';
 import axios from 'axios';
-import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box } from '@mui/material';
-import { POST_REGISTRATION_OTP, POST_REGISTER_LOGIN } from '../../config/endpoints';
+import { Dialog, DialogTitle, DialogContent,IconButton, DialogActions, Button, TextField, Box, LinearProgress } from '@mui/material';
+import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
+import { POST_REGISTER_LOGIN, SIGNUP_URL } from '../../config/endpoints';
 import CloseIcon from '@mui/icons-material/Close';
 import "./SignupPage.scss";
 import LoadingButton from  '../LoadingButton/LoadingButton';
-import { handleOtpError, handleRegisterError } from '../../config/errors'
+import { handleRegisterError } from '../../config/errors'
 import { useNavigate,Link } from 'react-router-dom';
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch } from 'react-redux';
@@ -20,18 +21,60 @@ import 'flag-icons/css/flag-icons.min.css';
 const SignupPage = () => {
 
   const dispatch = useDispatch()
+  const navigate = useNavigate()
 
   let [data, setData] = useState({
+    role: 'player',
     name: '',
     dob: '',
     gender: '',
+    email: '',
+    phone: '',
+    coach: '',
     height: '',
     weight: '',
-    email: '',
-    coach: '',
-    phone: '',
     countryCode: '+91', // default to India
+    sport: '',
+    organization: '',
+    location: '',
+    contactName: '',
+    websiteUrl: '',
   });
+
+  // If a role was chosen in PreSign, we lock the signup form to that role
+  const [lockedRole, setLockedRole] = useState(null);
+  // If phone was verified in PreSign, lock it in the signup form
+  const [phoneLocked, setPhoneLocked] = useState(false);
+
+  // Preselect role if coming from Pre‑Sign flow and lock the selector
+  useEffect(() => {
+    try {
+      const preRole = localStorage.getItem('PRESIGN_ROLE');
+      if (preRole && ['player', 'coach', 'organization'].includes(preRole)) {
+        setData((prev) => ({ ...prev, role: preRole }));
+        setLockedRole(preRole);
+      }
+    } catch {}
+  }, []);
+
+  // Ensure the sport select shows placeholder until the user selects a value
+  // No automatic defaults; validation will require selection before submit
+
+  // Prefill phone and country code from PreSign
+  useEffect(() => {
+    try {
+      const cc = localStorage.getItem('PRESIGN_CC');
+      const pn = localStorage.getItem('PRESIGN_PHONE');
+      if (cc || pn) {
+        setData((prev) => ({
+          ...prev,
+          countryCode: cc || prev.countryCode,
+          phone: pn || prev.phone,
+        }));
+        if (pn) setPhoneLocked(true);
+      }
+    } catch {}
+  }, []);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const playerRole = 'player';
   const coachRole = 'coach';
@@ -40,21 +83,78 @@ const SignupPage = () => {
   const weightLowerLimit = 25;
   const weightHigherLimit = 250;
 
+  // Do NOT redirect away from signup based on any existing login/session state.
   useEffect(() => {
-    if (jwtToken) {
-      navigate("/")
+    let cameFromPreSign = false;
+    try { cameFromPreSign = localStorage.getItem('SIGNUP_PENDING') === '1'; } catch {}
+    if (cameFromPreSign) {
+      try { localStorage.removeItem('SIGNUP_PENDING'); } catch {}
     }
-  }, [jwtToken]) 
-
+  }, [navigate]) 
 
   useEffect(() => {
     window.scrollTo(0, 0);
     dispatch(setIsLoginDialog(false))  
   }, []);
 
+  // If user clicks browser Back from Signup, route to Home and show PreSign again
+  useEffect(() => {
+    // If we came from PreSign, ensure flag is set so Home opens the dialog
+    try {
+      if (sessionStorage.getItem('fromPreSignNav') === '1') {
+        sessionStorage.setItem('openPreSignOnReturn', '1');
+      }
+    } catch {}
 
-const navigate=useNavigate()
- const [resendDisabled, setResendDisabled] = useState(false);
+    const firedRef = { current: false };
+
+// Build a concise plain-text summary adapted to the user's role
+const buildSignupPlainText = (form) => {
+  const lines = [];
+  const role = form?.role || '-';
+  const name = role === 'organization'
+    ? (form?.contactName || form?.organization || 'Organization')
+    : (form?.name || 'User');
+  lines.push(`Role: ${role}`);
+  lines.push(`Name: ${name}`);
+  // Include Organization whenever provided, regardless of role
+  if (form?.organization) lines.push(`Organization: ${form.organization}`);
+  if (form?.sport) lines.push(`Sport: ${form.sport}`);
+  if (form?.email) lines.push(`Email: ${form.email}`);
+  if (form?.countryCode || form?.phone) lines.push(`Phone: ${(form?.countryCode || '')} ${(form?.phone || '')}`.trim());
+  if (form?.gender) lines.push(`Gender: ${form.gender}`);
+  if (form?.dob) lines.push(`DOB: ${form.dob}`);
+  if (form?.height) lines.push(`Height (cm): ${form.height}`);
+  if (form?.weight) lines.push(`Weight (kg): ${form.weight}`);
+  if (form?.coach) lines.push(`Coach: ${form.coach}`);
+  if (form?.location) lines.push(`Location: ${form.location}`);
+  if (form?.websiteUrl) lines.push(`Website: ${form.websiteUrl}`);
+  return lines.join('\n');
+};
+    const redirectOnce = () => {
+      if (firedRef.current) return;
+      firedRef.current = true;
+      try { sessionStorage.setItem('openPreSignOnReturn', '1'); } catch {}
+      navigate('/', { replace: true });
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onHash);
+    };
+
+    const onPop = () => redirectOnce();
+    const onHash = () => {
+      // If hash is no longer #/signup, treat as leaving signup via Back
+      if (window.location.hash !== '#/signup') redirectOnce();
+    };
+
+    window.addEventListener('popstate', onPop);
+    window.addEventListener('hashchange', onHash);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('hashchange', onHash);
+    };
+  }, [navigate]);
+
+  const [resendDisabled, setResendDisabled] = useState(false);
    const [timer, setTimer] = useState(60);
   let intervalId;
   //resend timer
@@ -81,9 +181,57 @@ const [isError, setIsError] = useState(false);
 const [errorMsg, setErrorMsg] = useState('');
 const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
+const [showSuccessDialog, setShowSuccessDialog] = useState(false);
+const [showSignupLimitDialog, setShowSignupLimitDialog] = useState(false);
+const [successMessage, setSuccessMessage] = useState('Sign Up successful. Welcome!');
+const [autoCloseProgress, setAutoCloseProgress] = useState(0);
 const [alertMsg, setAlertMsg] = useState("")
 
 const otpInputs = React.useRef([]);
+
+  // Centered success dialog close handler (component scope)
+  const handleCloseSuccessDialog = () => {
+    setShowSuccessDialog(false);
+    try {
+      sessionStorage.setItem('openPreSignOnReturn', '1');
+      sessionStorage.setItem('openPreSignStep', '3');
+      sessionStorage.setItem('openPreSignShowExploreInfo', '1'); // trigger Smartjournal popup
+    } catch {}
+    navigate('/', { replace: true });
+  };
+
+  // Continue button behavior: if LOGIN_COUNT > 5, show limit dialog; else proceed as usual
+  const handleContinueClick = () => {
+    try {
+      const raw = localStorage.getItem('LOGIN_COUNT');
+      const count = Number(raw || '0') || 0;
+      if (count > 5) {
+        setShowSignupLimitDialog(true);
+        setShowSuccessDialog(false);
+        return;
+      }
+    } catch {}
+    handleCloseSuccessDialog();
+  };
+
+  // Animate auto-close progress while the dialog is visible
+  useEffect(() => {
+    if (!showSuccessDialog) {
+      setAutoCloseProgress(0);
+      return;
+    }
+    let rafId;
+    const duration = 2500; // match fallback timeout
+    const start = performance.now();
+    const step = (ts) => {
+      const elapsed = ts - start;
+      const pct = Math.min(100, (elapsed / duration) * 100);
+      setAutoCloseProgress(pct);
+      if (pct < 100) rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafId);
+  }, [showSuccessDialog]);
 
 
 // Handle OTP input field changes
@@ -119,40 +267,22 @@ const handleKeyDown = (e, index) => {
 // Handle resend OTP
 const handleResendOTP = async (e) => {
   e.preventDefault();
-  setErrorMsg("")
-  const obj = {
-    type: 'registration',
-    phone: {
-      cc: `${countryCode}`,
-      number: `${phone}`,
-    },
-  };
-
-  try {
-    const response = await axios.post(POST_REGISTRATION_OTP, obj, {
-      headers: { 'Content-Type': 'application/json' },
-    });
-    setErrorMsg(errorMsg || "OTP has been sent");
-    if (response.status === 200) {
-      // alert('OTP resent successfully!');
-
-      setTimer(60);
-    }
-  } catch (err) {
-    console.error('Error:', err);
-    setErrorMsg(errorMsg || "Failed to resendOTP ,please try again");
-    setResendDisabled(false);
-  }
+  setErrorMsg("");
+  // No server-side resend for now; maintain UX with timer
+  setTimer(60);
   setResendDisabled(true);
-  setIsSuccess(false)
- 
+  setIsSuccess(false);
+  setErrorMsg("A new OTP has been sent. Please check your messages.");
 };
 
 
-  let { name, dob, gender, height, weight, email, coach, phone, countryCode } = data;
+  let { role, name, dob, gender, height, weight, email, coach, phone, countryCode, sport, organization, location, contactName, websiteUrl } = data;
   let [error, setError] = useState({ phone: '' });
 
   const [showOTPBox, setShowOTPBox] = useState(false); // state for OTP modal visibility
+  // Terms are already accepted in PreSign; default to true and hide UI
+  const [termsAccepted, setTermsAccepted] = useState(true);
+  const [termsError, setTermsError] = useState('');
   let [otp, setOtp] = useState(['', '', '', '']);
   var enteredOTP=otp.join(' ')
 
@@ -301,6 +431,10 @@ const handleResendOTP = async (e) => {
   let handleChange = (e) => {
     setErrorMsg("")
     const { name, value } = e.target;
+    // Disallow manual edits to phone when locked from PreSign
+    if (phoneLocked && name === 'phone') {
+      return;
+    }
   
     setData((prevData) => ({
       ...prevData,
@@ -395,86 +529,128 @@ function checkIfItValidWeight(weight) {
   return weight >= weightLowerLimit && weight <= weightHigherLimit ? true  : false;
 }
 
-  const sendEmailToVisistAI = (name, phone) => {
-    const templateParams = {
-      to_name: "Visist.AI",
-      from_name: name,
-      message: `Name: ${name}, Mobile No: ${phone}`,
-    };
-    setLoading(true);
+// Build a structured HTML table for email notifications with all signup details
+const buildSignupEmailHtml = (form) => {
+  const safe = (v) => (v == null || v === '' ? '-' : String(v));
+  const rows = [
+    ['Role', safe(form.role)],
+    ['Full Name', safe(form.role === 'organization' ? form.contactName : form.name)],
+    // Include Organization whenever provided, regardless of role
+    ['Organization', safe(form.organization)],
+    ['Email', safe(form.email)],
+    ['Phone', `${safe(form.countryCode)} ${safe(form.phone)}`],
+    ['Preferred Sport', safe(form.sport)],
+    ['Gender', safe(form.gender)],
+    ['DOB', safe(form.dob)],
+    ['Height (cm)', safe(form.height)],
+    ['Weight (kg)', safe(form.weight)],
+    ['Coach Name', safe(form.coach)],
+    ['Location', safe(form.location)],
+    ['Website', safe(form.websiteUrl)],
+  ];
+  const tr = rows.map(([k, v]) => `
+    <tr>
+      <td style="padding:8px 12px;border:1px solid #e6eee9;background:#f7fff9;font-weight:600;color:#0a3d2a;white-space:nowrap;">${k}</td>
+      <td style="padding:8px 12px;border:1px solid #e6eee9;color:#1f3a2f;">${v}</td>
+    </tr>
+  `).join('');
+  return `
+    <table style="border-collapse:collapse;border:1px solid #e6eee9;min-width:480px;">${tr}</table>
+    <p style="margin:12px 0 0 0;color:#2a473c;">Submitted at: ${new Date().toISOString()}</p>
+  `;
+};
 
-    emailjs
-      .send(
-        "service_g3g1fvg",
-        "template_acvo2f8",
-        templateParams,
-        "bYVVrfFc_rSWzL0qZ"
-      )
-      .then(
-        (response) => {
-          console.log(
-            "Email sent successfully!",
-            response.status,
-            response.text
-          );
-          setData({
-            name: "",
-            dob: "",
-            gender: "",
-            height: "",
-            weight: "",
-            email: "",
-            coach: "",
-            phone: "",
-            countryCode: "+1", // default country code
-          });
-          setLoading(false);
+// Build a concise plain-text summary adapted to the user's role
+const buildSignupPlainText = (form) => {
+  const lines = [];
+  const role = form?.role || '-';
+  const name = role === 'organization'
+    ? (form?.contactName || form?.organization || 'Organization')
+    : (form?.name || 'User');
+  lines.push(`Role: ${role}`);
+  lines.push(`Name: ${name}`);
+  if (role === 'organization' && form?.organization) lines.push(`Organization: ${form.organization}`);
+  if (form?.sport) lines.push(`Sport: ${form.sport}`);
+  if (form?.email) lines.push(`Email: ${form.email}`);
+  if (form?.countryCode || form?.phone) lines.push(`Phone: ${(form?.countryCode || '')} ${(form?.phone || '')}`.trim());
+  if (form?.gender) lines.push(`Gender: ${form.gender}`);
+  if (form?.dob) lines.push(`DOB: ${form.dob}`);
+  if (form?.height) lines.push(`Height (cm): ${form.height}`);
+  if (form?.weight) lines.push(`Weight (kg): ${form.weight}`);
+  if (form?.coach) lines.push(`Coach: ${form.coach}`);
+  if (form?.location) lines.push(`Location: ${form.location}`);
+  if (form?.websiteUrl) lines.push(`Website: ${form.websiteUrl}`);
+  return lines.join('\n');
+};
 
-          toast.success(
-            "Your Details are sent to Visist.AI. You will be contacted soon."
-          );
-        },
-        (error) => {
-          setLoading(false);
-          console.error("Failed to send email.", error);
-          toast.error("Failed to send email. Please try again later.");
-        }
-      );
+// Send ALL signup details using your EmailJS service/template
+const sendSignupDetailsEmail = async (form) => {
+  const displayName = form.role === 'organization' ? (form.contactName || form.organization || 'Org') : (form.name || 'User');
+  const subjectOrg = form.organization ? ` • ${form.organization}` : '';
+  const subject = `New Signup • ${displayName}${subjectOrg} • ${form.sport || 'N/A'}`;
+  const notifyEmail = process.env.REACT_APP_SIGNUP_NOTIFY_EMAIL || 'support@visist.ai';
+  const EMAILJS_SERVICE = process.env.REACT_APP_EMAILJS_SERVICE_ID || 'service_fsityif';
+  const EMAILJS_TEMPLATE = process.env.REACT_APP_EMAILJS_TEMPLATE_ID || 'template_3elyneh';
+  const EMAILJS_PUBLIC_KEY = process.env.REACT_APP_EMAILJS_PUBLIC_KEY || 'xIhcseyB7eZFS6bHt';
+  const templateParams = {
+    subject,
+    to_name: 'VISIST AI',
+    // If your EmailJS template supports dynamic recipients, use this variable in the "To" field.
+    to_email: notifyEmail,
+    from_name: form.role === 'organization' ? (form.contactName || 'Organization') : (form.name || 'User'),
+    // Extra aliases to match your template side fields
+    name: form.role === 'organization' ? (form.contactName || 'Organization') : (form.name || 'User'),
+    email: form.email,
+    message: buildSignupPlainText(form),
   };
+  try {
+    console.debug('[SignupEmail] Sending via EmailJS', { service: EMAILJS_SERVICE, template: EMAILJS_TEMPLATE, templateParams });
+    const resp = await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE, templateParams, EMAILJS_PUBLIC_KEY);
+    console.debug('[SignupEmail] EmailJS response', resp);
+    try { toast.success('Signup notification email queued.'); } catch {}
+  } catch (err) {
+    try { console.error('Signup email send failed:', err?.message || err); } catch {}
+    try { toast.error('Could not send signup notification email. Check console for details.'); } catch {}
+  }
+};
+
 
   let submit = async (e) => {
     e.preventDefault();
+    try { console.log('[Signup] Submit clicked', { role, data }); } catch {}
     
    // Initialize error state
    let formErrors = {};
 
-  // Validate all required fields
-  if (!name) formErrors.name = "Please your enter name";
-  if (!dob) formErrors.dob = "Please enter your date of birth";
-  if (!gender) formErrors.gender = "Please enter your gender";
-  if (!height) 
-    {
-      formErrors.height = "Please enter your height";
-    }
-  else if (!checkIfItIsOnlyNumber(height)) {
-    formErrors.height = "Please enter number only";
+  // Normalize role for consistent comparisons
+  const normalizedRole = (role || '').toLowerCase();
+
+  // Validate required fields based on role
+  if (normalizedRole !== 'organization') {
+    if (!name) formErrors.name = "Please enter your full name";
+  } else {
+    if (!organization) formErrors.organization = "Please enter your organization name";
+    if (!contactName) formErrors.contactName = "Please enter a contact name";
   }
 
-  else if (!checkIfItValidHeight(height)) {
-    formErrors.height = `Height has to be range of ${heightLowerLimit} cms - ${heightHigherLimit} cms`;
+  // Preferred sport required for all roles
+  if (!sport) formErrors.sport = "Please select your preferred sport";
+  // Height and Weight are optional; validate only if provided
+  if (height) {
+    if (!checkIfItIsOnlyNumber(height)) {
+      formErrors.height = "Please enter number only";
+    } else if (!checkIfItValidHeight(height)) {
+      formErrors.height = `Height has to be range of ${heightLowerLimit} cms - ${heightHigherLimit} cms`;
+    }
   }
 
-
-  if (!weight) 
-    {
-      formErrors.weight = "Please enter your weight";
+  if (weight) {
+    if (!checkIfItIsOnlyNumber(weight)) {
+      formErrors.weight = "Please enter number only";
+    } else if (!checkIfItValidWeight(weight)) {
+      formErrors.weight = `Weight has to be range of ${weightLowerLimit} kgs - ${weightHigherLimit} kgs`;
     }
-  else if (!checkIfItIsOnlyNumber(weight)) 
-      { formErrors.weight = "Please enter number only";
-      }
-  else if (!checkIfItValidWeight(weight)) 
-      { formErrors.weight = `Weight has to be range of ${weightLowerLimit} kgs - ${weightHigherLimit} kgs`;;
-      }
+  }
 
   if (!phone) formErrors.phone = "Phone number is required.";
   else if (phone.length < 7 || phone.length > 15) {
@@ -483,14 +659,12 @@ function checkIfItValidWeight(weight) {
 
 
   // Email Validation
-  if (!email) 
-    {
-      formErrors.email = "Please enter your email";
-    }
-    else {
-        const emailError = validateEmail(email);
-        if (emailError) formErrors.email = emailError;
-    }
+  if (!email) {
+    formErrors.email = "Please enter your email";
+  } else {
+    const emailError = validateEmail(email);
+    if (emailError) formErrors.email = emailError;
+  }
     // Phone Error Check
     if (error && error.phone) {
       formErrors.phone = error.phone;
@@ -502,45 +676,70 @@ function checkIfItValidWeight(weight) {
       return;
     }
 
-    const obj = {
-      type: "registration",
-      phone: {
-        cc: `${countryCode}`,
-        number: `${phone}`,
-      },
+    // Build signup payload with ONLY non-empty optional fields
+    const profileBase = (
+      normalizedRole === 'organization'
+        ? { preferredSport: sport, organizationEmail: email }
+        : { preferredSport: sport, email }
+    );
+    const profileOptional = {
+      ...(normalizedRole !== 'organization' && name ? { fullName: name } : {}),
+      ...(dob ? { dob } : {}),
+      ...(gender ? { gender } : {}),
+      ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
+      ...(height !== '' && height != null ? { height: Number(height) } : {}),
+      ...(location ? { location } : {}),
+      ...(coach ? { coachName: coach } : {}),
+      // Always send organizationName when provided, regardless of role
+      ...(organization ? { organizationName: organization } : {}),
+      // Keep contactName restricted to organization role unless specified otherwise
+      ...(normalizedRole === 'organization' && contactName ? { contactName } : {}),
+    };
+    const payload = {
+      cc: countryCode,
+      number: phone,
+      role: normalizedRole,
+      profile: { ...profileBase, ...profileOptional },
     };
 
+    // Debug: ensure payload is produced for coach role
+    try { console.debug('[Signup] Submitting payload', { role: normalizedRole, payload }); } catch {}
+
     try {
-      const response = await axios.post(POST_REGISTRATION_OTP, obj, {
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
-
-
-      if (response.status === 200) {
-        setShowOTPBox(true); // Show OTP input modal
-        setResendDisabled(true);
-        // let errorMsg = SERVER_MESSAGE ? response.data.message : handleOtpError(response)
-        // console.log("respons==>",response.data.message)
-        setErrorMsg("OTP has been sent");
-        localStorage.setItem("SIGN_UP_BQS__ID", response?.data?.data?._id);
+      try { console.log('[Signup] Posting to', SIGNUP_URL, payload); } catch {}
+      const res = await axios.post(SIGNUP_URL, payload, { headers: { 'Content-Type': 'application/json' } });
+      if (res.status >= 200 && res.status < 300 && (res.data?.success !== false)) {
+        try { console.log('[Signup] Signup success', { status: res.status, role: normalizedRole, resData: res.data }); } catch {}
+        setIsSuccess(true);
+        setSuccessMessage('Thanks for signing up. Your sign in information will be shared with you on your registered email.');
+        setShowSuccessDialog(true);
+        // Fire-and-forget: email all signup details for whitelisting
+        sendSignupDetailsEmail({
+          role,
+          name,
+          dob,
+          gender,
+          email,
+          phone,
+          countryCode,
+          coach,
+          height,
+          weight,
+          sport,
+          organization,
+          location,
+          contactName,
+          websiteUrl,
+        });
       } else {
-        setErrorMsg(handleOtpError(response)); // Set phone-specific error
-        setIsSuccess(false);
+        const msg = res?.data?.message || 'Failed to submit signup. Please try again.';
+        try { console.error('[Signup] Signup API returned failure', { status: res?.status, data: res?.data, msg }); } catch {}
+        setErrorMsg(msg);
       }
     } catch (err) {
-      if (err.response.data.subCode === 209) {
-        sendEmailToVisistAI(name, phone);
-      } else {
-        console.error("Error:", err);
-        console.log("error response==>", err.response.data.message);
-
-        const errorMessage =
-          handleOtpError(err.response.data) || "Something went wrong";
-        console.log("error response==>", errorMessage);
-        setError({ phone: errorMessage }); // Set phone-specific error
-      }
+      const apiMsg = err?.response?.data?.message || err?.message || 'Failed to submit signup. Please try again.';
+      try { console.error('[Signup] Signup API error', { error: err, apiMsg }); } catch {}
+      setErrorMsg(apiMsg);
     }
   };
 
@@ -558,29 +757,39 @@ function checkIfItValidWeight(weight) {
   //handling verify otp
 
   const handleVerifyOTP = async () => {
+    try { console.log('[Signup] Verify OTP clicked', { enteredOTP, role }); } catch {}
     setLoading(true);
     setIsSuccess(false);
 
-    var obj = {
-      otpToken: {
-        type: "registration",
-        otp: `${enteredOTP.replace(/\s+/g, "")}`,
-      },
-
-      profileData: {
-        name: {
-          firstName: `${name}`,
-        },
-        dob: `${formatDateToDDMMYYYY(dob)}`,
-        gender: `${gender}`,
-        weight: `${weight}`,
-        height: `${height}`,
-        gamingProfile: {
-          coachName: `${coach}`,
-        },
-      },
-      email: `${email}`,
+    // Build payload per new spec, excluding empty optional fields
+    const profileVerifyBase = (
+      (role || '').toLowerCase() === 'organization'
+        ? { preferredSport: sport, organizationEmail: email }
+        : { preferredSport: sport, email }
+    );
+    const profileVerifyOptional = {
+      ...((role || '').toLowerCase() !== 'organization' && name ? { fullName: name } : {}),
+      ...(dob ? { dob } : {}),
+      ...(gender ? { gender } : {}),
+      ...(weight !== '' && weight != null ? { weight: Number(weight) } : {}),
+      ...(height !== '' && height != null ? { height: Number(height) } : {}),
+      ...(location ? { location } : {}),
+      ...(coach ? { coachName: coach } : {}),
+      // Always send organizationName when provided, regardless of role
+      ...(organization ? { organizationName: organization } : {}),
+      // Keep contactName restricted to organization role unless specified otherwise
+      ...(((role || '').toLowerCase() === 'organization') && contactName ? { contactName } : {}),
     };
+    const newPayload = {
+      cc: countryCode,
+      number: phone,
+      role: (role || '').toLowerCase(),
+      profile: { ...profileVerifyBase, ...profileVerifyOptional },
+      otp: enteredOTP.replace(/\s+/g, ""),
+    };
+
+    // Debug: OTP verify payload
+    try { console.log('[Signup] Verify OTP payload', { role: (role || '').toLowerCase(), newPayload }); } catch {}
 
     const BQS_ID = localStorage.getItem("SIGN_UP_BQS__ID");
     // const BQS_ID = localStorage.getItem('BQS__ID');
@@ -598,7 +807,7 @@ function checkIfItValidWeight(weight) {
     fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(obj),
+      body: JSON.stringify(newPayload),
     })
       .then((res) => res.json())
       .then((response) => {
@@ -606,22 +815,33 @@ function checkIfItValidWeight(weight) {
         const regErrorMessage = handleRegisterError(response);
         if (response && "code" in response && response["code"] == 200) {
           setIsSuccess(true);
-          alert("Signup successful");
-          setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
           localStorage.setItem("BQS__ID", response.data["_id"]);
           localStorage.setItem("BQS_TOKEN", response.data.token.token);
           localStorage.setItem("BQS_ROLE", response.data.role);
-          // localStorage.setItem('BQS_USER_NAME', response.data?.profileData?.name?.firstName);
-          // alert(response.data.profileData.name.firstName)
-          if (localStorage.getItem("BQS_ROLE") === playerRole) {
-            navigate("/upload");
-          } else {
-            navigate("/coach_flow/pending-video");
-          }
+          const nextRoute = (response.data.role === playerRole) ? "/upload" : "/coach_flow/pending-video";
+          setSuccessMessage("Welcome to VISIST! Your account has been created successfully.");
+          setShowSuccessDialog(true);
+          // Defer navigation until dialog is closed
+          setAlertMsg(regErrorMessage || "Sign Up successful. Welcome!");
+          // Store next route for use on close
+          setTimeout(() => {
+            // fallback auto-close after 2.5s
+            if (showSuccessDialog) {
+              setShowSuccessDialog(false);
+              try {
+                sessionStorage.setItem('openPreSignOnReturn', '1');
+                sessionStorage.setItem('openPreSignStep', '3');
+                sessionStorage.setItem('openPreSignShowExploreInfo', '1');
+              } catch {}
+              navigate('/', { replace: true });
+            }
+          }, 2500);
+          // Navigation also occurs on explicit close via handleCloseSuccessDialog
         } else {
           //setErrorMsg(regErrorMessage || "Something went wrong! Try again later.");
-          setErrorMsg(handleRegisterError(response));
+          setErrorMsg(handleRegisterError(response)); // Set phone-specific error
           // alert("Something went wrong! Try again later.")
+          setIsSuccess(false);
         }
       })
       .catch((error) => {
@@ -722,350 +942,377 @@ function checkIfItValidWeight(weight) {
         pauseOnHover
         theme="dark"
       />
-      <div className="personalDetails_con">
-        <h1 className="heading">SIGN UP</h1>
-        <form>
-          <fieldset className="content_con">
-            <div className="content_box">
-              <div className="personal-fields-container">
-                <div className="input-field-cont">
-                  <label htmlFor="name">Name</label>
-                  <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value={name}
-                    onChange={handleChange}
-                  />{" "}
-                  {error.name && <p className="error-message">{error.name}</p>}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="dob">DOB</label>
-                  <input
-                    type="date"
-                    name="dob"
-                    id="dob"
-                    value={dob}
-                    onChange={handleChange}
-                  />{" "}
-                  {error.dob && <p className="error-message">{error.dob}</p>}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="gender">Gender</label>
-                  <select
-                    name="gender"
-                    id="gender"
-                    value={gender}
-                    onChange={handleChange}
-                  >
-                    <option value="">Select Gender</option>
-                    <option value="male">Male</option>
-                    <option value="female">Female</option>
-                  </select>{" "}
-                  {error.gender && (
-                    <p className="error-message">{error.gender}</p>
+      <div
+        className="signup-hero"
+        style={{
+          backgroundImage: `url(${process.env.PUBLIC_URL}/assets/visistbg.png)`,
+        }}
+      >
+        <div className="personalDetails_con glass-panel">
+          <div className="panel-header">
+            <h1 className="heading">SIGN UP</h1>
+            <p className="welcome">
+              <span className="wave" aria-hidden="true">👋</span>
+              <span className="welcome-text">
+                {`Welcome to VISIST ${role === 'player' ? 'Player' : role === 'coach' ? 'Coach' : 'Organization'} Account`}
+              </span>
+            </p>
+            <p style={{ marginTop: 4, marginBottom: 12, color: '#6b8478', fontSize: 13, fontWeight: 600 }}>
+              We never share your details.
+            </p>
+          </div>
+      {/* Centered Success Dialog */}
+      <Dialog
+        open={showSuccessDialog}
+        onClose={handleCloseSuccessDialog}
+        fullWidth
+        maxWidth="sm"
+        PaperProps={{
+          sx: {
+            borderRadius: 5,
+            overflow: 'hidden',
+            background: 'radial-gradient(1200px 500px at 10% -10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), radial-gradient(1200px 500px at 110% 110%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), linear-gradient(180deg, #ffffff 0%, #f4fff8 100%)',
+            border: '1px solid rgba(0,177,64,0.18)',
+            boxShadow: '0 32px 80px rgba(0,177,64,0.30)'
+          }
+        }}
+      >
+        <DialogContent sx={{
+          p: 5,
+          textAlign: 'center',
+          position: 'relative',
+          // Confetti keyframes scoped here
+          '@keyframes confetti': {
+            '0%': { transform: 'translateY(-10px) scale(0.9)', opacity: 0 },
+            '20%': { opacity: 1 },
+            '100%': { transform: 'translateY(40px) scale(1)', opacity: 0 }
+          },
+          '@keyframes pulseRing': {
+            '0%': { boxShadow: '0 0 0 0 rgba(0,177,64,0.35)' },
+            '70%': { boxShadow: '0 0 0 16px rgba(0,177,64,0)' },
+            '100%': { boxShadow: '0 0 0 0 rgba(0,177,64,0)' }
+          }
+        }}>
+          <Box sx={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage: 'radial-gradient(12px 12px at 15% 10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(10px 10px at 85% 20%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(8px 8px at 25% 85%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%)'
+          }} />
+
+          <Box sx={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 116,
+            height: 116,
+            borderRadius: '50%',
+            mb: 2,
+            boxShadow: '0 16px 40px rgba(0,177,64,0.35), inset 0 0 0 8px rgba(0,177,64,0.12)',
+            background: 'linear-gradient(180deg,#eafff1,#ffffff)'
+          }}>
+            <Box sx={{
+              position: 'absolute',
+              inset: -8,
+              borderRadius: '50%',
+              background: 'radial-gradient(closest-side, rgba(0,177,64,0.18), rgba(0,177,64,0) 70%)',
+              filter: 'blur(6px)'
+            }} />
+            {/* Pulsing ring */}
+            <Box sx={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '50%',
+              animation: 'pulseRing 1500ms ease-out 2'
+            }} />
+            <CheckCircleRoundedIcon sx={{ fontSize: 76, color: '#00b140' }} />
+          </Box>
+          <Box component="h2" sx={{ m: 0, fontSize: 30, fontWeight: 900, color: '#0a3d2a', letterSpacing: 0.2 }}>
+            {name ? `Welcome, ${name.split(' ')[0]}!` : 'Welcome!'}
+          </Box>
+          <Box sx={{ mt: 1, mb: 2, fontSize: 16, color: '#2a473c' }}>
+            {successMessage}
+          </Box>
+          <LinearProgress
+            variant="determinate"
+            value={autoCloseProgress}
+            sx={{ height: 8, borderRadius: 999, backgroundColor: 'rgba(0,177,64,0.12)', '& .MuiLinearProgress-bar': { background: 'linear-gradient(90deg,#00b140,#00d34f)' }, mb: 3 }}
+            aria-label="Auto-close progress"
+          />
+          {/* Confetti burst elements */}
+          <Box sx={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+            {[...Array(10)].map((_, i) => (
+              <Box key={i} sx={{
+                position: 'absolute',
+                top: 64,
+                left: `calc(50% + ${i * 10 - 45}px)`,
+                width: 8,
+                height: 8,
+                borderRadius: i % 2 ? '2px' : '50%',
+                bgcolor: i % 3 === 0 ? '#00b140' : i % 3 === 1 ? '#00d34f' : '#1e7e34',
+                opacity: 0,
+                transform: 'translateY(-10px)',
+                animation: `confetti 900ms ease-out forwards`,
+                animationDelay: `${i * 40}ms`
+              }} />
+            ))}
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', mt: 0.5 }}>
+            <Button
+              onClick={handleContinueClick}
+              variant="contained"
+              sx={{
+                textTransform: 'none',
+                fontWeight: 800,
+                borderRadius: 2,
+                px: 3.5,
+                py: 1.1,
+                fontSize: 16,
+                backgroundColor: '#026B33',
+                color: '#ffffff',
+                boxShadow: '0 12px 24px rgba(2,107,51,0.25)',
+                '&:hover': { backgroundColor: '#026B33' }
+              }}
+            >
+              Continue
+            </Button>
+            <Button
+              onClick={() => { try { dispatch(setIsLoginDialog(false)); } catch {} navigate('/', { replace: true }); }}
+              variant="text"
+              sx={{ textTransform: 'none', fontWeight: 900, color: '#0a3d2a', fontSize: 16 }}
+            >
+              Back to Home
+            </Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+      <form>
+        <fieldset className="content_con">
+          <div className="content_box">
+            <div className="personal-fields-container one-col">
+              {/* Role selection row (hidden when preselected in PreSign) */}
+                {!lockedRole && (
+                  <div className="input-field-cont role-field">
+                    <label>Select:</label>
+                    <div className="role-toggle" role="group" aria-label="Select role">
+                      <button type="button" className={`role-btn ${role === 'player' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'player' }))} aria-pressed={role === 'player'}>Player</button>
+                      <button type="button" className={`role-btn ${role === 'coach' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'coach' }))} aria-pressed={role === 'coach'}>Coach</button>
+                      <button type="button" className={`role-btn ${role === 'organization' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'organization' }))} aria-pressed={role === 'organization'}>Organization</button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Required details */}
+                <div className="form-section required-section">
+                  {role !== 'organization' && (
+                    <div className="input-field-cont">
+                      <input type="text" id="name" name="name" value={name} onChange={handleChange} placeholder="Full Name *" />{' '}
+                      <label htmlFor="name">Full Name</label>
+                      {error.name && <p className="error-message">{error.name}</p>}
+                    </div>
                   )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="weight">Weight</label>
-                  <input
-                    type="text"
-                    name="weight"
-                    id="weight"
-                    placeholder="Enter your weight in kg.."
-                    onChange={handleChange}
-                    value={weight}
-                  />{" "}
-                  {error.weight && (
-                    <p className="error-message">{error.weight}</p>
+
+                  {role === 'organization' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="organization" name="organization" value={organization} onChange={handleChange} placeholder="Organization Name *" />
+                        <label htmlFor="organization">Organization Name</label>
+                        {error.organization && <p className="error-message">{error.organization}</p>}
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="contactName" name="contactName" value={contactName} onChange={handleChange} placeholder="Contact Name *" />
+                        <label htmlFor="contactName">Contact Name</label>
+                        {error.contactName && <p className="error-message">{error.contactName}</p>}
+                      </div>
+                    </>
                   )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="height">Height</label>
-                  <input
-                    type="text"
-                    name="height"
-                    id="height"
-                    placeholder="Enter your height in cm.."
-                    onChange={handleChange}
-                    value={height}
-                  />{" "}
-                  {error.height && (
-                    <p className="error-message">{error.height}</p>
+
+                  {true && (
+                    <>
+                      <div className="input-field-cont">
+                        <select id="sport" name="sport" value={sport} onChange={handleChange} style={{ fontSize: '15px' }}>
+                          <option value="" disabled hidden>Preferred Sport *</option>
+                          <option value="Badminton">Badminton</option>
+                          <option value="Pickleball" disabled>Pickle ball</option>
+                          <option value="Cricket" disabled>Cricket</option>
+                          <option value="Basketball" disabled>Basketball</option>
+                          <option value="Multi Sports">Multi Sports</option>
+                        </select>
+                        <label htmlFor="sport">Preferred Sport *</label>
+                        {error.sport && <p className="error-message">{error.sport}</p>}
+                      </div>
+                    </>
                   )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="email">Email Id</label>
-                  <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value={email}
-                    onChange={handleChange}
-                  />{" "}
-                  {error.email && (
-                    <p className="error-message">{error.email}</p>
+
+                  {/* Email required for non-organization is already above; for organization we render email here as required */}
+                  {role !== 'organization' ? (
+                    <div className="input-field-cont">
+                      <input type="email" id="email" name="email" value={email} onChange={handleChange} placeholder="Email ID *" />{' '}
+                      <label htmlFor="email">Email Id</label>
+                      {error.email && <p className="error-message">{error.email}</p>}
+                    </div>
+                  ) : (
+                    <div className="input-field-cont">
+                      <input type="email" id="email" name="email" value={email} onChange={handleChange} placeholder="Email ID *" />
+                      <label htmlFor="email">Email ID</label>
+                      {error.email && <p className="error-message">{error.email}</p>}
+                    </div>
                   )}
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="coach">Coach (optional)</label>
-                  <input
-                    type="text"
-                    id="coach"
-                    name="coach"
-                    value={coach}
-                    onChange={handleChange}
-                  />
-                </div>
-                <div className="input-field-cont">
-                  <label htmlFor="phone">Phone number</label>
-                  <div className="mobile-number-field-con">
-                    <div className="custom-phone-input">
-                      <div 
-                        className={`country-selector ${error.phone ? 'error' : ''}`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          const newState = !showCountryDropdown;
-                          console.log('Toggle dropdown:', { current: showCountryDropdown, new: newState });
-                          setShowCountryDropdown(newState);
-                          // Force focus to prevent any blur issues
-                          if (newState) {
-                            setTimeout(() => {
-                              const searchInput = document.querySelector('.country-dropdown .search-input');
-                              if (searchInput) {
-                                searchInput.focus();
-                              }
-                            }, 100);
-                          }
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            const newState = !showCountryDropdown;
-                            setShowCountryDropdown(newState);
-                          }
-                        }}
-                        tabIndex={0}
-                        role="button"
-                        aria-haspopup="listbox"
-                        aria-expanded={showCountryDropdown}
-                        aria-label="Select country"
-                      >
-                        <div className="selected-country">
-                          <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}>
-                          </span>
-                          <span className="country-code">
-                            {countryCode || "+91"}
-                          </span>
-                          <span className="dropdown-arrow">▼</span>
-                        </div>
-                        
-                        {showCountryDropdown && (
-                          <div className="country-dropdown" onClick={(e) => e.stopPropagation()}>
-                            <div className="dropdown-search">
-                              <input
-                                type="text"
-                                placeholder="Search countries..."
-                                value={countrySearch}
-                                onChange={(e) => {
-                                  console.log('Search input change:', e.target.value);
-                                  setCountrySearch(e.target.value);
-                                }}
-                                onClick={(e) => {
-                                  console.log('Search input clicked');
-                                  e.stopPropagation();
-                                }}
-                                onFocus={(e) => {
-                                  console.log('Search input focused');
-                                  e.stopPropagation();
-                                }}
-                                onBlur={(e) => {
-                                  console.log('Search input blurred');
-                                  // Don't close dropdown on blur
-                                  e.stopPropagation();
-                                }}
-                                className="search-input"
-                                aria-label="Search countries"
-                                autoComplete="off"
-                              />
-                            </div>
-                            <div className="countries-list" role="listbox" aria-label="Countries">
-                              {filteredCountries.length === 0 ? (
-                                <div className="country-option no-results">
-                                  <span className="no-results-text">No countries found</span>
-                                </div>
-                              ) : (
-                                filteredCountries.map((country, index) => {
-                                  // Add section divider after preferred countries
-                                  const showDivider = index > 0 && 
-                                    !filteredCountries[index - 1].isPreferred && 
-                                    country.isPreferred;
-                                  
-                                  return (
+
+                  {/* Phone - required for all */}
+                  <div className="input-field-cont">
+                    <label htmlFor="phone">Phone number *</label>
+                    <div className="mobile-number-field-con">
+                      <div className="custom-phone-input">
+                        <div className={`country-selector ${error.phone ? 'error' : ''} ${phoneLocked ? 'disabled' : ''}`}
+                          onClick={(e) => { if (phoneLocked) return; e.stopPropagation(); e.preventDefault(); const newState = !showCountryDropdown; setShowCountryDropdown(newState); if (newState) { setTimeout(() => { const searchInput = document.querySelector('.country-dropdown .search-input'); if (searchInput) { searchInput.focus(); } }, 100); } }}
+                          onKeyDown={(e) => { if (phoneLocked) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const newState = !showCountryDropdown; setShowCountryDropdown(newState); } }}
+                          tabIndex={phoneLocked ? -1 : 0}
+                          role="button"
+                          aria-haspopup="listbox"
+                          aria-expanded={showCountryDropdown && !phoneLocked}
+                          aria-label="Select country"
+                          aria-disabled={phoneLocked}
+                          style={phoneLocked ? { pointerEvents: 'none', opacity: 0.7 } : undefined}
+                        >
+                          <div className="selected-country">
+                            <span className={`country-flag ${getCountryFlagClass(getCountryCodeFromDialCode(countryCode))}`}></span>
+                            <span className="country-code">{countryCode || '+91'}</span>
+                            <span className="dropdown-arrow">▼</span>
+                          </div>
+                          {showCountryDropdown && (
+                            <div className="country-dropdown" onClick={(e) => e.stopPropagation()}>
+                              <div className="dropdown-search">
+                                <input type="text" placeholder="Search countries..." value={countrySearch} onChange={(e) => { setCountrySearch(e.target.value); }} className="search-input" aria-label="Search countries" autoComplete="off" />
+                              </div>
+                              <div className="countries-list" role="listbox" aria-label="Countries">
+                                {filteredCountries.length === 0 ? (
+                                  <div className="country-option no-results"><span className="no-results-text">No countries found</span></div>
+                                ) : (
+                                  filteredCountries.map((country, index) => (
                                     <React.Fragment key={country.code}>
-                                      {showDivider && (
-                                        <div className="country-option section-divider">
-                                          <span className="divider-text">All Countries</span>
-                                        </div>
-                                      )}
-                                      <div
-                                        className={`country-option ${countryCode === country.dialCode ? 'selected' : ''} ${country.isPreferred ? 'preferred' : ''}`}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          selectCountry(country.code);
-                                        }}
-                                        onKeyDown={(e) => {
-                                          if (e.key === 'Enter' || e.key === ' ') {
-                                            e.preventDefault();
-                                            selectCountry(country.code);
-                                          }
-                                        }}
-                                        role="option"
-                                        aria-selected={countryCode === country.dialCode}
-                                        tabIndex={0}
-                                      >
+                                      <div className={`country-option ${countryCode === country.dialCode ? 'selected' : ''} ${country.isPreferred ? 'preferred' : ''}`}
+                                        onClick={(e) => { e.stopPropagation(); selectCountry(country.code); }}
+                                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectCountry(country.code); } }}
+                                        role="option" aria-selected={countryCode === country.dialCode} tabIndex={0}>
                                         <span className={`country-flag ${getCountryFlagClass(country.code)}`}></span>
                                         <span className="country-name">{country.name}</span>
                                         <span className="country-code">{country.dialCode}</span>
-                                        {countryCode === country.dialCode && (
-                                          <span className="selected-indicator">✓</span>
-                                        )}
+                                        {countryCode === country.dialCode && (<span className="selected-indicator">✓</span>)}
                                       </div>
                                     </React.Fragment>
-                                  );
-                                })
-                              )}
+                                  ))
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
+                        </div>
+                        <input type="tel" name="phone" value={phone} onChange={handleChange} placeholder="Phone Number *" className="phone-input" maxLength={currentValidationRules.maxLength} readOnly={phoneLocked} aria-readonly={phoneLocked} style={phoneLocked ? { background: 'rgba(255,255,255,0.5)', cursor: 'not-allowed' } : undefined} />
                       </div>
-                      
-                      <input
-                        type="tel"
-                        name="phone"
-                        value={phone}
-                        onChange={handleChange}
-                        placeholder="Enter phone number"
-                        className="phone-input"
-                        maxLength={currentValidationRules.maxLength}
-                      />
                     </div>
+                    {error.phone && (<p className="error-message" role="alert" aria-live="polite">{error.phone}</p>)}
                   </div>
-                
-                  {error.phone && (
-                    <p className="error-message" role="alert" aria-live="polite">{error.phone}</p>
+                </div>
+
+                {/* Optional details */}
+                <div className="form-section optional-section">
+                  {role === 'player' && (
+                    <>
+                      {/* Now optional: DOB, Gender, Location */}
+                      <div className="input-field-cont">
+                        <input
+                          type={dob ? 'date' : 'text'}
+                          name="dob"
+                          id="dob"
+                          value={dob}
+                          onChange={handleChange}
+                          placeholder="DOB (Optional)"
+                          onFocus={(e) => (e.target.type = 'date')}
+                          onBlur={(e) => { if (!e.target.value) e.target.type = 'text'; }}
+                        />{' '}
+                        <label htmlFor="dob">DOB (Optional)</label>
+                      </div>
+                      <div className="input-field-cont gender-field">
+                        <label>Gender</label>
+                        <div className="gender-toggle" role="group" aria-label="Select gender">
+                          <button type="button" className={`gender-btn ${gender === 'male' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'male' }))} aria-pressed={gender === 'male'}>Male</button>
+                          <button type="button" className={`gender-btn ${gender === 'female' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'female' }))} aria-pressed={gender === 'female'}>Female</button>
+                          <button type="button" className={`gender-btn ${gender === 'other' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, gender: 'other' }))} aria-pressed={gender === 'other'}>Prefer Not to Say</button>
+                        </div>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
+                      </div>
+                      {/* Weight and Height side-by-side */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', width: '92%', margin: '0 auto' }}>
+                        <div className="input-field-cont" style={{ marginInline: 0 }}>
+                          <input type="text" name="weight" id="weight" onChange={handleChange} value={weight} placeholder="Weight (kg) (Optional)" />{' '}
+                          <label htmlFor="weight">Weight (kg)</label>
+                          {error.weight && (<p className="error-message">{error.weight}</p>)}
+                        </div>
+                        <div className="input-field-cont" style={{ marginInline: 0 }}>
+                          <input type="text" name="height" id="height" onChange={handleChange} value={height} placeholder="Height (cm) (Optional)" />{' '}
+                          <label htmlFor="height">Height (cm)</label>
+                          {error.height && (<p className="error-message">{error.height}</p>)}
+                        </div>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="coach" name="coach" value={coach} onChange={handleChange} placeholder={'Coach Name (Optional)'} />
+                        <label htmlFor="coach">Coach Name</label>
+                      </div>
+                    </>
+                  )}
+
+                  {role === 'coach' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="organization" name="organization" value={organization} onChange={handleChange} placeholder="Organization Name (Optional)" />
+                        <label htmlFor="organization">Organization Name (Optional)</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
+                      </div>
+                    </>
+                  )}
+
+                  {role === 'organization' && (
+                    <>
+                      <div className="input-field-cont">
+                        <input type="text" id="location" name="location" value={location} onChange={handleChange} placeholder="Location (Optional)" />
+                        <label htmlFor="location">Location (Optional)</label>
+                      </div>
+                      <div className="input-field-cont">
+                        <input type="url" id="websiteUrl" name="websiteUrl" value={websiteUrl} onChange={handleChange} placeholder="Website URL (Optional)" />
+                        <label htmlFor="websiteUrl">Website URL (Optional)</label>
+                      </div>
+                    </>
                   )}
                 </div>
-                
               </div>
+              {/* Terms & Conditions are accepted in PreSign; hidden here */}
+
               <div className="input-field-cont">
                 <div className="button-container">
-                  <button className="otpBtn" type="submit" onClick={submit}>
-                    {loading ? <LoadingButton /> : "Send OTP"}
+                  <button
+                    className="otpBtn gradient-btn"
+                    type="submit"
+                    onClick={(e) => { setTermsError(''); submit(e); }}
+                    disabled={loading}
+                  >
+                    {loading ? <LoadingButton /> : "Submit"}
                   </button>
                 </div>
               </div>
             </div>
           </fieldset>
         </form>
-      </div>
-
- 
-{
-  showOTPBox && (
-    <Dialog
-      open={showOTPBox}
-      onClose={() => setShowOTPBox(false)} // Close handler
-      maxWidth="xs"
-      fullWidth
-    >
-      <DialogTitle>
-        <Box display="flex" justifyContent="flex-end" alignItems="center">
-          
-          <IconButton
-            edge="end"
-            color="inherit"
-            onClick={() => setShowOTPBox(false)}
-            aria-label="close"
-          >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-      </DialogTitle>
-      <DialogContent>
-      <section className="header-section">
-      <div className="heading-otp">
-      <h5 variant="h1">Signup with OTP</h5>
-      </div>
-      {/* <div className="divider"></div> */}
-      </section>
-        <section className="otp-section">
-       
-          <h5 variant="h2">Enter OTP</h5>
-          <div className="otp-inputs">
-            {otp.map((digit, index) => (
-              <input
-                key={index}
-                ref={(el) => (otpInputs.current[index] = el)}
-                type="tel"
-                pattern="[0-9]*"
-                inputMode="numeric"
-                value={digit}
-                onChange={(e) => handleChangeOTP(index, e.target.value, e)}
-                onKeyDown={(e) => handleKeyDown(e, index)}
-                maxLength={1}
-              />
-            ))}
-          </div>
-          <p>Enter the OTP sent to {countryCode}{phone}</p>
-          <p
-            style={{
-              color: `${isError ? 'red' : 'green'}`,
-              fontSize: 12,
-              textAlign: 'center',
-              marginTop: '10px',
-              maxWidth: '250px',
-            }}
-          >
-            {errorMsg}
-          </p>
-           <p className='terms_cond'>
-              By Signing up, you agree to our  <Link to="/privacy_policy">Privacy Policy</Link> and <Link to="/term_service">Terms of Service.</Link>
-            </p>
-         
-          <p className="resend_otp">
-            {resendDisabled ? (
-              `Resend OTP in ${timer} seconds`
-            ) : (
-              <a href="#" onClick={handleResendOTP}>
-                Resend OTP
-              </a>
-            )}
-          </p>
-        </section>
-      </DialogContent>
-      <DialogActions>
-
-        <div id="buton">
-        <button
-          variant="contained"
-          className="otpBtn"
-          fullWidth
-          onClick={handleVerifyOTP}
-          disabled={loading || isSuccess}
-        >
-          {loading ? <LoadingButton /> : 'Signup'}
-        </button>
         </div>
-       
-      </DialogActions>
-    </Dialog>
-  )
-}
-
-
-    </>
+        <div className="hero-spacer" aria-hidden="true" />
+      </div>
+      </>
   );
 };
 

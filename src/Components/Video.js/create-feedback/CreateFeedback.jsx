@@ -291,6 +291,40 @@ const CreateFeedback = () => {
   const videoTitle = getVideoTitle();
   // Remove localStorage storage - use component state instead
 
+  // SmartJournal navigation helpers
+  // Detect SmartJournal Playground key for this video (e.g., 'video1', 'video3', 'video11')
+  const detectPlaygroundKey = useCallback(() => {
+    try {
+      const pools = [videoTitle, data?.title, data?.name, data?.videoName, data?.originalFileName, data?.game?.[0]?.path, url]
+        .filter(Boolean)
+        .map(v => String(v).toLowerCase());
+      for (const s of pools) {
+        const m = s.match(/video(\d{1,2})/);
+        if (m) return `video${m[1]}`;
+      }
+    } catch {}
+    return null;
+  }, [videoTitle, data, url]);
+
+  // Navigate to SmartJournal Playground for this specific video
+  const handleViewInSmartJournal = useCallback(() => {
+    try {
+      const key = detectPlaygroundKey();
+      // Persist mapping so Playground can resolve backend postId for the selected sample key
+      if (key) {
+        try {
+          const raw = localStorage.getItem('PLAYGROUND_POST_ID_MAP');
+          const map = raw ? JSON.parse(raw) : {};
+          map[key] = postId || data?._id || videoId;
+          localStorage.setItem('PLAYGROUND_POST_ID_MAP', JSON.stringify(map));
+          localStorage.setItem('PLAYGROUND_SELECTED_VIDEO', key);
+        } catch {}
+      }
+      // Navigate regardless; Playground will show the selector if key not detected
+      navigate('/playground');
+    } catch {}
+  }, [detectPlaygroundKey, postId, data, videoId, navigate]);
+
 
   // Single video loading state management
   useEffect(() => {
@@ -2298,7 +2332,7 @@ const CreateFeedback = () => {
               disabled={isGetAiFeedbackButtonDisabled}
               key={effectiveAiFeedbackState}
               className={`
-                            ${effectiveAiFeedbackState === AI_FEEDBACK_CREATED ?
+                              ${effectiveAiFeedbackState === AI_FEEDBACK_CREATED ?
                   styles.generate_ai_feedback_button :
                   styles.generate_ai_feedback_button_clicked}
                          `}
@@ -2319,6 +2353,18 @@ const CreateFeedback = () => {
                 )
               }
 
+            </button>
+
+            {/* View in SmartJournal */}
+            <button
+              type="button"
+              onClick={handleViewInSmartJournal}
+              className={styles.generate_ai_feedback_button}
+              style={{ marginTop: 8 }}
+              title="Open this match in SmartJournal Playground"
+            >
+              <FontAwesomeIcon icon={faBolt} style={{ marginRight: "8px" }} />
+              View in SmartJournal
             </button>
 
 

@@ -31,8 +31,8 @@ export default function Footer() {
                     <div className={styles.box}>
                         <h6>company</h6>
                         <ul>
-                        <li><a href="/blogs">Blog</a></li>
-                        <li><a href="/about">About us</a></li>
+                        <li><Link to="/blogs" onClick={scrollToTop}>Blog</Link></li>
+                        <li><Link to="/about" onClick={scrollToTop}>About us</Link></li>
                             <li className={styles.socialIcons}>
                                 <a href="https://www.linkedin.com/company/visist-ai/" target="_blank" rel="noopener noreferrer">
                                     <i className="fa-brands fa-linkedin"></i>
@@ -60,8 +60,8 @@ export default function Footer() {
                     <div className={styles.box}>
                         <h6>Legal</h6>
                         <ul>
-                        <li><a href='/term_service'>Terms of Service</a></li>
-                        <li><a href='/privacy_policy'>Privacy Policy</a></li>
+                        <li><Link to='/term_service' onClick={scrollToTop}>Terms of Service</Link></li>
+                        <li><Link to='/privacy_policy' onClick={scrollToTop}>Privacy Policy</Link></li>
                         </ul>
                     </div>
                     <div className={styles.box}>

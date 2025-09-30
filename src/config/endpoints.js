@@ -32,7 +32,7 @@ export const GET_A_POST = `${BORQS_URL}/assetmgmt/post/?postId=`
 export const GET_POST_CONTENT = `${BORQS_URL}/assetmgmt/post` //NEED TO ADD ?postId=662d04c9089ef49fcb4b39e0
 export const POST_ALL_POST_COUNT = `${BORQS_URL}/assetmgmt/post/searchCount`// NEED TO PASS BODY
 export const GET_VIDEO_UPLOAD_QUOTA = `${BORQS_URL}/assetmgmt/user/{userId}/video-upload-quota?state=`// NEED TO PASS BODY 
-export const POST_LIST_POST = `${BORQS_URL}/assetmgmt/post/search-improved`// NEED TO PASS BODY 
+export const POST_LIST_POST = `${BORQS_URL}/assetmgmt/post/search`// NEED TO PASS BODY 
 export const POST_CALENDAR_CSV_EP = `${BORQS_URL}/data/configure/calendar`;
 export const GET_STORE_MASTER_EP = `${BORQS_URL}/admin/store/master`;
 export const BUY_CREDIT = `${BORQS_URL}/assetmgmt/user/buy-credit`;
@@ -50,6 +50,32 @@ export const COACH_MANUAL_FEEDBACK = `${BORQS_URL}/assetmgmt/post/{postId}/coach
 export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined-report`;
 
 
+// Environment-aware host inference for poc/staging/production.
+// Priority: explicit URL (REACT_APP_*_API_URL) > explicit host (REACT_APP_*_HOST) > hostname inference > hard default
+const inferDefaultHost = (fallback = 'visist.ai') => {
+    try {
+      const host = typeof window !== 'undefined' && window.location ? window.location.hostname : '';
+      if (/poc/i.test(host)) return 'poc.visist.ai';
+      if (/(staging|stage)/i.test(host)) return 'staging.visist.ai';
+      return fallback; // production
+    } catch {
+      return fallback;
+    }
+  };
+  
+  // Defaults used if explicit env URLs are not provided
+  const DEFAULT_AUTH_HOST = process.env.REACT_APP_AUTH_HOST || inferDefaultHost('visist.ai');
+  const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || inferDefaultHost('visist.ai');
 
-// standalone url
+// Pre-Sign/Auth endpoints: always use HTTPS unless a full URL override is provided
 
+export const AUTH_API_BASE_URL = process.env.REACT_APP_AUTH_API_URL || `https://${DEFAULT_BFF_HOST}`;
+export const REQUEST_OTP_URL = `${AUTH_API_BASE_URL}/assetmgmt/leads/request-otp`;
+export const VERIFY_OTP_URL = `${AUTH_API_BASE_URL}/assetmgmt/leads/verify-otp`;
+export const SIGNUP_URL = `${AUTH_API_BASE_URL}/assetmgmt/leads/update-profile`;
+
+// BFF API endpoints: always use HTTPS unless a full URL override is provided
+// Note: Host-only env (REACT_APP_BFF_HOST) is combined with https://
+
+export const BFF_API_BASE_URL = process.env.REACT_APP_BFF_API_URL || `https://${DEFAULT_BFF_HOST}`;
+export const BFF_ANALYZE_API = `${BFF_API_BASE_URL}/smartjournal/analyze`;

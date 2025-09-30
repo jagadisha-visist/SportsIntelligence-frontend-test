@@ -1,3 +1,6 @@
 /node_modules
 /build
 *.zip
+# macOS junk
+.DS_Store
+public/.DS_Store

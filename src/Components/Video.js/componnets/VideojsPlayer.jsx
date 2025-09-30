@@ -168,7 +168,7 @@ console.warn = (...args) => {
   originalWarn.apply(console, args);
 };
 
-const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions: parentSetVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, key, isPlayerSide, showAnnotations }) => {
+const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, annotations, setAnnotations, setDisplayDialogBoxForNewAIFeedbacks, setLoading, setVideoLoaded, setVideoKey, setFrameRate, setCurrentTime, setVideoDimensions: parentSetVideoDimensions, thumbnailUrl, playerRef, videoRef, setEditingCommentId, handlePauseVideo, handlePlayVideo, handleVideoEnd, standAloneFeedbacks, setEditedCommentText, frameRate, isPaused, addStandaloneFeedback, getCoachFeedback, videoKey, isPlayerSide, showAnnotations }) => {
   const [isPlayerActive, setIsPlayerActive] = useState(false);
   const [annotationsLoaded, setAnnotationsLoaded] = useState(false);
 
@@ -343,9 +343,9 @@ const VideoPlayer = ({ videoId, env, currentTime, videoLoaded, videoContent, ann
     if (videoRef.current && !playerRef.current && videoLoaded && annotationsLoaded) {
       try {
         const videoUrl =
-          env === "standalone"
-            ? "/video_js.mp4"
-            : videoContent?.videoContentUrl;
+          // Prefer an explicit URL if provided
+          (videoContent && videoContent.videoContentUrl) ? videoContent.videoContentUrl
+          : (env === "standalone" ? "/video_js.mp4" : videoContent?.videoContentUrl);
         const fileType = videoUrl.split(".").pop().toLowerCase();
         const mimeType = fileType === "mov" ? "video/quicktime" : "video/mp4";
         const controlBarChildren = isPlayerSide
