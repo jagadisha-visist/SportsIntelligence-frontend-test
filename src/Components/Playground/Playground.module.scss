@@ -14,6 +14,30 @@
     z-index: -1;
   }
 
+/* Reusable close "X" button for dialogs/popups */
+.dialogCloseX {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.08s ease;
+
+  &:hover {
+    background: rgba(0,0,0,0.06);
+    color: #374151;
+  }
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
 /* Compact variant for post-selection sizing parity */
 .controlsCompact {
   max-width: 150px;
