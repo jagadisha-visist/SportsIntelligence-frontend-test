@@ -495,6 +495,8 @@ export default function Playground() {
   };
   const [fetchedCheckboxes, setFetchedCheckboxes] = useState({ occupancy: false, tracking: false, cumulative: false, heatmap: false, coach: false });
   const [chat, setChat] = useState([]);
+  // Signup gate dialog for trial/non-signed-in users
+  const [showSignupGate, setShowSignupGate] = useState(false);
   // Landing-only: select video dialog visibility
   const [showSelectVideoDialog, setShowSelectVideoDialog] = useState(false);
   // Confirm dialog before changing video when one is already selected
@@ -2430,6 +2432,14 @@ export default function Playground() {
   };
   const handleSubmit = (e) => {
     e.preventDefault();
+    // Gate: trial users from Explore who are not signed in
+    try {
+      const authed = isAuthed;
+      if (!authed && trialMode) {
+        setShowSignupGate(true);
+        return;
+      }
+    } catch {}
     if (!input.trim()) return;
     handleQuestion(input.trim());
   };
@@ -2903,8 +2913,22 @@ export default function Playground() {
                   </button>
                   {showCumDialog && createPortal(
                     (
-                      <div className={styles.dialogOverlay} role="dialog" aria-modal="true" aria-labelledby="cumDialogTitle">
-                        <div className={styles.confirmDialog}>
+                      <div
+                        className={styles.dialogOverlay}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="cumDialogTitle"
+                        onClick={() => setShowCumDialog(false)}
+                      >
+                        <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            aria-label="Close"
+                            className={styles.dialogCloseX}
+                            onClick={() => setShowCumDialog(false)}
+                          >
+                            ×
+                          </button>
                           <div className={styles.dialogIcon} aria-hidden>
                             <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                           </div>
@@ -3335,6 +3359,14 @@ export default function Playground() {
                 }}
               >
                 <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    className={styles.dialogCloseX}
+                    onClick={() => setShowSelectVideoDialog(false)}
+                  >
+                    ×
+                  </button>
                   <div className={styles.dialogIcon} aria-hidden>
                     <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                   </div>
@@ -3379,6 +3411,14 @@ export default function Playground() {
             {showConfirmChangeVideo && createPortal((
               <div className={styles.dialogOverlay} onClick={() => { setShowConfirmChangeVideo(false); setPendingVideoOption(null); setPendingOpenSelect(false); }}>
                 <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    className={styles.dialogCloseX}
+                    onClick={() => { setShowConfirmChangeVideo(false); setPendingVideoOption(null); setPendingOpenSelect(false); }}
+                  >
+                    ×
+                  </button>
                   <div className={styles.dialogIcon} aria-hidden>
                     <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
                   </div>
@@ -3428,6 +3468,49 @@ export default function Playground() {
                 </div>
               </div>
             ), document.body)}
+
+            {/* Signup Gate Modal for non-signed-in Explore users */}
+            {showSignupGate && createPortal((
+              <div className={styles.dialogOverlay} onClick={() => setShowSignupGate(false)}>
+                <div className={styles.confirmDialog} onClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    aria-label="Close"
+                    className={styles.dialogCloseX}
+                    onClick={() => setShowSignupGate(false)}
+                  >
+                    ×
+                  </button>
+                  <div className={styles.dialogIcon} aria-hidden>
+                    <img src="/playground/shuttle.png" alt="Shuttlecock" className={styles.shuttleSpin} width={38} height={38} />
+                  </div>
+                  <div className={styles.dialogTitle}>Sign up to unlock the ability to ask any question</div>
+                  <div className={styles.dialogMessage}>
+                  Select from the question list to explore further.
+                  </div>
+                  <div className={styles.dialogActions}>
+                    <button
+                      type="button"
+                      className={styles.dialogConfirmBtn}
+                      onClick={() => {
+                        try { dispatch(setIsLoginDialog(true)); } catch {}
+                        setShowSignupGate(false);
+                      }}
+                    >
+                      Sign Up
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.dialogCancelBtn}
+                      onClick={() => setShowSignupGate(false)}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ), document.body)}
+
           {/* Win Percentage Card (query-driven) */}
           {analyticsView === 'win_percentage' && (() => {
             const { p1, p2 } = getPlayerNames();
