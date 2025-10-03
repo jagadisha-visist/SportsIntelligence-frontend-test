@@ -9,7 +9,7 @@ export const PREDEFINED_QUESTIONS = [
   'Which player won the match?',
   'Which player lost the match?',
   'Distance covered by a player',
-  'Best and worst rally of both players',
+  'Best and worst rallies',
   'Show me player tracking data',
   'Show me cumulative stats',
   'Show me player movement heatmap'
