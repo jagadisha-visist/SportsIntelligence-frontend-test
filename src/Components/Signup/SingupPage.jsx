@@ -512,6 +512,18 @@ function validateEmail(email) {
   return ""; // No error
 }
 
+// Normalize website: trim and ensure protocol
+function normalizeWebsite(url) {
+  try {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s)) return s;
+    return `https://${s}`;
+  } catch {
+    return url;
+  }
+}
+
 // Number Validation Function
 function checkIfItIsOnlyNumber(possibleNumber) {
   const pattern = /^[0-9]+$/;
@@ -682,6 +694,7 @@ const sendSignupDetailsEmail = async (form) => {
         ? { preferredSport: sport, organizationEmail: email }
         : { preferredSport: sport, email }
     );
+    const websiteNormalized = (websiteUrl || '').trim() ? normalizeWebsite(websiteUrl.trim()) : '';
     const profileOptional = {
       ...(normalizedRole !== 'organization' && name ? { fullName: name } : {}),
       ...(dob ? { dob } : {}),
@@ -694,6 +707,9 @@ const sendSignupDetailsEmail = async (form) => {
       ...(organization ? { organizationName: organization } : {}),
       // Keep contactName restricted to organization role unless specified otherwise
       ...(normalizedRole === 'organization' && contactName ? { contactName } : {}),
+      ...( (websiteUrl || '').trim() ? { website: normalizeWebsite(websiteUrl.trim()) } : {}),
+      // Include website for any role when provided; send both keys to match BE variants
+      ...(websiteNormalized ? { website: websiteNormalized } : {}),
     };
     const payload = {
       cc: countryCode,
@@ -779,6 +795,7 @@ const sendSignupDetailsEmail = async (form) => {
       ...(organization ? { organizationName: organization } : {}),
       // Keep contactName restricted to organization role unless specified otherwise
       ...(((role || '').toLowerCase() === 'organization') && contactName ? { contactName } : {}),
+      ...( (websiteUrl || '').trim() ? { website: normalizeWebsite(websiteUrl.trim()) } : {}),
     };
     const newPayload = {
       cc: countryCode,

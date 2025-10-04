@@ -440,6 +440,11 @@ export default function Html5VideoPlayer({
         muted={muted}
         playsInline
         preload="auto"
+        onContextMenu={(e) => { e.preventDefault(); }}
+        onDragStart={(e) => { e.preventDefault(); }}
+        disablePictureInPicture
+        disableRemotePlayback
+        controlsList="nodownload noplaybackrate noremoteplayback"
         style={{
           ...style,
           width: '100%',
@@ -447,7 +452,12 @@ export default function Html5VideoPlayer({
           minHeight: isPlaying ? 180 : undefined,
           objectFit: 'contain',
           background: '#000',
-          transition: 'height 200ms ease'
+          transition: 'height 200ms ease',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          WebkitTouchCallout: 'none',
+          MozUserSelect: 'none',
+          msUserSelect: 'none'
         }}
       />
 
