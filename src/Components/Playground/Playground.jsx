@@ -13,6 +13,7 @@ import GridOccupancyCanvas from './GridOccupancyCanvas';
 import { loadCSV } from './utils/csvUtils';
 import { analyzeRally } from '../../redux/network/bffApi';
 import { POST_LIST_POST } from '../../config/endpoints';
+import { getUserProfile } from '../../redux/network/userApi';
 import styles from './Playground.module.scss';
 
 // Extracted utilities and components
@@ -31,6 +32,7 @@ import { useCoachFeedback } from './hooks/useCoachFeedback';
 import { setStandaloneFeedbacks, addStandaloneFeedback as addStandaloneFeedbackAction, removeStandaloneFeedbackAtTime } from '../../redux/reducers/standaloneSlice';
 import { setIsLoginDialog } from '../../redux/reducers/loginSlice';
 import { createUpdateFeedback, getCoachFeedback } from '../../redux/network/coachAPI';
+import AccessRestricted from './components/AccessRestricted';
 
 // Resolve thumbnail path for a given option. Convention: /playground/<key>/thumbnail.jpg
 // Falls back to a generic placeholder image from public/assets if missing.
@@ -525,6 +527,28 @@ export default function Playground() {
     [profileData?.name?.firstName, profileData?.name?.lastName].filter(Boolean).join(' ') ||
     'Coach'
   );
+
+  // Gate access using the same logic as "Get AI feedback":
+  // userProfile.value.exclusiveFeaturesList contains entries with exclusiveFeatureName
+  // We check for 'Generate AI Feedback' to permit access for whitelisted users.
+  const hasGenerateAIFeedback = !!(userProfile?.value?.exclusiveFeaturesList?.some(
+    (feature) => feature?.exclusiveFeatureName === 'Generate AI Feedback'
+  ));
+  const userRole = (() => { try { return localStorage.getItem('BQS_ROLE'); } catch { return null; } })();
+  const profileLoading = !!userProfile?.isStarted;
+
+  // Ensure profile is loaded for authenticated coaches so we can evaluate exclusiveFeaturesList
+  useEffect(() => {
+    try {
+      const token = localStorage.getItem('BQS_TOKEN');
+      if (isAuthed && userRole === 'coach' && token) {
+        const hasProfile = userProfile && userProfile.value && Object.keys(userProfile.value).length > 0;
+        if (!hasProfile && !profileLoading) {
+          dispatch(getUserProfile(token));
+        }
+      }
+    } catch {}
+  }, [isAuthed, userRole, dispatch, userProfile, profileLoading]);
   // Player tracking data state
   const [trackingData, setTrackingData] = useState(null);
   const [hitsData, setHitsData] = useState(null);
@@ -2622,6 +2646,22 @@ export default function Playground() {
 
     return sum;
   };
+
+  // Gating: short-circuit render safely after all hooks
+  if (isAuthed && userRole === 'coach' && profileLoading) {
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center' }}>Loading...</div>
+    );
+  }
+
+  if (isAuthed && userRole === 'coach' && !hasGenerateAIFeedback) {
+    return (
+      <AccessRestricted
+        onBack={() => { try { window.history.length > 1 ? window.history.back() : (window.location.href = '/'); } catch {} }}
+        onRequestAccess={null}
+      />
+    );
+  }
 
   return (
     <div className={styles.playgroundContainer}>
