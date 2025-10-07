@@ -3533,8 +3533,18 @@ export default function Playground() {
                       type="button"
                       className={styles.dialogConfirmBtn}
                       onClick={() => {
-                        try { dispatch(setIsLoginDialog(true)); } catch {}
+                        // Route Explore users to the dedicated Signup page with their current role locked (from PRESIGN_ROLE)
+                        try { localStorage.setItem('SIGNUP_PENDING', '1'); } catch {}
+                        // Ensure login modal is closed
+                        try { dispatch(setIsLoginDialog(false)); } catch {}
+                        // Preserve PreSign context so Back returns to step 3 if needed
+                        try {
+                          sessionStorage.setItem('openPreSignOnReturn', '1');
+                          sessionStorage.setItem('openPreSignStep', '3');
+                          sessionStorage.setItem('fromPreSignNav', '1');
+                        } catch {}
                         setShowSignupGate(false);
+                        navigate('/signup');
                       }}
                     >
                       Sign Up
