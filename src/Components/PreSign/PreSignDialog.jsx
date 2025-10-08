@@ -814,7 +814,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
           <CloseIcon />
         </IconButton>
         <Box sx={{ textAlign:'left' }}>
-          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>Match Analysis</Box>
+          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>Match Insights</Box>
           <Box sx={{ mt:0.5, fontSize:13.5, color:'#5c746a', textAlign:'center', fontWeight:500 }}>
             An AI‑powered, cloud‑based personal journal for athletes
           </Box>
@@ -885,6 +885,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         </Box>
         <Box sx={{ display:'flex', justifyContent:'center' }}>
           <Button variant="contained" color="success" onClick={() => {
+            // Enforce 5-entry limit to Playground via Explore flow
+            try {
+              const current = getExploreAttempts();
+              if ((current || 0) >= 5) {
+                setShowLimitDialog(true);
+                return;
+              }
+            } catch {}
+
             try {
               sessionStorage.setItem('openPreSignOnReturn','1');
               sessionStorage.setItem('openPreSignStep','3');
@@ -909,7 +918,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                 }
               } catch {}
             } catch {}
-            // Count this Explore start against the limit
+            // Count this Explore start against the limit (after passing check)
             incExploreAttempts();
             if (typeof onClose === 'function') onClose();
             setShowExploreInfo(false);

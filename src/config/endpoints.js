@@ -55,7 +55,7 @@ export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined
 const inferDefaultHost = (fallback = 'visist.ai') => {
     try {
       const host = typeof window !== 'undefined' && window.location ? window.location.hostname : '';
-      if (/poc/i.test(host)) return 'poc.visist.ai';
+      if (/poc/i.test(host)) return '3.110.102.107';
       if (/(staging|stage)/i.test(host)) return 'staging.visist.ai';
       return fallback; // production
     } catch {
