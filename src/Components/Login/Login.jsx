@@ -611,7 +611,7 @@ const LoginPage = ({ onCancelDialog }) => {
                     :
                     <p>
                       Don't have an account?
-                      <Link to='' onClick={(e) => { e.preventDefault(); setShowPreSign(true); }}>Explore</Link>{" "}
+                      <Link to='' onClick={(e) => { e.preventDefault(); setShowPreSign(true); }}>Sign Up</Link>{" "}
                     </p>
                 }
               </div>
