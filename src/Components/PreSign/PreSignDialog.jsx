@@ -698,14 +698,9 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    // Enforce 5-attempt limit per verified number before showing Explore Info
-                    const attempts = getExploreAttempts();
-                    if (attempts >= 5) {
-                      setShowLimitDialog(true);
-                      return;
-                    }
-                    // Open Explore Info instead of immediate navigate
-                    setShowExploreInfo(true);
+                    // Navigate to Explore Products page
+                    if (typeof onClose === 'function') onClose();
+                    navigate('/explore');
                   }}
                   sx={{
                     flex: 1,
@@ -720,7 +715,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                     '&:hover': { borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' }
                   }}
                 >
-                  <PlayCircleOutlineRoundedIcon sx={{ mr: 1 }} /> Explore Playground
+                  <PlayCircleOutlineRoundedIcon sx={{ mr: 1 }} /> Explore Our Products
                 </Button>
                 <Button
                   variant="contained"
@@ -800,16 +795,26 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       </DialogContent>
     </Dialog>
     {/* Explore Info Dialog */}
-    <Dialog open={showExploreInfo} onClose={() => setShowExploreInfo(false)} fullWidth maxWidth="sm" TransitionComponent={Grow}
+    <Dialog open={showExploreInfo} onClose={() => {
+      setShowExploreInfo(false);
+      // Pop the temporary history state if present
+      try { if (window.history.state && window.history.state.presignExploreInfo) window.history.back(); } catch {}
+      // Close the parent PreSignDialog to reveal previous screen
+      if (typeof onClose === 'function') onClose();
+    }} fullWidth maxWidth="sm" TransitionComponent={Grow}
       PaperProps={{ sx: { borderRadius: 5, overflow: 'hidden', background: 'linear-gradient(180deg,#ffffff 0%, #f6fff9 100%)', border: '1px solid rgba(0,177,64,0.14)', boxShadow:'0 30px 80px rgba(0,0,0,0.28)' } }}
       BackdropProps={{ sx: { background: 'rgba(0,0,0,0.50)', backdropFilter: 'blur(10px)' } }}
     >
       <Box sx={{ position:'relative', px:2.5, pt:2.5 }}>
-        <IconButton onClick={() => setShowExploreInfo(false)} sx={{ position:'absolute', right:8, top:8, color:'#1d3a2f' }}>
+        <IconButton onClick={() => {
+          setShowExploreInfo(false);
+          try { if (window.history.state && window.history.state.presignExploreInfo) window.history.back(); } catch {}
+          if (typeof onClose === 'function') onClose();
+        }} sx={{ position:'absolute', right:8, top:8, color:'#1d3a2f' }}>
           <CloseIcon />
         </IconButton>
         <Box sx={{ textAlign:'left' }}>
-          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>SmartJournal</Box>
+          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>Match Insights</Box>
           <Box sx={{ mt:0.5, fontSize:13.5, color:'#5c746a', textAlign:'center', fontWeight:500 }}>
             An AI‑powered, cloud‑based personal journal for athletes
           </Box>
