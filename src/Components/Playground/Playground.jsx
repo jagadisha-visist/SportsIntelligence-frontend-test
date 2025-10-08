@@ -33,6 +33,7 @@ import { setStandaloneFeedbacks, addStandaloneFeedback as addStandaloneFeedbackA
 import { setIsLoginDialog } from '../../redux/reducers/loginSlice';
 import { createUpdateFeedback, getCoachFeedback } from '../../redux/network/coachAPI';
 import AccessRestricted from './components/AccessRestricted';
+import ReactGA from 'react-ga4';
 
 // Resolve thumbnail path for a given option. Convention: /playground/<key>/thumbnail.jpg
 // Falls back to a generic placeholder image from public/assets if missing.
@@ -59,6 +60,11 @@ export default function Playground() {
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editedCommentText, setEditedCommentText] = useState('');
   const [feedbackLoading, setFeedbackLoading] = useState(false);
+
+  // GA: screen view for Playground
+  useEffect(() => {
+    try { ReactGA.event({ category: 'Playground', action: 'view' }); } catch {}
+  }, []);
   const [playingAudioId, setPlayingAudioId] = useState(null);
   // Cleanup and sequencing refs for rally segment playback
   const endGuardCleanupRef = useRef(null);
@@ -163,7 +169,8 @@ export default function Playground() {
             const force = sessionStorage.getItem('PG_TRIAL_FORCE_RANDOM') === '1';
             if (force) {
               // Start the randomizing spinner animation for better UX
-              startTrialRandomPick();
+              try { ReactGA.event({ category: 'Playground', action: 'trial_random_pick' }); } catch {}
+        startTrialRandomPick();
               sessionStorage.removeItem('PG_TRIAL_FORCE_RANDOM');
             } else if (!saved) {
               // No saved selection? Start randomizing to avoid landing page for trial users
@@ -231,6 +238,7 @@ export default function Playground() {
 
   const startTrialRandomPick = () => {
     try {
+      try { ReactGA.event({ category: 'Playground', action: 'trial_random_pick' }); } catch {}
       if (!Array.isArray(allVideoOptions) || allVideoOptions.length === 0) return;
       setTrialRandomizing(true);
       let idx = 0;
@@ -257,6 +265,7 @@ export default function Playground() {
   // Update comment text in the first comment and persist
   const handleUpdateComment = async (annotation) => {
     try {
+      try { ReactGA.event({ category: 'Playground', action: 'feedback_update_comment' }); } catch {}
       if (!annotation?._id) return;
       const updatedList = (Array.isArray(standaloneAnnotations) ? standaloneAnnotations : []).map(a => {
         if (a._id !== annotation._id) return a;
@@ -311,6 +320,7 @@ export default function Playground() {
 
   const clearAllFeedbacks = async () => {
     try {
+      try { ReactGA.event({ category: 'Playground', action: 'feedback_clear_all' }); } catch {}
       try { console.debug('[PG] clearAllFeedbacks called. selectedVideo:', selectedVideo); } catch {}
       dispatch(setStandaloneFeedbacks([]));
       const jwtToken = (() => { try { return localStorage.getItem('BQS_TOKEN'); } catch { return null; } })();
@@ -353,6 +363,7 @@ export default function Playground() {
   const handleDeleteCoachFeedback = async (id) => {
     // find timeSec of the feedback being deleted
     const item = Array.isArray(coachFeedbacks) ? coachFeedbacks.find(it => it.id === id) : null;
+    try { ReactGA.event({ category: 'Playground', action: 'feedback_delete', label: String(id) }); } catch {}
     const t = item ? Number(item.timeSec) || 0 : null;
     if (t != null) {
       dispatch(removeStandaloneFeedbackAtTime({ timeSec: t, tol: 0.75 }));
@@ -403,6 +414,7 @@ export default function Playground() {
 
   // Commit pending bounding box and save feedback (text only) similar to CreateFeedback.jsx
   const handleSaveCoachFeedback = async () => {
+    try { ReactGA.event({ category: 'Playground', action: 'feedback_save' }); } catch {}
     // Gather current inputs BEFORE the hook clears them
     const text = (coachFeedbackHook.coachFeedbackText || '').trim();
     // Require at least a text comment
@@ -663,6 +675,7 @@ export default function Playground() {
         return;
       }
       if (wants && typeof wants.value === 'string') {
+        try { ReactGA.event({ category: 'Playground', action: 'select_video', label: wants.value }); } catch {}
         setSelectedVideoSafe(wants.value);
         try { console.debug('[PG] handleSelectVideo -> value:', wants.value, 'postId:', wants?.postId); } catch {}
         // If option carries a backend postId, remember it for refresh
@@ -683,6 +696,7 @@ export default function Playground() {
 
   // Unified entry point to request opening the Select Video dialog
   const requestOpenSelectDialog = () => {
+    try { ReactGA.event({ category: 'Playground', action: 'select_video_open' }); } catch {}
     // In trial mode, user cannot change the video; if none yet, trigger random pick
     if (trialMode) {
       if (!selectedVideo || selectedVideo === 'none') {
@@ -702,6 +716,7 @@ export default function Playground() {
       // Ask confirmation before changing the video
       setPendingVideoOption(null);
       setPendingOpenSelect(true);
+      try { ReactGA.event({ category: 'Playground', action: 'select_video_confirm_change' }); } catch {}
       setShowConfirmChangeVideo(true);
       return;
     }
@@ -940,6 +955,7 @@ export default function Playground() {
   const handleCheckbox = (name) => {
     setCheckboxes(prev => {
       const next = { ...prev, [name]: !prev[name] };
+      try { ReactGA.event({ category: 'Playground', action: 'toggle_overlay', label: name, value: next[name] ? 1 : 0 }); } catch {}
       // If user turns ON Range (cumulative), prepare the range analysis immediately
       if (name === 'cumulative' && !prev.cumulative && next.cumulative) {
         try {
@@ -1482,6 +1498,7 @@ export default function Playground() {
   const seekToRally = (rallyId) => {
     try {
       if (!rallyId) return;
+      try { ReactGA.event({ category: 'Playground', action: 'seek_to_rally', label: String(rallyId) }); } catch {}
       const selectedRally = rallies?.find(rally => {
         const rid = rally?.rally_id ?? rally?.RallyID ?? rally?.id ?? rally?.number ?? rally?.rallyNo;
         return String(rid) === String(rallyId);
@@ -2419,6 +2436,7 @@ export default function Playground() {
   // Handle clicks on special markdown links like rally://12 or range://5-18
   const handleMdLinkClick = (href) => {
     try {
+      try { ReactGA.event({ category: 'Playground', action: 'md_link_click', label: href }); } catch {}
       if (!href || typeof href !== 'string') return;
       const openSingle = (id) => {
         const n = Number(id);
@@ -2460,15 +2478,18 @@ export default function Playground() {
     try {
       const authed = isAuthed;
       if (!authed && trialMode) {
+        try { ReactGA.event({ category: 'Playground', action: 'signup_gate_open' }); } catch {}
         setShowSignupGate(true);
         return;
       }
     } catch {}
     if (!input.trim()) return;
+    try { ReactGA.event({ category: 'Playground', action: 'ask_question', label: input.trim() }); } catch {}
     handleQuestion(input.trim());
   };
 
   const handleCompare = () => {
+    try { ReactGA.event({ category: 'Playground', action: 'compare_click' }); } catch {}
     // Do nothing if no rally is selected in either dropdown and no currentRallyId is detected
     const isValidId = (id) => !(id === null || id === undefined || id === 'none' || id === 'undefined' || String(id).trim() === '');
     const dropdownCount = [firstRally, secondRally].filter(isValidId).length;
