@@ -1,13 +1,15 @@
 import React, { useState , useEffect} from 'react';
 import './landing.scss';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { getUserProfile } from '../../redux/network/userApi';
+import ReactGA from 'react-ga4';
 
 
 export default function LandingPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const jwtToken = localStorage.getItem("BQS_TOKEN");
   const userData = useSelector((state) => state.user.profile);
@@ -32,6 +34,13 @@ export default function LandingPage() {
         dispatch(getUserProfile(jwtToken))
       }
   }, [jwtToken, dispatch])
+
+  // GA: pageview for Coach Flow routes under landing
+  useEffect(() => {
+    try {
+      ReactGA.send({ hitType: 'pageview', page: pathname, title: 'Coach Flow' });
+    } catch {}
+  }, [pathname]);
   
   useEffect(() => {
     setIsAcademyReportsLinkDisabled(!(userData?.value?.exclusiveFeaturesList?.some((feature) => (feature.exclusiveFeatureName === 'Generate AI Feedback'))));
