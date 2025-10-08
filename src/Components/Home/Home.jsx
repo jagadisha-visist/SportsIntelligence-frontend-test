@@ -18,6 +18,8 @@ export default function Home() {
   const token = localStorage.getItem("BQS_TOKEN");
   const userData = useSelector((state) => state.user.profile);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
   
   // Check if user is authenticated and is a coach
   const isAuthenticated = !!token && userData?.value?.profileData;
@@ -494,8 +496,6 @@ export default function Home() {
 
   //Button functionality
   const [isCTAClicked, setIsCTAClicked] = useState(false)
-  const navigate = useNavigate();
-  const location = useLocation();
   
   // Handle login redirect after authentication
   // Also clear the route state so it doesn't persist on back navigation
