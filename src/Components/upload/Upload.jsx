@@ -15,6 +15,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import { getCoaches } from "../../redux/network/coachAPI";
 import VideoTagsSelectContainer from '../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer'
+import ReactGA from 'react-ga4';
 
 
 const guidelines = [
@@ -47,6 +48,11 @@ export default function Upload() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, []);
+
+  // GA: screen view for upload
+  useEffect(() => {
+    try { ReactGA.event({ category: 'Upload', action: 'view' }); } catch {}
   }, []);
 
 
@@ -106,6 +112,7 @@ export default function Upload() {
     // setUploadSuccess(false)
     // setSelectedFile(null)
     setUploadProgress(0)
+    try { ReactGA.event({ category: 'Upload', action: 'browse_files_click' }); } catch {}
   }
 
   const handleFileInput = async (event) => {
@@ -114,6 +121,7 @@ export default function Upload() {
     setUploadProgress(0)
 
     const file = event?.target?.files[0];
+    try { if (file) ReactGA.event({ category: 'Upload', action: 'select_file', label: file?.name, value: Math.round((file?.size || 0) / 1024) }); } catch {}
     //file size check
     // const maxSize = 250 * 1024 * 1024;
     // if (file?.size > maxSize) {
@@ -139,6 +147,7 @@ export default function Upload() {
       dispatch(setIsLoginDialog(true))
       dispatch(setAlertType("error"))
       dispatch(setAlertMessage("Please Login to upload video"))
+      try { ReactGA.event({ category: 'Upload', action: 'upload_blocked_not_logged_in' }); } catch {}
       return;
     }
 
@@ -146,11 +155,13 @@ export default function Upload() {
       // dispatch(setAlertMessage("Please select file to upload"))
       // dispatch(setAlertType("error"))
       setUploadResponse("Please select file to upload")
+      try { ReactGA.event({ category: 'Upload', action: 'upload_error', label: 'no_file_selected' }); } catch {}
       return
     }
 
     setUploading(true);
     setUploadResponse(null);
+    try { ReactGA.event({ category: 'Upload', action: 'upload_start', label: selectedFile?.name, value: Math.round((selectedFile?.size || 0) / 1024) }); } catch {}
 
 
     // Create a new cancel token source
@@ -181,6 +192,9 @@ export default function Upload() {
           const progress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
           console.log(progress)
           setUploadProgress(progress);
+          if (progress === 100) {
+            try { ReactGA.event({ category: 'Upload', action: 'upload_progress_100' }); } catch {}
+          }
 
           // Calculate remaining time
           const elapsedTime = Date.now() - startTime;
@@ -201,6 +215,7 @@ export default function Upload() {
         // localStorage.setItem("reviewPostId", response?.data?.data?._id)
         setUploadResponse("Video uploaded successfully")
         setUploadSuccess(true)
+        try { ReactGA.event({ category: 'Upload', action: 'upload_success' }); } catch {}
       } else {
         if (response.status !== 200) {
           throw new Error(response?.data?.message || "Something went wrong while uploading video ");
@@ -222,6 +237,7 @@ export default function Upload() {
         else {
           setUploadResponse(error?.response?.data?.message || "Upload failed. Please try again.");
         }
+        try { ReactGA.event({ category: 'Upload', action: 'upload_error', label: error?.response?.data?.message || error?.message || 'error' }); } catch {}
       }
     } finally {
       // Reset uploading state and cancel token
@@ -251,6 +267,7 @@ export default function Upload() {
     // setSelectedFile(null);
     setUploadProgress(0);
     setUploadResponse("");
+    try { ReactGA.event({ category: 'Upload', action: 'upload_cancel' }); } catch {}
   };
 
 
@@ -262,9 +279,11 @@ export default function Upload() {
     if (file) {
       if (file.size > maxSize) {
         setUploadResponse("Selected file is too large. Please choose a file less than 250MB.");
+        try { ReactGA.event({ category: 'Upload', action: 'upload_error', label: 'file_too_large' }); } catch {}
         return;
       } else {
         setSelectedFile(file);
+        try { ReactGA.event({ category: 'Upload', action: 'drop_file', label: file?.name, value: Math.round(file.size / 1024) }); } catch {}
       }
     }
     event.target.classList.remove(styles.drag_over);
@@ -283,6 +302,7 @@ export default function Upload() {
   };
 
   const handleNext = () => {
+    try { ReactGA.event({ category: 'Upload', action: 'next_click' }); } catch {}
     navigate("/game-posts/game-videos")
   }
 

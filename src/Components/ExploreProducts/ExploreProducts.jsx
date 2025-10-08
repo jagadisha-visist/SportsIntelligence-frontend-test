@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import styles from './ExploreProducts.module.scss';
 import PreSignDialog from '../PreSign/PreSignDialog';
 import PdfLightbox from './PdfLightbox';
+import ReactGA from 'react-ga4';
 
 export default function ExploreProducts() {
   const navigate = useNavigate();
@@ -66,6 +67,8 @@ export default function ExploreProducts() {
       primary: {
         label: 'Click Here!',
         onClick: () => {
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'card_primary_click', label: 'SmartAssessments' }); } catch {}
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'pdf_open', label: 'SmartAssessments' }); } catch {}
           setPdfSrc('/Explore Product/2.pdf');
           setPdfTitle('SmartAssessments');
           setPdfOpen(true);
@@ -73,7 +76,10 @@ export default function ExploreProducts() {
       },
       secondary: {
         label: 'Learn More',
-        onClick: () => window.scrollTo({ top: 0, behavior: 'smooth' })
+        onClick: () => {
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'secondary_click', label: 'SmartAssessments_learn_more' }); } catch {}
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     },
     {
@@ -86,6 +92,8 @@ export default function ExploreProducts() {
       primary: {
         label: 'Click Here!',
         onClick: () => {
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'card_primary_click', label: 'Match Insights' }); } catch {}
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'presign_open', label: 'Match Insights' }); } catch {}
           try {
             sessionStorage.setItem('openPreSignShowExploreInfo', '1');
             sessionStorage.setItem('openPreSignStep', '3');
@@ -96,7 +104,7 @@ export default function ExploreProducts() {
       },
       secondary: {
         label: 'Sign Up',
-        onClick: () => navigate('/signup')
+        onClick: () => { try { ReactGA.event({ category: 'ExploreProducts', action: 'secondary_click', label: 'MatchInsights_sign_up' }); } catch {} navigate('/signup'); }
       }
     },
     {
@@ -109,6 +117,8 @@ export default function ExploreProducts() {
       primary: {
         label: 'Click Here!',
         onClick: () => {
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'card_primary_click', label: 'SmartJournal' }); } catch {}
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'pdf_open', label: 'SmartJournal' }); } catch {}
           setPdfSrc('/Explore Product/1.pdf');
           setPdfTitle('SmartJournal');
           setPdfOpen(true);
@@ -116,7 +126,7 @@ export default function ExploreProducts() {
       },
       secondary: {
         label: 'Sign Up',
-        onClick: () => navigate('/signup')
+        onClick: () => { try { ReactGA.event({ category: 'ExploreProducts', action: 'secondary_click', label: 'SmartJournal_sign_up' }); } catch {} navigate('/signup'); }
       }
     }
   ];
@@ -150,7 +160,12 @@ export default function ExploreProducts() {
         <h1 className={styles.title} data-reveal style={{'--delay': '80ms'}}>EXPLORE OUR PRODUCTS</h1>
         <p className={styles.subtitle} data-reveal style={{'--delay': '160ms'}}>Discover the tools built to elevate training, analysis, and performance. Choose a product below to dive in.</p>
         <div className={styles.heroActions} data-reveal style={{'--delay': '240ms'}}>
-          <button className={styles.heroBtn} onClick={() => navigate('/signup')}>Sign Up</button>
+          <button
+            className={styles.heroBtn}
+            onClick={() => { try { ReactGA.event({ category: 'ExploreProducts', action: 'cta_click', label: 'hero_sign_up' }); } catch {} navigate('/signup'); }}
+          >
+            Sign Up
+          </button>
         </div>
       </section>
 
@@ -179,17 +194,23 @@ export default function ExploreProducts() {
         ))}
       </section>
 
-      <PdfLightbox open={pdfOpen} src={pdfSrc} title={pdfTitle} onClose={() => setPdfOpen(false)} />
+      <PdfLightbox
+        open={pdfOpen}
+        src={pdfSrc}
+        title={pdfTitle}
+        onClose={() => { try { ReactGA.event({ category: 'ExploreProducts', action: 'pdf_close', label: pdfTitle }); } catch {} setPdfOpen(false); }}
+      />
 
       <PreSignDialog
         open={showPreSign}
-        onClose={() => setShowPreSign(false)}
+        onClose={() => { try { ReactGA.event({ category: 'ExploreProducts', action: 'presign_close', label: 'Match Insights' }); } catch {} setShowPreSign(false); }}
         onSuccess={() => {
           setShowPreSign(false);
           try {
             sessionStorage.setItem('openPreSignOnReturn', '1');
             sessionStorage.setItem('fromPreSignNav', '1');
           } catch {}
+          try { ReactGA.event({ category: 'ExploreProducts', action: 'presign_success', label: 'Match Insights' }); } catch {}
           navigate('/signup');
         }}
       />

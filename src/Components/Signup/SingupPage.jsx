@@ -17,6 +17,7 @@ import emailjs from "emailjs-com";
 import "react-toastify/dist/ReactToastify.css";
 import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
 import 'flag-icons/css/flag-icons.min.css';
+import ReactGA from 'react-ga4';
 
 const SignupPage = () => {
 
@@ -95,6 +96,11 @@ const SignupPage = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
     dispatch(setIsLoginDialog(false))  
+  }, []);
+
+  // GA: screen view for signup
+  useEffect(() => {
+    try { ReactGA.event({ category: 'Signup', action: 'view' }); } catch {}
   }, []);
 
   // If user clicks browser Back from Signup, route to Home and show PreSign again
@@ -197,6 +203,7 @@ const otpInputs = React.useRef([]);
       sessionStorage.setItem('openPreSignStep', '3');
       sessionStorage.setItem('openPreSignShowExploreInfo', '1'); // trigger Smartjournal popup
     } catch {}
+    try { ReactGA.event({ category: 'Signup', action: 'success_dialog_close' }); } catch {}
     navigate('/', { replace: true });
   };
 
@@ -208,9 +215,11 @@ const otpInputs = React.useRef([]);
       if (count > 5) {
         setShowSignupLimitDialog(true);
         setShowSuccessDialog(false);
+        try { ReactGA.event({ category: 'Signup', action: 'continue_click_limit_dialog' }); } catch {}
         return;
       }
     } catch {}
+    try { ReactGA.event({ category: 'Signup', action: 'continue_click' }); } catch {}
     handleCloseSuccessDialog();
   };
 
@@ -273,6 +282,7 @@ const handleResendOTP = async (e) => {
   setResendDisabled(true);
   setIsSuccess(false);
   setErrorMsg("A new OTP has been sent. Please check your messages.");
+  try { ReactGA.event({ category: 'Signup', action: 'resend_otp' }); } catch {}
 };
 
 
@@ -630,6 +640,7 @@ const sendSignupDetailsEmail = async (form) => {
   let submit = async (e) => {
     e.preventDefault();
     try { console.log('[Signup] Submit clicked', { role, data }); } catch {}
+    try { ReactGA.event({ category: 'Signup', action: 'submit', label: (role || '').toLowerCase() }); } catch {}
     
    // Initialize error state
    let formErrors = {};
@@ -726,6 +737,7 @@ const sendSignupDetailsEmail = async (form) => {
       const res = await axios.post(SIGNUP_URL, payload, { headers: { 'Content-Type': 'application/json' } });
       if (res.status >= 200 && res.status < 300 && (res.data?.success !== false)) {
         try { console.log('[Signup] Signup success', { status: res.status, role: normalizedRole, resData: res.data }); } catch {}
+        try { ReactGA.event({ category: 'Signup', action: 'submit_success', label: normalizedRole }); } catch {}
         setIsSuccess(true);
         setSuccessMessage('Thanks for signing up. Your sign in information will be shared with you on your registered email.');
         setShowSuccessDialog(true);
@@ -750,11 +762,13 @@ const sendSignupDetailsEmail = async (form) => {
       } else {
         const msg = res?.data?.message || 'Failed to submit signup. Please try again.';
         try { console.error('[Signup] Signup API returned failure', { status: res?.status, data: res?.data, msg }); } catch {}
+        try { ReactGA.event({ category: 'Signup', action: 'submit_error', label: msg }); } catch {}
         setErrorMsg(msg);
       }
     } catch (err) {
       const apiMsg = err?.response?.data?.message || err?.message || 'Failed to submit signup. Please try again.';
       try { console.error('[Signup] Signup API error', { error: err, apiMsg }); } catch {}
+      try { ReactGA.event({ category: 'Signup', action: 'submit_error', label: apiMsg }); } catch {}
       setErrorMsg(apiMsg);
     }
   };
@@ -831,6 +845,7 @@ const sendSignupDetailsEmail = async (form) => {
         console.log("SIGN UP POST RESPONSE: ", response);
         const regErrorMessage = handleRegisterError(response);
         if (response && "code" in response && response["code"] == 200) {
+          try { ReactGA.event({ category: 'Signup', action: 'verify_success' }); } catch {}
           setIsSuccess(true);
           localStorage.setItem("BQS__ID", response.data["_id"]);
           localStorage.setItem("BQS_TOKEN", response.data.token.token);

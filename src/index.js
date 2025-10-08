@@ -10,8 +10,8 @@ import ReactGA from 'react-ga4';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
-// Initialize GA4 with your measurement ID
-ReactGA.initialize("G-BXTGKB28NF"); 
+// Initialize GA4 using env measurement ID; disable automatic first page_view (handled via router listener)
+ReactGA.initialize([{ trackingId: process.env.REACT_APP_GA_MEASUREMENT_ID || 'G-BXTGKB28NF', gtagOptions: { send_page_view: false } }]);
 
 root.render(
   <Provider store={store}>
