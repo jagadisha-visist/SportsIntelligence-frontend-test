@@ -25,6 +25,7 @@ import { VIDEO_SEARCH_API_LIMIT, SEARCH_BOX, COACH_NOT_ASSIGNED } from "../../..
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
 import { usePagination } from '../../../hooks/usePagination';
+import ReactGA from 'react-ga4';
 
 // VideoJS deprecation warnings are suppressed globally in utils/videojsWarnings.js
 const dropdownOptions = [
@@ -156,6 +157,13 @@ const GameVideos = () => {
     useEffect(() => {
         updateSortOption(dropdownOptions[0].value);
     }, [resetToDefault])
+
+    // GA: page view for Game Videos
+    useEffect(() => {
+        try {
+            ReactGA.send({ hitType: 'pageview', page: pathname, title: 'Game Videos' });
+        } catch { }
+    }, [pathname]);
 
     // Load search term from localStorage on component mount
     useEffect(() => {
@@ -407,6 +415,11 @@ const GameVideos = () => {
         localStorage.setItem(`${postId}_reviewPost`, JSON.stringify(video));
         localStorage.setItem("prevPath", JSON.stringify(pathname));
 
+        // GA: video card click
+        try {
+            ReactGA.event({ category: 'GamePost', action: 'video_card_click', label: video.state || 'unknown' });
+        } catch { }
+
 
         if (video.state === "reviewed") {
 
@@ -537,6 +550,10 @@ const GameVideos = () => {
 
         const postId = postData._id;
         const favToggle = !postData.fav;
+        // GA: toggle favourite
+        try {
+            ReactGA.event({ category: 'GamePost', action: 'toggle_favourite', label: favToggle ? 'set' : 'unset' });
+        } catch { }
         const res = await markGamePostFav(jwtToken, postId, favToggle);
 
         if (res && res.code === 200) {
@@ -575,6 +592,7 @@ const GameVideos = () => {
         setAvoidUpdateTrigger(true);
 
         if (res && res.code === 200) {
+            try { ReactGA.event({ category: 'GamePost', action: 'delete_video_success' }); } catch { }
             setTimeout(() => {
                 setAvoidUpdateTrigger(false);
             }, 1000);
@@ -600,10 +618,24 @@ const GameVideos = () => {
 
     const handleSortChange = (newSortOption) => {
         if (dropdownOptions.some(option => option.value === newSortOption)) {
+            try { ReactGA.event({ category: 'GamePost', action: 'sort_change', label: newSortOption }); } catch { }
             updateSortOption(newSortOption);
             goToPage(1);
             setUpdateTrigger(prev => !prev);
         }
+    };
+
+    // GA-wrapped search change handler
+    const handleSearchChange = (text) => {
+        try { ReactGA.event({ category: 'GamePost', action: 'search_change', label: text ? 'non_empty' : 'empty' }); } catch { }
+        updateSearchTerm(text);
+    };
+
+    // GA-wrapped pagination change handler
+    const handlePageChange = (page) => {
+        try { ReactGA.event({ category: 'GamePost', action: 'page_change', label: String(page) }); } catch { }
+        goToPage(page);
+        window.scrollTo(0, 0);
     };
 
     // Remove handleFilterChange entirely since filter is gone
@@ -615,9 +647,11 @@ const GameVideos = () => {
             dispatch(getUserProfile(jwtToken));
             dispatch(setAlertMessage(res.message || "Credit purchased successfully"));
             dispatch(setAlertType("success"));
+            try { ReactGA.event({ category: 'GamePost', action: 'buy_credit', label: 'success' }); } catch { }
         } else {
             dispatch(setAlertMessage(res.message || "Something went wrong"));
             dispatch(setAlertType("error"));
+            try { ReactGA.event({ category: 'GamePost', action: 'buy_credit', label: 'error' }); } catch { }
         }
     }
 
@@ -631,12 +665,14 @@ const GameVideos = () => {
         } else {
             dispatch(setVideoUploadDialogOpen(true));
         }
+        try { ReactGA.event({ category: 'GamePost', action: 'upload_video_click' }); } catch { }
     };
 
 
     function handleClickViewReport(postData) {
         localStorage.setItem("reviewPostData", JSON.stringify(postData));
         navigate("/game-feedback/coach-feedback")
+        try { ReactGA.event({ category: 'GamePost', action: 'view_report_click' }); } catch { }
     }
 
     const closeModal = () => {
@@ -764,7 +800,7 @@ const GameVideos = () => {
                 <div className={styles.filter_search_container}>
                     <div className={styles.search_group}>
                         <SearchVideos
-                            setSearchText={updateSearchTerm}
+                            setSearchText={handleSearchChange}
                             existingSearchText={searchTerm}
                             placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PLACEHOLDER_TEXT}
                             className={styles.search_videos}
@@ -877,12 +913,13 @@ const GameVideos = () => {
 
                                 <div>{filteredVideos.length === 0 && searchTerm && <p className={styles.noVideosFoundForTag}> No matching videos found for this tag name</p>}
                                 </div>
-                                {/* {env !== "standalone" &&
-                                    <Stack spacing={2} sx={{ marginBlock: "2rem", alignItems: "end" }}>
-                                        <Pagination count={COUNT} page={page} onChange={handleChange} size='large' />
-                                    </Stack>
-
-                                } */}
+                                {totalPages > 1 && (
+                                    <SearchUploadedVideoPagination
+                                        totalNumberofPages={totalPages}
+                                        currentPage={currentPage}
+                                        onPageChange={handlePageChange}
+                                    />
+                                )}
                             </div>
                         ) : (
                             sortOption == "favourites" || sortOption == "created" || sortOption == "reviewRequested" || sortOption == "reviewed" ?
@@ -897,7 +934,7 @@ const GameVideos = () => {
                     <SearchUploadedVideoPagination
                         key={paginationKey}
                         currentPage={currentPage || 1}
-                        onPageChange={goToPage}
+                        onPageChange={handlePageChange}
                         totalNumberofPages={totalPages}
                     />
                 )}
