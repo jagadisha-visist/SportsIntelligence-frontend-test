@@ -8,10 +8,37 @@ import { Provider } from 'react-redux';
 import store from './redux/store'
 import ReactGA from 'react-ga4';
 
+// Global analytics enable switch
+// Build-time default via REACT_APP_GA_ENABLED, runtime override via localStorage('GA_ENABLED')
+let isGAEnabled = true;
+try {
+  const envEnabled = String(process.env.REACT_APP_GA_ENABLED ?? 'true').toLowerCase() === 'true';
+  const ls = localStorage.getItem('GA_ENABLED'); // '0' disables, '1' enables
+  isGAEnabled = ls == null ? envEnabled : ls === '1';
+} catch {
+  // Fallback to env only if localStorage access fails
+  isGAEnabled = String(process.env.REACT_APP_GA_ENABLED ?? 'true').toLowerCase() === 'true';
+}
+
+if (!isGAEnabled) {
+  // No-op GA methods when disabled
+  try {
+    ReactGA.send = () => {};
+    ReactGA.event = () => {};
+  } catch {}
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
 // Initialize GA4 using env measurement ID; disable automatic first page_view (handled via router listener)
-ReactGA.initialize([{ trackingId: process.env.REACT_APP_GA_MEASUREMENT_ID || 'G-BXTGKB28NF', gtagOptions: { send_page_view: false } }]);
+if (isGAEnabled) {
+  ReactGA.initialize([
+    { trackingId: process.env.REACT_APP_GA_MEASUREMENT_ID || 'G-BXTGKB28NF', gtagOptions: { send_page_view: false } }
+  ]);
+} else {
+  // Optional: keep initialized to avoid code paths assuming GA is set up
+  try { ReactGA.initialize([]); } catch {}
+}
 
 root.render(
   <Provider store={store}>
@@ -21,6 +48,7 @@ root.render(
 
 // Modified web vitals reporting to include GA
 reportWebVitals(metric => {
+  if (!isGAEnabled) return;
   ReactGA.event({
     category: 'Web Vitals',
     action: metric.name,

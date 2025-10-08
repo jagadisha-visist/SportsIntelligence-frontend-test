@@ -10,6 +10,7 @@ import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { useDispatch, useSelector } from "react-redux";
 import multisports from "../BlogDetails/multisports.jpg";
 import PreSignDialog from "../PreSign/PreSignDialog";
+import ReactGA from 'react-ga4';
 export default function Home() {
   const [testimonials, setTestimonials] = useState([]);
   const testimonialsRef = useRef(null);
@@ -48,6 +49,13 @@ export default function Home() {
   useEffect(() => {
     fetchTestimonials();
   }, []);
+
+  // GA: page view for Home on route change
+  useEffect(() => {
+    try {
+      ReactGA.send({ hitType: 'pageview', page: location.pathname || '/', title: 'Home' });
+    } catch {}
+  }, [location.pathname]);
 
   const [expanded, setExpanded] = useState({});
 
@@ -518,6 +526,7 @@ export default function Home() {
   const upload = () => {
     setShowPreSign(true);
     window.scrollTo(0, 0);
+    try { ReactGA.event({ category: 'Home', action: 'cta_explore_click' }); } catch {}
   }
   const nextSectionRef = useRef(null);
 
@@ -534,9 +543,11 @@ export default function Home() {
       setShowPreSign(true);
       window.scrollTo(0, 0);
     }
+    try { ReactGA.event({ category: 'Home', action: 'cta_get_report_click', label: userRole || 'guest' }); } catch {}
   }
 
   const handleClickBog = (index) => {
+    try { ReactGA.event({ category: 'Home', action: 'blog_card_click', label: String(index + 1) }); } catch {}
     navigate(`/blogdetails/${index + 1}`)
   }
 

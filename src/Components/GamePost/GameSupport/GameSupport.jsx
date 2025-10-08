@@ -1,7 +1,11 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import styles from './GameSupport.module.scss'
+import ReactGA from 'react-ga4';
 
 const GameSupport = () => {
+    useEffect(() => {
+        try { ReactGA.send({ hitType: 'pageview', page: '/game-posts/game-support', title: 'Game Support' }); } catch {}
+    }, []);
     return (
         <div className={styles.support_container}>
             <p>

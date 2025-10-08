@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import '../GameMembership/GameMembership.scss';
 import { styled } from '@mui/material/styles';
 import Button from '@mui/material/Button';
@@ -7,6 +7,7 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import CloseIcon from '@mui/icons-material/Close';
+import ReactGA from 'react-ga4';
 
 
 
@@ -60,10 +61,12 @@ const GameMembership = () => {
   const [contactDailog, setContactDailog] = useState(false);
   const handleContactClose = () => {
     setContactDailog(false);
+    try { ReactGA.event({ category: 'GameMembership', action: 'contact_dialog_close' }); } catch {}
   }
   const [payDailog, setPayDailog] = useState(false);
   const handlePayClose = () => {
     setPayDailog(false);
+    try { ReactGA.event({ category: 'GameMembership', action: 'pay_dialog_close' }); } catch {}
   }
   const [activeDialog, setActiveDialog] = React.useState(null); // Track which sub-dialog is open
 
@@ -77,6 +80,11 @@ const GameMembership = () => {
   const handleCloseSubDialog = () => {
     setActiveDialog(null); // Close the sub-dialog
   };
+
+  // GA: pageview for Game Membership
+  useEffect(() => {
+    try { ReactGA.send({ hitType: 'pageview', page: '/game-posts/game-membership', title: 'Game Membership' }); } catch {}
+  }, []);
 
   const features = {
     "freetrial": {
@@ -201,7 +209,7 @@ const GameMembership = () => {
               ))}
             </ul>
             <div id="but-content">
-              <button className='button' onClick={() => setContactDailog(true)}>
+              <button className='button' onClick={() => { try { ReactGA.event({ category: 'GameMembership', action: 'contact_sales_click' }); } catch {} setContactDailog(true); }}>
                 <span>Contact Sales</span>
               </button>
             </div>
