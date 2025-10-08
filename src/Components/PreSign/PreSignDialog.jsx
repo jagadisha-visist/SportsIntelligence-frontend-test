@@ -814,7 +814,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
           <CloseIcon />
         </IconButton>
         <Box sx={{ textAlign:'left' }}>
-          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>Match Analysis</Box>
+          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>Match Insights</Box>
           <Box sx={{ mt:0.5, fontSize:13.5, color:'#5c746a', textAlign:'center', fontWeight:500 }}>
             An AI‑powered, cloud‑based personal journal for athletes
           </Box>
