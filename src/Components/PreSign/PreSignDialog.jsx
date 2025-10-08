@@ -885,6 +885,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         </Box>
         <Box sx={{ display:'flex', justifyContent:'center' }}>
           <Button variant="contained" color="success" onClick={() => {
+            // Enforce 5-entry limit to Playground via Explore flow
+            try {
+              const current = getExploreAttempts();
+              if ((current || 0) >= 5) {
+                setShowLimitDialog(true);
+                return;
+              }
+            } catch {}
+
             try {
               sessionStorage.setItem('openPreSignOnReturn','1');
               sessionStorage.setItem('openPreSignStep','3');
@@ -909,7 +918,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                 }
               } catch {}
             } catch {}
-            // Count this Explore start against the limit
+            // Count this Explore start against the limit (after passing check)
             incExploreAttempts();
             if (typeof onClose === 'function') onClose();
             setShowExploreInfo(false);
