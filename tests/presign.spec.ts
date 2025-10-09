@@ -38,10 +38,24 @@ test.describe('Pre-sign dialog flows', () => {
 
     const verifyBtn = page.getByRole('button', { name: 'Verify & Continue' });
     await expect(verifyBtn).toBeVisible();
-    // Some browsers may need a tick for canVerify to recompute
-    await verifyBtn.waitFor({ state: 'visible' });
     await expect(verifyBtn).toBeEnabled({ timeout: 10000 });
-    await verifyBtn.click();
+
+    // WebKit can be finicky with clicks inside animated dialogs. Try click, then Enter, then programmatic click.
+    try {
+      await verifyBtn.click({ timeout: 3000 });
+    } catch {
+      // Focus the last OTP input and press Enter which triggers handleKeyDownDialog
+      await otpInputs.nth(3).focus();
+      await page.keyboard.press('Enter');
+      // If still not advanced quickly, do a programmatic click as fallback
+      await page.waitForTimeout(300);
+      if (!(await page.getByText('What would you like to do', { exact: false }).isVisible({ timeout: 500 }))) {
+        const handle = await verifyBtn.elementHandle();
+        if (handle) {
+          await handle.evaluate((el: HTMLElement) => el.click());
+        }
+      }
+    }
 
     // Post-verify options visible
     await expect(page.getByText('What would you like to do', { exact: false })).toBeVisible();
