@@ -30,24 +30,27 @@ export async function installNetworkMocks(page: Page) {
     if (url.includes('/assetmgmt/post/search') || url.includes('/assetmgmt/post/searchCount')) {
       const isCount = url.includes('searchCount');
       if (isCount) {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, data: { count: 1 } }) });
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, data: { count: 25 } }) });
       }
-      // Minimal one reviewed video item
+      // Default: provide multiple items and total for pagination
+      const items = Array.from({ length: 12 }).map((_, i) => ({
+        _id: `post${i + 1}`,
+        state: i % 2 === 0 ? 'reviewed' : 'review_requested',
+        fav: false,
+        updatedAt: new Date().toISOString(),
+        game: [{ path: `/assets/sample-${i + 1}.mp4`, tnPath: `/assets/sample-${i + 1}.jpg` }],
+        poster: { profileData: { name: { firstName: 'John', lastName: String(i + 1) } } },
+        tags: []
+      }));
       return route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
           code: 200,
-          data: [{
-            _id: 'post123',
-            state: 'reviewed',
-            fav: false,
-            updatedAt: new Date().toISOString(),
-            game: [{ path: '/assets/sample.mp4', tnPath: '/assets/sample-tn.jpg' }],
-            poster: { profileData: { name: { firstName: 'John', lastName: 'Doe' } } },
-            tags: []
-          }],
-          totalNumberOfRecords: 1
+          data: {
+            searchResults: items,
+            totalNumberOfRecords: 25
+          }
         })
       });
     }

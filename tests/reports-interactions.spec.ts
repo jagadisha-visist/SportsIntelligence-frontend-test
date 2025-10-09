@@ -23,7 +23,7 @@ test.describe('Reports: favorite and open report', () => {
         poster: { profileData: { name: { firstName: 'Jane', lastName: 'Doe' } } },
         tags: []
       }];
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, data: items, totalNumberOfRecords: 1 }) });
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, data: { searchResults: items, totalNumberOfRecords: 1 } }) });
     });
 
     // Toggle favorite endpoint
@@ -39,6 +39,7 @@ test.describe('Reports: favorite and open report', () => {
 
     // Toggle favourite using font-awesome bookmark icon (global class)
     const favIcon = page.locator('i.fa-bookmark').first();
+    await expect(favIcon).toBeVisible();
     await favIcon.click();
 
     // Click "View report" button to navigate to report details page

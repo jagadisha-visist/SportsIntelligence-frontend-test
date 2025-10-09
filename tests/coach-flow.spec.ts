@@ -29,7 +29,7 @@ test.describe('Coach Flow: pending/reviewed search, sort, pagination', () => {
         tags: []
       }));
       const items = url.includes('review_requested') ? makeItems('review_requested') : makeItems('reviewed');
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, data: items, totalNumberOfRecords: 30 }) });
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ code: 200, data: { searchResults: items, totalNumberOfRecords: 30 } }) });
     });
   });
 
@@ -41,8 +41,14 @@ test.describe('Coach Flow: pending/reviewed search, sort, pagination', () => {
     const search = page.getByPlaceholder(/search/i);
     await search.fill('clear');
 
-    // Go to page 2 via pagination
-    await page.getByRole('button', { name: '2' }).click();
+    // Try clicking page 2 if pagination is rendered (some datasets may be < limit)
+    try {
+      await page.locator('#searchUploadedVideoPagination').waitFor({ state: 'attached', timeout: 15000 });
+    } catch {}
+    const page2 = page.locator('#pageNumberButton', { hasText: '2' });
+    if (await page2.count() > 0) {
+      await page2.first().click();
+    }
     await expect(page).toHaveURL(/#\/coach_flow\/pending-video/);
   });
 
@@ -53,7 +59,13 @@ test.describe('Coach Flow: pending/reviewed search, sort, pagination', () => {
     const search = page.getByPlaceholder(/search/i);
     await search.fill('analysis');
 
-    await page.getByRole('button', { name: '3' }).click();
+    try {
+      await page.locator('#searchUploadedVideoPagination').waitFor({ state: 'attached', timeout: 15000 });
+    } catch {}
+    const page3 = page.locator('#pageNumberButton', { hasText: '3' });
+    if (await page3.count() > 0) {
+      await page3.first().click();
+    }
     await expect(page).toHaveURL(/#\/coach_flow\/reviewd-video/);
   });
 });

@@ -29,15 +29,19 @@ test.describe('Pre-sign dialog flows', () => {
     // Send OTP
     await page.getByRole('button', { name: 'Send OTP' }).click();
 
-    // Enter OTP digits (4 boxes) and Verify
-    // Target by role button text; OTP inputs are text fields of length 1
+    // Enter OTP digits (4 boxes) and wait for Verify to enable
     const otpInputs = page.locator('input[autocomplete="one-time-code"]');
     await otpInputs.nth(0).fill('1');
     await otpInputs.nth(1).fill('2');
     await otpInputs.nth(2).fill('3');
     await otpInputs.nth(3).fill('4');
 
-    await page.getByRole('button', { name: 'Verify & Continue' }).click();
+    const verifyBtn = page.getByRole('button', { name: 'Verify & Continue' });
+    await expect(verifyBtn).toBeVisible();
+    // Some browsers may need a tick for canVerify to recompute
+    await verifyBtn.waitFor({ state: 'visible' });
+    await expect(verifyBtn).toBeEnabled({ timeout: 10000 });
+    await verifyBtn.click();
 
     // Post-verify options visible
     await expect(page.getByText('What would you like to do', { exact: false })).toBeVisible();
