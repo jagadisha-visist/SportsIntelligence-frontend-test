@@ -5,6 +5,7 @@ import { getFetchGamePostFileThumbnail } from '../../../redux/network/videoApi';
 import { Box } from '@mui/system';
 import { CircularProgress } from '@mui/material';
 import imageUrl from './dummy_big.png';
+import ReactGA from 'react-ga4';
 
 const GameCoachFeedback = () => {
 
@@ -23,6 +24,13 @@ const GameCoachFeedback = () => {
     // console.log("thumbnail======>", thumbnail)
 
     useEffect(() => {
+        // pageview
+        try {
+            ReactGA.send({ hitType: 'pageview', page: '/game-feedback/coach-feedback', title: 'Coach Feedback' });
+        } catch {}
+    }, []);
+
+    useEffect(() => {
         const fetchThumbnail = async () => {
             try {
                 const thumbnailUrl = await getFetchGamePostFileThumbnail(jwtToken, reviewPostId, reviewedPostData?.game[0]?.tnPath);
@@ -39,6 +47,7 @@ const GameCoachFeedback = () => {
 
     const handleClickVideo = () => {
         setIsPlayVideo(true);
+        try { ReactGA.event({ category: 'GameFeedback', action: 'coach_feedback_play_click' }); } catch {}
     };
 
     return (
@@ -62,7 +71,13 @@ const GameCoachFeedback = () => {
                                 <p>{videoContent.videoContentError}</p>
                             </Box>
                         ) : (
-                            <video controls autoPlay playsInline>
+                            <video
+                                controls
+                                autoPlay
+                                playsInline
+                                onLoadedData={() => { try { ReactGA.event({ category: 'GameFeedback', action: 'coach_feedback_video_loaded' }); } catch {} }}
+                                onError={() => { try { ReactGA.event({ category: 'GameFeedback', action: 'coach_feedback_video_error' }); } catch {} }}
+                            >
                                 <source src={videoContent.videoContentUrl} type='video/mp4' />
                                 Your browser does not support the video tag.
                             </video>

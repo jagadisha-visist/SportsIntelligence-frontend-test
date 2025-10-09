@@ -6,6 +6,7 @@ import { UpdateUserProfile, UpdateUserProfilePic, getUserProfile, getUserProfile
 import { useNavigate } from 'react-router-dom'
 import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice'
 import { FaRegEdit } from "react-icons/fa";
+import ReactGA from 'react-ga4';
 
 const Profile = () => {
     useEffect(() => {
@@ -102,22 +103,23 @@ const Profile = () => {
         setFormData(initialState);
         setisButtonDisable(true)
     }, [initialState]);
-
     // console.log("intitalstate", initialState)
     console.log("formData", formData)
 
 
     const handleUpdateProfilePIc = (e) => {
-        const file = e.target.files[0]
-        // const fd = new FormData()
-        // fd.append("file", file)
-        console.log(file)
-        dispatch(UpdateUserProfilePic(jwtToken, file))
+      const file = e.target.files[0]
+      // const fd = new FormData()
+      // fd.append("file", file)
+      console.log(file)
+      dispatch(UpdateUserProfilePic(jwtToken, file))
+      try { ReactGA.event({ category: 'Profile', action: 'profile_pic_update' }); } catch {}
     }
 
     const handleInputChange = (event) => {
         setisButtonDisable(false)
         const { value, name } = event.target;
+        
         console.log(value, name);
         if (name === "dob") {
             // console.log("nameInput", nameInput);
@@ -284,6 +286,7 @@ const Profile = () => {
 
         console.log("Body", body)
         dispatch(UpdateUserProfile(jwtToken, body))
+        try { ReactGA.event({ category: 'Profile', action: 'profile_save' }); } catch {}
     }
 
     const handleAreaOfImprovement = (item) => {

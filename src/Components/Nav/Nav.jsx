@@ -11,6 +11,7 @@ import { clear_User } from '../../redux/reducers/userSlice';
 import logoSvg from './logo.svg';
 import Tooltip, { tooltipClasses } from '@mui/material/Tooltip';
 import { styled } from '@mui/material/styles';
+import ReactGA from 'react-ga4';
 
 const LightTooltip = styled(({ className, ...props }) => (
   <Tooltip {...props} classes={{ popper: className }} />
@@ -109,18 +110,21 @@ export default function Nav() {
   };
 
   const handleOnClickLogo = () => {
+    try { ReactGA.event({ category: 'Nav', action: 'logo_click' }); } catch {}
     navigate("/");
   };
 
   const handleLoginClick = (e) => {
     e.preventDefault();
     e.stopPropagation(); // Prevent event from bubbling up
+    try { ReactGA.event({ category: 'Nav', action: 'profile_click' }); } catch {}
     // If Explore Playground (trial) user on playground, go straight to Sign Up
     try {
       const isTrialExplore = sessionStorage.getItem('PG_TRIAL_MODE') === '1';
       if (!jwtToken && isPlaygroundRoute && isTrialExplore) {
         sessionStorage.setItem('openPreSignOnReturn','1');
         sessionStorage.setItem('openPreSignStep','3');
+        try { ReactGA.event({ category: 'Nav', action: 'signup_redirect_from_playground' }); } catch {}
         navigate('/signup');
         return;
       }
@@ -130,12 +134,14 @@ export default function Nav() {
       return;
     }
     if (jwtToken) {
+      try { ReactGA.event({ category: 'Nav', action: 'account_menu_toggle', label: window.innerWidth > 768 ? 'desktop' : 'mobile' }); } catch {}
       if (window.innerWidth > 768) {
         setAnchorEl(anchorEl ? null : e.currentTarget); // Toggle Menu
       } else {
         setDropdownVisible(!dropdownVisible);
       }
     } else {
+      try { ReactGA.event({ category: 'Auth', action: 'login_open' }); } catch {}
       dispatch(setIsLoginDialog(true));
     }
   };
@@ -178,6 +184,7 @@ export default function Nav() {
   };
 
   const handleLogout = () => {
+    try { ReactGA.event({ category: 'Auth', action: 'logout' }); } catch {}
     userLogout(jwtToken)
       .then(res => res.json())
       .then(() => {
@@ -247,12 +254,12 @@ export default function Nav() {
                 <ul>
                   {standaloneData.userRole === "Player" && (
                     <li>
-                      <NavLink to="/game-posts">My Videos</NavLink>
+                      <NavLink to="/game-posts" onClick={() => { try { ReactGA.event({ category: 'Nav', action: 'nav_click', label: 'my_videos' }); } catch {} }}>My Videos</NavLink>
                     </li>
                   )}
                   {standaloneData.userRole === "Coach" && (
                     <li>
-                      <NavLink to="/coach_flow">My Reviews</NavLink>
+                      <NavLink to="/coach_flow" onClick={() => { try { ReactGA.event({ category: 'Nav', action: 'nav_click', label: 'my_reviews' }); } catch {} }}>My Reviews</NavLink>
                     </li>
                   )}
                 </ul>
@@ -260,12 +267,12 @@ export default function Nav() {
                 <ul>
                   {userRole === "player" && (
                     <li>
-                      <NavLink to="/game-posts">My Journal</NavLink>
+                      <NavLink to="/game-posts" onClick={() => { try { ReactGA.event({ category: 'Nav', action: 'nav_click', label: 'my_journal' }); } catch {} }}>My Journal</NavLink>
                     </li>
                   )}
                   {userRole === "coach" && (
                     <li>
-                      <NavLink to="/coach_flow">My Dashboard</NavLink>
+                      <NavLink to="/coach_flow" onClick={() => { try { ReactGA.event({ category: 'Nav', action: 'nav_click', label: 'my_dashboard' }); } catch {} }}>My Dashboard</NavLink>
                     </li>
                   )}
                 </ul>

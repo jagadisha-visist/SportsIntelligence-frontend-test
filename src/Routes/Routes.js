@@ -40,6 +40,7 @@ import UsersPostsTable from '../Components/CoachFlow/Academy/academy_report';
 import Playground from '../Components/Playground/Playground';
 import ProtectedRoute from '../Components/Auth/ProtectedRoute';
 import ExploreProducts from '../Components/ExploreProducts/ExploreProducts';
+import ReactGA from 'react-ga4';
 
 // Helper to scroll to top on route change
 const ScrollToTop = () => {
@@ -47,6 +48,16 @@ const ScrollToTop = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+  return null;
+};
+
+// Track GA4 page views for each route change (works with HashRouter)
+const GAListener = () => {
+  const location = useLocation();
+  useEffect(() => {
+    const page = `${location.pathname}${location.search}${location.hash}`;
+    ReactGA.send({ hitType: 'pageview', page });
+  }, [location.pathname, location.search, location.hash]);
   return null;
 };
 
@@ -75,6 +86,7 @@ export default function Routers() {
   return (
     <HashRouter>
       <ScrollToTop />
+      <GAListener />
       <RemoveTrailingSlash />
       <Nav />
       <Routes>

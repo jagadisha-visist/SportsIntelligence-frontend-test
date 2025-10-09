@@ -16,6 +16,7 @@ import 'video.js/dist/video-js.css';
 import { getFetchGamePostFileThumbnail } from '../../../redux/network/videoApi';
 import { ToastContainer } from 'react-toastify';
 import GameVideoDetails from '../GameVideoDetails/GameVideoDetails';
+import ReactGA from 'react-ga4';
 
 // Register custom Video.js components for simple player
 if (!videojs.getComponent('SeekBackward')) {
@@ -493,6 +494,13 @@ export default function Requestfeedback() {
     }
   }, []);
 
+  // GA: page view for Request Feedback
+  useEffect(() => {
+    try {
+      ReactGA.send({ hitType: 'pageview', page: location.pathname, title: 'Request Feedback' });
+    } catch {}
+  }, [location.pathname]);
+
   // Fetch video content and set loaded state (stream directly from URL)
   useEffect(() => {
     const url = localStorage.getItem("videoLinkInObjectStore");
@@ -504,17 +512,21 @@ export default function Requestfeedback() {
       // Stream directly via Video.js; avoid base64 conversion
       dispatch(success_GetFetchVideoContent(url));
       setVideoLoaded(true);
+      try { ReactGA.event({ category: 'GamePost', action: 'video_loaded_request', label: 'url_present' }); } catch {}
     } else {
       console.error('RequestFeedback: No video URL found in localStorage');
       dispatch(error_GetFetchVideoContent('No video URL found'));
+      try { ReactGA.event({ category: 'GamePost', action: 'video_loaded_request', label: 'url_missing' }); } catch {}
     }
   }, [reviewPostId, dispatch]);
 
   const changeVideoStatus = async () => {
+    try { ReactGA.event({ category: 'GamePost', action: 'submit_video_click' }); } catch {}
     if (env === 'standalone') {
       const videoState = 'review_requested';
       dispatch(updateStandAloneVideoStatusFunction(videoState, reviewPostId));
       navigate('/game-posts/game-videos');
+      try { ReactGA.event({ category: 'GamePost', action: 'submit_video_success', label: 'standalone' }); } catch {}
       return;
     }
     const formData = { state: 'REVIEW_REQUESTED' };
@@ -526,14 +538,17 @@ export default function Requestfeedback() {
         dispatch(setAlertMessage(response?.data?.message));
         dispatch(setAlertType('success'));
       }, 1000);
+      try { ReactGA.event({ category: 'GamePost', action: 'submit_video_success', label: 'api' }); } catch {}
     } catch (error) {
       dispatch(setAlertMessage(error.message));
       dispatch(setAlertType('error'));
+      try { ReactGA.event({ category: 'GamePost', action: 'submit_video_error' }); } catch {}
     }
   };
 
   const cancel = () => {
     navigate('/game-posts/game-videos');
+    try { ReactGA.event({ category: 'GamePost', action: 'cancel_request_click' }); } catch {}
   };
 
   return (  

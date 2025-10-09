@@ -15,6 +15,8 @@ import { SEARCH_BOX, VIDEO_SEARCH_PAGINATION_MAX_PAGES_DISPLAY } from "../../../
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CustomDropdown from '../../CustomeDropdown/CustomDropdown';
 import { usePagination } from '../../../hooks/usePagination';
+import ReactGA from 'react-ga4';
+import { useLocation } from 'react-router-dom';
 
 // Set limit to 12
 const VIDEO_SEARCH_API_LIMIT = 12;
@@ -63,6 +65,7 @@ const Pending = () => {
     const env = process.env.REACT_APP_ENV;
     const dispatch = useDispatch();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
     
     // Redux selectors
     const { isStarted, isError, error, data, totalNumberOfRecords } = useSelector(state => state.video.video);
@@ -98,6 +101,11 @@ const Pending = () => {
         { value: 'newToOld', label: 'New to Old' },
         { value: 'oldToNew', label: 'Old to New' },
     ];
+
+    // GA: pageview
+    useEffect(() => {
+        try { ReactGA.send({ hitType: 'pageview', page: pathname || '/coach_flow/pending-video', title: 'Coach Flow - Pending' }); } catch {}
+    }, [pathname]);
 
     // Get sort configuration - memoized to prevent unnecessary re-renders
     const sortConfig = useMemo(() => {
@@ -238,6 +246,7 @@ const Pending = () => {
 
     // Handle video click - memoized to prevent unnecessary re-renders
     const handlePlayClick = useCallback((video) => {
+        try { ReactGA.event({ category: 'CoachFlow', action: 'pending_play_click' }); } catch {}
         // Store essential video data for CreateFeedback
         localStorage.setItem("reviewPostId", video._id);
         localStorage.setItem(`${video._id}_reviewPost`, JSON.stringify(video));
@@ -258,6 +267,22 @@ const Pending = () => {
             } 
         });
     }, [env, navigate]);
+
+    // GA-wrapped handlers
+    const handleSearchChange = (text) => {
+        try { ReactGA.event({ category: 'CoachFlow', action: 'pending_search_change', label: text ? 'non_empty' : 'empty' }); } catch {}
+        updateSearchTerm(text);
+    };
+
+    const handleSortChange = (val) => {
+        try { ReactGA.event({ category: 'CoachFlow', action: 'pending_sort_change', label: val }); } catch {}
+        updateSortOption(val);
+    };
+
+    const handlePageChange = (page) => {
+        try { ReactGA.event({ category: 'CoachFlow', action: 'pending_page_change', label: String(page) }); } catch {}
+        goToPage(page);
+    };
 
     // Filter videos for standalone mode - memoized to prevent unnecessary recalculations
     const filteredVideos = useMemo(() => {
@@ -304,7 +329,7 @@ const Pending = () => {
 
             <div className={styles.filter_search_container}>
                 <SearchVideos 
-                    setSearchText={updateSearchTerm} 
+                    setSearchText={handleSearchChange} 
                     existingSearchText={searchTerm}
                     placeholderText={SEARCH_BOX.VIDEO_SEARCH.COACH_PERSPECTIVE.PACEHOLDER_TEXT} 
                 />
@@ -312,7 +337,7 @@ const Pending = () => {
                     <CustomDropdown
                         options={sortOptions}
                         selectedValue={sortOption}
-                        onChange={updateSortOption}
+                        onChange={handleSortChange}
                         label=""
                     />
                 </div>
@@ -394,7 +419,7 @@ const Pending = () => {
                     <SearchUploadedVideoPagination 
                         totalNumberofPages={totalPages} 
                         currentPage={currentPage}
-                        onPageChange={goToPage} 
+                        onPageChange={handlePageChange} 
                     />
                 )}
             </div>

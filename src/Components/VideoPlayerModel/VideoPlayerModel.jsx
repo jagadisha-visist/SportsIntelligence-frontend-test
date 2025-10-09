@@ -13,6 +13,7 @@ import { toast } from 'react-toastify';
 import { getVideos } from '../../redux/network/videoApi';
 import { toggleVideoSortDropdown } from '../../redux/reducers/videoSlice';
 import { updateStandAloneVideoStatusFunction } from '../../redux/network/standAloneApi';
+import ReactGA from 'react-ga4';
 
 const Transition = forwardRef(function Transition(props, ref) {
     return <Slide direction="up" ref={ref} {...props} />;
@@ -29,12 +30,18 @@ export default function FullScreenDialog({ open, setOpen, selectedVideo }) {
     const [error, setError] = useState("")
 
     const handleClose = () => {
+        try { ReactGA.event({ category: 'Video', action: 'modal_close' }); } catch {}
         setOpen(false);
     };
 
     useEffect(() => {
         window.scrollTo(0, 0);
     }, []);
+    useEffect(() => {
+        if (open) {
+            try { ReactGA.event({ category: 'Video', action: 'modal_open' }); } catch {}
+        }
+    }, [open]);
     const dispatch = useDispatch();
 
     const navigate = useNavigate();
@@ -81,6 +88,7 @@ export default function FullScreenDialog({ open, setOpen, selectedVideo }) {
                     dispatch(setAlertMessage(res.data.message));
                     dispatch(setAlertType("success"));
                     setOpen(false)
+                    try { ReactGA.event({ category: 'Video', action: 'review_selection_submit_success' }); } catch {}
 
                 } else if (res.data.code === 401) {
                     localStorage.clear();
@@ -121,6 +129,7 @@ export default function FullScreenDialog({ open, setOpen, selectedVideo }) {
                 dispatch(setAlertMessage(response?.data?.message));
                 dispatch(setAlertType("success"));
                 setOpen(false)
+                try { ReactGA.event({ category: 'Video', action: 'submit_video_review_request_success' }); } catch {}
 
             }, 1000);
 

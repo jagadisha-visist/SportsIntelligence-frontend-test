@@ -3,11 +3,16 @@ import image3 from "./blog3Img.png"
 import "./Blogs.scss"
 import { useNavigate } from 'react-router-dom';
 import multisports from "../BlogDetails/multisports.jpg";
+import ReactGA from 'react-ga4';
 
 export default function Blogs() {
   const navigate = useNavigate()
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, []);
+  // GA: view Blogs list
+  useEffect(() => {
+    try { ReactGA.event({ category: 'Blogs', action: 'view' }); } catch {}
   }, []);
   const blog = [
         {
@@ -57,6 +62,7 @@ export default function Blogs() {
   ];
 
   const handleClick = (index) => {
+    try { ReactGA.event({ category: 'Blogs', action: 'blog_open', label: String(index + 1) }); } catch {}
     navigate(`/blogdetails/${index + 1}`);
   }
 

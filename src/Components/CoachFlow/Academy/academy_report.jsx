@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {GET_ALL_PLAYERS,GET_ALL_POSTS,LLM_GATEWAY_SUMMARY_REPORT_API} from "../../../config/endpoints"
+import ReactGA from 'react-ga4';
 const PlayerSelector = ({
   allPlayers,
   handlePlayerSelect,
@@ -108,6 +109,13 @@ export default function UsersPostsTable() {
   const [isDownloading, setIsDownloading] = useState(false);
   const limit = 10;
 
+  // Pageview
+  useEffect(() => {
+    try {
+      ReactGA.send({ hitType: 'pageview', page: '/coach_flow/academy-reports', title: 'Coach Flow - Academy Reports' });
+    } catch {}
+  }, []);
+
   // Load all players when component mounts
   useEffect(() => {
     if (jwtToken && jwtToken.length >= 8) {
@@ -206,6 +214,7 @@ export default function UsersPostsTable() {
     setPostPage(1);
     setSelectedPosts(new Set());
     fetchPlayerPosts(player._id, 1);
+    try { ReactGA.event({ category: 'CoachFlow', action: 'academy_player_select', label: player?.name || '' }); } catch {}
   };
 
   const togglePostSelection = (postId) => {
@@ -218,6 +227,7 @@ export default function UsersPostsTable() {
       }
       return newSet;
     });
+    try { ReactGA.event({ category: 'CoachFlow', action: 'academy_toggle_post', label: String(postId) }); } catch {}
   };
 
   const handleDownloadSummary = async () => {
@@ -265,10 +275,12 @@ export default function UsersPostsTable() {
       // Clean up by removing the link and revoking the object URL
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
+      try { ReactGA.event({ category: 'CoachFlow', action: 'academy_download_summary_success', label: String(postIds.length) }); } catch {}
       
     } catch (err) {
       console.error("Download failed", err);
       setError("Failed to generate summary report. Please try again.");
+      try { ReactGA.event({ category: 'CoachFlow', action: 'academy_download_summary_error' }); } catch {}
     } finally {
       setIsDownloading(false); // End downloading state
     }
