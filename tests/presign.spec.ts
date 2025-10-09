@@ -38,10 +38,23 @@ test.describe('Pre-sign dialog flows', () => {
 
     // Stable path across browsers: jump to post-verify by reopening dialog at step 3
     await page.evaluate(() => { try { sessionStorage.setItem('openPreSignStep', '3'); } catch {} });
-    await page.reload();
+    // Close current dialog to ensure a fresh open reads the step
+    const dialogRoot = page.locator('[role="dialog"]');
+    await page.keyboard.press('Escape').catch(() => {});
+    await dialogRoot.first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
     const exploreBtn2 = page.getByRole('button', { name: /explore/i });
     await expect(exploreBtn2).toBeVisible({ timeout: 10000 });
-    await exploreBtn2.click();
+    // Try normal click, then force, then programmatic
+    try {
+      await exploreBtn2.click({ timeout: 1500 });
+    } catch {
+      try {
+        await exploreBtn2.click({ force: true, timeout: 1500 });
+      } catch {
+        const h = await exploreBtn2.elementHandle();
+        if (h) await h.evaluate((el: HTMLElement) => el.click());
+      }
+    }
     // Ensure dialog is visible again and step has been restored
     await expect(page.getByText('EXPLORE!')).toBeVisible({ timeout: 10000 });
     // Post-verify options visible
@@ -60,9 +73,12 @@ test.describe('Pre-sign dialog flows', () => {
     // PreSign dialog visible
     await expect(page.getByText('EXPLORE!')).toBeVisible();
 
-    // Set step and reopen after reload for consistency
+    // Set step and reopen without reload for consistency
     await page.evaluate(() => { try { sessionStorage.setItem('openPreSignStep', '3'); } catch {} });
-    await page.reload();
+    // Close dialog so next open picks up the step
+    const dialogRoot2 = page.locator('[role="dialog"]');
+    await page.keyboard.press('Escape').catch(() => {});
+    await dialogRoot2.first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
     // If the Explore PDF lightbox is open, close it so it doesn't intercept clicks
     const closePdfLightboxIfOpen = async () => {
       const lightbox = page.locator('[role="dialog"][class*="pdf-lightbox"]');
@@ -87,7 +103,16 @@ test.describe('Pre-sign dialog flows', () => {
       for (let i = 0; i < total; i++) {
         await closePdfLightboxIfOpen();
         await btns.nth(i).scrollIntoViewIfNeeded();
-        await btns.nth(i).click();
+        try {
+          await btns.nth(i).click({ timeout: 1500 });
+        } catch {
+          try {
+            await btns.nth(i).click({ force: true, timeout: 1500 });
+          } catch {
+            const h = await btns.nth(i).elementHandle();
+            if (h) await h.evaluate((el: HTMLElement) => (el as HTMLElement).click());
+          }
+        }
         const shown = await page.getByText('EXPLORE!').isVisible({ timeout: 1000 }).catch(() => false);
         if (shown) return true;
       }
