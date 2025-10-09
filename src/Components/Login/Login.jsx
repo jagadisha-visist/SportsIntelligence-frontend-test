@@ -625,7 +625,9 @@ const LoginPage = ({ onCancelDialog }) => {
                     :
                     <p>
                       Don't have an account?
+
                       <Link to='' onClick={(e) => { e.preventDefault(); try { ReactGA.event({ category: 'Login', action: 'explore_presign_open' }); } catch {} setShowPreSign(true); }}>Explore</Link>{" "}
+
                     </p>
                 }
               </div>
