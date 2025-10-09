@@ -71,7 +71,8 @@
     "videojs-contrib-hls": "^5.15.0",
     "videojs-markers": "^1.0.1",
     "videojs-youtube": "^3.0.1",
-    "web-vitals": "^2.1.4"
+    "web-vitals": "^2.1.4",
+    "typescript": "^4.9.5"
   },
   "scripts": {
     "start:standalone": "env-cmd -f .env.standalone react-scripts start",
@@ -83,7 +84,12 @@
     "start:staging": "env-cmd -f .env.staging react-scripts start",
     "build:staging": "env-cmd -f .env.staging react-scripts build",
     "start:production": "env-cmd -f .env.production react-scripts start",
-    "build:production": "env-cmd -f .env.production react-scripts build"
+    "build:production": "env-cmd -f .env.production react-scripts build",
+    "e2e:install": "npx playwright install --with-deps",
+    "e2e": "APP_ENV_FILE=.env.poc playwright test",
+    "e2e:ui": "APP_ENV_FILE=.env.poc playwright test --ui",
+    "e2e:headed": "APP_ENV_FILE=.env.poc playwright test --headed",
+    "e2e:staging": "APP_ENV_FILE=.env.staging playwright test"
   },
   "eslintConfig": {
     "extends": [
@@ -102,5 +108,8 @@
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.2"
   }
 }

@@ -1,0 +1,47 @@
+name: E2E (Playwright)
+
+on:
+  push:
+    branches: [ main, master, staging, poc, develop, Analytics1 ]
+  pull_request:
+    branches: [ main, master, staging, poc, develop, Analytics1 ]
+
+jobs:
+  e2e:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        appEnvFile: [ '.env.poc', '.env.staging' ]
+        browser: [ chromium, firefox, webkit ]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        env:
+          APP_ENV_FILE: ${{ matrix.appEnvFile }}
+          CI: true
+        run: npx playwright test --project=${{ matrix.browser }}
+
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.appEnvFile }}
+          path: playwright-report
+          if-no-files-found: ignore

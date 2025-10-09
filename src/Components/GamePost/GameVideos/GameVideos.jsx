@@ -786,7 +786,7 @@ const GameVideos = () => {
                     <i class="fa-solid fa-arrow-up-wide-short" style={{ color: "#777", fontSize: "28px" }}></i>
 
                 </div> */}
-                    <h1>My Videos</h1>
+                    <h1 data-testid="gv-heading">My Videos</h1>
                     {/* {JSON.stringify(userData?.value?.roleAssociation?.associates[0]?.profileData?.name)} */}
                     {coachName && coachNameKey > 0 && <CoachName coachName={coachName} setCoachNameKey={coachNameKey} />}
 
@@ -846,7 +846,7 @@ const GameVideos = () => {
 
                                         return (
                                             <div className={`${styles.video_wrapper} ${deletedPostId === ele._id ? styles.deleting : ''}`}
-                                                key={ele._id}  >
+                                                key={ele._id}  data-testid={`gv-card-${index}`}>
                                                 <div className={styles.data_icons_container}>
                                                     <div className={styles.date_cont}>
                                                         <span></span>
@@ -894,14 +894,17 @@ const GameVideos = () => {
                                                                 <CircularProgress size={20} />
                                                             </div>
                                                         )}
-                                                        {
-                                                            ele.state === "created" ? <Button onClick={() => handlePlayClick(ele)}>Ready to Submit</Button> : ele.state === "reviewed" ? <Button onClick={() => handlePlayClick(ele)}>View report</Button> : <Button style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled={true}>Waiting for Feedback</Button>
-                                                        }
+                                                        {ele.state === "created" ? (
+                                                            <Button data-testid="gv-view-video" onClick={() => handlePlayClick(ele)}>Ready to Submit</Button>
+                                                        ) : ele.state === "reviewed" ? (
+                                                            <Button data-testid="gv-view-report" onClick={() => handlePlayClick(ele)}>View report</Button>
+                                                        ) : (
+                                                            <Button data-testid="gv-request-feedback" style={{ backgroundColor: "#E0E1E6", color: "#000000", }} disabled={true}>Waiting on Feedback</Button>
+                                                        )}
                                                     </div>
 
                                                     <div className={styles.icons}>
-                                                        <div className={styles.play_icon} onClick={() => handlePlayClick(ele)}>
-                                                            <FontAwesomeIcon icon={faCirclePlay} />
+                                                        <div className={styles.play_icon} data-testid="gv-play-video" onClick={() => handlePlayClick(ele)}>
                                                             {/* <span>Play</span> */}
                                                         </div>
                                                     </div>
