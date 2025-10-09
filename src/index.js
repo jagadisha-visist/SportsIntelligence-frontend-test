@@ -31,13 +31,18 @@ if (!isGAEnabled) {
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
 // Initialize GA4 using env measurement ID; disable automatic first page_view (handled via router listener)
-if (isGAEnabled) {
+const GA_MEASUREMENT_ID = process.env.REACT_APP_GA_MEASUREMENT_ID;
+if (isGAEnabled && GA_MEASUREMENT_ID) {
   ReactGA.initialize([
-    { trackingId: process.env.REACT_APP_GA_MEASUREMENT_ID || 'G-BXTGKB28NF', gtagOptions: { send_page_view: false } }
+    { trackingId: GA_MEASUREMENT_ID, gtagOptions: { send_page_view: false } }
   ]);
 } else {
   // Optional: keep initialized to avoid code paths assuming GA is set up
   try { ReactGA.initialize([]); } catch {}
+  if (isGAEnabled && !GA_MEASUREMENT_ID) {
+    // eslint-disable-next-line no-console
+    console.warn('GA disabled: REACT_APP_GA_MEASUREMENT_ID not set');
+  }
 }
 
 root.render(
