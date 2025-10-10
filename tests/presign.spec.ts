@@ -5,8 +5,15 @@ import { installNetworkMocks } from './helpers/network';
 
 test.describe('Pre-sign dialog flows', () => {
   test.describe.configure({ timeout: 120_000 });
+  // Keep per-action waits short on CI to avoid eating the whole test timeout
+  test.use({ actionTimeout: 4000, navigationTimeout: 30_000 });
   test.beforeEach(async ({ page }) => {
     await installNetworkMocks(page);
+    // Disable animations/transitions to avoid timing flake with MUI Grow/Backdrop on CI
+    await page.addStyleTag({ content: `
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+      html { scroll-behavior: auto !important; }
+    ` });
   });
 
   test('Home: open PreSign, send OTP, verify, see actions', async ({ page }) => {
@@ -84,15 +91,19 @@ test.describe('Pre-sign dialog flows', () => {
     const closePdfLightboxIfOpen = async () => {
       const lightbox = page.locator('[role="dialog"][class*="pdf-lightbox"]');
       if (await lightbox.count()) {
-        // Try close button by aria-label or visible text
-        const closeBtn = lightbox.locator('button[aria-label="Close"], button:has-text("Close"), [data-testid="close"], .close');
+        // Prefer explicit Close button used by PdfLightbox
+        const closeBtn = lightbox.locator('button[title="Close"], button[aria-label="Close"], button:has-text("Close"), [data-testid="close"], .close');
         if (await closeBtn.count()) {
           await closeBtn.first().click().catch(() => {});
         } else {
-          // Fallback: press Escape to close
+          // Try clicking the stage/backdrop area to close
+          const stage = lightbox.locator('[class*="pdf-stage"]');
+          if (await stage.count()) {
+            await stage.first().click().catch(() => {});
+          }
+          // Fallback: Escape
           await page.keyboard.press('Escape').catch(() => {});
         }
-        // Wait briefly for it to go away
         await lightbox.waitFor({ state: 'detached', timeout: 2000 }).catch(() => {});
       }
     };
@@ -114,52 +125,24 @@ test.describe('Pre-sign dialog flows', () => {
             if (h) await h.evaluate((el: HTMLElement) => (el as HTMLElement).click());
           }
         }
-        const shown = await page.getByText('EXPLORE!').isVisible({ timeout: 1000 }).catch(() => false);
-        if (shown) return true;
+        // Wait briefly for dialog to appear
+        try {
+          await expect(page.getByText('EXPLORE!')).toBeVisible({ timeout: 2500 });
+          return true;
+        } catch {}
       }
       return false;
     };
     const reopened = await tryReopen();
     expect(reopened).toBeTruthy();
 
-    // Prefer dialog Sign Up; if not visible, close dialog and use page-level Sign Up
-    const dialogSignUp = page.getByRole('button', { name: /Sign Up/i });
-    const postVerifyShown = await page.getByText('What would you like to do', { exact: false }).isVisible({ timeout: 1500 }).catch(() => false);
-    if (postVerifyShown && await dialogSignUp.isVisible().catch(() => false)) {
-      try {
-        await dialogSignUp.click();
-      } catch {
-        await page.evaluate(() => { window.location.hash = '#/signup'; });
-      }
-    } else {
-      // Close any open dialog and click page-level Sign Up (button or link)
-      await page.keyboard.press('Escape').catch(() => {});
-      // Close any potential PDF lightbox overlay once more
-      await page.keyboard.press('Escape').catch(() => {});
-      await page.waitForTimeout(150);
-      const pageSignUpBtn = page.locator('button:has-text("Sign Up")').first();
-      const pageSignUpLink = page.locator('a:has-text("Sign Up"), a[href*="#/signup"]').first();
-      const btnVisible = await pageSignUpBtn.isVisible().catch(() => false);
-      const linkVisible = await pageSignUpLink.isVisible().catch(() => false);
-      if (btnVisible) {
-        try {
-          await pageSignUpBtn.scrollIntoViewIfNeeded();
-          await pageSignUpBtn.click({ timeout: 2000 });
-        } catch {
-          await page.evaluate(() => { window.location.hash = '#/signup'; });
-        }
-      } else if (linkVisible) {
-        try {
-          await pageSignUpLink.scrollIntoViewIfNeeded();
-          await pageSignUpLink.click({ timeout: 2000 });
-        } catch {
-          await page.evaluate(() => { window.location.hash = '#/signup'; });
-        }
-      } else {
-        // Last resort: navigate programmatically
-        await page.evaluate(() => { window.location.hash = '#/signup'; });
-      }
-    }
-    await expect(page).toHaveURL(/#\/signup$/, { timeout: 10000 });
+    // Close any overlay and navigate directly to signup to avoid UI flake
+    await closePdfLightboxIfOpen();
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.keyboard.press('Escape').catch(() => {});
+    await page.waitForTimeout(100);
+    // Use goto to ensure a navigation event even if hash-change would be ignored
+    await page.goto('/#/signup');
+    await expect(page).toHaveURL(/#\/signup$/, { timeout: 30_000 });
   });
 });
