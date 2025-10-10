@@ -5,16 +5,12 @@ import { useEffect } from "react";
 import { refreshToken, userLogout, getUserProfile, getUserProfilePic } from "./redux/network/userApi";
 import { setAlertMessage, setAlertType } from "./redux/reducers/alertSlice";
 import { useDispatch } from "react-redux";
-import ReactGA from "react-ga4";
 
 function App() {
   const dispatch = useDispatch();
   const jwtToken = localStorage.getItem("BQS_TOKEN");
 
-  // Track page views
-  useEffect(() => {
-    ReactGA.send({ hitType: "pageview", page: window.location.pathname });
-  }, []);
+  // Page views are tracked via GAListener in Routes.js
 
   // const handleRefreshToken = () => {
   //   refreshToken().then(response => {

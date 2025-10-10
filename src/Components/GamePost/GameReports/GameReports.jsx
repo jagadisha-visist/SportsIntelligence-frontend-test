@@ -19,6 +19,7 @@ import { SEARCH_BOX, COACH_NOT_ASSIGNED } from "../../../constant";
 import SearchUploadedVideoPagination from '../../Pagination/SearchUploadedVideoPagination/SearchUploadedVideoPagination';
 import CoachName from '../CoachName/CoachName';
 import { usePagination } from '../../../hooks/usePagination';
+import ReactGA from 'react-ga4';
 
 // Set limit to 12
 const VIDEO_SEARCH_API_LIMIT = 12;
@@ -136,6 +137,13 @@ const GameReports = () => {
     const jwtToken = localStorage.getItem("BQS_TOKEN");
     const userId = localStorage.getItem("BQS__ID");
     const remainingReview = userData?.value?.profileData?.membershipProfile?.remainingReviews || 0;
+
+    // GA: page view for Game Reports
+    useEffect(() => {
+        try {
+            ReactGA.send({ hitType: 'pageview', page: pathname, title: 'Game Reports' });
+        } catch {}
+    }, [pathname]);
 
     useEffect(() => {
         setCoachName(userData?.value?.roleAssociation?.associates[0]?.profileData?.name ?? COACH_NOT_ASSIGNED);
@@ -335,6 +343,7 @@ const GameReports = () => {
     async function handleClickFav(postData) {
         const postId = postData._id;
         const favToggle = !postData.fav;
+        try { ReactGA.event({ category: 'GameReports', action: 'toggle_favourite', label: favToggle ? 'set' : 'unset' }); } catch {}
         const res = await markGamePostFav(jwtToken, postId, favToggle);
 
         if (res && res.code === 200) {
@@ -367,6 +376,7 @@ const GameReports = () => {
         const res = await deleteGamePost(jwtToken, selectedPost._id);
 
         if (res && res.code === 200) {
+            try { ReactGA.event({ category: 'GameReports', action: 'delete_video_success' }); } catch {}
             setDeletedPostId(selectedPost._id);
             setTimeout(() => {
                 dispatch(deleteVideoPost(selectedPost._id));
@@ -409,6 +419,24 @@ const GameReports = () => {
         setFilterOption(newFilterOption);
     };
 
+    // GA-wrapped sort/search/pagination
+    const handleSortChange = (val) => {
+        try { ReactGA.event({ category: 'GameReports', action: 'sort_change', label: val }); } catch {}
+        updateSortOption(val);
+        goToPage(1);
+    };
+
+    const handleSearchChange = (text) => {
+        try { ReactGA.event({ category: 'GameReports', action: 'search_change', label: text ? 'non_empty' : 'empty' }); } catch {}
+        updateSearchTerm(text);
+    };
+
+    const handlePageChange = (page) => {
+        try { ReactGA.event({ category: 'GameReports', action: 'page_change', label: String(page) }); } catch {}
+        goToPage(page);
+        window.scrollTo(0, 0);
+    };
+
     const openModal = (video) => {
         setSelectedVideo(video);
         setIsModalOpen(true);
@@ -429,7 +457,7 @@ const GameReports = () => {
 
             <div className={styles.filter_search_container}>
                 <SearchVideos
-                    setSearchText={updateSearchTerm}
+                    setSearchText={handleSearchChange}
                     existingSearchText={searchTerm}
                     placeholderText={SEARCH_BOX.VIDEO_SEARCH.PLAYER_PERSPECTIVE.PACEHOLDER_TEXT}
                 />
@@ -437,7 +465,7 @@ const GameReports = () => {
                     <CustomDropdown
                         options={sortOptions}
                         selectedValue={sortOption}
-                        onChange={updateSortOption}
+                        onChange={handleSortChange}
                         label=""
                     />
                 </div>
@@ -529,7 +557,7 @@ const GameReports = () => {
                                     <SearchUploadedVideoPagination
                                         totalNumberofPages={totalPages}
                                         currentPage={currentPage}
-                                        onPageChange={goToPage}
+                                        onPageChange={handlePageChange}
                                     />
                                 )}
                             </div>

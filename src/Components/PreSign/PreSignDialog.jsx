@@ -13,6 +13,7 @@ import PhoneInput from 'react-phone-input-2';
 import 'react-phone-input-2/lib/style.css';
 import axios from 'axios';
 import { REQUEST_OTP_URL, VERIFY_OTP_URL } from '../../config/endpoints';
+import ReactGA from 'react-ga4';
 
 const OtpInputs = ({ length = 4, value, setValue, disabled }) => {
   const inputsRef = useRef([]);
@@ -273,6 +274,18 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
     }
   }, [open]);
 
+  // GA: dialog open/close
+  useEffect(() => {
+    try {
+      if (open) ReactGA.event({ category: 'PreSign', action: 'presign_open' });
+    } catch {}
+  }, [open]);
+
+  const wrappedOnClose = (...args) => {
+    try { ReactGA.event({ category: 'PreSign', action: 'presign_close' }); } catch {}
+    if (typeof onClose === 'function') onClose(...args);
+  };
+
   // History handling for Explore Info sub-dialog
   useEffect(() => {
     const handlePopState = () => {
@@ -313,6 +326,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
   const canVerify = useMemo(() => sent && terms && otp.replace(/\D/g, '').length === 4 && !verifying, [sent, terms, otp, verifying]);
 
   const handleSendOtp = async () => {
+    try { ReactGA.event({ category: 'PreSign', action: 'send_otp_click' }); } catch {}
     const valid = isValidPhone;
     if (!valid) {
       setEmailError('Please enter a valid mobile number');
@@ -329,20 +343,24 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       console.debug('Request OTP payload', payload);
       const { data } = await axios.post(REQUEST_OTP_URL, payload, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
       if (data?.success) {
+        try { ReactGA.event({ category: 'PreSign', action: 'send_otp_success' }); } catch {}
         setSent(true);
         setResendIn(30);
       } else {
         setEmailError(data?.message || 'Failed to send OTP. Please try again.');
+        try { ReactGA.event({ category: 'PreSign', action: 'send_otp_error', label: data?.message || '' }); } catch {}
       }
     } catch (err) {
       console.error('OTP request failed', err?.response?.data || err?.message || err);
       setEmailError(err?.response?.data?.message || 'Failed to send OTP. Please try again.');
+      try { ReactGA.event({ category: 'PreSign', action: 'send_otp_error', label: err?.message || 'network' }); } catch {}
     } finally {
       setSending(false);
     }
   };
 
   const handleVerify = async () => {
+    try { ReactGA.event({ category: 'PreSign', action: 'verify_click' }); } catch {}
     if (!canVerify) return;
     setVerifying(true);
     setVerifyError('');
@@ -359,6 +377,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       if (!data?.success) {
         setVerifyError(data?.message || 'Invalid or expired OTP. Please try again.');
         setVerifying(false);
+        try { ReactGA.event({ category: 'PreSign', action: 'verify_error', label: data?.message || '' }); } catch {}
         return;
       }
 
@@ -384,6 +403,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       } catch {}
 
       setShowSuccess(true);
+      try { ReactGA.event({ category: 'PreSign', action: 'verify_success' }); } catch {}
       setTimeout(() => {
         setShowSuccess(false);
         // Ensure fallbacks if response omitted some fields
@@ -396,6 +416,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
     } catch (err) {
       console.error('OTP verification failed', err?.response?.data || err?.message || err);
       setVerifyError(err?.response?.data?.message || 'Invalid or expired OTP. Please try again.');
+      try { ReactGA.event({ category: 'PreSign', action: 'verify_error', label: err?.message || 'network' }); } catch {}
     } finally {
       setVerifying(false);
     }
@@ -459,7 +480,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
           <Box sx={{ fontSize: 30, fontWeight: 500, color: '#0a3d2a', letterSpacing: 0.2, mt: 0.5 }}>EXPLORE!</Box>
           <Divider sx={{ width: '100%', my: 1, borderColor: '#6c8277' }} />
         </Box>
-        <IconButton onClick={onClose} sx={{ color: '#243d33', position: 'absolute', right: 8, top: 8 }}>
+        <IconButton onClick={wrappedOnClose} sx={{ color: '#243d33', position: 'absolute', right: 8, top: 8 }}>
           <CloseIcon />
         </IconButton>
       </Box>
@@ -478,7 +499,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                 key={opt.key}
                 size="small"
                 variant={role === opt.key ? 'contained' : 'outlined'}
-                onClick={() => setRole(opt.key)}
+                onClick={() => { try { if (role !== opt.key) ReactGA.event({ category: 'PreSign', action: 'role_change', label: opt.key }); } catch {} setRole(opt.key) }}
                 color="success"
                 disabled={sent}
                 sx={{
@@ -698,14 +719,10 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    // Enforce 5-attempt limit per verified number before showing Explore Info
-                    const attempts = getExploreAttempts();
-                    if (attempts >= 5) {
-                      setShowLimitDialog(true);
-                      return;
-                    }
-                    // Open Explore Info instead of immediate navigate
-                    setShowExploreInfo(true);
+                    // Navigate to Explore Products page
+                    try { ReactGA.event({ category: 'PreSign', action: 'explore_products_click' }); } catch {}
+                    if (typeof onClose === 'function') onClose();
+                    navigate('/explore');
                   }}
                   sx={{
                     flex: 1,
@@ -720,7 +737,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                     '&:hover': { borderColor: '#026B33', backgroundColor: 'rgba(2,107,51,0.06)' }
                   }}
                 >
-                  <PlayCircleOutlineRoundedIcon sx={{ mr: 1 }} /> Explore Playground
+                  <PlayCircleOutlineRoundedIcon sx={{ mr: 1 }} /> Explore Our Products
                 </Button>
                 <Button
                   variant="contained"
@@ -732,6 +749,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                     try { localStorage.setItem('SIGNUP_PENDING', '1'); } catch {}
                     // Force-close any login dialog and the current PreSign dialog
                     try { dispatch(setIsLoginDialog(false)); } catch {}
+                    try { ReactGA.event({ category: 'PreSign', action: 'presign_signup_click' }); } catch {}
                     if (typeof onClose === 'function') onClose();
                     // Mark that Back should reopen PreSign at step 3
                     try {
@@ -800,16 +818,26 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       </DialogContent>
     </Dialog>
     {/* Explore Info Dialog */}
-    <Dialog open={showExploreInfo} onClose={() => setShowExploreInfo(false)} fullWidth maxWidth="sm" TransitionComponent={Grow}
+    <Dialog open={showExploreInfo} onClose={() => {
+      setShowExploreInfo(false);
+      // Pop the temporary history state if present
+      try { if (window.history.state && window.history.state.presignExploreInfo) window.history.back(); } catch {}
+      // Close the parent PreSignDialog to reveal previous screen
+      if (typeof onClose === 'function') onClose();
+    }} fullWidth maxWidth="sm" TransitionComponent={Grow}
       PaperProps={{ sx: { borderRadius: 5, overflow: 'hidden', background: 'linear-gradient(180deg,#ffffff 0%, #f6fff9 100%)', border: '1px solid rgba(0,177,64,0.14)', boxShadow:'0 30px 80px rgba(0,0,0,0.28)' } }}
       BackdropProps={{ sx: { background: 'rgba(0,0,0,0.50)', backdropFilter: 'blur(10px)' } }}
     >
       <Box sx={{ position:'relative', px:2.5, pt:2.5 }}>
-        <IconButton onClick={() => setShowExploreInfo(false)} sx={{ position:'absolute', right:8, top:8, color:'#1d3a2f' }}>
+        <IconButton onClick={() => {
+          setShowExploreInfo(false);
+          try { if (window.history.state && window.history.state.presignExploreInfo) window.history.back(); } catch {}
+          if (typeof onClose === 'function') onClose();
+        }} sx={{ position:'absolute', right:8, top:8, color:'#1d3a2f' }}>
           <CloseIcon />
         </IconButton>
         <Box sx={{ textAlign:'left' }}>
-          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>SmartJournal</Box>
+          <Box sx={{ fontSize:28, fontWeight:900, letterSpacing:0.2, color:'#0c5f35',textAlign: 'center' }}>Match Insights</Box>
           <Box sx={{ mt:0.5, fontSize:13.5, color:'#5c746a', textAlign:'center', fontWeight:500 }}>
             An AI‑powered, cloud‑based personal journal for athletes
           </Box>
@@ -880,6 +908,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
         </Box>
         <Box sx={{ display:'flex', justifyContent:'center' }}>
           <Button variant="contained" color="success" onClick={() => {
+            // Enforce 5-entry limit to Playground via Explore flow
+            try {
+              const current = getExploreAttempts();
+              if ((current || 0) >= 5) {
+                setShowLimitDialog(true);
+                return;
+              }
+            } catch {}
+
             try {
               sessionStorage.setItem('openPreSignOnReturn','1');
               sessionStorage.setItem('openPreSignStep','3');
@@ -904,7 +941,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
                 }
               } catch {}
             } catch {}
-            // Count this Explore start against the limit
+            // Count this Explore start against the limit (after passing check)
             incExploreAttempts();
             if (typeof onClose === 'function') onClose();
             setShowExploreInfo(false);

@@ -8,12 +8,17 @@ import { handleLoginError, handleOtpError } from '../../config/errors'
 import { getCountries, getCountryCallingCode } from 'react-phone-number-input';
 import 'flag-icons/css/flag-icons.min.css';
 import PreSignDialog from "../PreSign/PreSignDialog";
+import ReactGA from 'react-ga4';
 
 import { SERVER_MESSAGE } from "../../config/settings";
 
 
 const LoginPage = ({ onCancelDialog }) => {
   const navigate = useNavigate();
+  // GA: page view for Login dialog/page
+  useEffect(() => {
+    try { ReactGA.send({ hitType: 'pageview', page: '/login', title: 'Login' }); } catch {}
+  }, []);
 
 
   const [showOTPBox, setShowOTPBox] = useState(false);
@@ -187,6 +192,7 @@ const LoginPage = ({ onCancelDialog }) => {
   }, [resendDisabled]);
 
   const handleSendOTP = () => {
+    try { ReactGA.event({ category: 'Login', action: 'send_otp_click' }); } catch {}
     setErrorMsg('');
     setAlertMsg("")
     const rules = getPhoneValidationRules(countryCode);
@@ -218,6 +224,7 @@ const LoginPage = ({ onCancelDialog }) => {
       const errorMsg = SERVER_MESSAGE ? response.message : handleOtpError(response)
       console.log(errorMsg)
       if (response && 'code' in response && response['code'] == 200) {
+        try { ReactGA.event({ category: 'Login', action: 'send_otp_success' }); } catch {}
         if (signupOTP) {
           localStorage.setItem('SIGN_UP_BQS__ID', response?.data["_id"]);
           setRedirectionPath("/signup")
@@ -234,14 +241,17 @@ const LoginPage = ({ onCancelDialog }) => {
         console.log("Error while generating OTP: ", response);
         setErrorMsg(errorMsg || "Something went wrong");
         setIsError(true)
+        try { ReactGA.event({ category: 'Login', action: 'send_otp_error', label: String(response?.code || '') }); } catch {}
       }
     }).catch(error => {
       setErrorMsg(error.message || "something went wrong");
       setIsError(true)
+      try { ReactGA.event({ category: 'Login', action: 'send_otp_error', label: error?.message || 'network' }); } catch {}
     }).finally(() => setLoading(false));
   };
 
   const handleVerifyOTP = () => {
+    try { ReactGA.event({ category: 'Login', action: 'verify_click' }); } catch {}
     let optInString = otp.filter(Boolean).join("");
 
     if (!optInString) {
@@ -273,6 +283,7 @@ const LoginPage = ({ onCancelDialog }) => {
       const loginErrorMsg = SERVER_MESSAGE ? response.message : handleLoginError(response)
 
       if (response && 'code' in response && response['code'] == 200) {
+        try { ReactGA.event({ category: 'Login', action: 'verify_success' }); } catch {}
         localStorage.setItem('BQS__ID', response.data["_id"]);
         localStorage.setItem('BQS_TOKEN', response.data.token.token);
         localStorage.setItem('BQS_ROLE', response.data.role);
@@ -287,10 +298,12 @@ const LoginPage = ({ onCancelDialog }) => {
         setResendDisabled(true)
         setErrorMsg(loginErrorMsg || `Oops! Something went wrong. Please try again later`);
         setIsError(true)
+        try { ReactGA.event({ category: 'Login', action: 'verify_error', label: String(response?.code || '') }); } catch {}
       }
     }).catch(error => {
       setErrorMsg(error.message || "Oops! Something went wrong. Please try again later");
       setIsError(true)
+      try { ReactGA.event({ category: 'Login', action: 'verify_error', label: error?.message || 'network' }); } catch {}
     }).finally(() => setLoading(false));
   };
 
@@ -299,6 +312,7 @@ const LoginPage = ({ onCancelDialog }) => {
     setTimer(60);
     setResendDisabled(true);
     setOTP(["", "", "", ""])
+    try { ReactGA.event({ category: 'Login', action: 'resend_otp' }); } catch {}
   };
 
   const handleChangeMobileNumber = (e) => {
@@ -611,7 +625,9 @@ const LoginPage = ({ onCancelDialog }) => {
                     :
                     <p>
                       Don't have an account?
-                      <Link to='' onClick={(e) => { e.preventDefault(); setShowPreSign(true); }}>Explore</Link>{" "}
+
+                      <Link to='' onClick={(e) => { e.preventDefault(); try { ReactGA.event({ category: 'Login', action: 'explore_presign_open' }); } catch {} setShowPreSign(true); }}>Explore</Link>{" "}
+
                     </p>
                 }
               </div>

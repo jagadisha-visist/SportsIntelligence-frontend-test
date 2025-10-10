@@ -7,6 +7,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getFetchReviewPostFileThumbnail } from '../../../redux/network/reportAPI';
 import { getFetchGamePostFileThumbnail, markGamePostFav } from '../../../redux/network/videoApi';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
+import ReactGA from 'react-ga4';
 
 export default function ReportContent() {
   const dispatch = useDispatch()
@@ -64,6 +65,7 @@ export default function ReportContent() {
 
   const handleClickVideo = () => {
     setIsPlayVideo(true);
+    try { ReactGA.event({ category: 'Reports', action: 'video_play_click', label: String(reviewPostId) }); } catch {}
   };
 
   const getTechniqueIndex = () => {
@@ -76,17 +78,20 @@ export default function ReportContent() {
     if (isFieldYourApproach) {
       navigate(`/reports/${reviewPostId}/${technique}/correct-approach`);
       window.scrollTo(0, 0);
+      try { ReactGA.event({ category: 'Reports', action: 'next', label: 'to_correct_approach' }); } catch {}
     } else {
       if (currentIndex < Object.keys(techniques).length - 1) {
         const nextTechnique = Object.keys(techniques)[currentIndex + 1];
         navigate(`/reports/${reviewPostId}/${nextTechnique}/your-approach`);
         window.scrollTo(0, 0);
+        try { ReactGA.event({ category: 'Reports', action: 'next', label: 'to_next_technique' }); } catch {}
       }
     }
   };
 
   const handleBack = () => {
     navigate('/game-posts/game-videos');
+    try { ReactGA.event({ category: 'Reports', action: 'back_to_videos' }); } catch {}
   };
 
   async function handleClickFav(postData) {
@@ -107,6 +112,7 @@ export default function ReportContent() {
       dispatch(setAlertMessage(res.message || "One post marked Favourite succesffully"))
 
       dispatch(setAlertType("success"))
+      try { ReactGA.event({ category: 'Reports', action: favToggle ? 'fav_add' : 'fav_remove', label: String(postData._id) }); } catch {}
     } else {
       dispatch(setAlertMessage(res.message || "Something went wrong"))
       dispatch(setAlertType("error"))
