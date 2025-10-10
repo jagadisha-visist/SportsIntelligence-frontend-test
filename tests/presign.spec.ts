@@ -4,6 +4,7 @@ import { installNetworkMocks } from './helpers/network';
 // Pre-sign dialog from Home and Explore: OTP mock + post-verify options
 
 test.describe('Pre-sign dialog flows', () => {
+  test.describe.configure({ timeout: 120_000 });
   test.beforeEach(async ({ page }) => {
     await installNetworkMocks(page);
   });

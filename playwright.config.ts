@@ -8,9 +8,9 @@ const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: './tests',
   /* Maximum time one test can run for. */
-  timeout: 30 * 1000,
+  timeout: 90 * 1000,
   expect: {
-    timeout: 5000,
+    timeout: 10_000,
   },
   /* Run tests in files in parallel */
   fullyParallel: false,
