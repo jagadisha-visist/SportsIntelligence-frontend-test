@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { DateTime } from 'luxon';
 import Home from '../Components/Home/Home';
 import Nav from '../Components/Nav/Nav';
 import SignupPage from '../Components/Signup/SingupPage';
@@ -18,6 +20,7 @@ import YourApproach from '../Components/Reports/ReportApproach/YourApproach';
 import CorrectApproach from '../Components/Reports/ReportApproach/CorrectApproach';
 import ProfileOutlet from '../Components/Profile/ProfileOutlet/ProfileOutlet';
 import PersonalDetails from '../Components/Profile/PersonalDetails/PersonalDetails';
+import UpdateProfile from '../Components/Profile/UpdateProfile/UpdateProfile';
 import Membership from '../Components/Profile/Membership/Membership';
 import ProfileReport from '../Components/Profile/ProfileReport/ProfileReport';
 import Support from '../Components/Profile/Support/Support';
@@ -48,6 +51,49 @@ const ScrollToTop = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+  return null;
+};
+
+// Global gate to force users to complete profile on first sign-in or when required fields are missing
+const ProfileGate = () => {
+  const env = process.env.REACT_APP_ENV;
+  const location = useLocation();
+  // Hooks must be called unconditionally
+  const profileValue = useSelector((state) => state.user?.profile?.value || {});
+  const pd = profileValue?.profileData || {};
+  const email = profileValue?.email?.email;
+  const name = pd?.name || {};
+  const gender = pd?.gender;
+  const dob = pd?.dob;
+
+  if (env !== 'users') return null;
+
+  let token = null;
+  let loginCount = 0;
+  let profileCompletedFlag = false;
+  try {
+    token = localStorage.getItem('BQS_TOKEN');
+    loginCount = parseInt(localStorage.getItem('LOGIN_COUNT') || '0', 10) || 0;
+    profileCompletedFlag = localStorage.getItem('PROFILE_COMPLETED') === '1';
+  } catch {}
+
+  // If not authenticated, let existing route logic handle redirect
+  if (!token) return null;
+
+  let dobValid = false;
+  if (dob && /^\d{2}-\d{2}-\d{4}$/.test(dob)) {
+    const dt = DateTime.fromFormat(dob, 'dd-MM-yyyy');
+    if (dt.isValid && dt <= DateTime.now().startOf('day')) dobValid = true;
+  }
+  const hasName = Boolean(name?.firstName && name?.lastName);
+  const isComplete = Boolean(email && hasName && gender && dobValid);
+
+  const shouldGate = !profileCompletedFlag && (loginCount <= 1 || !isComplete);
+  const onUpdatePage = location.pathname === '/update-profile';
+
+  if (shouldGate && !onUpdatePage) {
+    return <Navigate to="/update-profile" replace />;
+  }
   return null;
 };
 
@@ -88,6 +134,7 @@ export default function Routers() {
       <ScrollToTop />
       <GAListener />
       <RemoveTrailingSlash />
+      <ProfileGate />
       <Nav />
       <Routes>
         <Route index element={<Home />} />
@@ -99,6 +146,8 @@ export default function Routers() {
         <Route path="/explore" element={<ExploreProducts />} />
         {env === "users" ? (
           <>
+            {/* Update Profile: top-level route for profile completion */}
+            <Route path="update-profile" element={<UpdateProfile />} />
             <Route path="blogs" element={<Blogs />} />
             <Route path="blogdetails/:blogId" element={<BlogDetails />} />
             <Route path="upload" element={<Upload />} />
