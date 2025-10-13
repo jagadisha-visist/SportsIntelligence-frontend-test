@@ -306,23 +306,20 @@ export default function UpdateProfile() {
                 </select>
                 {showErr('gender') && <div className="error-text" id="err-gender" aria-live="polite">{reqErrors.gender}</div>}
               </div>
-
-              <div className="input-field-cont">
-                <label htmlFor="email">Email {!form.email && <span className="required-pill">Required</span>}</label>
-                <input id="email" name="email" type="text" value={form.email} onChange={onChange} onBlur={onBlur} disabled={locks.email} data-testid="email" aria-invalid={showErr('email')} aria-describedby={showErr('email') ? 'err-email' : undefined} />
-                {showErr('email') && <div className="error-text" id="err-email" aria-live="polite">{reqErrors.email}</div>}
-              </div>
-
               {/* Row 4: Phone (read-only) */}
               <div className="input-field-cont">
                 <label htmlFor="phone">Phone Number</label>
                 <input id="phone" name="phone" type="text" value={form.phoneDisplay || ''} readOnly data-testid="phone" />
               </div>
-
+              <div className="input-field-cont">
+                <label htmlFor="email">Email {!form.email && <span className="required-pill">Required</span>}</label>
+                <input id="email" name="email" type="text" value={form.email} onChange={onChange} onBlur={onBlur} disabled={locks.email} data-testid="email" aria-invalid={showErr('email')} aria-describedby={showErr('email') ? 'err-email' : undefined} />
+                {showErr('email') && <div className="error-text" id="err-email" aria-live="polite">{reqErrors.email}</div>}
+              </div>
+              
               {/* Inline privacy note beside phone number */}
               <div className="privacy_inline_note" role="note" aria-live="polite">
-                Your information is safe with us. We only collect what’s needed to personalize your experience,
-                deliver better performance insights, and improve our coaching features. We do not sell your data.
+                Your data privacy is important to us. We use your information only to customize our product for you  and never share it with third parties without your consent.
               </div>
             </div>
           </div>
