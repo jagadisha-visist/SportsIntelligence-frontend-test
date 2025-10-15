@@ -46,16 +46,45 @@ const SignupPage = () => {
   const [lockedRole, setLockedRole] = useState(null);
   // If phone was verified in PreSign, lock it in the signup form
   const [phoneLocked, setPhoneLocked] = useState(false);
+  // Track if there's a role mismatch to show appropriate message
+  const [showRoleMismatchMessage, setShowRoleMismatchMessage] = useState(false);
 
   // Preselect role if coming from Pre‑Sign flow and lock the selector
   useEffect(() => {
-    try {
-      const preRole = localStorage.getItem('PRESIGN_ROLE');
-      if (preRole && ['player', 'coach', 'organization'].includes(preRole)) {
-        setData((prev) => ({ ...prev, role: preRole }));
-        setLockedRole(preRole);
+    const checkPresignRole = () => {
+      try {
+        const preRole = localStorage.getItem('PRESIGN_ROLE');
+        if (preRole && ['player', 'coach', 'organization'].includes(preRole)) {
+          setData((prev) => ({ ...prev, role: preRole }));
+          setLockedRole(preRole);
+          
+          // Show role mismatch message if user is coming from PreSign with a locked role
+          // This helps users understand why their role selection is locked
+          setShowRoleMismatchMessage(true);
+          try { ReactGA.event({ category: 'Signup', action: 'role_locked_detected', label: preRole }); } catch {}
+        }
+      } catch {}
+    };
+
+    // Check immediately
+    checkPresignRole();
+
+    // Also check when localStorage changes (for testing purposes)
+    const handleStorageChange = (e) => {
+      if (e.key === 'PRESIGN_ROLE') {
+        checkPresignRole();
       }
-    } catch {}
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Also check periodically for testing (remove in production)
+    const interval = setInterval(checkPresignRole, 1000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
   }, []);
 
   // Ensure the sport select shows placeholder until the user selects a value
@@ -189,6 +218,7 @@ const [loading, setLoading] = useState(false);
 const [isSuccess, setIsSuccess] = useState(false);
 const [showSuccessDialog, setShowSuccessDialog] = useState(false);
 const [showSignupLimitDialog, setShowSignupLimitDialog] = useState(false);
+const [showDuplicateSignupDialog, setShowDuplicateSignupDialog] = useState(false);
 const [successMessage, setSuccessMessage] = useState('Sign Up successful. Welcome!');
 const [autoCloseProgress, setAutoCloseProgress] = useState(0);
 const [alertMsg, setAlertMsg] = useState("")
@@ -204,6 +234,12 @@ const otpInputs = React.useRef([]);
       sessionStorage.setItem('openPreSignShowExploreInfo', '1'); // trigger Smartjournal popup
     } catch {}
     try { ReactGA.event({ category: 'Signup', action: 'success_dialog_close' }); } catch {}
+    navigate('/', { replace: true });
+  };
+
+  const handleCloseDuplicateSignupDialog = () => {
+    setShowDuplicateSignupDialog(false);
+    try { ReactGA.event({ category: 'Signup', action: 'duplicate_dialog_close' }); } catch {}
     navigate('/', { replace: true });
   };
 
@@ -766,6 +802,14 @@ const sendSignupDetailsEmail = async (form) => {
         setErrorMsg(msg);
       }
     } catch (err) {
+      // Check for 409 conflict error (duplicate signup)
+      if (err?.response?.status === 409) {
+        try { console.log('[Signup] Duplicate signup detected - showing popup', { status: err.response.status }); } catch {}
+        try { ReactGA.event({ category: 'Signup', action: 'duplicate_signup_detected' }); } catch {}
+        setShowDuplicateSignupDialog(true);
+        return;
+      }
+      
       const apiMsg = err?.response?.data?.message || err?.message || 'Failed to submit signup. Please try again.';
       try { console.error('[Signup] Signup API error', { error: err, apiMsg }); } catch {}
       try { ReactGA.event({ category: 'Signup', action: 'submit_error', label: apiMsg }); } catch {}
@@ -1119,6 +1163,92 @@ const sendSignupDetailsEmail = async (form) => {
           </Box>
         </DialogContent>
       </Dialog>
+      
+      {/* Duplicate Signup Dialog */}
+      <Dialog
+        open={showDuplicateSignupDialog}
+        onClose={handleCloseDuplicateSignupDialog}
+        fullWidth
+        maxWidth="sm"
+        PaperProps={{
+          sx: {
+            borderRadius: 5,
+            overflow: 'hidden',
+            background: 'radial-gradient(1200px 500px at 10% -10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), radial-gradient(1200px 500px at 110% 110%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0.00) 60%), linear-gradient(180deg, #ffffff 0%, #f4fff8 100%)',
+            border: '1px solid rgba(0,177,64,0.18)',
+            boxShadow: '0 32px 80px rgba(0,177,64,0.30)'
+          }
+        }}
+      >
+        <DialogContent sx={{
+          p: 5,
+          textAlign: 'center',
+          position: 'relative',
+        }}>
+          <Box sx={{
+            position: 'absolute',
+            inset: 0,
+            pointerEvents: 'none',
+            backgroundImage: 'radial-gradient(12px 12px at 15% 10%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(10px 10px at 85% 20%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%), radial-gradient(8px 8px at 25% 85%, rgba(0,177,64,0.10) 0%, rgba(0,177,64,0) 60%)'
+          }} />
+
+          <Box sx={{
+            position: 'relative',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: 116,
+            height: 116,
+            borderRadius: '50%',
+            mb: 2,
+            boxShadow: '0 16px 40px rgba(0,177,64,0.35), inset 0 0 0 8px rgba(0,177,64,0.12)',
+            background: 'linear-gradient(180deg,#eafff1,#ffffff)'
+          }}>
+            <Box sx={{
+              position: 'absolute',
+              inset: -8,
+              borderRadius: '50%',
+              background: 'radial-gradient(closest-side, rgba(0,177,64,0.18), rgba(0,177,64,0) 70%)',
+              filter: 'blur(6px)'
+            }} />
+            <CheckCircleRoundedIcon sx={{ fontSize: 76, color: '#00b140' }} />
+          </Box>
+          <Box component="h2" sx={{ m: 0, fontSize: 30, fontWeight: 900, color: '#0a3d2a', letterSpacing: 0.2 }}>
+            We already have your details
+          </Box>
+          <Box sx={{ mt: 1, mb: 2, fontSize: 16, color: '#2a473c' }}>
+            We will get back to you soon through your registered mail
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', mt: 0.5 }}>
+            <Button
+              onClick={handleCloseDuplicateSignupDialog}
+              variant="contained"
+              sx={{
+                textTransform: 'none',
+                fontWeight: 800,
+                borderRadius: 2,
+                px: 3.5,
+                py: 1.1,
+                fontSize: 16,
+                backgroundColor: '#026B33',
+                color: '#ffffff',
+                boxShadow: '0 12px 24px rgba(2,107,51,0.25)',
+                '&:hover': { backgroundColor: '#026B33' }
+              }}
+            >
+              Continue
+            </Button>
+            <Button
+              onClick={() => { try { dispatch(setIsLoginDialog(false)); } catch {} navigate('/', { replace: true }); }}
+              variant="text"
+              sx={{ textTransform: 'none', fontWeight: 900, color: '#0a3d2a', fontSize: 16 }}
+            >
+              Back to Home
+            </Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+      
       <form>
         <fieldset className="content_con">
           <div className="content_box">
@@ -1132,6 +1262,49 @@ const sendSignupDetailsEmail = async (form) => {
                       <button type="button" className={`role-btn ${role === 'coach' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'coach' }))} aria-pressed={role === 'coach'}>Coach</button>
                       <button type="button" className={`role-btn ${role === 'organization' ? 'active' : ''}`} onClick={() => setData(prev => ({ ...prev, role: 'organization' }))} aria-pressed={role === 'organization'}>Organization</button>
                     </div>
+                  </div>
+                )}
+
+                {/* Role mismatch message */}
+                {showRoleMismatchMessage && lockedRole && (
+                  <div className="role-mismatch-message" style={{
+                    backgroundColor: '#fff3cd',
+                    border: '1px solid #ffeaa7',
+                    borderRadius: '8px',
+                    padding: '12px 16px',
+                    margin: '16px 0',
+                    color: '#856404',
+                    fontSize: '14px',
+                    fontWeight: '500',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}>
+                    <span style={{ fontSize: '16px' }}>⚠️</span>
+                    <span>
+                      You have selected <strong>{lockedRole.charAt(0).toUpperCase() + lockedRole.slice(1)}</strong> role in your First Attempt!
+                    </span>
+                    <button 
+                      type="button"
+                      onClick={() => setShowRoleMismatchMessage(false)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#856404',
+                        fontSize: '18px',
+                        cursor: 'pointer',
+                        marginLeft: 'auto',
+                        padding: '0',
+                        width: '20px',
+                        height: '20px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center'
+                      }}
+                      aria-label="Close message"
+                    >
+                      ×
+                    </button>
                   </div>
                 )}
 

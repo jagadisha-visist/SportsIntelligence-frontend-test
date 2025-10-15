@@ -145,4 +145,59 @@ test.describe('Pre-sign dialog flows', () => {
     await page.goto('/#/signup');
     await expect(page).toHaveURL(/#\/signup$/, { timeout: 30_000 });
   });
+
+  test('Signup: duplicate signup shows appropriate popup', async ({ page }) => {
+    await page.goto('/#/signup');
+    
+    // Mock the signup API to return 409 conflict error
+    await page.route('**/assetmgmt/leads/update-profile', async (route) => {
+      return route.fulfill({ 
+        status: 409, 
+        contentType: 'application/json', 
+        body: JSON.stringify({ message: 'User already exists' }) 
+      });
+    });
+
+    // Fill out the signup form
+    await page.getByRole('button', { name: 'Player' }).click();
+    await page.getByPlaceholder('Enter your full name').fill('Test User');
+    await page.getByPlaceholder('Enter your email').fill('test@example.com');
+    await page.getByPlaceholder('Enter your phone number').fill('9999999999');
+    await page.getByRole('combobox', { name: 'Select your preferred sport' }).click();
+    await page.getByRole('option', { name: 'Badminton' }).click();
+    
+    // Submit the form
+    await page.getByRole('button', { name: 'Submit' }).click();
+    
+    // Check that the duplicate signup dialog appears
+    await expect(page.getByText('We already have your details')).toBeVisible();
+    await expect(page.getByText('We will get back to you soon through your registered mail')).toBeVisible();
+    
+    // Check that the dialog can be closed
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page).toHaveURL(/#\/$/, { timeout: 10_000 });
+  });
+
+  test('Signup: role locked message shows when coming from PreSign', async ({ page }) => {
+    // Simulate coming from PreSign with a locked role
+    await page.addInitScript(() => {
+      localStorage.setItem('PRESIGN_ROLE', 'player');
+      localStorage.setItem('PRESIGN_PHONE', '9999999999');
+      localStorage.setItem('PRESIGN_CC', '+91');
+    });
+
+    await page.goto('/#/signup');
+    
+    // Check that the role locked message appears
+    await expect(page.getByText('You have selected Player Previously')).toBeVisible();
+    
+    // Check that the role selection is hidden (locked)
+    await expect(page.getByRole('button', { name: 'Player' })).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Coach' })).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Organization' })).not.toBeVisible();
+    
+    // Check that the message can be dismissed
+    await page.getByRole('button', { name: 'Close message' }).click();
+    await expect(page.getByText('You have selected Player Previously')).not.toBeVisible();
+  });
 });
