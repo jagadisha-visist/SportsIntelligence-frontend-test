@@ -160,11 +160,10 @@ test.describe('Pre-sign dialog flows', () => {
 
     // Fill out the signup form
     await page.getByRole('button', { name: 'Player' }).click();
-    await page.getByPlaceholder('Enter your full name').fill('Test User');
-    await page.getByPlaceholder('Enter your email').fill('test@example.com');
-    await page.getByPlaceholder('Enter your phone number').fill('9999999999');
-    await page.getByRole('combobox', { name: 'Select your preferred sport' }).click();
-    await page.getByRole('option', { name: 'Badminton' }).click();
+    await page.getByPlaceholder('Full Name *').fill('Test User');
+    await page.getByPlaceholder('Email ID *').fill('test@example.com');
+    await page.getByPlaceholder('Phone Number *').fill('9999999999');
+    await page.selectOption('select[name="sport"]', 'Badminton');
     
     // Submit the form
     await page.getByRole('button', { name: 'Submit' }).click();
@@ -189,7 +188,7 @@ test.describe('Pre-sign dialog flows', () => {
     await page.goto('/#/signup');
     
     // Check that the role locked message appears
-    await expect(page.getByText('You have selected Player Previously')).toBeVisible();
+    await expect(page.getByText('You have selected Player role in your First Attempt!')).toBeVisible();
     
     // Check that the role selection is hidden (locked)
     await expect(page.getByRole('button', { name: 'Player' })).not.toBeVisible();
@@ -198,6 +197,6 @@ test.describe('Pre-sign dialog flows', () => {
     
     // Check that the message can be dismissed
     await page.getByRole('button', { name: 'Close message' }).click();
-    await expect(page.getByText('You have selected Player Previously')).not.toBeVisible();
+    await expect(page.getByText('You have selected Player role in your First Attempt!')).not.toBeVisible();
   });
 });
