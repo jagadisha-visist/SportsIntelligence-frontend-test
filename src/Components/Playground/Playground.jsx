@@ -18,7 +18,7 @@ import styles from './Playground.module.scss';
 
 // Extracted utilities and components
 import { renderStructuredMessage, formatResponseMessage } from './utils/messageUtils';
-import { PREDEFINED_QUESTIONS, VIDEO_OPTIONS, DUMMY_ANALYTICS } from './utils/constants';
+import { PREDEFINED_QUESTIONS, VIDEO_OPTIONS, DUMMY_ANALYTICS, getEnvironment, POST_IDS } from './utils/constants';
 import { parsePhaseWinPercentages, parseOverallWinPercentages, fmt, formatPct1, normalizePercentsInText, computeWinPercentages, computeWinPercentagePhases } from './utils/analyticsUtils';
 import ShuttlecockAnimation from './components/ShuttlecockAnimation';
 import AnalysisCanvasLoader from './components/AnalysisCanvasLoader';
@@ -631,6 +631,20 @@ export default function Playground() {
     ? dynamicVideoOptions
     : VIDEO_OPTIONS;
 
+  // Clear any cached post ID mappings that might be from wrong environment
+  useEffect(() => {
+    const currentEnv = getEnvironment();
+    if (currentEnv !== 'production') {
+      try {
+        const map = readPostIdMap();
+        const hasOldMappings = Object.keys(map).length > 0;
+        if (hasOldMappings) {
+          writePostIdMap({});
+        }
+      } catch {}
+    }
+  }, []);
+
   // Controls whether to automatically continue to the next rally when one ends.
   // Set to false to require explicit user action (Play) to continue playback.
   const AUTO_CHAIN_RALLIES = true;
@@ -801,14 +815,21 @@ export default function Playground() {
           return null;
         };
 
+        // Use environment-specific post ID instead of backend post ID
+        const currentEnv = getEnvironment();
+        const envPostIds = POST_IDS[currentEnv];
+        
         const mapped = results.map((post) => {
           const key = detectKey(post);
           if (!key) return null;
           const base = buildPathsFromKey(key);
-          return { ...base, postId: post?._id || null };
+          const envPostId = envPostIds && envPostIds[key] ? envPostIds[key] : (post?._id || null);
+          return { ...base, postId: envPostId };
         }).filter(Boolean);
 
-        if (!cancelled && mapped.length) setDynamicVideoOptions(mapped);
+        if (!cancelled && mapped.length) {
+          setDynamicVideoOptions(mapped);
+        }
       } catch {}
     };
     fetchMatchVideos();
@@ -1014,17 +1035,31 @@ export default function Playground() {
   const getPostIdForSelected = () => {
     try {
       const opt = allVideoOptions.find(o => o.value === selectedVideo);
-      try { console.debug('[PG] getPostIdForSelected -> selected:', selectedVideo, 'opt.postId:', opt?.postId); } catch {}
+      const currentEnv = getEnvironment();
+      const envPostIds = POST_IDS[currentEnv];
+      
+      // Priority 1: Use environment-specific post ID if available
+      if (envPostIds && envPostIds[selectedVideo]) {
+        const envPostId = envPostIds[selectedVideo];
+        // Also update the stored mapping to prevent future issues
+        try {
+          const map = readPostIdMap();
+          map[selectedVideo] = envPostId;
+          writePostIdMap(map);
+        } catch {}
+        return envPostId;
+      }
+      
+      // Priority 2: Use option post ID
       if (opt && typeof opt.postId === 'string' && opt.postId.trim().length > 0) {
         const pid = opt.postId.trim();
-        try { console.debug('[PG] getPostIdForSelected -> using option.postId:', pid); } catch {}
         return pid;
       }
-      // Fallback to stored mapping (e.g., if dynamic options load after refresh)
+      
+      // Priority 3: Fallback to stored mapping (e.g., if dynamic options load after refresh)
       const map = readPostIdMap();
       const pid = map && selectedVideo ? map[selectedVideo] : null;
       const resolved = (typeof pid === 'string' && pid.trim().length > 0) ? pid.trim() : null;
-      try { console.debug('[PG] getPostIdForSelected -> using stored map pid:', resolved); } catch {}
       return resolved;
     } catch { return null; }
   };
