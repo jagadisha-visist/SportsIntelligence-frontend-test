@@ -364,6 +364,18 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
     if (!canVerify) return;
     setVerifying(true);
     setVerifyError('');
+    
+    // Check for role switch attempt BEFORE making API call
+    const previousRole = localStorage.getItem('PRESIGN_ROLE');
+    const currentRole = role;
+    
+    // If user is attempting to switch roles, set flags for signup page
+    if (previousRole && previousRole !== currentRole) {
+      localStorage.setItem('ROLE_SWITCH_DETECTED', '1');
+      localStorage.setItem('PREVIOUS_ROLE_FOR_SWITCH', previousRole);
+      try { ReactGA.event({ category: 'PreSign', action: 'role_switch_attempt', label: `${previousRole}->${currentRole}` }); } catch {}
+    }
+    
     try {
       const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
       const ccWithPlus = `+${dial}`;
@@ -384,7 +396,9 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       // Save minimal values from response. Do NOT authenticate here.
       try {
         // Intentionally DO NOT set BQS_TOKEN or BQS_ROLE here to avoid switching to coach environment.
-        if (data?.role) localStorage.setItem('PRESIGN_ROLE', data.role);
+        if (data?.role) {
+          localStorage.setItem('PRESIGN_ROLE', data.role);
+        }
         if (typeof data?.loginCount === 'number') {
           localStorage.setItem('LOGIN_COUNT', String(data.loginCount));
           setLoginCount(Number(data.loginCount));

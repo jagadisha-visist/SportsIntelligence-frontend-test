@@ -177,17 +177,21 @@ test.describe('Pre-sign dialog flows', () => {
     await expect(page).toHaveURL(/#\/$/, { timeout: 10_000 });
   });
 
-  test('Signup: role locked message shows when coming from PreSign', async ({ page }) => {
-    // Simulate coming from PreSign with a locked role
+  test('Signup: role locked message shows when user switches roles via API', async ({ page }) => {
+    // Simulate the API call detecting a role switch (Player -> Organization)
     await page.addInitScript(() => {
-      localStorage.setItem('PRESIGN_ROLE', 'player');
+      localStorage.setItem('PRESIGN_ROLE', 'organization');
       localStorage.setItem('PRESIGN_PHONE', '9999999999');
       localStorage.setItem('PRESIGN_CC', '+91');
+      // Simulate the API call setting these flags
+      localStorage.setItem('ROLE_SWITCH_DETECTED', '1');
+      localStorage.setItem('PREVIOUS_ROLE_FOR_SWITCH', 'player');
     });
 
     await page.goto('/#/signup');
     
-    // Check that the role locked message appears
+    // Message should be visible because API detected role switch from Player to Organization
+    // Message should show the FIRST attempt role (Player), not the current role (Organization)
     await expect(page.getByText('You have selected Player role in your First Attempt!')).toBeVisible();
     
     // Check that the role selection is hidden (locked)

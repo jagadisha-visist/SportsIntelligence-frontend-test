@@ -55,12 +55,25 @@ const SignupPage = () => {
       try {
         const preRole = localStorage.getItem('PRESIGN_ROLE');
         if (preRole && ['player', 'coach', 'organization'].includes(preRole)) {
+          // Check if this is a role switch detected by the API call
+          const roleSwitchDetected = localStorage.getItem('ROLE_SWITCH_DETECTED');
+          const previousRoleForSwitch = localStorage.getItem('PREVIOUS_ROLE_FOR_SWITCH');
+          
+          if (roleSwitchDetected === '1' && previousRoleForSwitch) {
+            // User attempted to switch roles - show the message regardless of API response
+            setShowRoleMismatchMessage(true);
+            // Store the previous role for the message display
+            setData((prev) => ({ ...prev, previousRoleForMessage: previousRoleForSwitch }));
+            try { ReactGA.event({ category: 'Signup', action: 'role_switch_detected', label: `${previousRoleForSwitch}->${preRole}` }); } catch {}
+            
+            // Clear the flags after showing the message
+            localStorage.removeItem('ROLE_SWITCH_DETECTED');
+            localStorage.removeItem('PREVIOUS_ROLE_FOR_SWITCH');
+          }
+          
           setData((prev) => ({ ...prev, role: preRole }));
           setLockedRole(preRole);
           
-          // Show role mismatch message if user is coming from PreSign with a locked role
-          // This helps users understand why their role selection is locked
-          setShowRoleMismatchMessage(true);
           try { ReactGA.event({ category: 'Signup', action: 'role_locked_detected', label: preRole }); } catch {}
         }
       } catch {}
@@ -1282,7 +1295,7 @@ const sendSignupDetailsEmail = async (form) => {
                   }}>
                     <span style={{ fontSize: '16px' }}>⚠️</span>
                     <span>
-                      You have selected <strong>{lockedRole.charAt(0).toUpperCase() + lockedRole.slice(1)}</strong> role in your First Attempt!
+                      You have selected <strong>{(data.previousRoleForMessage || lockedRole).charAt(0).toUpperCase() + (data.previousRoleForMessage || lockedRole).slice(1)}</strong> role in your First Attempt!
                     </span>
                     <button 
                       type="button"
