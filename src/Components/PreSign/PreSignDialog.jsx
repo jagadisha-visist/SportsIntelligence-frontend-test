@@ -315,12 +315,13 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
     }
   }, [open]);
 
-  // Basic mobile number validator: require exactly 10 digits in the NATIONAL number (excluding country dial code)
+  // Basic mobile number validator: require 9 or 10 digits in the NATIONAL number (excluding country dial code)
+  // This supports both Indian (10 digits) and UAE (9 digits) phone numbers
   const isValidPhone = useMemo(() => {
     const digits = (email || '').replace(/\D/g, '');
     const dialLen = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '').length : 0;
     const nationalLen = Math.max(0, digits.length - dialLen);
-    return nationalLen === 10;
+    return nationalLen === 9 || nationalLen === 10;
   }, [email, phoneCountry]);
   const canSend = useMemo(() => isValidPhone && !sending, [isValidPhone, sending]);
   const canVerify = useMemo(() => sent && terms && otp.replace(/\D/g, '').length === 4 && !verifying, [sent, terms, otp, verifying]);
