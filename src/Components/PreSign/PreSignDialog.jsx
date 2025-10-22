@@ -315,12 +315,13 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
     }
   }, [open]);
 
-  // Basic mobile number validator: require exactly 10 digits in the NATIONAL number (excluding country dial code)
+  // Basic mobile number validator: require 9 or 10 digits in the NATIONAL number (excluding country dial code)
+  // This supports both Indian (10 digits) and UAE (9 digits) phone numbers
   const isValidPhone = useMemo(() => {
     const digits = (email || '').replace(/\D/g, '');
     const dialLen = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '').length : 0;
     const nationalLen = Math.max(0, digits.length - dialLen);
-    return nationalLen === 10;
+    return nationalLen === 9 || nationalLen === 10;
   }, [email, phoneCountry]);
   const canSend = useMemo(() => isValidPhone && !sending, [isValidPhone, sending]);
   const canVerify = useMemo(() => sent && terms && otp.replace(/\D/g, '').length === 4 && !verifying, [sent, terms, otp, verifying]);
@@ -338,7 +339,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       const digits = (email || '').replace(/\D/g, '');
       const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
       const ccWithPlus = `+${dial}`;
-      const national = digits.startsWith(dial) ? digits.slice(dial.length) : digits;
+      let national = digits.startsWith(dial) ? digits.slice(dial.length) : digits;
+      
+      // Handle UAE phone numbers - add leading zero if needed for backend compatibility
+      // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
+      // This is a temporary workaround until backend validation is updated
+      if (ccWithPlus === '+971' && national.length === 9) {
+        national = '0' + national;
+      }
+      
       const payload = { cc: ccWithPlus, number: national, role };
       console.debug('Request OTP payload', payload);
       const { data } = await axios.post(REQUEST_OTP_URL, payload, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
@@ -380,7 +389,15 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
       const ccWithPlus = `+${dial}`;
       const digitsPhone = (email || '').replace(/\D/g, '');
-      const national = digitsPhone.startsWith(dial) ? digitsPhone.slice(dial.length) : digitsPhone;
+      let national = digitsPhone.startsWith(dial) ? digitsPhone.slice(dial.length) : digitsPhone;
+      
+      // Handle UAE phone numbers - add leading zero if needed for backend compatibility
+      // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
+      // This is a temporary workaround until backend validation is updated
+      if (ccWithPlus === '+971' && national.length === 9) {
+        national = '0' + national;
+      }
+      
       const otpDigits = otp.replace(/\D/g, '');
 
       const payload = { cc: ccWithPlus, number: national, otp: otpDigits };

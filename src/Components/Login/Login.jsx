@@ -202,11 +202,20 @@ const LoginPage = ({ onCancelDialog }) => {
       return;
     }
     setLoading(true);
+    
+    // Handle UAE phone numbers - add leading zero if needed for backend compatibility
+    // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
+    // This is a temporary workaround until backend validation is updated
+    let formattedPhone = mobileNumber;
+    if (countryCode === '+971' && mobileNumber.length === 9) {
+      formattedPhone = '0' + mobileNumber;
+    }
+    
     var obj = {
       "type": signupOTP ? 'registration' : 'login',
       "phone": {
         "cc": countryCode,
-        "number": mobileNumber
+        "number": formattedPhone
       }
     }
     console.log(obj)
@@ -264,10 +273,19 @@ const LoginPage = ({ onCancelDialog }) => {
       return
     }
     setLoading(true);
+    
+    // Handle UAE phone numbers - add leading zero if needed for backend compatibility
+    // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
+    // This is a temporary workaround until backend validation is updated
+    let formattedPhoneForVerify = mobileNumber;
+    if (countryCode === '+971' && mobileNumber.length === 9) {
+      formattedPhoneForVerify = '0' + mobileNumber;
+    }
+    
     var obj = {
       "phone": {
         "cc": countryCode,
-        "number": mobileNumber
+        "number": formattedPhoneForVerify
       },
       "otp": optInString,
     }
@@ -415,6 +433,12 @@ const LoginPage = ({ onCancelDialog }) => {
         maxLength: 9,
         pattern: /^\d{9}$/,
         message: 'Dutch phone number must be exactly 9 digits'
+      },
+      '+971': { // UAE
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'UAE phone number must be exactly 9 digits'
       }
     };
     

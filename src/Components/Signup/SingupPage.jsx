@@ -771,9 +771,17 @@ const sendSignupDetailsEmail = async (form) => {
       // Include website for any role when provided; send both keys to match BE variants
       ...(websiteNormalized ? { website: websiteNormalized } : {}),
     };
+    // Handle UAE phone numbers - add leading zero if needed for backend compatibility
+    // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
+    // This is a temporary workaround until backend validation is updated
+    let formattedPhone = phone;
+    if (countryCode === '+971' && phone.length === 9) {
+      formattedPhone = '0' + phone;
+    }
+
     const payload = {
       cc: countryCode,
-      number: phone,
+      number: formattedPhone,
       role: normalizedRole,
       profile: { ...profileBase, ...profileOptional },
     };
@@ -868,9 +876,17 @@ const sendSignupDetailsEmail = async (form) => {
       ...(((role || '').toLowerCase() === 'organization') && contactName ? { contactName } : {}),
       ...( (websiteUrl || '').trim() ? { website: normalizeWebsite(websiteUrl.trim()) } : {}),
     };
+    // Handle UAE phone numbers - add leading zero if needed for backend compatibility
+    // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
+    // This is a temporary workaround until backend validation is updated
+    let formattedPhoneForVerify = phone;
+    if (countryCode === '+971' && phone.length === 9) {
+      formattedPhoneForVerify = '0' + phone;
+    }
+
     const newPayload = {
       cc: countryCode,
-      number: phone,
+      number: formattedPhoneForVerify,
       role: (role || '').toLowerCase(),
       profile: { ...profileVerifyBase, ...profileVerifyOptional },
       otp: enteredOTP.replace(/\s+/g, ""),
@@ -1002,6 +1018,12 @@ const sendSignupDetailsEmail = async (form) => {
         maxLength: 9,
         pattern: /^\d{9}$/,
         message: 'Dutch phone number must be exactly 9 digits'
+      },
+      '+971': { // UAE
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'UAE phone number must be exactly 9 digits'
       }
     };
     
