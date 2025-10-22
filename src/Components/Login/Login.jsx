@@ -202,20 +202,11 @@ const LoginPage = ({ onCancelDialog }) => {
       return;
     }
     setLoading(true);
-    
-    // Handle UAE phone numbers - add leading zero if needed for backend compatibility
-    // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
-    // This is a temporary workaround until backend validation is updated
-    let formattedPhone = mobileNumber;
-    if (countryCode === '+971' && mobileNumber.length === 9) {
-      formattedPhone = '0' + mobileNumber;
-    }
-    
     var obj = {
       "type": signupOTP ? 'registration' : 'login',
       "phone": {
         "cc": countryCode,
-        "number": formattedPhone
+        "number": mobileNumber
       }
     }
     console.log(obj)
@@ -273,19 +264,10 @@ const LoginPage = ({ onCancelDialog }) => {
       return
     }
     setLoading(true);
-    
-    // Handle UAE phone numbers - add leading zero if needed for backend compatibility
-    // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
-    // This is a temporary workaround until backend validation is updated
-    let formattedPhoneForVerify = mobileNumber;
-    if (countryCode === '+971' && mobileNumber.length === 9) {
-      formattedPhoneForVerify = '0' + mobileNumber;
-    }
-    
     var obj = {
       "phone": {
         "cc": countryCode,
-        "number": formattedPhoneForVerify
+        "number": mobileNumber
       },
       "otp": optInString,
     }

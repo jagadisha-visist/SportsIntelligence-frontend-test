@@ -339,15 +339,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       const digits = (email || '').replace(/\D/g, '');
       const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
       const ccWithPlus = `+${dial}`;
-      let national = digits.startsWith(dial) ? digits.slice(dial.length) : digits;
-      
-      // Handle UAE phone numbers - add leading zero if needed for backend compatibility
-      // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
-      // This is a temporary workaround until backend validation is updated
-      if (ccWithPlus === '+971' && national.length === 9) {
-        national = '0' + national;
-      }
-      
+      const national = digits.startsWith(dial) ? digits.slice(dial.length) : digits;
       const payload = { cc: ccWithPlus, number: national, role };
       console.debug('Request OTP payload', payload);
       const { data } = await axios.post(REQUEST_OTP_URL, payload, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' } });
@@ -389,15 +381,7 @@ export default function PreSignDialog({ open, onClose, onSuccess }) {
       const dial = phoneCountry?.dialCode ? String(phoneCountry.dialCode).replace(/\D/g, '') : '91';
       const ccWithPlus = `+${dial}`;
       const digitsPhone = (email || '').replace(/\D/g, '');
-      let national = digitsPhone.startsWith(dial) ? digitsPhone.slice(dial.length) : digitsPhone;
-      
-      // Handle UAE phone numbers - add leading zero if needed for backend compatibility
-      // TODO: Backend should be updated to accept 9-digit UAE phone numbers natively
-      // This is a temporary workaround until backend validation is updated
-      if (ccWithPlus === '+971' && national.length === 9) {
-        national = '0' + national;
-      }
-      
+      const national = digitsPhone.startsWith(dial) ? digitsPhone.slice(dial.length) : digitsPhone;
       const otpDigits = otp.replace(/\D/g, '');
 
       const payload = { cc: ccWithPlus, number: national, otp: otpDigits };
