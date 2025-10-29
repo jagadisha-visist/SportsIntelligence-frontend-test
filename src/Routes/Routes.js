@@ -24,6 +24,7 @@ import UpdateProfile from '../Components/Profile/UpdateProfile/UpdateProfile';
 import Membership from '../Components/Profile/Membership/Membership';
 import ProfileReport from '../Components/Profile/ProfileReport/ProfileReport';
 import Support from '../Components/Profile/Support/Support';
+import SubscriptionPricing from '../Components/SubscriptionPricing/SubscriptionPricing';
 import GamePostOutlet from '../Components/GamePost/GamePostOutlet/GamePostOutlet';
 import GameVideos from '../Components/GamePost/GameVideos/GameVideos';
 import GameReports from '../Components/GamePost/GameReports/GameReports';
@@ -89,9 +90,9 @@ const ProfileGate = () => {
   const isComplete = Boolean(email && hasName && gender && dobValid);
 
   const shouldGate = !profileCompletedFlag && (loginCount <= 1 || !isComplete);
-  const onUpdatePage = location.pathname === '/update-profile';
+  const bypass = ['/update-profile', '/subscription-pricing'].includes(location.pathname);
 
-  if (shouldGate && !onUpdatePage) {
+  if (shouldGate && !bypass) {
     return <Navigate to="/update-profile" replace />;
   }
   return null;
@@ -152,6 +153,7 @@ export default function Routers() {
             <Route path="blogdetails/:blogId" element={<BlogDetails />} />
             <Route path="upload" element={<Upload />} />
             <Route path="choose_plan" element={<ChoosePlan />} />
+            <Route path="subscription-pricing" element={<SubscriptionPricing />} />
             {/* kept for backward compatibility; top-level route already added */}
             <Route path="signup" element={<SignupPage />} />
             <Route path='game-posts' element={<GamePostOutlet />}>
