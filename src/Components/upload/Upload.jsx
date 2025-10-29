@@ -1,22 +1,16 @@
-import React, { useState, useRef, useEffect } from 'react';
-import Button from "@mui/material/Button";
-import LinearProgress from "@mui/material/LinearProgress";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./Upload.module.scss";
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faFileArrowUp, faPause, faPlay, faStop } from '@fortawesome/free-solid-svg-icons';
-import { Avatar } from '@mui/material';
-import { useDispatch, useSelector } from 'react-redux';
-import { setIsLoginDialog } from '../../redux/reducers/loginSlice';
-import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice';
-import axios from 'axios';
-import { PUT_CREATE_GAME, PUT_CREATE_GAME_AND_ASSIGN_TO_COACH } from '../../config/endpoints';
-import { clearDatabase, db } from '../../db/db';
-import { Link, useNavigate } from 'react-router-dom';
-import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
-import { getCoaches } from "../../redux/network/coachAPI";
-import VideoTagsSelectContainer from '../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer'
-import ReactGA from 'react-ga4';
+import { Avatar } from "@mui/material";
+import { useDispatch } from "react-redux";
+import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
+import { setAlertMessage, setAlertType } from "../../redux/reducers/alertSlice";
+import { useNavigate } from "react-router-dom";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import VideoTagsSelectContainer from "../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer";
+import ReactGA from "react-ga4";
+import S3UploadService from "../../services/s3Upload.service";
 
+const MAX_FILE_SIZE = 1 * 1024 * 1024 * 1024;
 
 const guidelines = [
   {
@@ -31,7 +25,7 @@ const guidelines = [
   {
     id: "3",
     guideline:
-      "Format: MP4 (Android) or MOV (iOS). Resolution: 1080p at 30fps. Maximum size: 300MB.\n Ensure auto-rotate is set to ON while recording",
+      "Format: MP4 (Android) or MOV (iOS). Resolution: 1080p at 30fps. Maximum size: 1GB.\n Ensure auto-rotate is set to ON while recording",
   },
   {
     id: "4",
@@ -40,397 +34,461 @@ const guidelines = [
   },
 ];
 
-export default function Upload() {
-  const navigate = useNavigate()
-  const dispatch = useDispatch()
-  const jwtToken = localStorage.getItem("BQS_TOKEN")
-  const TAGS_QUERY_KEY = '&tags=';
+const WAIT_MESSAGES = [
+  "Please wait… calibrating your upload magic",
+  "Hold tight — your video is being fine-tuned for brilliance",
+  "Almost there — preparing your file for the studio",
+  "Optimizing frames and audio — hang on a sec",
+];
+
+const initialUploadState = {
+  status: "idle",
+  progress: 0,
+  loaded: 0,
+  total: 0,
+  speedMBps: 0,
+  etaSeconds: null,
+  error: null,
+};
+
+export default function Upload({
+  folderPath = "test-uploads",
+  apiBaseUrl = process.env.REACT_APP_API_BASE_URL || "http://34.93.109.11:9004",
+}) {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const jwtToken = typeof window !== "undefined" ? localStorage.getItem("BQS_TOKEN") : null;
+  const uploadServiceRef = useRef(null);
+  const currentUploadRef = useRef(null);
+  const speedSamplesRef = useRef([]);
+  const uploadStartTimeRef = useRef(null);
+  
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [waitMessage, setWaitMessage] = useState("Please wait… calibrating your upload magic");
+  const [selectedTagListInParent, setSelectedTagListInParent] = useState([]);
+  const [uploadState, setUploadState] = useState(initialUploadState);
+  const [isUploading, setIsUploading] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    if (!uploadServiceRef.current) {
+      uploadServiceRef.current = new S3UploadService(apiBaseUrl);
+    }
+  }, [apiBaseUrl]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
-  // GA: screen view for upload
   useEffect(() => {
-    try { ReactGA.event({ category: 'Upload', action: 'view' }); } catch {}
+    try {
+      ReactGA.event({ category: "Upload", action: "view" });
+    } catch {}
   }, []);
 
+  useEffect(() => {
+    if (isUploading) {
+      let idx = 0;
+      const interval = setInterval(() => {
+        setWaitMessage(WAIT_MESSAGES[idx % WAIT_MESSAGES.length]);
+        idx += 1;
+      }, 3500);
+      return () => clearInterval(interval);
+    }
+  }, [isUploading]);
 
-  // useEffect(() => {
-  //   if(jwtToken){
-  //     dispatch(getCoaches(jwtToken))
-  //   }
-  // }, [jwtToken]);
-
-
-
-
-
-  //checking for jwt token
   useEffect(() => {
     if (!jwtToken) {
-      dispatch(setIsLoginDialog(true))
+      dispatch(setIsLoginDialog(true));
     }
-  }, [jwtToken]);
+  }, [jwtToken, dispatch]);
 
-  //coach id 
-  // const coachData = useSelector(state => state.coach.coachList)
-  // const coachId = coachData?.value[0]?._id
-
-  const [uploading, setUploading] = useState(false); // State to track uploading status
-  const [uploadProgress, setUploadProgress] = useState(0); // State to track upload progress
-  const [paused, setPaused] = useState(false); // State to track upload pause status
-  const [uploadSuccess, setUploadSuccess] = useState(false); // State to track upload success
-  const [uploadResponse, setUploadResponse] = useState("");
-
-  const [selectedFile, setSelectedFile] = useState(null); // State to track selected file
-  const [timeRemaining, settimeRemaining] = useState('')
-
-  const intervalRef = useRef(); // Ref to hold interval reference
-  const startTimeRef = useRef(); // Ref to hold start time
-  const elapsedTimeRef = useRef(0); // Ref to hold elapsed time
-  const remainingTimeRef = useRef(10); // Ref to hold remaining time (in seconds)
-
-  const cancelTokenSource = useRef(null); // Ref to hold cancel token
-  const [selectedTagListInParent, setSelectedTagListInParent] = useState([]);
-
-
-  // // Effect to remove success message after 2 seconds
-  // useEffect(() => {
-  //   let timer;
-  //   if (uploadSuccess) {
-  //     timer = setTimeout(() => {
-  //       setUploadSuccess(false);
-  //     }, 5000);
-  //   }
-  //   return () => clearTimeout(timer);
-  // }, [uploadSuccess]);
-
-  const handleOnClickbrowseFile = async () => {
-    // await clearDatabase()
-    setUploadResponse('')
-    // setUploadSuccess(false)
-    // setSelectedFile(null)
-    setUploadProgress(0)
-    try { ReactGA.event({ category: 'Upload', action: 'browse_files_click' }); } catch {}
-  }
-
-  const handleFileInput = async (event) => {
-    setUploadResponse('')
-    setUploadSuccess(false)
-    setUploadProgress(0)
-
-    const file = event?.target?.files[0];
-    try { if (file) ReactGA.event({ category: 'Upload', action: 'select_file', label: file?.name, value: Math.round((file?.size || 0) / 1024) }); } catch {}
-    //file size check
-    // const maxSize = 250 * 1024 * 1024;
-    // if (file?.size > maxSize) {
-    //   setUploadResponse("Selected file is too large. Please choose a file less than 250MB.");
-    //   return;
-    // } else {
-    // }
-    setSelectedFile(file);
-  };
-
-  const handleUpload = async () => {
-
-    if (paused) {
-      startTimeRef.current = Date.now() - elapsedTimeRef.current;
-    } else {
-      startTimeRef.current = Date.now(); // Record start time
-      setUploadProgress(0); // Reset progress to 0%
-      setUploadSuccess(false); // Remove success message
+  const createQueryParamsForTags = useCallback(() => {
+    if (!selectedTagListInParent.length) {
+      return "";
     }
+    const TAGS_QUERY_KEY = "&tags=";
+    return `${TAGS_QUERY_KEY}${selectedTagListInParent.map((tag) => tag._id).join(",")}`;
+  }, [selectedTagListInParent]);
 
-    //checking for Login status and Coach id
+  const handleFileInput = useCallback(
+    (event) => {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      
+      if (file.size > MAX_FILE_SIZE) {
+        dispatch(setAlertType("error"));
+        dispatch(setAlertMessage("File size exceeds 1GB limit. Please select a smaller file."));
+        return;
+      }
+      
+      setSelectedFile(file);
+      setUploadState(initialUploadState);
+      try {
+        ReactGA.event({
+          category: "Upload",
+          action: "select_file",
+          label: file?.name,
+          value: Math.round((file?.size || 0) / 1024),
+        });
+      } catch {}
+    },
+    [dispatch]
+  );
+
+  const handleDrop = useCallback(
+    (event) => {
+      event.preventDefault();
+      const file = event.dataTransfer.files?.[0];
+      if (file) {
+        if (file.size > MAX_FILE_SIZE) {
+          dispatch(setAlertType("error"));
+          dispatch(setAlertMessage("File size exceeds 1GB limit. Please select a smaller file."));
+          event.currentTarget.classList.remove(styles.dragOver);
+          return;
+        }
+        
+        setSelectedFile(file);
+        setUploadState(initialUploadState);
+        try {
+          ReactGA.event({
+            category: "Upload",
+            action: "drop_file",
+            label: file?.name,
+            value: Math.round((file.size || 0) / 1024),
+          });
+        } catch {}
+      }
+      event.currentTarget.classList.remove(styles.dragOver);
+    },
+    [dispatch]
+  );
+
+  const handleDragOver = useCallback((event) => {
+    event.preventDefault();
+    event.currentTarget.classList.add(styles.dragOver);
+  }, []);
+
+  const handleDragLeave = useCallback((event) => {
+    event.preventDefault();
+    event.currentTarget.classList.remove(styles.dragOver);
+  }, []);
+
+  const formattedSize = useMemo(() => {
+    if (!selectedFile) return null;
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let size = selectedFile.size;
+    let unitIndex = 0;
+    while (size >= 1024 && unitIndex < units.length - 1) {
+      size /= 1024;
+      unitIndex += 1;
+    }
+    return `${size.toFixed(2)} ${units[unitIndex]}`;
+  }, [selectedFile]);
+
+  const estimatedTime = useMemo(() => {
+    if (!uploadState.etaSeconds) return "--";
+    const minutes = Math.floor(uploadState.etaSeconds / 60);
+    const seconds = uploadState.etaSeconds % 60;
+    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  }, [uploadState.etaSeconds]);
+
+  const speedLabel = useMemo(() => {
+    if (!uploadState.speedMBps || uploadState.speedMBps <= 0) return "--";
+    return `${uploadState.speedMBps.toFixed(2)} MB/s`;
+  }, [uploadState.speedMBps]);
+
+  const statusLabel = useMemo(() => {
+    switch (uploadState.status) {
+      case "uploading":
+        return `Uploading (${uploadState.progress}%)`;
+      case "paused":
+        return "Paused";
+      case "completed":
+        return "Completed";
+      case "failed":
+        return "Failed";
+      default:
+        return "Idle";
+    }
+  }, [uploadState.status, uploadState.progress]);
+
+  const handleStartUpload = useCallback(async () => {
+    console.log("🔷 Upload button clicked!");
+    console.log("JWT Token:", !!jwtToken);
+    console.log("Selected File:", selectedFile?.name);
+    
     if (!jwtToken) {
-      dispatch(setIsLoginDialog(true))
-      dispatch(setAlertType("error"))
-      dispatch(setAlertMessage("Please Login to upload video"))
-      try { ReactGA.event({ category: 'Upload', action: 'upload_blocked_not_logged_in' }); } catch {}
+      console.log("❌ No JWT token found");
+      dispatch(setIsLoginDialog(true));
+      dispatch(setAlertType("error"));
+      dispatch(setAlertMessage("Please Login to upload video"));
+      return;
+    }
+    if (!selectedFile) {
+      console.log("❌ No file selected");
+      dispatch(setAlertType("error"));
+      dispatch(setAlertMessage("Please select a file to upload"));
       return;
     }
 
-    if (!selectedFile) {
-      // dispatch(setAlertMessage("Please select file to upload"))
-      // dispatch(setAlertType("error"))
-      setUploadResponse("Please select file to upload")
-      try { ReactGA.event({ category: 'Upload', action: 'upload_error', label: 'no_file_selected' }); } catch {}
-      return
-    }
+    try {
+      ReactGA.event({
+        category: "Upload",
+        action: "upload_start",
+        label: selectedFile?.name,
+        value: Math.round((selectedFile?.size || 0) / 1024),
+      });
+    } catch {}
 
-    setUploading(true);
-    setUploadResponse(null);
-    try { ReactGA.event({ category: 'Upload', action: 'upload_start', label: selectedFile?.name, value: Math.round((selectedFile?.size || 0) / 1024) }); } catch {}
+    setIsUploading(true);
+    setIsPaused(false);
+    uploadStartTimeRef.current = Date.now();
+    speedSamplesRef.current = [];
 
-
-    // Create a new cancel token source
-    cancelTokenSource.current = axios.CancelToken.source();
-    const startTime = Date.now(); // Define and initialize startTime
-    // console.log("Jwt token", jwtToken);
-
-    // const myHeaders = new Headers();
-    // myHeaders.append("filename", selectedFile?.name);
-    // myHeaders.append("streamsize", selectedFile?.size);
-    // myHeaders.append("Content-Type", "video/mp4");
-    // myHeaders.append("Authorization", `Bearer ${jwtToken}`);
-
-    const url = `${PUT_CREATE_GAME}${createQueryParamsForTags()}`
-
-    // console.log("video_post_url", url)
+    setUploadState({
+      status: "uploading",
+      progress: 0,
+      loaded: 0,
+      total: selectedFile.size,
+      speedMBps: 0,
+      etaSeconds: null,
+      error: null,
+    });
 
     try {
-      const response = await axios.put(url, selectedFile, {
-        headers: {
-          Authorization: `Bearer ${jwtToken}`,
-          filename: selectedFile.name,
-          streamsize: selectedFile.size,
-        },
-        // headers: myHeaders,
-        cancelToken: cancelTokenSource.current.token,
-        onUploadProgress: (progressEvent) => {
-          const progress = Math.round((progressEvent.loaded / progressEvent.total) * 100);
-          console.log(progress)
-          setUploadProgress(progress);
-          if (progress === 100) {
-            try { ReactGA.event({ category: 'Upload', action: 'upload_progress_100' }); } catch {}
-          }
+      const uploadService = uploadServiceRef.current;
+      const result = await uploadService.uploadFile(
+        selectedFile,
+        folderPath,
+        (progress) => {
+          setUploadState((prev) => {
+            const loadedDiff = progress.loaded - prev.loaded;
+            const elapsed = (Date.now() - uploadStartTimeRef.current) / 1000;
+            const speedMBps = elapsed > 0 ? (progress.loaded / (1024 * 1024)) / elapsed : 0;
+            
+            speedSamplesRef.current = [
+              ...speedSamplesRef.current.slice(-5),
+              speedMBps,
+            ];
+            const avgSpeed =
+              speedSamplesRef.current.reduce((a, b) => a + b, 0) /
+              speedSamplesRef.current.length;
 
-          // Calculate remaining time
-          const elapsedTime = Date.now() - startTime;
-          const remainingBytes = progressEvent.total - progressEvent.loaded;
-          const uploadSpeed = progressEvent.loaded / elapsedTime;
-          const remainingTimeInSeconds = remainingBytes / uploadSpeed;
-          console.log("Remaining time:", remainingTimeInSeconds);
-          // settimeRemaining(Math.round(remainingTimeInSeconds));
-          settimeRemaining(Math.round(Math.round(remainingTimeInSeconds / 1000)));
+            const remainingBytes = progress.total - progress.loaded;
+            const etaSeconds =
+              avgSpeed > 0
+                ? Math.ceil(remainingBytes / (1024 * 1024) / avgSpeed)
+                : null;
+
+            return {
+              status: "uploading",
+              progress: progress.percentage,
+              loaded: progress.loaded,
+              total: progress.total,
+              speedMBps: avgSpeed,
+              etaSeconds,
+              error: null,
+            };
+          });
         }
+      );
+
+      setUploadState({
+        status: "completed",
+        progress: 100,
+        loaded: selectedFile.size,
+        total: selectedFile.size,
+        speedMBps: 0,
+        etaSeconds: 0,
+        error: null,
       });
 
-      // Upload successful
-      // console.log("Upload successful:", response.data);
-      console.log("Upload response:", response);
-
-      if (response.data.code === 200) {
-        // localStorage.setItem("reviewPostId", response?.data?.data?._id)
-        setUploadResponse("Video uploaded successfully")
-        setUploadSuccess(true)
-        try { ReactGA.event({ category: 'Upload', action: 'upload_success' }); } catch {}
-      } else {
-        if (response.status !== 200) {
-          throw new Error(response?.data?.message || "Something went wrong while uploading video ");
-        }
-      }
+      dispatch(setAlertType("success"));
+      dispatch(setAlertMessage("Video uploaded successfully"));
+      setIsUploading(false);
     } catch (error) {
-      // Upload failed or cancelled
-      if (axios.isCancel(error)) {
-        console.log("Upload cancelled:", error?.message);
-      } else {
-        console.error("Upload failed:", error);
-        if (error?.response?.data?.code === 400) {
-          setUploadResponse("Video already exists. Please upload a different video");
-        } else if (error?.response?.data?.code === 401) {
-          //Anauthorized user
-          dispatch(setIsLoginDialog(true))
-          localStorage.clear()
-        }
-        else {
-          setUploadResponse(error?.response?.data?.message || "Upload failed. Please try again.");
-        }
-        try { ReactGA.event({ category: 'Upload', action: 'upload_error', label: error?.response?.data?.message || error?.message || 'error' }); } catch {}
-      }
-    } finally {
-      // Reset uploading state and cancel token
-      setUploading(false);
-      cancelTokenSource.current = null;
+      console.error("Upload error:", error);
+      setUploadState((prev) => ({
+        ...prev,
+        status: "failed",
+        error: error.message || "Upload failed",
+      }));
+      dispatch(setAlertType("error"));
+      dispatch(setAlertMessage(error.message || "Upload failed"));
+      setIsUploading(false);
     }
+  }, [selectedFile, jwtToken, dispatch, folderPath]);
 
-  };
-
-  const handlePause = () => {
-    if (cancelTokenSource.current) {
-      cancelTokenSource.current.cancel("Upload paused by user");
-      cancelTokenSource.current = null;
+  const handlePause = useCallback(() => {
+    if (currentUploadRef.current && currentUploadRef.current.upload) {
+      currentUploadRef.current.upload.abort();
+      setIsPaused(true);
+      setUploadState((prev) => ({
+        ...prev,
+        status: "paused",
+      }));
+      try {
+        ReactGA.event({ category: "Upload", action: "pause" });
+      } catch {}
     }
-  };
+  }, []);
 
-  const handleResume = () => {
-    handleUpload();
-  };
+  const handleResume = useCallback(() => {
+    if (!isPaused || !selectedFile) return;
+    setIsPaused(false);
+    handleStartUpload();
+    try {
+      ReactGA.event({ category: "Upload", action: "resume" });
+    } catch {}
+  }, [isPaused, selectedFile, handleStartUpload]);
 
-  const handleCancel = () => {
-    if (cancelTokenSource.current) {
-      cancelTokenSource.current.cancel("Upload cancelled by user");
-      cancelTokenSource.current = null;
+  const handleCancel = useCallback(() => {
+    if (currentUploadRef.current && currentUploadRef.current.upload) {
+      currentUploadRef.current.upload.abort();
     }
-    setUploading(false);
-    // setSelectedFile(null);
-    setUploadProgress(0);
-    setUploadResponse("");
-    try { ReactGA.event({ category: 'Upload', action: 'upload_cancel' }); } catch {}
-  };
+    setSelectedFile(null);
+    setUploadState(initialUploadState);
+    setIsUploading(false);
+    setIsPaused(false);
+    try {
+      ReactGA.event({ category: "Upload", action: "cancel" });
+    } catch {}
+  }, []);
 
+  const handleNext = useCallback(() => {
+    try {
+      ReactGA.event({ category: "Upload", action: "next_click" });
+    } catch {}
+    navigate("/game-posts/game-videos");
+  }, [navigate]);
 
-
-  const handleDrop = (event) => {
-    event.preventDefault();
-    const file = event.dataTransfer.files[0];
-    const maxSize = 250 * 1024 * 1024;
-    if (file) {
-      if (file.size > maxSize) {
-        setUploadResponse("Selected file is too large. Please choose a file less than 250MB.");
-        try { ReactGA.event({ category: 'Upload', action: 'upload_error', label: 'file_too_large' }); } catch {}
-        return;
-      } else {
-        setSelectedFile(file);
-        try { ReactGA.event({ category: 'Upload', action: 'drop_file', label: file?.name, value: Math.round(file.size / 1024) }); } catch {}
-      }
-    }
-    event.target.classList.remove(styles.drag_over);
-  };
-
-  const handleDragOver = (event) => {
-    event.preventDefault();
-    // Add visual indication for drag and drop area
-    event.target.classList.add(styles.drag_over);
-  };
-
-  const handleDragLeave = (event) => {
-    event.preventDefault();
-    // Remove visual indication for drag and drop area
-    event.target.classList.remove(styles.drag_over);
-  };
-
-  const handleNext = () => {
-    try { ReactGA.event({ category: 'Upload', action: 'next_click' }); } catch {}
-    navigate("/game-posts/game-videos")
-  }
-
-  const createQueryParamsForTags = () => {
-
-    return(selectedTagListInParent.length > 0 ?  TAGS_QUERY_KEY + selectedTagListInParent.map(tag => tag._id).join(','): '');
-    
-
-};
+  const isCompleted = uploadState.status === "completed";
+  const showProgress = uploadState.status !== "idle" && !!selectedFile;
 
   return (
-
-    <div className={styles.container_upload_section}>
-      <div className={styles.uploadSection}>
-        <h1>Upload your video</h1>
-        <div className={styles.Upload}>
-          <div className={styles.left_container} onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}>
-            <div className={styles.browse_container}>
-              <svg viewBox="0 0 69 86" fill="#247E45" xmlns="http://www.w3.org/2000/svg">
-                <path fill-rule="evenodd" clip-rule="evenodd" d="M5.04158 0.5C3.92547 0.5 2.85506 0.947766 2.06584 1.7448C1.27663 2.54183 0.833252 3.62283 0.833252 4.75V72.75C0.833252 76.1315 2.16338 79.3745 4.53103 81.7656C6.89868 84.1567 10.1099 85.5 13.4583 85.5H55.5416C58.8899 85.5 62.1012 84.1567 64.4688 81.7656C66.8364 79.3745 68.1666 76.1315 68.1666 72.75V26C68.1663 24.8729 67.7228 23.7921 66.9335 22.9953L45.8919 1.74525C45.1028 0.948165 44.0326 0.500241 42.9166 0.5H5.04158ZM42.9166 10.7595L58.0077 26H42.9166V10.7595ZM45.0207 57.3055C45.6604 56.9325 46.1916 56.396 46.561 55.7499C46.9303 55.1038 47.1247 54.371 47.1247 53.625C47.1247 52.879 46.9303 52.1462 46.561 51.5001C46.1916 50.854 45.6604 50.3175 45.0207 49.9445L32.3957 42.5835C31.756 42.2105 31.0303 42.0141 30.2916 42.0141C29.5529 42.0141 28.8272 42.2105 28.1875 42.5835C27.5477 42.9565 27.0165 43.493 26.6471 44.139C26.2777 44.7851 26.0833 45.518 26.0832 46.264V60.986C26.0833 61.732 26.2777 62.4649 26.6471 63.111C27.0165 63.757 27.5477 64.2935 28.1875 64.6665C28.8272 65.0395 29.5529 65.2359 30.2916 65.2359C31.0303 65.2359 31.756 65.0395 32.3957 64.6665L45.0207 57.3055Z" fill="#247E45" />
-              </svg>
+    <div className={styles.uploadWrapper}>
+      <div className={styles.headerRow}>
+        <div>
+          <h1>Upload your video</h1>
+          <p className={styles.subheading}>Drag, drop, pause, resume — your upload, fully in control.</p>
+        </div>
+        <button type="button" className={styles.libraryButton} onClick={() => navigate("/game-posts/game-videos")}>Go to Library</button>
+      </div>
+      <div className={styles.body}>
+        <div
+          className={styles.dropzone}
+          onDrop={handleDrop}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          role="presentation"
+        >
+          <div className={styles.dropzoneContent}>
+            <div className={styles.browsePrompt}>
               <h2>Drag & Drop</h2>
-              <p className={styles.fileSupportedType}>Files supported: MP4, MOV, MKV</p>
-              <p className={styles.fileSupportedType}>Size Limit:200MB</p>
-              <p className={styles.browseFile}>
-                or {" "}
-                <label onClick={handleOnClickbrowseFile}>
+              <p className={styles.supported}>Files supported: MP4, MOV, MKV</p>
+              <p className={styles.supported}>Size limit: 1GB</p>
+              <p className={styles.browseCopy}>
+                or
+                <label>
                   browse files
                   <input
                     type="file"
                     onChange={handleFileInput}
                     accept=".mov,.mkv,.mp4,video/*"
-                    style={{ width: "0px", opacity: 0 }}
+                    aria-label="Choose file to upload"
                   />
                 </label>
-                {" "}
                 on your computer
               </p>
-              <p className={styles.filename}>{selectedFile?.name}</p>
-              <p className={`${uploadSuccess ? styles.success_message : styles.error_message}`}>
-                {uploadResponse ? uploadResponse : ''}</p>
             </div>
-            {uploading && (
-              <>
-                <div className={styles.progress_container}>
-                  <div className={styles.button_group}>
-                    {selectedFile.name && <p>{selectedFile.name}</p>}
-                    <div>
-                      {/* {paused ? (
-                    <button onClick={handleResume} disabled={uploadProgress === 100}>
-                      <i className="fa-solid fa-play"></i>
-                    </button>
-                  ) : (
-                    <button onClick={handlePause}>
-                      <i className="fa-solid fa-pause"></i>
-                    </button>
-                  )} */}
-                      <button onClick={handleCancel} disabled={uploadProgress === 100}>
-                        <i className="fa-solid fa-xmark"></i>
-                      </button>
-                    </div>
-                  </div>
-                  <LinearProgress variant="determinate" value={uploadProgress} className={styles.progress_bar} />
-                  <div className={styles.progress_info}>
-                    <p>{uploadProgress}%</p>
-                    {/* <p>{remainingTimeRef.current}s remaining</p> */}
-                    <p>{timeRemaining}s remaining</p>
-                  </div>
-                </div>
-              </>
+            {selectedFile && (
+              <div className={styles.fileMeta}>
+                <span className={styles.fileName}>{selectedFile.name}</span>
+                {formattedSize && <span className={styles.fileSize}>{formattedSize}</span>}
+              </div>
             )}
 
-           <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent}/>
-            <div className={styles.button_container}>
-
-              {
-                uploadSuccess && uploadProgress >= 100 ? <button onClick={handleNext}>Next {<ArrowForwardIcon />}</button> : <button onClick={handleUpload} disabled={uploadProgress > 0 ? true : false}>UPLOAD</button>
-              }
-
-
-            </div>
-
           </div>
-          <div className={styles.right_container}>
-            <div className={styles.video_box}>
-              <video width={100} controls>
-                <source src="assets/GuidelinesVideo.mp4" type="video/mp4" />
-              </video>
-            </div>
-            <div className={styles.guidelines_box}>
-              <h2>Guidelines to Record and Upload</h2>
-              <div className={styles.guidelines_wrp}>
-                {guidelines.map((ele) => {
-                  return (
-                    <div key={ele.id} className={styles.guidelines_list}>
-                      <Avatar
-                        sx={{
-                          width: {
-                            xs: "2px",
-                            md: "6px",
-                            lg: "8px"
-                          },
-                          height: {
-                            xs: "2px",
-                            md: "6px",
-                            lg: "8px"
-                          },
-                          padding: {
-                            xs: "12px",
-                            md: "14px",
-                            lg: "16px"
-                          },
-                          backgroundColor: "#247E45"
-                        }}
-                      >
-                        {ele.id}
-                      </Avatar>
-
-                      <p>{ele.guideline}</p>
-                    </div>
-                  );
-                })}
+          {showProgress && (
+            <div className={styles.progressPanel}>
+              <div className={styles.progressHeader}>
+                <div>
+                  <p className={styles.statusLabel}>{statusLabel}</p>
+                  <p className={styles.waitMessage}>{waitMessage}</p>
+                </div>
+                <div className={styles.progressMetrics}>
+                  <span>{speedLabel}</span>
+                  <span>{estimatedTime}</span>
+                </div>
               </div>
+              <div className={styles.progressBar}>
+                <div className={styles.progressFill} style={{ width: `${uploadState.progress}%` }} />
+                <svg className={styles.progressWave} viewBox="0 0 1440 320" preserveAspectRatio="none">
+                  <path d="M0,224L48,213.3C96,203,192,181,288,165.3C384,149,480,139,576,117.3C672,96,768,64,864,96C960,128,1056,224,1152,229.3C1248,235,1344,149,1392,106.7L1440,64V320H1392C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320H0Z" />
+                </svg>
+              </div>
+              <div className={styles.progressStats}>
+                <span>{uploadState.progress}%</span>
+                <span>{uploadState.loaded ? `${(uploadState.loaded / (1024 * 1024)).toFixed(2)} MB` : "0 MB"}</span>
+              </div>
+              <div className={styles.actionsRow}>
+                <button type="button" onClick={isPaused ? handleResume : handlePause}>
+                  {isPaused ? "Resume" : "Pause"}
+                </button>
+                <button type="button" onClick={handleCancel}>Cancel</button>
+              </div>
+            </div>
+          )}
+          <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent} />
+          <div className={styles.primaryActions}>
+            {isCompleted ? (
+              <button type="button" onClick={handleNext}>
+                Next <ArrowForwardIcon />
+              </button>
+            ) : (
+              <button type="button" onClick={handleStartUpload} disabled={isUploading}>
+                {isUploading ? "Uploading" : "Upload"}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className={styles.guidelinesPanel}>
+          <div className={styles.videoPreview}>
+            <video width="100%" controls>
+              <source src="assets/GuidelinesVideo.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <div className={styles.guidelinesBox}>
+            <h2>Guidelines to Record and Upload</h2>
+            <div className={styles.guidelinesList}>
+              {guidelines.map((item) => (
+                <div key={item.id} className={styles.guidelineItem}>
+                  <Avatar
+                    sx={{
+                      width: {
+                        xs: "32px",
+                        md: "40px",
+                        lg: "48px",
+                      },
+                      height: {
+                        xs: "32px",
+                        md: "40px",
+                        lg: "48px",
+                      },
+                      backgroundColor: "#247E45",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {item.id}
+                  </Avatar>
+                  <p>{item.guideline}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </div>
-
     </div>
   );
 }

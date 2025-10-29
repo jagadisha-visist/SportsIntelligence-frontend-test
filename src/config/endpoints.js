@@ -48,6 +48,7 @@ export const GET_ALL_PLAYERS =`${BORQS_URL}/assetmgmt/allplayers`;
 export const GET_ALL_POSTS =`${BORQS_URL}/assetmgmt/allposts`;
 export const COACH_MANUAL_FEEDBACK = `${BORQS_URL}/assetmgmt/post/{postId}/coachmanualfeedbacks`;
 export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined-report`;
+export const GET_UPLOAD_CREDENTIALS = `${BORQS_URL}/assetmgmt/user/upload-credentials`;
 
 
 // Environment-aware host inference for poc/staging/production.

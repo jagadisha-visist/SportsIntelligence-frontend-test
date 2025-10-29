@@ -44,6 +44,11 @@
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+        background: linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.18));
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255,255,255,0.28);
+        border-radius: 16px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
 
         .button_container {
 
@@ -143,6 +148,15 @@
         .progress_container {
             padding: 0 2rem 2rem;
 
+            .status_row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin: 6px 0 10px;
+                .status_label { font-weight: 600; color: #000; }
+                .status_bytes { font-size: 12px; opacity: .7; }
+            }
+
             .button_group {
                 text-align: right;
                 display: flex;
@@ -167,14 +181,23 @@
 
             }
 
-            .progress_bar {
-                background-color: rgba(0, 128, 0, 0.311);
-                border-radius: 10px;
-
-                span {
-                    background-color: $cta_color;
-                    border-radius: 10px;
-
+            .progressBar {
+                height: 10px;
+                border-radius: 999px;
+                overflow: hidden;
+                background: rgba(255,255,255,0.45);
+                position: relative;
+                .fill {
+                    width: 0%;
+                    height: 100%;
+                    background: linear-gradient(90deg, #2ab56a, #4ee08f);
+                    transition: width .6s cubic-bezier(.2,.9,.2,1);
+                    position: relative;
+                    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 20'%3E%3Cpath d='M0 12c12-8 24 8 36 0s24-8 36 0 24 8 36 0 24-8 36 0v8H0z' fill='%23000'/%3E%3C/svg%3E");
+                    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 20'%3E%3Cpath d='M0 12c12-8 24 8 36 0s24-8 36 0 24 8 36 0 24-8 36 0v8H0z' fill='%23000'/%3E%3C/svg%3E");
+                    mask-size: 200% 100%;
+                    -webkit-mask-size: 200% 100%;
+                    animation: wave 4s linear infinite;
                 }
             }
 
@@ -189,12 +212,32 @@
                     font-weight: 500;
                 }
             }
+
+            .wait_message {
+                margin-top: 6px;
+                font-size: 12px;
+                opacity: 0.8;
+                animation: fadePulse 3.5s ease-in-out infinite;
+            }
+
+            .details_panel { margin-top: 12px; padding: 10px; border: 1px solid rgba(0,0,0,0.06); border-radius: 8px; background: rgba(255,255,255,0.5); }
+            .detail_row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; }
         }
 
     }
 
     
 
+}
+
+@keyframes wave {
+  0% { mask-position: 0 0; -webkit-mask-position: 0 0; }
+  100% { mask-position: 200% 0; -webkit-mask-position: 200% 0; }
+}
+
+@keyframes fadePulse {
+  0%, 100% { opacity: .7; }
+  50% { opacity: 1; }
 }
 
 // Remove the filename input container styles as they're no longer needed

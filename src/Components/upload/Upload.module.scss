@@ -1,1282 +1,535 @@
-// @import "../../assets/variables.scss";
 @import "../../SCSS/variables";
 
-.container_upload_section {
-    max-width: 90%;
-    margin: auto;
+.uploadWrapper {
+  position: relative;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(24, 38, 55, 0.72), rgba(17, 24, 39, 0.88));
+  backdrop-filter: blur(18px);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.36);
+  color: #f3f7fb;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -40% -50%;
+    background: radial-gradient(circle at center, rgba(94, 208, 137, 0.35), transparent 55%);
+    opacity: 0.6;
+    z-index: 0;
+    animation: ambientGlow 16s ease-in-out infinite;
+  }
 }
 
-.uploadSection {
-    h1 {
-        color: #000;
-        padding-top: 1rem;
-        padding-bottom: 0.8rem;
-        width: 55%;
-        text-align: center;
-        font-size: 36px;
-        font-weight: 700;
-    }
-
-    .Upload {
-        display: flex;
-        justify-content: space-evenly;
-        column-gap: 30px;
-        margin-bottom: 2rem;
-
-        .drag_over {
-            border-color: $cta_color;
-            background-color: rgba(0, 197, 79, 0.1);
-        }
-
-        .left_container {
-            width: 55%;
-            box-sizing: border-box;
-            background-color: $background_color;
-            border: 2px solid $cta_color;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            border-radius: 20px;
-            box-shadow: 3px 6px 12px 4px hsla(0, 0%, 0%, 0.3);
-
-            .button_container {
-
-                button {
-                    width: 100%;
-                    color: white;
-                    font-size: 18px;
-                    font-weight: 500;
-                    background-color: $cta_color;
-                    border-radius: 0px 0px 18px 18px;
-                    padding: 1rem;
-                    text-transform: uppercase;
-                    border: none;
-                }
-            }
-
-            .browse_container {
-                display: flex;
-                flex-direction: column;
-                justify-content: center;
-                align-items: center;
-                height: 100%;
-
-                svg {
-                    color: $cta_color;
-                    width: 65px;
-                    height: 80px;
-                }
-
-                .custom_icon {
-                    color: $cta_color;
-                    font-size: 50px;
-                }
-
-                h2 {
-                    margin-top: 1rem;
-                    color: $cta_color;
-                    font-weight: $h2_font_weight;
-                    font-size: 48pts;
-                }
-
-                .browseFile {
-                    font-size: 20px;
-                    color: black;
-                    font-weight: 700;
-                    margin-top: 2rem;
-
-                    label {
-                        color: $cta_color;
-                        cursor: pointer;
-                        text-decoration: underline;
-                    }
-                }
-
-                .fileSupportedType {
-                    font-size: 12px;
-                    opacity: 0.5;
-                    color: 000000;
-                    font-weight: 500;
-                    margin: 0px;
-                }
-
-                .success_message {
-                    font-size: 12px;
-                    color: $cta_color;
-                    font-weight: 500;
-                    text-align: center;
-                    margin-bottom: 1rem;
-
-                }
-
-                .error_message {
-                    font-size: 12px;
-                    color: red;
-                    text-align: center;
-                    margin-bottom: 1rem;
-                }
-            }
-
-            .filename {
-                // padding-left: 3rem;
-                font-size: 16px;
-                font-weight: 600;
-                text-align: center;
-            }
-
-            .progress_container {
-                padding: 0 2rem 2rem;
-
-                .button_group {
-                    text-align: right;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-
-                    >p {
-                        font-weight: 600;
-                        size: 20px;
-                        color: #000000;
-                    }
-
-                    button {
-                        padding: 0;
-                        display: inline-block;
-                        background-color: transparent;
-                        padding: 0 0.5rem;
-                        color: #000;
-                        border: none;
-                        opacity: 0.8;
-                    }
-
-                }
-
-                .progress_bar {
-                    background-color: rgba(0, 128, 0, 0.311);
-                    border-radius: 10px;
-
-                    span {
-                        background-color: $cta_color;
-                        border-radius: 10px;
-
-                    }
-                }
-
-                .progress_info {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-
-                    p {
-                        margin: 0.5rem 0;
-                        font-size: 12px;
-                        font-weight: 500;
-                    }
-                }
-            }
-
-        }
-
-        .right_container {
-            width: 45%;
-            background-color: $background_color;
-            border-radius: 20px;
-            border: 2px solid $cta_color;
-            box-shadow: 3px 6px 12px 4px hsla(0, 0%, 0%, 0.3);
-
-            .video_box {
-                width: 100%;
-                max-height: 347px;
-                border-radius: 20px 20px 0px 0px;
-                background-color: $cta_color;
-
-                video {
-                    padding: 0px;
-                    margin: 0px;
-                    min-width: 100%;
-                    border-radius: 18px 18px 0px 0px;
-                    height: 250px;
-                    width: 100%;
-                    object-fit: fill;
-                }
-            }
-
-            .guidelines_box {
-                h2 {
-                    padding: 0px;
-                    margin: 0px;
-                    padding: 6px;
-                    text-align: center;
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: white;
-                    background-color: $cta_color;
-                }
-
-                .guidelines_wrp {
-                    padding-top: 1rem;
-                    display: flex;
-                    flex-direction: column;
-                    row-gap: 2px;
-
-                    .guidelines_list {
-                        white-space: pre-line;
-                        display: flex;
-                        column-gap: 10px;
-                        row-gap: 2px;
-                        padding: 0px 30px;
-
-                        p {
-                            font-size: 18px;
-                            text-align: left;
-                            font-weight: 500;
-                            line-height: 21px;
-                            color: #000000;
-                            text-align: justify;
-                        }
-                    }
-                }
-
-            }
-        }
-    }
+@keyframes ambientGlow {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(7deg) scale(1.08);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
 }
 
-@media screen and (max-width: 1399px) {
-    .uploadSection {
-        h1 {
-            padding-top: 0.5rem;
-            padding-bottom: 0.2rem;
-            font-size: 28px;
-        }
+.headerRow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 3vw, 24px);
+  margin-bottom: clamp(12px, 3vw, 20px);
 
-        .Upload {
-            gap: 2rem;
+  h1 {
+    margin: 0;
+    font-size: clamp(22px, 3vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
 
-            .drag_over {
-                background-color: rgba(0, 197, 79, 0.1);
-            }
+  .subheading {
+    margin: 4px 0 0;
+    font-size: clamp(12px, 2vw, 14px);
+    color: rgba(243, 247, 251, 0.68);
+  }
 
-            .left_container {
-                box-shadow: 3px 6px 12px 4px hsla(0, 0%, 0%, 0.3);
+    .libraryButton {
+    border: none;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0b1a13;
+    background: linear-gradient(120deg, #5ed089, #4cbb78);
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    white-space: nowrap;
 
-                .button_container {
-                    button {
-                        width: 100%;
-                        font-size: 24px;
-                        padding: 0.5rem;
-                    }
-                }
-
-                .browse_container {
-                    padding: 36px;
-
-                    svg {
-                        color: $cta_color;
-                        width: 55px;
-                        height: 70px;
-                    }
-
-                    .custom_icon {
-                        font-size: 42px;
-                    }
-
-                    h2 {
-                        margin-top: 1.2rem;
-                        font-size: 32px;
-                    }
-
-                    .browseFile {
-                        font-size: 18px;
-                        margin-top: 1rem;
-                    }
-
-                    .fileSupportedType {
-                        font-size: 12px;
-                        margin: 0px;
-                    }
-
-                    .success_message {
-                        font-size: 13px;
-                        margin-bottom: 0.5rem;
-
-                    }
-
-                    .error_message {
-                        font-size: 13px;
-                        margin-bottom: 0.5rem;
-                    }
-                }
-
-                .filename {
-                    font-size: 18px;
-                }
-
-                .progress_container {
-                    padding: 0 0.5rem 0rem;
-
-                    .button_group {
-
-                        >p {
-                            size: 22px;
-                        }
-
-                        button {
-                            padding: 0;
-                            padding: 0 0.6rem;
-                        }
-
-                    }
-
-                    .progress_bar {
-                        border-radius: 10px;
-
-                        span {
-                            border-radius: 10px;
-
-                        }
-                    }
-
-                    .progress_info {
-                        p {
-                            margin: 0.2rem 0;
-                            font-size: 14px;
-                        }
-                    }
-                }
-
-            }
-
-            .right_container {
-                box-shadow: 3px 6px 12px 4px hsla(0, 0%, 0%, 0.3);
-
-                .video_box {
-                    max-height: auto;
-                    border-radius: 20px 20px 0px 0px;
-
-                    video {
-                        border-radius: 18px 18px 0px 0px;
-                        height: 230px;
-                        width: 100%;
-                        object-fit: fill;
-                    }
-                }
-
-                .guidelines_box {
-                    h2 {
-                        padding: 0px;
-                        margin: 0px;
-                        padding: 5px;
-                        font-size: 18px;
-                    }
-
-                    .guidelines_wrp {
-                        padding-top: 0.6rem;
-                        row-gap: 2px;
-
-                        .guidelines_list {
-                            column-gap: 8px;
-                            row-gap: 2px;
-                            padding: 0px 18px;
-
-                            p {
-                                font-size: 14.5px;
-                                line-height: 20px;
-                                margin-bottom: 0.5rem;
-                            }
-                        }
-                    }
-
-                }
-            }
-        }
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(94, 208, 137, 0.4);
     }
+
+    &:focus-visible {
+      outline: 3px solid rgba(94, 208, 137, 0.6);
+      outline-offset: 3px;
+    }
+  }
 }
 
+.body {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+  gap: clamp(12px, 3vw, 24px);
 
-@media screen and (max-width: 1199px) {
-    .uploadSection {
-        h1 {
-            padding-top: 0.8rem;
-            padding-bottom: 0.5rem;
-            font-size: 26px;
-        }
-
-        .Upload {
-            gap: 1rem;
-
-            .left_container {
-                min-height: auto;
-
-                .button_container {
-                    button {
-                        font-size: 20px;
-                        padding: 0.6rem;
-                    }
-                }
-
-                .browse_container {
-                    padding: 30px;
-
-                    svg {
-                        color: $cta_color;
-                        width: 50px;
-                        height: 70px;
-                    }
-
-
-                    h2 {
-                        margin-top: 1rem;
-                        font-size: 28px;
-                    }
-
-                    .browseFile {
-                        font-size: 14px;
-                        margin-top: 2rem;
-                    }
-
-                    .fileSupportedType {
-                        font-size: 12px;
-                        margin: 0px;
-                    }
-
-                    .success_message {
-                        font-size: 12px;
-                        margin-bottom: 1rem;
-
-                    }
-
-                    .error_message {
-                        font-size: 12px;
-                        margin-bottom: 1rem;
-                    }
-                }
-
-                .filename {
-                    font-size: 14px;
-                }
-
-                .progress_container {
-                    padding: 0 2rem 2rem;
-
-                    .button_group {
-
-                        >p {
-                            font-size: 14px;
-                        }
-
-                        button {
-                            padding: 0;
-                            padding: 0 0.5rem;
-                        }
-
-                    }
-
-                    .progress_bar {
-                        border-radius: 10px;
-
-                        span {
-                            border-radius: 10px;
-
-                        }
-                    }
-
-                    .progress_info {
-                        p {
-                            margin: 0.5rem 0;
-                            font-size: 12px;
-                        }
-                    }
-                }
-
-            }
-
-            .right_container {
-
-                .video_box {
-                    max-height: 350px;
-
-                    video {
-                        border-radius: 18px 18px 0px 0px;
-                        height: 210px;
-                        width: 100%;
-                        object-fit: fill;
-                    }
-                }
-
-                .guidelines_box {
-                    h2 {
-                        padding: 0px;
-                        margin: 0px;
-                        padding: 5px;
-                        font-size: 16px;
-                    }
-
-                    .guidelines_wrp {
-                        padding-top: 0.4rem;
-                        row-gap: 2px;
-
-                        .guidelines_list {
-                            column-gap: 6px;
-                            row-gap: 2px;
-                            padding: 0px 15px;
-
-                            p {
-                                font-size: 14px;
-                                line-height: 19px;
-                            }
-                        }
-                    }
-
-                }
-            }
-        }
-    }
+  @media screen and (max-width: 1024px) {
+    grid-template-columns: 1fr;
+  }
 }
 
-@media screen and (max-width: 991px) {
-    .uploadSection {
-        h1 {
-            font-size: 28px;
-        }
-
-        .Upload {
-
-            .left_container {
-                min-height: auto;
-
-                .button_container {
-                    button {
-                        font-size: 22px;
-                        padding: 1rem;
-                    }
-                }
-
-                .browse_container {
-                    padding: 30px;
-
-                    svg {
-                        color: $cta_color;
-                        width: 50px;
-                        height: 70px;
-                    }
+.dropzone {
+  position: relative;
+  border-radius: 22px;
+  padding: clamp(16px, 4vw, 28px);
+  background: linear-gradient(155deg, rgba(18, 30, 43, 0.95), rgba(13, 22, 33, 0.84));
+  border: 1px solid rgba(94, 208, 137, 0.12);
+  overflow: hidden;
+  transition: box-shadow 0.35s ease, transform 0.2s ease;
+  min-height: clamp(200px, 30vw, 320px);
+ 
 
 
-                    h2 {
-                        margin-top: 1rem;
-                        font-size: 30px;
-                    }
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -20% -30%;
+    background: radial-gradient(circle at center, rgba(94, 208, 137, 0.18), transparent 55%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    z-index: 0;
+  }
 
-                    .browseFile {
-                        font-size: 16px;
-                        margin-top: 2rem;
-                    }
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 26px 48px rgba(0, 0, 0, 0.35);
+  }
 
-                    .fileSupportedType {
-                        font-size: 12px;
-                        margin: 0px;
-                    }
+  &.dragOver::before {
+    opacity: 1;
+  }
 
-                    .success_message {
-                        font-size: 12px;
-                        margin-bottom: 1rem;
-
-                    }
-
-                    .error_message {
-                        font-size: 11px;
-                        margin-bottom: 1rem;
-                    }
-                }
-
-                .filename {
-                    font-size: 12px;
-                }
-
-                .progress_container {
-                    padding: 0 2rem 2rem;
-
-                    .button_group {
-
-                        >p {
-                            font-size: 12px;
-                        }
-
-                        button {
-                            padding: 0;
-                            padding: 0 0.5rem;
-                        }
-
-                    }
-
-                    .progress_bar {
-                        border-radius: 10px;
-
-                        span {
-                            border-radius: 10px;
-
-                        }
-                    }
-
-                    .progress_info {
-                        p {
-                            margin: 0.5rem 0;
-                            font-size: 12px;
-                        }
-                    }
-                }
-
-            }
-
-            .right_container {
-
-                .video_box {
-
-
-                    video {
-                        border-radius: 18px 18px 0px 0px;
-                        height: 210px;
-                        width: 100%;
-                        object-fit: fill;
-                    }
-                }
-
-                .guidelines_box {
-                    h2 {
-                        font-size: 16px;
-                    }
-
-                    .guidelines_wrp {
-
-                        .guidelines_list {
-                            column-gap: 9px;
-                            row-gap: 2px;
-                            padding: 0px 20px;
-
-                            p {
-                                font-size: 13px;
-                                line-height: 21px;
-                            }
-                        }
-                    }
-
-                }
-            }
-        }
-    }
+  input[type="file"] {
+    display: none;
+  }
 }
 
-@media screen and (max-width: 991px)and (min-height:800px) {
-    .uploadSection {
-        padding-top: 2rem;
-
-        h1 {
-            font-size: 28px;
-        }
-
-        .Upload {
-            .left_container {
-                min-height: auto;
-
-                .button_container {
-                    button {
-                        font-size: 22px;
-                        padding: 1rem;
-                    }
-                }
-
-                .browse_container {
-                    padding: 30px;
-
-                    svg {
-                        color: $cta_color;
-                        width: 50px;
-                        height: 70px;
-                    }
-
-
-                    h2 {
-                        margin-top: 1rem;
-                        font-size: 30px;
-                    }
-
-                    .browseFile {
-                        font-size: 16px;
-                        margin-top: 2rem;
-                    }
-
-                    .fileSupportedType {
-                        font-size: 12px;
-                        margin: 0px;
-                    }
-
-                    .success_message {
-                        font-size: 12px;
-                        margin-bottom: 1rem;
-
-                    }
-
-                    .error_message {
-                        font-size: 11px;
-                        margin-bottom: 1rem;
-                    }
-                }
-
-                .filename {
-                    font-size: 12px;
-                }
-
-                .progress_container {
-                    padding: 0 2rem 2rem;
-
-                    .button_group {
-
-                        >p {
-                            font-size: 12px;
-                        }
-
-                        button {
-                            padding: 0;
-                            padding: 0 0.5rem;
-                        }
-
-                    }
-
-                    .progress_bar {
-                        border-radius: 10px;
-
-                        span {
-                            border-radius: 10px;
-
-                        }
-                    }
-
-                    .progress_info {
-                        p {
-                            margin: 0.5rem 0;
-                            font-size: 12px;
-                        }
-                    }
-                }
-
-            }
-
-            .right_container {
-
-                .video_box {
-
-
-                    video {
-                        border-radius: 18px 18px 0px 0px;
-                        height: 210px;
-                        width: 100%;
-                        object-fit: fill;
-                    }
-                }
-
-                .guidelines_box {
-                    h2 {
-                        font-size: 16px;
-                    }
-
-                    .guidelines_wrp {
-
-                        .guidelines_list {
-                            column-gap: 9px;
-                            row-gap: 2px;
-                            padding: 0px 20px;
-
-                            p {
-                                font-size: 13px;
-                                line-height: 21px;
-                            }
-                        }
-                    }
-
-                }
-            }
-        }
-    }
+.dropzoneContent {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: clamp(12px, 3vw, 20px);
+  justify-items: center;
+  align-content: start;
 }
 
-@media screen and (max-width: 767px) {
-    .uploadSection {
-        width: 90%;
-        max-width: 480px;
-        margin: auto;
+.browsePrompt {
+  text-align: center;
+  display: grid;
+  gap: 6px;
 
-        h1 {
-            padding-top: 3rem;
-            padding-bottom: 1rem;
-            text-align: center;
-            font-size: 28px;
-            width: 100%;
-        }
+  h2 {
+    margin: 0;
+    font-size: clamp(16px, 2.5vw, 24px);
+    font-weight: 600;
+  }
 
-        .Upload {
-            display: flex;
-            flex-direction: column-reverse;
-            align-items: center;
-            gap: 2.2rem;
+  .supported {
+    margin: 0;
+    font-size: 11px;
+    color: rgba(243, 247, 251, 0.6);
+    text-transform: uppercase;
+    letter-spacing: 0.22em;
+  }
 
-            .left_container {
-                width: 100%;
-                min-height: 420px;
+  .browseCopy {
+    margin-bottom: 10px;
+    font-size: 13px;
+    color: rgba(243, 247, 251, 0.82);
 
-                .button_container {
-                    button {
+    label {
+      margin: 0 8px;
+      color: #5ed089;
+      text-decoration: underline;
+      cursor: pointer;
+      transition: color 0.2s ease;
 
-                        font-size: 18px;
-
-                    }
-                }
-
-                .browse_container {
-                    min-height: 100%;
-                    padding: 26px;
-
-                    h2 {
-
-                        font-size: 28px;
-                        text-align: center;
-                    }
-
-                    .browseFile {
-                        font-size: 16px;
-                    }
-
-                    .fileSupportedType {
-                        font-size: 11px;
-                    }
-
-                    .success_message {
-                        font-size: 12px;
-                    }
-
-                    .error_message {
-                        font-size: 12px;
-                    }
-                }
-
-                .filename {
-                    font-size: 12px;
-                }
-
-                .progress_container {
-                    padding: 0 2.2rem 2.2rem;
-
-                    .button_group {
-                        text-align: right;
-                        display: flex;
-                        align-items: center;
-                        justify-content: space-between;
-
-                        >p {
-                            font-weight: 600;
-                            size: 22px;
-                            color: #000000;
-                        }
-
-                        button {
-                            padding: 0;
-                            display: inline-block;
-                            background-color: transparent;
-                            padding: 0 0.6rem;
-                            color: #000;
-                            border: none;
-                            opacity: 0.8;
-                        }
-
-                    }
-
-                    .progress_bar {
-                        background-color: rgba(0, 128, 0, 0.311);
-                        border-radius: 10px;
-
-                        span {
-                            background-color: $cta_color;
-                            border-radius: 10px;
-
-                        }
-                    }
-
-                    .progress_info {
-                        display: flex;
-                        align-items: center;
-                        justify-content: space-between;
-
-                        p {
-                            margin: 0.6rem 0;
-                            font-size: 14px;
-                            font-weight: 500;
-                        }
-                    }
-                }
-
-            }
-
-            .right_container {
-                width: 100%;
-                min-height: 480px;
-
-                .video_box {
-                    video {
-                        border-radius: 18px 18px 0px 0px;
-                        height: 210px;
-                        width: 100%;
-                        object-fit: fill;
-                    }
-                }
-
-                .guidelines_box {
-
-
-                    h2 {
-                        padding: 0px;
-                        margin: 0px;
-                        padding: 12px;
-                        text-align: center;
-                        font-size: 16px;
-
-                    }
-
-                    .guidelines_wrp {
-                        padding-top: 1.2rem;
-                        row-gap: 2px;
-
-                        .guidelines_list {
-                            padding: 0px 22px;
-
-                            p {
-                                font-size: 14px;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+      &:hover {
+        color: #8be8a8;
+      }
     }
+  }
 }
 
-@media screen and (max-width: 575px) {
-    .uploadSection {
-        h1 {
+.fileMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  align-items: baseline;
+  font-size: 13px;
 
-            padding-top: 3rem;
-            padding-bottom: 0.8rem;
-            text-align: center;
-            font-size: 24px;
-            width: 100%;
+  .fileName {
+    font-weight: 600;
+  }
 
-        }
-
-        .Upload {
-            flex-direction: column-reverse;
-            gap: 2rem;
-            max-width: 100%;
-            margin: auto;
-
-            .left_container {
-                width: 100%;
-                min-height: auto;
-                margin-bottom: 2rem;
-
-
-                .browse_container {
-                    min-height: 100%;
-                    padding: 30px;
-
-                    h2 {
-                        margin-top: 1rem;
-                        font-size: 22px;
-                        text-align: center;
-                    }
-
-                    .browseFile {
-                        font-size: 18px;
-                        margin-top: 1.2rem;
-                        text-align: center;
-                    }
-
-                    .fileSupportedType {
-                        font-size: 12px;
-                        margin: 0px;
-                    }
-
-                    .success_message {
-                        font-size: 12px;
-                        text-align: center;
-                        margin-bottom: 1rem;
-
-                    }
-
-                    .error_message {
-                        font-size: 12px;
-                        text-align: center;
-                        margin-bottom: 1rem;
-                    }
-                }
-
-                .filename {
-                    font-size: 14px;
-                }
-
-                .progress_container {
-                    padding: 0 2rem 2rem;
-
-                    .button_group {
-                        text-align: right;
-                        display: flex;
-                        align-items: center;
-                        justify-content: space-between;
-
-                        >p {
-
-                            size: 20px;
-                        }
-
-                        button {
-                            padding: 0;
-                            display: inline-block;
-                            background-color: transparent;
-                            padding: 0 0.5rem;
-                            border: none;
-                            opacity: 0.8;
-                        }
-
-                    }
-
-                    .progress_bar {
-                        border-radius: 10px;
-
-                        span {
-                            border-radius: 10px;
-
-                        }
-                    }
-
-                    .progress_info {
-
-
-                        p {
-                            margin: 0.5rem 0;
-                        }
-                    }
-                }
-
-            }
-
-            .right_container {
-                width: 100%;
-                background-color: $background_color;
-                border-radius: 20px;
-                border: 2px solid $cta_color;
-                box-shadow: 3px 6px 12px 4px hsla(0, 0%, 0%, 0.3);
-
-                .video_box {
-                    video {
-                        border-radius: 18px 18px 0px 0px;
-                        height: 210px;
-                        width: 100%;
-                        object-fit: fill;
-                    }
-                }
-
-                .guidelines_box {
-                    h2 {
-                        padding: 0px;
-                        margin: 0px;
-                        padding: 10px;
-                        text-align: center;
-                        font-size: 16px;
-                    }
-
-                    .guidelines_wrp {
-                        padding-top: 0.5rem;
-                        row-gap: 2px;
-
-                        .guidelines_list {
-                            column-gap: 8px;
-                            row-gap: 2px;
-                            padding: 0px 10px;
-
-                            p {
-                                font-size: 14px;
-                                text-align: left;
-                                font-weight: 500;
-                                line-height: 21px;
-                                color: #000000;
-                            }
-                        }
-                    }
-
-                }
-            }
-        }
-    }
+  .fileSize {
+    color: rgba(243, 247, 251, 0.7);
+  }
 }
 
-@media screen and (max-width: 400px) {
-    .uploadSection {
-        h1 {
+.resumePrompt {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(94, 208, 137, 0.16), rgba(94, 208, 137, 0.04));
+  border: 1px solid rgba(94, 208, 137, 0.22);
 
-            padding-top: 2rem;
-            padding-bottom: 0.2rem;
-            text-align: center;
-            font-size: 20px;
-            width: 100%;
+  .resumeActions {
+    display: flex;
+    gap: 10px;
 
-        }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.18s ease;
 
-        .Upload {
-            flex-direction: column-reverse;
-            gap: 2rem;
-            max-width: 100%;
-            margin: auto;
+      &:first-child {
+        background: linear-gradient(120deg, #5ed089, #4cbb78);
+        color: #0b1a13;
+      }
 
-            .left_container {
-                width: 100%;
-                min-height: auto;
-                margin-bottom: 2rem;
+      &:last-child {
+        background: transparent;
+        border: 1px solid rgba(94, 208, 137, 0.45);
+        color: #5ed089;
+      }
 
+      &:hover {
+        transform: translateY(-2px);
+      }
 
-                .browse_container {
-                    min-height: 100%;
-                    padding: 30px;
-
-                    h2 {
-                        margin-top: 1rem;
-                        font-size: 18px;
-                        text-align: center;
-                    }
-
-                    .browseFile {
-                        font-size: 14px;
-                        margin-top: 1.2rem;
-                        text-align: center;
-                    }
-
-                    .fileSupportedType {
-                        font-size: 11px;
-                        margin: 0px;
-                    }
-
-                    .success_message {
-                        font-size: 11px;
-                        text-align: center;
-                        margin-bottom: 1rem;
-
-                    }
-
-                    .error_message {
-                        font-size: 11px;
-                        text-align: center;
-                        margin-bottom: 1rem;
-                    }
-                }
-
-                .filename {
-                    font-size: 12px;
-                }
-
-                .progress_container {
-                    padding: 0 2rem 2rem;
-
-                    .button_group {
-                        text-align: right;
-                        display: flex;
-                        align-items: center;
-                        justify-content: space-between;
-
-                        >p {
-
-                            size: 16px;
-                        }
-
-                        >div {
-                            button {
-                                padding: 0;
-                                display: inline-block;
-                                background-color: transparent;
-                                padding: 0 0.2rem;
-                                border: none;
-                                opacity: 0.8;
-                                font-size: 10px;
-                            }
-                        }
-
-
-
-                    }
-
-                    .progress_bar {
-                        border-radius: 10px;
-
-                        span {
-                            border-radius: 10px;
-
-                        }
-                    }
-
-                    .progress_info {
-
-
-                        p {
-                            margin: 0.5rem 0;
-                        }
-                    }
-                }
-
-            }
-
-            .right_container {
-                width: 100%;
-                background-color: $background_color;
-                border-radius: 20px;
-                border: 2px solid $cta_color;
-                box-shadow: 3px 6px 12px 4px hsla(0, 0%, 0%, 0.3);
-
-                .video_box {
-
-
-                    video {
-                        border-radius: 18px 18px 0px 0px;
-                        height: 200px;
-                        width: 100%;
-                        object-fit: fill;
-                    }
-                }
-
-                .guidelines_box {
-                    h2 {
-                        padding: 0px;
-                        margin: 0px;
-                        padding: 10px;
-                        text-align: center;
-                        font-size: 14px;
-                    }
-
-                    .guidelines_wrp {
-                        padding-top: 0.5rem;
-                        row-gap: 2px;
-
-                        .guidelines_list {
-                            column-gap: 8px;
-                            row-gap: 2px;
-                            padding: 0px 10px;
-
-                            p {
-                                font-size: 12px;
-                                text-align: left;
-                                font-weight: 500;
-                                line-height: 20px;
-                                color: #000000;
-                            }
-                        }
-                    }
-
-                }
-            }
-        }
+      &:focus-visible {
+        outline: 3px solid rgba(94, 208, 137, 0.6);
+        outline-offset: 2px;
+      }
     }
+  }
+}
+
+.progressPanel {
+  position: relative;
+  margin-top: clamp(12px, 3vw, 20px);
+  padding: clamp(12px, 3vw, 20px);
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(16, 25, 37, 0.78), rgba(16, 25, 37, 0.38));
+  border: 1px solid rgba(94, 208, 137, 0.12);
+  display: grid;
+  gap: 12px;
+}
+
+.progressHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+
+  .statusLabel {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .waitMessage {
+    margin: 2px 0 0;
+    color: rgba(243, 247, 251, 0.65);
+    font-size: 12px;
+    min-height: 16px;
+    transition: opacity 0.4s ease;
+  }
+
+  .progressMetrics {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 12px;
+    color: rgba(243, 247, 251, 0.7);
+  }
+}
+
+.progressBar {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  background: linear-gradient(90deg, rgba(94, 208, 137, 0.12), rgba(94, 208, 137, 0.32));
+  transition: width 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.progressWave {
+  position: absolute;
+  inset: -50% 0 0;
+  width: 100%;
+  height: 180%;
+  fill: rgba(94, 208, 137, 0.35);
+  animation: waveMotion 8s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes waveMotion {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.progressStats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: rgba(243, 247, 251, 0.7);
+}
+
+.actionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    flex: 1;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+
+    &:nth-child(1) {
+      background: linear-gradient(120deg, #5ed089, #4cbb78);
+      color: #0b1a13;
+    }
+
+    &:nth-child(2) {
+      background: rgba(245, 79, 88, 0.16);
+      color: #ffb4b8;
+      border: 1px solid rgba(245, 79, 88, 0.25);
+    }
+
+    &:nth-child(3) {
+      background: transparent;
+      border: 1px solid rgba(94, 208, 137, 0.28);
+      color: #5ed089;
+    }
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 26px rgba(0, 0, 0, 0.25);
+    }
+
+    &:focus-visible {
+      outline: 3px solid rgba(255, 255, 255, 0.4);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.detailsTable {
+  border-radius: 16px;
+  border: 1px solid rgba(94, 208, 137, 0.12);
+  background: rgba(10, 18, 27, 0.65);
+  overflow: hidden;
+}
+
+.detailsHeader,
+.partRow {
+  display: grid;
+  grid-template-columns: 0.6fr 1.2fr 0.8fr;
+  padding: 10px 16px;
+  font-size: 13px;
+}
+
+.detailsHeader {
+  background: rgba(94, 208, 137, 0.18);
+  color: #0b1a13;
+  font-weight: 600;
+}
+
+.partRow:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.primaryActions {
+  margin-top: clamp(12px, 3vw, 20px);
+  position: relative;
+  z-index: 5;
+
+  button {
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 16px;
+    font-size: 14px;
+    text-transform: uppercase;
+    font-weight: 700;
+    background: linear-gradient(120deg, #5ed089, #4cbb78);
+    color: #0b1a13;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    pointer-events: auto;
+    z-index: 10;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 40px rgba(94, 208, 137, 0.35);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+      transform: none;
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: 3px solid rgba(94, 208, 137, 0.5);
+      outline-offset: 3px;
+    }
+  }
+}
+
+.guidelinesPanel {
+  display: grid;
+  gap: 12px;
+  overflow-y: auto;
+  max-height: calc(100vh - 300px);
+}
+
+.videoPreview {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.35);
+  max-height: 200px;
+  flex: 1;
+
+  video {
+    width: 100%;
+    height: 200px;
+    display: block;
+    border-radius: 20px;
+    object-fit: cover;
+  }
+}
+
+.guidelinesBox {
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(15, 22, 33, 0.9), rgba(10, 16, 24, 0.75));
+  border: 1px solid rgba(94, 208, 137, 0.14);
+  padding: clamp(8px, 1.5vw, 12px);
+  display: grid;
+  gap: 6px;
+  max-height: 340px;
+  overflow-y: auto;
+
+  h2 {
+    margin: 0;
+    font-size: clamp(12px, 1.8vw, 14px);
+    font-weight: 600;
+    text-align: center;
+  }
+}
+
+.guidelinesList {
+  display: grid;
+  gap: 8px;
+
+  .guidelineItem {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    align-items: start;
+
+    p {
+      margin: 0;
+      font-size: 11px;
+      color: rgba(243, 247, 251, 0.78);
+      line-height: 1.3;
+      white-space: pre-line;
+    }
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .headerRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .actionsRow button {
+    flex: unset;
+    width: 100%;
+  }
+
+  .progressHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .progressMetrics {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .detailsHeader,
+  .partRow {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media screen and (max-width: 576px) {
+  .dropzone {
+    padding: 24px;
+  }
+
+  .primaryActions button {
+    font-size: 15px;
+  }
+
+  .guidelinesBox {
+    padding: 20px;
+  }
 }
