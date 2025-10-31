@@ -33,7 +33,7 @@ function UploadVideoModelComponent() {
         </IconButton>
       </DialogTitle>
       <DialogContent sx={{ p: 2 }}>
-        <Upload />
+        <Upload onUploadComplete={handleClose} />
       </DialogContent>
     </Dialog>
   );

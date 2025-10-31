@@ -31,13 +31,14 @@ export const videoSlice = createSlice({
             state.video.isError = false;
         },
         success_GetVideo: (state, action) => {
-           
-            let { payload } = action;
+            const { payload } = action;
+            const searchResults = Array.isArray(payload?.searchResults) ? payload.searchResults : [];
+            const totalNumberOfRecords = typeof payload?.totalNumberOfRecords === 'number' ? payload.totalNumberOfRecords : searchResults.length;
             state.video.isStarted = false;
             state.video.isError = false;
             state.video.error = '';
-            state.video.data = payload.searchResults;
-            state.video.totalNumberOfRecords = payload.totalNumberOfRecords;
+            state.video.data = searchResults;
+            state.video.totalNumberOfRecords = totalNumberOfRecords;
         },
         error_GetVideo: (state, action) => {
             let { payload } = action;

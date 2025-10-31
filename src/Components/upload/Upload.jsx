@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./Upload.module.scss";
-import { Avatar } from "@mui/material";
+import { Avatar, Dialog, DialogContent } from "@mui/material";
 import { useDispatch } from "react-redux";
 import { setIsLoginDialog } from "../../redux/reducers/loginSlice";
 import { setAlertMessage, setAlertType } from "../../redux/reducers/alertSlice";
 import { useNavigate } from "react-router-dom";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import VideoTagsSelectContainer from "../Tags/VideoTagsSelectContainer/VideoTagsSelectContainer";
 import ReactGA from "react-ga4";
 import S3UploadService from "../../services/s3Upload.service";
@@ -54,6 +53,7 @@ const initialUploadState = {
 export default function Upload({
   folderPath = "test-uploads",
   apiBaseUrl = process.env.REACT_APP_API_BASE_URL || "http://34.93.109.11:9004",
+  onUploadComplete = null,
 }) {
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -69,6 +69,8 @@ export default function Upload({
   const [uploadState, setUploadState] = useState(initialUploadState);
   const [isUploading, setIsUploading] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
+  const [showCompletionDialog, setShowCompletionDialog] = useState(false);
+  const [uploadedVideoData, setUploadedVideoData] = useState(null);
 
   useEffect(() => {
     if (!uploadServiceRef.current) {
@@ -304,8 +306,18 @@ export default function Upload({
         error: null,
       });
 
-      dispatch(setAlertType("success"));
-      dispatch(setAlertMessage("Video uploaded successfully"));
+      setUploadedVideoData({
+        key: result.key,
+        location: result.location,
+        bucket: result.bucket,
+        etag: result.etag,
+        s3Config: result.s3Config,
+        fileName: selectedFile.name,
+        fileSize: selectedFile.size,
+        tags: selectedTagListInParent,
+      });
+
+      setShowCompletionDialog(true);
       setIsUploading(false);
     } catch (error) {
       console.error("Upload error:", error);
@@ -321,8 +333,9 @@ export default function Upload({
   }, [selectedFile, jwtToken, dispatch, folderPath]);
 
   const handlePause = useCallback(() => {
-    if (currentUploadRef.current && currentUploadRef.current.upload) {
-      currentUploadRef.current.upload.abort();
+    const uploadService = uploadServiceRef.current;
+    if (uploadService) {
+      uploadService.pause();
       setIsPaused(true);
       setUploadState((prev) => ({
         ...prev,
@@ -335,17 +348,25 @@ export default function Upload({
   }, []);
 
   const handleResume = useCallback(() => {
-    if (!isPaused || !selectedFile) return;
-    setIsPaused(false);
-    handleStartUpload();
-    try {
-      ReactGA.event({ category: "Upload", action: "resume" });
-    } catch {}
-  }, [isPaused, selectedFile, handleStartUpload]);
+    if (!isPaused) return;
+    const uploadService = uploadServiceRef.current;
+    if (uploadService) {
+      uploadService.resume();
+      setIsPaused(false);
+      setUploadState((prev) => ({
+        ...prev,
+        status: "uploading",
+      }));
+      try {
+        ReactGA.event({ category: "Upload", action: "resume" });
+      } catch {}
+    }
+  }, [isPaused]);
 
   const handleCancel = useCallback(() => {
-    if (currentUploadRef.current && currentUploadRef.current.upload) {
-      currentUploadRef.current.upload.abort();
+    const uploadService = uploadServiceRef.current;
+    if (uploadService) {
+      uploadService.cancel();
     }
     setSelectedFile(null);
     setUploadState(initialUploadState);
@@ -356,18 +377,88 @@ export default function Upload({
     } catch {}
   }, []);
 
-  const handleNext = useCallback(() => {
+  const handleCloseDialog = useCallback(() => {
+    setShowCompletionDialog(false);
+    navigate("/game-posts/game-videos", { state: { newVideoData: uploadedVideoData } });
     try {
-      ReactGA.event({ category: "Upload", action: "next_click" });
+      ReactGA.event({ category: "Upload", action: "completion_confirmed" });
     } catch {}
-    navigate("/game-posts/game-videos");
-  }, [navigate]);
+  }, [navigate, uploadedVideoData]);
 
-  const isCompleted = uploadState.status === "completed";
+  useEffect(() => {
+    if (showCompletionDialog) {
+      const timer = setTimeout(() => {
+        if (onUploadComplete) {
+          onUploadComplete();
+        } else {
+          handleCloseDialog();
+        }
+      }, 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [showCompletionDialog, onUploadComplete, handleCloseDialog]);
+
   const showProgress = uploadState.status !== "idle" && !!selectedFile;
 
   return (
-    <div className={styles.uploadWrapper}>
+    <>
+      <Dialog
+        open={showCompletionDialog}
+        onClose={handleCloseDialog}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: '12px',
+            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+            boxShadow: '0 20px 60px rgba(16, 185, 129, 0.4)',
+          },
+        }}
+      >
+        <DialogContent sx={{ padding: '60px 40px', textAlign: 'center' }}>
+          <div style={{ animation: 'fadeInScale 0.6s ease-out' }}>
+            <div
+              style={{
+                fontSize: '72px',
+                marginBottom: '24px',
+                animation: 'bounce 1s ease-in-out infinite',
+              }}
+            >
+              ✅
+            </div>
+            <h2 style={{ color: '#fff', fontSize: '28px', fontWeight: 700, marginBottom: '16px' }}>
+              Upload Successful!
+            </h2>
+            <p style={{ color: 'rgba(255, 255, 255, 0.9)', fontSize: '16px', marginBottom: '8px' }}>
+              {uploadedVideoData?.fileName}
+            </p>
+            <p style={{ color: 'rgba(255, 255, 255, 0.7)', fontSize: '14px', marginBottom: '32px' }}>
+              {((uploadedVideoData?.fileSize || 0) / (1024 * 1024)).toFixed(2)} MB • Redirecting...
+            </p>
+          </div>
+          <style>{`
+            @keyframes fadeInScale {
+              from {
+                opacity: 0;
+                transform: scale(0.8);
+              }
+              to {
+                opacity: 1;
+                transform: scale(1);
+              }
+            }
+            @keyframes bounce {
+              0%, 100% {
+                transform: translateY(0);
+              }
+              50% {
+                transform: translateY(-20px);
+              }
+            }
+          `}</style>
+        </DialogContent>
+      </Dialog>
+      <div className={styles.uploadWrapper}>
       <div className={styles.headerRow}>
         <div>
           <h1>Upload your video</h1>
@@ -442,15 +533,9 @@ export default function Upload({
           )}
           <VideoTagsSelectContainer setSelectedTagListInParent={setSelectedTagListInParent} />
           <div className={styles.primaryActions}>
-            {isCompleted ? (
-              <button type="button" onClick={handleNext}>
-                Next <ArrowForwardIcon />
-              </button>
-            ) : (
-              <button type="button" onClick={handleStartUpload} disabled={isUploading}>
-                {isUploading ? "Uploading" : "Upload"}
-              </button>
-            )}
+            <button type="button" onClick={handleStartUpload} disabled={isUploading}>
+              {isUploading ? "Uploading" : "Upload"}
+            </button>
           </div>
         </div>
         <div className={styles.guidelinesPanel}>
@@ -489,6 +574,7 @@ export default function Upload({
           </div>
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
