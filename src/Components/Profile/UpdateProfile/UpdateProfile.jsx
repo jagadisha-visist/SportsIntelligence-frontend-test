@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './UpdateProfile.scss';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Box, CircularProgress } from '@mui/material';
 import { DateTime } from 'luxon';
 import {
@@ -12,6 +12,7 @@ import {
   userLogout,
 } from '../../../redux/network/userApi';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
+import { GET_LEADGEN_PROFILE, POST_LEADGEN_PROFILE } from '../../../config/endpoints';
 
 const emailRegex = /^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$/;
 
@@ -40,40 +41,282 @@ const validDOB = (dob) => {
   return dt <= DateTime.now().startOf('day');
 };
 
+const asString = (val) => {
+  if (!val) return '';
+  if (typeof val === 'string') return val;
+  if (typeof val === 'object') {
+    if (typeof val.token === 'string') return val.token;
+    if (typeof val.jwt === 'string') return val.jwt;
+    if (typeof val.accessToken === 'string') return val.accessToken;
+  }
+  return '';
+};
+
+const deriveTokenFromLead = (lead) => {
+  if (!lead) return '';
+  const profile = lead.profile || {};
+  const auth = lead.auth || {};
+  const possibilities = [
+    lead.token,
+    lead.jwt,
+    lead.jwtToken,
+    lead.authToken,
+    lead.sessionToken,
+    lead.accessToken,
+    auth.token,
+    auth.jwt,
+    auth.accessToken,
+    profile.token,
+    profile.jwt,
+    profile.accessToken,
+  ].map(asString);
+  return possibilities.find(Boolean) || '';
+};
+
+const deriveUserIdFromLead = (lead) => {
+  if (!lead) return '';
+  const profile = lead.profile || {};
+  const identity = lead.identity || {};
+  const possibilities = [
+    lead.userId,
+    lead._id,
+    lead.id,
+    profile.userId,
+    profile._id,
+    profile.id,
+    identity.userId,
+    identity._id,
+    identity.id,
+  ];
+  return possibilities.find((val) => typeof val === 'string' && val) || '';
+};
+
+const DUMMY_BIGINS = {
+  '1104534000000435099': {
+    token: 'dummy-token-1104534000000435099',
+    userId: 'dummy-user-1104534000000435099',
+    role: 'player',
+    phone: { cc: '+91', number: '9876543210' },
+    profile: {
+      fullName: 'Test Player',
+      name: { firstName: 'Test', middleName: '', lastName: 'Player' },
+      email: 'test.player@example.com',
+      organizationEmail: '',
+      dob: '01-01-2005',
+      gender: 'Male',
+      height: '175',
+      weight: '68',
+      preferredSport: 'Badminton',
+      location: 'Bengaluru',
+      organizationName: '',
+      contactName: '',
+      website: '',
+      gamingProfile: {
+        preferredSport: 'Badminton',
+        exp: 'Intermediate',
+        experienceYears: '5',
+        areasOfImprovement: ['Footwork', 'Stamina'],
+        academyName: 'Test Academy',
+        coachName: 'Coach Demo',
+        goal: 'Improve consistency',
+        injurySummary: 'None',
+      },
+    },
+  },
+  '1104534000000435100': {
+    token: 'dummy-token-1104534000000435100',
+    userId: 'dummy-user-1104534000000435100',
+    role: 'coach',
+    phone: { cc: '+91', number: '9123456780' },
+    profile: {
+      fullName: 'Coach Sample',
+      name: { firstName: 'Coach', middleName: '', lastName: 'Sample' },
+      email: 'coach.sample@example.com',
+      organizationEmail: '',
+      preferredSport: 'Badminton',
+      organizationName: 'Sample Academy',
+      location: 'Hyderabad',
+      experienceYears: '12',
+      gamingProfile: {
+        preferredSport: 'Badminton',
+        exp: 'Advanced',
+        experienceYears: '12',
+        areasOfImprovement: ['Strategy'],
+        academyName: 'Sample Academy',
+        coachName: 'Coach Sample',
+        goal: 'Build elite players',
+        injurySummary: 'None',
+      },
+    },
+  },
+  '1104534000000435101': {
+    token: 'dummy-token-1104534000000435101',
+    userId: 'dummy-user-1104534000000435101',
+    role: 'organization',
+    phone: { cc: '+91', number: '9988776655' },
+    profile: {
+      organizationName: 'Demo Sports Club',
+      contactName: 'Alex Manager',
+      preferredSport: 'Badminton',
+      location: 'Chennai',
+      website: 'https://demosportsclub.example.com',
+      email: 'contact@demosportsclub.example.com',
+    },
+  },
+};
+
+const getDummyAuthForBigin = (id) => DUMMY_BIGINS[id] || null;
+
 export default function UpdateProfile() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const jwt = typeof window !== 'undefined' ? localStorage.getItem('BQS_TOKEN') : '';
-  const userId = typeof window !== 'undefined' ? localStorage.getItem('BQS__ID') : '';
+  const location = useLocation();
+  const [jwt, setJwt] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try { return localStorage.getItem('BQS_TOKEN') || ''; } catch { return ''; }
+  });
+  const [userId, setUserId] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    try { return localStorage.getItem('BQS__ID') || ''; } catch { return ''; }
+  });
+  const [leadState, setLeadState] = useState({ loading: false, data: null, loaded: false });
+
+  const biginId = useMemo(() => {
+    try {
+      const search = location?.search || '';
+      const params = new URLSearchParams(search);
+      return params.get('biginId') || '';
+    } catch {
+      return '';
+    }
+  }, [location?.search]);
+
+  const dummyLead = useMemo(() => getDummyAuthForBigin(biginId), [biginId]);
+  const autoAuthRef = useRef(false);
+  const linkGuardRef = useRef(false);
+  const resetAuthRef = useRef(false);
+
+  useEffect(() => {
+    if (biginId) {
+      try { sessionStorage.setItem('ALLOW_PROFILE_UPDATE', '1'); } catch {}
+      return;
+    }
+    try { sessionStorage.removeItem('ALLOW_PROFILE_UPDATE'); } catch {}
+    if (linkGuardRef.current) return;
+    linkGuardRef.current = true;
+    dispatch(setAlertMessage('Please use the email link to access profile update.'));
+    dispatch(setAlertType('error'));
+    navigate('/');
+  }, [biginId, dispatch, navigate]);
+
+  useEffect(() => {
+    if (!biginId || resetAuthRef.current) return;
+    resetAuthRef.current = true;
+    try {
+      localStorage.removeItem('BQS_TOKEN');
+      localStorage.removeItem('BQS__ID');
+    } catch {}
+    setJwt('');
+    setUserId('');
+  }, [biginId]);
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
   useEffect(() => {
-    if (!jwt) { navigate('/'); return; }
+    if (!jwt) return;
+    if (biginId) return;
     dispatch(getUserProfile(jwt));
     dispatch(getUserProfilePic(jwt));
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jwt]);
+  }, [jwt, biginId]);
+
+  useEffect(() => {
+    if (!biginId) {
+      setLeadState((prev) => (prev.loading || prev.data ? { loading: false, data: null, loaded: false } : prev));
+      return;
+    }
+    if (dummyLead) {
+      setLeadState({ loading: false, data: dummyLead, loaded: true });
+      return;
+    }
+    let ignore = false;
+    setLeadState({ loading: true, data: null, loaded: false });
+    fetch(`${GET_LEADGEN_PROFILE}?biginId=${encodeURIComponent(biginId)}`)
+      .then((res) => {
+        if (!res.ok) throw new Error('failed');
+        return res.json();
+      })
+      .then((json) => {
+        if (ignore) return;
+        const nextData = json?.user || json?.data || null;
+        setLeadState({ loading: false, data: nextData, loaded: true });
+      })
+      .catch(() => {
+        if (ignore) return;
+        setLeadState({ loading: false, data: null, loaded: true });
+      });
+    return () => { ignore = true; };
+  }, [biginId, dummyLead]);
+
+  useEffect(() => {
+    if (!biginId || autoAuthRef.current) return;
+    if (!leadState.loaded || leadState.loading) return;
+    autoAuthRef.current = true;
+    const lead = leadState.data;
+    if (!lead) {
+      dispatch(setAlertMessage('Profile link has expired. Please request a new link.'));
+      dispatch(setAlertType('error'));
+      navigate('/');
+      return;
+    }
+    const nextToken = deriveTokenFromLead(lead);
+    if (!nextToken) {
+      dispatch(setAlertMessage('Profile link is invalid. Please request a new link.'));
+      dispatch(setAlertType('error'));
+      navigate('/');
+      return;
+    }
+    const nextUserId = deriveUserIdFromLead(lead);
+    try { localStorage.setItem('BQS_TOKEN', nextToken); } catch {}
+    try {
+      if (nextUserId) localStorage.setItem('BQS__ID', nextUserId);
+      localStorage.setItem('LOGIN_COUNT', '1');
+      localStorage.setItem('PROFILE_COMPLETED', '0');
+    } catch {}
+    setJwt(nextToken);
+    if (nextUserId) setUserId(nextUserId);
+  }, [biginId, leadState.loading, leadState.loaded, leadState.data, dispatch, navigate]);
 
   const profile = useSelector((s) => s.user.profile);
   const pic = useSelector((s) => s.user.profilePic);
+  const profilePicUrl = pic?.profilePicUrl;
   const [previewUrl, setPreviewUrl] = useState('');
   const { isStarted, value } = profile || {};
   const { profileData, email, phone } = value || {};
 
   // Derive role label from API response (robust against different shapes)
   const roleLabel = useMemo(() => {
-    const r = value?.role || profileData?.role || value?.userRole || value?.roles;
+    const lead = leadState.data || {};
+    const leadProfile = lead.profile || {};
+    const leadRole = lead.role || leadProfile.role || lead.profileRole;
+    const leadRoleName =
+      typeof leadRole === 'string'
+        ? leadRole
+        : leadRole?.roleName || leadRole?.name ||
+          (Array.isArray(leadRole) && leadRole.length ? leadRole[0]?.roleName || leadRole[0]?.name : '');
+
+    const userRole = value?.role || profileData?.role || value?.userRole || value?.roles;
     let name = '';
-    if (typeof r === 'string') name = r;
-    else if (r && typeof r === 'object') {
-      if (r.roleName) name = r.roleName;
-      else if (r.name) name = r.name;
-    } else if (Array.isArray(r) && r.length) {
-      name = r[0]?.roleName || r[0]?.name || '';
+    if (typeof userRole === 'string') name = userRole;
+    else if (userRole && typeof userRole === 'object') {
+      if (userRole.roleName) name = userRole.roleName;
+      else if (userRole.name) name = userRole.name;
+    } else if (Array.isArray(userRole) && userRole.length) {
+      name = userRole[0]?.roleName || userRole[0]?.name || '';
     }
-    return name || 'Player';
-  }, [value, profileData]);
+
+    return name || leadRoleName || 'Player';
+  }, [value, profileData, leadState.data]);
 
   const roleType = useMemo(() => {
     const lower = (roleLabel || '').toLowerCase();
@@ -87,45 +330,66 @@ export default function UpdateProfile() {
   const isPlayer = roleType === 'player';
 
   const initial = useMemo(() => {
+    const lead = leadState.data || {};
+    const leadProfile = lead.profile || {};
+    const leadGaming = leadProfile.gamingProfile || lead.gamingProfile || {};
+    const leadName = leadProfile.name || lead.name || {};
+    const leadEmail = lead.email || leadProfile.email || leadProfile.organizationEmail || '';
+    const leadPhone = lead.phone || leadProfile.phone || {};
+    const leadOrgName = leadProfile.organizationName || lead.organizationName || '';
+    const leadPreferredSport = leadProfile.preferredSport || lead.preferredSport || '';
+    const leadLocation = leadProfile.location || lead.location || '';
+    const leadContactName = leadProfile.contactName || lead.contactName || '';
+    const leadWebsite = leadProfile.website || lead.website || '';
+    const leadDob = leadProfile.dob || lead.dob || '';
+    const leadHeight = leadProfile.height || lead.height || '';
+    const leadWeight = leadProfile.weight || lead.weight || '';
+    const leadGender = leadProfile.gender || lead.gender || '';
+
     const full = buildFullName(
-      profileData?.name?.firstName,
-      profileData?.name?.middleName,
-      profileData?.name?.lastName
+      profileData?.name?.firstName || leadName.firstName,
+      profileData?.name?.middleName || leadName.middleName,
+      profileData?.name?.lastName || leadName.lastName
     );
-    const cc = phone?.cc ? `${phone.cc} ` : '';
-    const phoneDisplay = phone?.number ? `${cc}${phone.number}` : '';
+    const cc = (phone?.cc || leadPhone.cc) ? `${phone?.cc || leadPhone.cc} ` : '';
+    const phoneDisplay = phone?.number ? `${cc}${phone.number}` : leadPhone.number ? `${cc}${leadPhone.number}` : '';
     const preferredSport =
+      leadPreferredSport ||
       profileData?.preferredSport ||
       profileData?.gamingProfile?.preferredSport ||
       value?.preferredSport ||
       value?.profile?.preferredSport ||
       '';
+
+    const finalExp = leadGaming.exp || profileData?.gamingProfile?.exp || profileData?.experienceYears || profileData?.gamingProfile?.experienceYears || '';
+    const finalAreas = leadGaming.areasOfImprovement || profileData?.gamingProfile?.areasOfImprovement || [];
+    const finalCoach = leadGaming.coachName || profileData?.gamingProfile?.coachName || '';
+    const finalAcademy = leadGaming.academyName || profileData?.gamingProfile?.academyName || '';
+    const finalGoal = leadGaming.goal || profileData?.gamingProfile?.goal || '';
+    const finalInjury = leadGaming.injurySummary || profileData?.gamingProfile?.injurySummary || '';
+
     return {
-      fullname: full || '',
-      dob: profileData?.dob || '',
-      gender: profileData?.gender || '',
-      height: profileData?.height || '',
-      weight: profileData?.weight || '',
-      email: email?.email || '',
+      fullname: full || leadProfile.fullName || lead.fullName || '',
+      dob: leadDob || profileData?.dob || '',
+      gender: leadGender || profileData?.gender || '',
+      height: leadHeight || profileData?.height || '',
+      weight: leadWeight || profileData?.weight || '',
+      email: leadEmail || email?.email || '',
       phoneDisplay,
       preferredSport,
-      exp: profileData?.gamingProfile?.exp || '',
-      areasText: (profileData?.gamingProfile?.areasOfImprovement || []).join(', '),
-      coachName: profileData?.gamingProfile?.coachName || '',
-      academyName: profileData?.gamingProfile?.academyName || '',
-      goal: profileData?.gamingProfile?.goal || '',
-      injurySummary: profileData?.gamingProfile?.injurySummary || '',
-      organizationName: profileData?.organizationName || value?.profile?.organizationName || '',
-      contactName: profileData?.contactName || value?.profile?.contactName || '',
-      location: profileData?.location || value?.profile?.location || '',
-      experienceYears:
-        profileData?.experienceYears ||
-        profileData?.gamingProfile?.experienceYears ||
-        profileData?.gamingProfile?.exp ||
-        '',
-      website: profileData?.website || value?.profile?.website || '',
+      exp: finalExp,
+      areasText: finalAreas.join(', '),
+      coachName: finalCoach,
+      academyName: finalAcademy,
+      goal: finalGoal,
+      injurySummary: finalInjury,
+      organizationName: leadOrgName || profileData?.organizationName || value?.profile?.organizationName || '',
+      contactName: leadContactName || profileData?.contactName || value?.profile?.contactName || '',
+      location: leadLocation || profileData?.location || value?.profile?.location || '',
+      experienceYears: finalExp,
+      website: leadWebsite || profileData?.website || value?.profile?.website || '',
     };
-  }, [profileData, email, phone, value]);
+  }, [profileData, email, phone, value, leadState.data]);
 
   const [form, setForm] = useState(initial);
   const [touched, setTouched] = useState({});
@@ -172,15 +436,34 @@ export default function UpdateProfile() {
 
   const requiredOK = Object.keys(reqErrors).length === 0;
 
-  const locks = useMemo(() => ({
-    fullname: false,
-    dob: false,
-    gender: false,
-    height: false,
-    weight: false,
-    email: false,
-    preferredSport: true,
-  }), []);
+  const locks = useMemo(() => {
+    if (!leadState.data) return {};
+    const lead = leadState.data || {};
+    const leadProfile = lead.profile || {};
+    const leadGaming = leadProfile.gamingProfile || lead.gamingProfile || {};
+    const leadName = leadProfile.name || lead.name || {};
+    const leadEmail = lead.email || leadProfile.email || leadProfile.organizationEmail;
+    return {
+      fullname: Boolean(leadProfile.fullName || lead.fullName || leadName.firstName || leadName.lastName),
+      dob: Boolean(leadProfile.dob || lead.dob),
+      gender: Boolean(leadProfile.gender || lead.gender),
+      height: Boolean(leadProfile.height || lead.height),
+      weight: Boolean(leadProfile.weight || lead.weight),
+      email: Boolean(leadEmail),
+      preferredSport: Boolean(leadProfile.preferredSport || lead.preferredSport || leadGaming.preferredSport),
+      organizationName: Boolean(leadProfile.organizationName || lead.organizationName),
+      contactName: Boolean(leadProfile.contactName || lead.contactName),
+      location: Boolean(leadProfile.location || lead.location),
+      experienceYears: Boolean(leadProfile.experienceYears || lead.experienceYears || leadGaming.exp || leadGaming.experienceYears),
+      exp: Boolean(leadGaming.exp || leadGaming.experienceYears),
+      academyName: Boolean(leadGaming.academyName),
+      coachName: Boolean(leadGaming.coachName),
+      areasText: Boolean((leadGaming.areasOfImprovement || []).length),
+      goal: Boolean(leadGaming.goal),
+      injurySummary: Boolean(leadGaming.injurySummary),
+      website: Boolean(leadProfile.website || lead.website),
+    };
+  }, [leadState.data]);
 
   // Gating banner: show when first login or computed completeness is false
   const shouldGate = useMemo(() => {
@@ -203,6 +486,7 @@ export default function UpdateProfile() {
 
   const onChange = (e) => {
     const { name, value } = e.target;
+    if (locks[name]) return;
     setForm((p) => ({ ...p, [name]: value }));
   };
   const onBlur = (e) => { const { name } = e.target; setTouched((p) => ({ ...p, [name]: true })); };
@@ -217,20 +501,20 @@ export default function UpdateProfile() {
 
   // Clear preview when Redux pic updates successfully
   useEffect(() => {
-    if (pic && pic.profilePicUrl) {
+    if (profilePicUrl) {
       setPreviewUrl('');
     }
-  }, [pic?.profilePicUrl]);
+  }, [profilePicUrl]);
 
   const handleLogout = () => {
     if (!jwt) { try { localStorage.clear(); } catch {} navigate('/'); return; }
     userLogout(jwt).finally(() => { try { localStorage.clear(); } catch {} navigate('/'); });
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     clickedRef.current = true;
     if (!requiredOK) return;
-    if (!jwt) {
+    if (!jwt && !biginId) {
       dispatch(setAlertMessage('Session expired. Please login again.'));
       dispatch(setAlertType('error'));
       navigate('/');
@@ -239,6 +523,12 @@ export default function UpdateProfile() {
 
     const { firstName, middleName, lastName } = splitFullName(form.fullname || '');
     const areas = (form.areasText || '').split(',').map((s) => s.trim()).filter(Boolean);
+
+    if (!biginId && leadState.data) {
+      dispatch(setAlertMessage('Profile data already submitted. Please contact support for changes.'));
+      dispatch(setAlertType('error'));
+      return;
+    }
 
     let body;
 
@@ -291,11 +581,64 @@ export default function UpdateProfile() {
       };
     }
 
+    const leadPayload = {
+      biginId,
+      role: roleType,
+      email: form.email,
+      fullname: form.fullname,
+      phone: form.phoneDisplay || '',
+      preferredSport: form.preferredSport,
+      organizationName: form.organizationName,
+      contactName: form.contactName,
+      location: form.location,
+      experienceYears: form.experienceYears,
+      dob: form.dob,
+      gender: form.gender,
+      height: form.height,
+      weight: form.weight,
+      areasOfImprovement: areas,
+      academyName: form.academyName,
+      coachName: form.coachName,
+      goal: form.goal,
+      injurySummary: form.injurySummary,
+      profileData: body.profileData || {},
+      userId,
+    };
+
     setSaving(true);
-    dispatch(UpdateUserProfile(jwt, body));
-    try { localStorage.setItem('PROFILE_COMPLETED', '1'); } catch {}
-    setSaving(false);
-    navigate('/profile/personal_details');
+    try {
+      if (biginId) {
+        const headers = { 'Content-Type': 'application/json' };
+        if (jwt) headers.Authorization = `Bearer ${jwt}`;
+        const res = await fetch(`${POST_LEADGEN_PROFILE}?biginId=${encodeURIComponent(biginId)}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(leadPayload),
+        });
+        if (!res.ok) {
+          throw new Error('Unable to save profile details. Please try again.');
+        }
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          const json = await res.json();
+          if (json && json.code && Number(json.code) !== 200) {
+            throw new Error(json.message || 'Unable to save profile details. Please try again.');
+          }
+        }
+      }
+
+      if (jwt) {
+        dispatch(UpdateUserProfile(jwt, body));
+      }
+
+      try { localStorage.setItem('PROFILE_COMPLETED', '1'); } catch {}
+      navigate('/profile/personal_details');
+    } catch (error) {
+      dispatch(setAlertMessage(error?.message || 'Unable to save profile. Please try again.'));
+      dispatch(setAlertType('error'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const loading = isStarted && !value;
@@ -391,7 +734,7 @@ export default function UpdateProfile() {
 
                   <div className="input-field-cont">
                     <label htmlFor="organizationName">Organization Name {!form.organizationName && <span className="required-pill">Required</span>}</label>
-                    <input id="organizationName" name="organizationName" type="text" value={form.organizationName} onChange={onChange} onBlur={onBlur} data-testid="coach-organization-name" aria-invalid={showErr('organizationName')} aria-describedby={showErr('organizationName') ? 'err-organization-name' : undefined} />
+                    <input id="organizationName" name="organizationName" type="text" value={form.organizationName} onChange={onChange} onBlur={onBlur} disabled={locks.organizationName} data-testid="coach-organization-name" aria-invalid={showErr('organizationName')} aria-describedby={showErr('organizationName') ? 'err-organization-name' : undefined} />
                     {showErr('organizationName') && <div className="error-text" id="err-organization-name" aria-live="polite">{reqErrors.organizationName}</div>}
                   </div>
 
@@ -403,13 +746,13 @@ export default function UpdateProfile() {
 
                   <div className="input-field-cont">
                     <label htmlFor="location">Location {!form.location && <span className="required-pill">Required</span>}</label>
-                    <input id="location" name="location" type="text" value={form.location} onChange={onChange} onBlur={onBlur} data-testid="coach-location" aria-invalid={showErr('location')} aria-describedby={showErr('location') ? 'err-location' : undefined} />
+                    <input id="location" name="location" type="text" value={form.location} onChange={onChange} onBlur={onBlur} disabled={locks.location} data-testid="coach-location" aria-invalid={showErr('location')} aria-describedby={showErr('location') ? 'err-location' : undefined} />
                     {showErr('location') && <div className="error-text" id="err-location" aria-live="polite">{reqErrors.location}</div>}
                   </div>
 
                   <div className="input-field-cont">
                     <label htmlFor="experienceYears">Years of Experience {!form.experienceYears && <span className="required-pill">Required</span>}</label>
-                    <input id="experienceYears" name="experienceYears" type="text" value={form.experienceYears} onChange={onChange} onBlur={onBlur} data-testid="coach-experience" aria-invalid={showErr('experienceYears')} aria-describedby={showErr('experienceYears') ? 'err-experience' : undefined} />
+                    <input id="experienceYears" name="experienceYears" type="text" value={form.experienceYears} onChange={onChange} onBlur={onBlur} disabled={locks.experienceYears} data-testid="coach-experience" aria-invalid={showErr('experienceYears')} aria-describedby={showErr('experienceYears') ? 'err-experience' : undefined} />
                     {showErr('experienceYears') && <div className="error-text" id="err-experience" aria-live="polite">{reqErrors.experienceYears}</div>}
                   </div>
                 </>
@@ -419,13 +762,13 @@ export default function UpdateProfile() {
                 <>
                   <div className="input-field-cont">
                     <label htmlFor="organizationName">Organization Name {!form.organizationName && <span className="required-pill">Required</span>}</label>
-                    <input id="organizationName" name="organizationName" type="text" value={form.organizationName} onChange={onChange} onBlur={onBlur} data-testid="org-name" aria-invalid={showErr('organizationName')} aria-describedby={showErr('organizationName') ? 'err-organization-name' : undefined} />
+                    <input id="organizationName" name="organizationName" type="text" value={form.organizationName} onChange={onChange} onBlur={onBlur} disabled={locks.organizationName} data-testid="org-name" aria-invalid={showErr('organizationName')} aria-describedby={showErr('organizationName') ? 'err-organization-name' : undefined} />
                     {showErr('organizationName') && <div className="error-text" id="err-organization-name" aria-live="polite">{reqErrors.organizationName}</div>}
                   </div>
 
                   <div className="input-field-cont">
                     <label htmlFor="contactName">Contact Name {!form.contactName && <span className="required-pill">Required</span>}</label>
-                    <input id="contactName" name="contactName" type="text" value={form.contactName} onChange={onChange} onBlur={onBlur} data-testid="org-contact-name" aria-invalid={showErr('contactName')} aria-describedby={showErr('contactName') ? 'err-contact-name' : undefined} />
+                    <input id="contactName" name="contactName" type="text" value={form.contactName} onChange={onChange} onBlur={onBlur} disabled={locks.contactName} data-testid="org-contact-name" aria-invalid={showErr('contactName')} aria-describedby={showErr('contactName') ? 'err-contact-name' : undefined} />
                     {showErr('contactName') && <div className="error-text" id="err-contact-name" aria-live="polite">{reqErrors.contactName}</div>}
                   </div>
 
@@ -473,47 +816,49 @@ export default function UpdateProfile() {
             </div>
           </div>
 
-          <div className="content_box">
-            <div className="content_header"><h2>Badminton Profile</h2></div>
-            <div className="additional-fields-container">
-              <div className="sub-input-field-cont">
-                <div className="input-field-cont">
-                  <label htmlFor="exp">Badminton Experience <span className="optional-pill">Optional</span></label>
-                  <select id="exp" name="exp" value={form.exp} onChange={onChange} data-testid="exp">
-                    <option value="">Select experience</option>
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Experienced">Experienced</option>
-                  </select>
+          {isPlayer && (
+            <div className="content_box">
+              <div className="content_header"><h2>Badminton Profile</h2></div>
+              <div className="additional-fields-container">
+                <div className="sub-input-field-cont">
+                  <div className="input-field-cont">
+                    <label htmlFor="exp">Badminton Experience <span className="optional-pill">Optional</span></label>
+                    <select id="exp" name="exp" value={form.exp} onChange={onChange} data-testid="exp">
+                      <option value="">Select experience</option>
+                      <option value="Beginner">Beginner</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Experienced">Experienced</option>
+                    </select>
+                  </div>
+                  <div className="input-field-cont">
+                    <label htmlFor="academyName">Academy Name <span className="optional-pill">Optional</span></label>
+                    <input id="academyName" name="academyName" type="text" value={form.academyName} onChange={onChange} data-testid="academy-name" />
+                  </div>
                 </div>
+
+                {/* Head Coach - full width */}
                 <div className="input-field-cont">
-                  <label htmlFor="academyName">Academy Name <span className="optional-pill">Optional</span></label>
-                  <input id="academyName" name="academyName" type="text" value={form.academyName} onChange={onChange} data-testid="academy-name" />
+                  <label htmlFor="coachName">Head Coach of your Academy <span className="optional-pill">Optional</span></label>
+                  <input id="coachName" name="coachName" type="text" value={form.coachName} onChange={onChange} data-testid="coach-name" />
                 </div>
-              </div>
 
-              {/* Head Coach - full width */}
-              <div className="input-field-cont">
-                <label htmlFor="coachName">Head Coach of your Academy <span className="optional-pill">Optional</span></label>
-                <input id="coachName" name="coachName" type="text" value={form.coachName} onChange={onChange} data-testid="coach-name" />
-              </div>
+                <div className="input-field-cont">
+                  <label htmlFor="areas">Areas of improvement <span className="optional-pill">Optional</span></label>
+                  <input id="areas" name="areasText" type="text" placeholder="e.g. Footwork, Net play" value={form.areasText} onChange={onChange} data-testid="areas-of-improvement" />
+                </div>
 
-              <div className="input-field-cont">
-                <label htmlFor="areas">Areas of improvement <span className="optional-pill">Optional</span></label>
-                <input id="areas" name="areasText" type="text" placeholder="e.g. Footwork, Net play" value={form.areasText} onChange={onChange} data-testid="areas-of-improvement" />
-              </div>
+                <div className="input-field-cont">
+                  <label htmlFor="goals">What are your goals with badminton? <span className="optional-pill">Optional</span></label>
+                  <textarea id="goals" name="goal" maxLength={256} placeholder="What are your goals with badminton?..." value={form.goal} onChange={onChange} data-testid="goals" />
+                </div>
 
-              <div className="input-field-cont">
-                <label htmlFor="goals">What are your goals with badminton? <span className="optional-pill">Optional</span></label>
-                <textarea id="goals" name="goal" maxLength={256} placeholder="What are your goals with badminton?..." value={form.goal} onChange={onChange} data-testid="goals" />
-              </div>
-
-              <div className="input-field-cont">
-                <label htmlFor="injury">Do you have any present or past injuries? If yes, please specify. <span className="optional-pill">Optional</span></label>
-                <textarea id="injury" name="injurySummary" placeholder="Do you have any present or past injuries? If yes, please specify..." value={form.injurySummary} onChange={onChange} data-testid="injury-summary" />
+                <div className="input-field-cont">
+                  <label htmlFor="injury">Do you have any present or past injuries? If yes, please specify. <span className="optional-pill">Optional</span></label>
+                  <textarea id="injury" name="injurySummary" placeholder="Do you have any present or past injuries? If yes, please specify..." value={form.injurySummary} onChange={onChange} data-testid="injury-summary" />
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       )}
 

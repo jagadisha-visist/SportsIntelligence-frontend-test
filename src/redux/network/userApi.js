@@ -11,6 +11,18 @@ import { clear_User } from '../reducers/userSlice';
 import * as USER_ACTION from "../reducers/userSlice";
 
 
+const isUpdateProfileLink = () => {
+    if (typeof window === 'undefined') return false;
+    const hash = String(window.location?.hash || '');
+    return hash.includes('update-profile') && hash.includes('biginId=');
+};
+
+const bypassAuthRedirect = (dispatch) => {
+    if (!isUpdateProfileLink()) return false;
+    try { dispatch(setIsLoginDialog(false)); } catch {}
+    return true;
+};
+
 export const getUserProfile = (jwtToken) => {
     console.log("HITTING - getUserProfile", jwtToken);
     return dispatch => {
@@ -27,35 +39,35 @@ export const getUserProfile = (jwtToken) => {
             // console.log("get profile response", res)
             if (!res.ok) {
                 if (res.status === 401) {
-                    // Unauthorized
+                    if (bypassAuthRedirect(dispatch)) {
+                        return Promise.reject(new Error('Unauthorized for update profile'));
+                    }
                     const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
                     const hasToken = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
                     if (isPlayground && !hasToken) {
-                        // Explore mode: Suppress redirect/login on public route; keep auth state intact
                         return Promise.reject(new Error('Unauthorized on public route'));
                     }
-                    // Try refreshing token once before clearing session
                     return refreshToken(jwtToken)
                         .then(r => r.json())
                         .then(resp => {
                             if (resp && resp.code === 200 && resp?.data?.token?.token) {
                                 try { localStorage.setItem('BQS_TOKEN', resp.data.token.token); } catch {}
-                                // Retry profile with new token
                                 dispatch(getUserProfile(resp.data.token.token));
-                                // Stop this chain; the retry will handle success/failure
                                 return Promise.reject(new Error('Retried after refresh'));
                             }
-                            // Refresh failed: proceed to logout flow
-                            window.location = LOGIN_REDIRECT;
-                            dispatch(setIsLoginDialog(true));
-                            try { localStorage.clear(); } catch {}
+                            if (!bypassAuthRedirect(dispatch)) {
+                                window.location = LOGIN_REDIRECT;
+                                dispatch(setIsLoginDialog(true));
+                                try { localStorage.clear(); } catch {}
+                            }
                             return Promise.reject(new Error('Unauthorized after refresh'));
                         })
                         .catch(() => {
-                            // Network/parse issues: fallback to logout
-                            window.location = LOGIN_REDIRECT;
-                            dispatch(setIsLoginDialog(true));
-                            try { localStorage.clear(); } catch {}
+                            if (!bypassAuthRedirect(dispatch)) {
+                                window.location = LOGIN_REDIRECT;
+                                dispatch(setIsLoginDialog(true));
+                                try { localStorage.clear(); } catch {}
+                            }
                             return Promise.reject(new Error('Unauthorized after refresh (catch)'));
                         });
                 } else {
@@ -101,11 +113,13 @@ export const UpdateUserProfile = (jwtToken, formData) => {
             // console.log(res)
             if (!res.ok) {
                 if (res.status === 401) {
-                    // Unauthorized
-                    window.location = LOGIN_REDIRECT;
-                    dispatch(setIsLoginDialog(true))
-                    localStorage.clear()
-                    dispatch(clear_User())
+                    if (!bypassAuthRedirect(dispatch)) {
+                        window.location = LOGIN_REDIRECT;
+                        dispatch(setIsLoginDialog(true))
+                        localStorage.clear()
+                        dispatch(clear_User())
+                    }
+                    return Promise.reject(new Error('Unauthorized'));
                 } else {
                     throw new Error(res.statusText);
                 }
@@ -146,22 +160,21 @@ export const getUserProfilePic = (jwtToken) => {
             .then(res => {
                 if (!res.ok) {
                     if (res.status === 401) {
-                        // Unauthorized
+                        if (bypassAuthRedirect(dispatch)) {
+                            return Promise.reject(new Error('Unauthorized for update profile'));
+                        }
 
                         const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
                         const hasToken = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
                         if (isPlayground && !hasToken) {
-                            // Explore mode: Suppress redirect on public route; keep auth state intact
                             return Promise.reject(new Error('Unauthorized on public route'));
                         }
-                        // Try refresh once then retry pic fetch
                         return refreshToken(jwtToken)
                             .then(r => r.json())
                             .then(resp => {
                                 if (resp && resp.code === 200 && resp?.data?.token?.token) {
                                     const newTok = resp.data.token.token;
                                     try { localStorage.setItem('BQS_TOKEN', newTok); } catch {}
-                                    // Retry the same call with new token
                                     const bust = new URL(`${GET_USER_PIC}?t=${Date.now()}`);
                                     return fetch(bust, {
                                         method: 'GET',
@@ -170,9 +183,11 @@ export const getUserProfilePic = (jwtToken) => {
                                         }
                                     });
                                 }
-                                window.location = LOGIN_REDIRECT;
-                                dispatch(setIsLoginDialog(true));
-                                try { localStorage.clear(); } catch {}
+                                if (!bypassAuthRedirect(dispatch)) {
+                                    window.location = LOGIN_REDIRECT;
+                                    dispatch(setIsLoginDialog(true));
+                                    try { localStorage.clear(); } catch {}
+                                }
                                 return Promise.reject(new Error('Unauthorized after refresh'));
                             })
                             .then(r2 => {
@@ -188,14 +203,15 @@ export const getUserProfilePic = (jwtToken) => {
                                     const res64 = fr.result;
                                     dispatch(USER_ACTION.success_GetProfilePic(res64));
                                 });
-                                // Short-circuit further then-chain since we handled dispatch here
                                 return Promise.reject(new Error('handled'));
                             })
                             .catch((e) => {
                                 if (String(e?.message || '') === 'handled') return Promise.reject(e);
-                                window.location = LOGIN_REDIRECT;
-                                dispatch(setIsLoginDialog(true));
-                                try { localStorage.clear(); } catch {}
+                                if (!bypassAuthRedirect(dispatch)) {
+                                    window.location = LOGIN_REDIRECT;
+                                    dispatch(setIsLoginDialog(true));
+                                    try { localStorage.clear(); } catch {}
+                                }
                                 return Promise.reject(new Error('Unauthorized after refresh (catch)'));
                             });
 
@@ -266,10 +282,11 @@ export const UpdateUserProfilePic = (jwtToken, file) => {
             console.log(res)
             if (!res.ok) {
                 if (res.status === 401) {
-                    // Unauthorized
-                    window.location = LOGIN_REDIRECT;
-                    dispatch(setIsLoginDialog(true))
-                    localStorage.clear()
+                    if (!bypassAuthRedirect(dispatch)) {
+                        window.location = LOGIN_REDIRECT;
+                        dispatch(setIsLoginDialog(true))
+                        localStorage.clear()
+                    }
                     return
                 } else {
                     throw new Error(res.statusText);

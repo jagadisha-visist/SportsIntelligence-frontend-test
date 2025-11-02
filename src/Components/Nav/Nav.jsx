@@ -72,11 +72,10 @@ export default function Nav() {
   }, [alertMessage, alertType, dispatch]);
 
   useEffect(() => {
-    // Rehydrate profile whenever a token exists (including on Playground),
-    // relying on userApi guards to avoid clearing/redirecting on public routes.
-    if (jwtToken && env !== "standalone" && !isSignupRoute) {
-      dispatch(getUserProfile(jwtToken));
-    }
+    if (!jwtToken || env === "standalone" || isSignupRoute) return;
+    const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
+    if (hash.includes('update-profile') && hash.includes('biginId=')) return;
+    dispatch(getUserProfile(jwtToken));
   }, [jwtToken, dispatch, env, isSignupRoute]);
 
   useEffect(() => {
