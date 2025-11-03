@@ -98,11 +98,10 @@ export const getUserProfile = (jwtToken) => {
 }
 
 export const UpdateUserProfile = (jwtToken, formData) => {
-    // console.log("HITTING - UpdateUserProfile", jwtToken, formData);
     return dispatch => {
         dispatch(USER_ACTION.isStarted_UpdateProfile());
-        var apiUrl = new URL(PUT_UPDATE_USER_INFO);
-        fetch(apiUrl, {
+        const apiUrl = new URL(PUT_UPDATE_USER_INFO);
+        return fetch(apiUrl, {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${jwtToken}`,
@@ -110,7 +109,6 @@ export const UpdateUserProfile = (jwtToken, formData) => {
             },
             body: JSON.stringify(formData)
         }).then(res => {
-            // console.log(res)
             if (!res.ok) {
                 if (res.status === 401) {
                     if (!bypassAuthRedirect(dispatch)) {
@@ -120,27 +118,23 @@ export const UpdateUserProfile = (jwtToken, formData) => {
                         dispatch(clear_User())
                     }
                     return Promise.reject(new Error('Unauthorized'));
-                } else {
-                    throw new Error(res.statusText);
                 }
+                throw new Error(res.statusText);
             }
-            return res.json();
+            return res.json().catch(() => ({}));
         }).then(response => {
-            // console.log(response)
-            if (response.code === 200) {
-                // dispatch(setAlertMessage(response.message))
-                // dispatch(setAlertType("success"))
-                // dispatch(getUserProfile(jwtToken))
+            if (response && response.code === 200) {
                 dispatch(USER_ACTION.success_GetProfile(response.data));
-            } else {
-                dispatch(setAlertMessage(response.message))
-                dispatch(setAlertType("error"))
-                // dispatch(getUserProfilePic(jwtToken))
+                return { success: true, data: response.data };
             }
-
+            const message = response?.message || 'Unable to update profile.';
+            dispatch(setAlertMessage(message))
+            dispatch(setAlertType("error"))
+            return { success: false, message };
         }).catch(error => {
             dispatch(USER_ACTION.error_GetProfilePic(error.message));
             dispatch(setAlertType("error"))
+            throw error;
         });
     }
 }

@@ -131,7 +131,7 @@ describe('UpdateProfile integration', () => {
     expect(postCall[0]).toBe(POST_LEADGEN_PROFILE);
 
     const requestInit = postCall[1];
-    expect(requestInit.method).toBe('POST');
+    expect(requestInit.method).toBe('PUT');
     expect(requestInit.headers['Content-Type']).toBe('application/json');
 
     const payload = JSON.parse(requestInit.body);

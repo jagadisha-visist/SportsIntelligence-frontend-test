@@ -107,6 +107,7 @@ test.describe('Update Profile lead submission', () => {
       const request = route.request();
       postedPayloads.push({
         url: request.url(),
+        method: request.method(),
         headers: request.headers(),
         body: request.postDataJSON(),
       });

@@ -783,7 +783,7 @@ export default function UpdateProfile() {
 
     const leadPayload = {
       role: roleType,
-      email: form.email,
+      email: { email: form.email },
       fullname: form.fullname,
       phone: phonePayload,
       preferredSport: form.preferredSport,
@@ -810,7 +810,7 @@ export default function UpdateProfile() {
         const headers = { 'Content-Type': 'application/json' };
         if (jwt) headers.Authorization = `Bearer ${jwt}`;
         const res = await fetch(POST_LEADGEN_PROFILE, {
-          method: 'POST',
+          method: 'PUT',
           headers,
           body: JSON.stringify(leadPayload),
         });
