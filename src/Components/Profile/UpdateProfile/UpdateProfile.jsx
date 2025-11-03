@@ -8,8 +8,6 @@ import {
   getUserProfile,
   getUserProfilePic,
   UpdateUserProfile,
-  UpdateUserProfilePic,
-  userLogout,
 } from '../../../redux/network/userApi';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
 import { GET_LEADGEN_PROFILE, POST_LEADGEN_PROFILE } from '../../../config/endpoints';
@@ -41,6 +39,45 @@ const validDOB = (dob) => {
   return dt <= DateTime.now().startOf('day');
 };
 
+const normalizeDob = (dob) => {
+  if (!dob && dob !== 0) return '';
+  if (typeof dob === 'number') {
+    const dt = DateTime.fromMillis(dob);
+    if (dt.isValid) return dt.toFormat('dd-MM-yyyy');
+    return '';
+  }
+  const str = String(dob).trim();
+  if (!str) return '';
+  if (/^\d{2}-\d{2}-\d{4}$/.test(str)) return str;
+  const iso = DateTime.fromISO(str);
+  if (iso.isValid) return iso.toFormat('dd-MM-yyyy');
+  const ymd = DateTime.fromFormat(str, 'yyyy-MM-dd');
+  if (ymd.isValid) return ymd.toFormat('dd-MM-yyyy');
+  return '';
+};
+
+const normalizeGender = (gender) => {
+  if (!gender && gender !== 0) return '';
+  const g = String(gender).trim().toLowerCase();
+  if (!g) return '';
+  if (g === 'male') return 'Male';
+  if (g === 'female') return 'Female';
+  if (g === 'other') return 'Other';
+  return gender;
+};
+
+const toText = (val) => {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') return String(val);
+  return val;
+};
+
+const normalizeAreas = (areas) => {
+  if (Array.isArray(areas)) return areas;
+  if (typeof areas === 'string') return areas.split(',').map((s) => s.trim()).filter(Boolean);
+  return [];
+};
+
 const asString = (val) => {
   if (!val) return '';
   if (typeof val === 'string') return val;
@@ -56,6 +93,7 @@ const deriveTokenFromLead = (lead) => {
   if (!lead) return '';
   const profile = lead.profile || {};
   const auth = lead.auth || {};
+  const contact = lead.contact || {};
   const possibilities = [
     lead.token,
     lead.jwt,
@@ -69,6 +107,26 @@ const deriveTokenFromLead = (lead) => {
     profile.token,
     profile.jwt,
     profile.accessToken,
+    contact.token,
+    contact.jwt,
+    lead?.token?.token,
+    lead?.token?.jwt,
+    lead?.token?.accessToken,
+    auth?.token?.token,
+    auth?.token?.jwt,
+    auth?.token?.accessToken,
+    profile?.token?.token,
+    profile?.token?.jwt,
+    profile?.token?.accessToken,
+    contact?.token?.token,
+    contact?.token?.jwt,
+    contact?.token?.accessToken,
+    lead?.authDetails?.token,
+    lead?.authDetails?.jwt,
+    lead?.authDetails?.accessToken,
+    lead?.credentials?.token,
+    lead?.credentials?.jwt,
+    lead?.credentials?.accessToken,
   ].map(asString);
   return possibilities.find(Boolean) || '';
 };
@@ -77,6 +135,7 @@ const deriveUserIdFromLead = (lead) => {
   if (!lead) return '';
   const profile = lead.profile || {};
   const identity = lead.identity || {};
+  const contact = lead.contact || {};
   const possibilities = [
     lead.userId,
     lead._id,
@@ -87,85 +146,41 @@ const deriveUserIdFromLead = (lead) => {
     identity.userId,
     identity._id,
     identity.id,
+    contact.userId,
+    contact.id,
+    contact._id,
+    lead?.token?.userId,
+    profile?.token?.userId,
+    identity?.token?.userId,
+    contact?.token?.userId,
+    lead?.credentials?.userId,
+    profile?.credentials?.userId,
   ];
   return possibilities.find((val) => typeof val === 'string' && val) || '';
 };
 
-const DUMMY_BIGINS = {
-  '1104534000000435099': {
-    token: 'dummy-token-1104534000000435099',
-    userId: 'dummy-user-1104534000000435099',
-    role: 'player',
-    phone: { cc: '+91', number: '9876543210' },
-    profile: {
-      fullName: 'Test Player',
-      name: { firstName: 'Test', middleName: '', lastName: 'Player' },
-      email: 'test.player@example.com',
-      organizationEmail: '',
-      dob: '01-01-2005',
-      gender: 'Male',
-      height: '175',
-      weight: '68',
-      preferredSport: 'Badminton',
-      location: 'Bengaluru',
-      organizationName: '',
-      contactName: '',
-      website: '',
-      gamingProfile: {
-        preferredSport: 'Badminton',
-        exp: 'Intermediate',
-        experienceYears: '5',
-        areasOfImprovement: ['Footwork', 'Stamina'],
-        academyName: 'Test Academy',
-        coachName: 'Coach Demo',
-        goal: 'Improve consistency',
-        injurySummary: 'None',
-      },
-    },
-  },
-  '1104534000000435100': {
-    token: 'dummy-token-1104534000000435100',
-    userId: 'dummy-user-1104534000000435100',
-    role: 'coach',
-    phone: { cc: '+91', number: '9123456780' },
-    profile: {
-      fullName: 'Coach Sample',
-      name: { firstName: 'Coach', middleName: '', lastName: 'Sample' },
-      email: 'coach.sample@example.com',
-      organizationEmail: '',
-      preferredSport: 'Badminton',
-      organizationName: 'Sample Academy',
-      location: 'Hyderabad',
-      experienceYears: '12',
-      gamingProfile: {
-        preferredSport: 'Badminton',
-        exp: 'Advanced',
-        experienceYears: '12',
-        areasOfImprovement: ['Strategy'],
-        academyName: 'Sample Academy',
-        coachName: 'Coach Sample',
-        goal: 'Build elite players',
-        injurySummary: 'None',
-      },
-    },
-  },
-  '1104534000000435101': {
-    token: 'dummy-token-1104534000000435101',
-    userId: 'dummy-user-1104534000000435101',
-    role: 'organization',
-    phone: { cc: '+91', number: '9988776655' },
-    profile: {
-      organizationName: 'Demo Sports Club',
-      contactName: 'Alex Manager',
-      preferredSport: 'Badminton',
-      location: 'Chennai',
-      website: 'https://demosportsclub.example.com',
-      email: 'contact@demosportsclub.example.com',
-    },
-  },
+const extractLeadFromResponse = (payload) => {
+  if (!payload) return null;
+  if (payload.user) return payload.user;
+  if (payload.data) {
+    if (Array.isArray(payload.data)) return payload.data[0] || null;
+    if (payload.data.user) return payload.data.user;
+    if (payload.data.lead) return payload.data.lead;
+    if (payload.data.profile) return payload.data.profile;
+    if (payload.data.data) {
+      const inner = payload.data.data;
+      if (Array.isArray(inner)) return inner[0] || null;
+      if (inner.user) return inner.user;
+      if (inner.lead) return inner.lead;
+      if (inner.profile) return inner.profile;
+      return inner;
+    }
+    return payload.data;
+  }
+  if (Array.isArray(payload)) return payload[0] || null;
+  return payload;
 };
 
-const getDummyAuthForBigin = (id) => DUMMY_BIGINS[id] || null;
 
 export default function UpdateProfile() {
   const dispatch = useDispatch();
@@ -191,7 +206,6 @@ export default function UpdateProfile() {
     }
   }, [location?.search]);
 
-  const dummyLead = useMemo(() => getDummyAuthForBigin(biginId), [biginId]);
   const autoAuthRef = useRef(false);
   const linkGuardRef = useRef(false);
   const resetAuthRef = useRef(false);
@@ -235,10 +249,6 @@ export default function UpdateProfile() {
       setLeadState((prev) => (prev.loading || prev.data ? { loading: false, data: null, loaded: false } : prev));
       return;
     }
-    if (dummyLead) {
-      setLeadState({ loading: false, data: dummyLead, loaded: true });
-      return;
-    }
     let ignore = false;
     setLeadState({ loading: true, data: null, loaded: false });
     fetch(`${GET_LEADGEN_PROFILE}?biginId=${encodeURIComponent(biginId)}`)
@@ -248,7 +258,8 @@ export default function UpdateProfile() {
       })
       .then((json) => {
         if (ignore) return;
-        const nextData = json?.user || json?.data || null;
+        const extracted = extractLeadFromResponse(json);
+        const nextData = extracted && typeof extracted === 'object' && !Array.isArray(extracted) && Object.keys(extracted).length === 0 ? null : extracted;
         setLeadState({ loading: false, data: nextData, loaded: true });
       })
       .catch(() => {
@@ -256,7 +267,7 @@ export default function UpdateProfile() {
         setLeadState({ loading: false, data: null, loaded: true });
       });
     return () => { ignore = true; };
-  }, [biginId, dummyLead]);
+  }, [biginId]);
 
   useEffect(() => {
     if (!biginId || autoAuthRef.current) return;
@@ -264,37 +275,47 @@ export default function UpdateProfile() {
     autoAuthRef.current = true;
     const lead = leadState.data;
     if (!lead) {
-      dispatch(setAlertMessage('Profile link has expired. Please request a new link.'));
-      dispatch(setAlertType('error'));
-      navigate('/');
+      dispatch(setAlertMessage('We could not retrieve your profile details from the link. Please fill in the required information.'));
+      dispatch(setAlertType('warning'));
       return;
     }
     const nextToken = deriveTokenFromLead(lead);
-    if (!nextToken) {
-      dispatch(setAlertMessage('Profile link is invalid. Please request a new link.'));
-      dispatch(setAlertType('error'));
-      navigate('/');
-      return;
-    }
     const nextUserId = deriveUserIdFromLead(lead);
-    try { localStorage.setItem('BQS_TOKEN', nextToken); } catch {}
-    try {
-      if (nextUserId) localStorage.setItem('BQS__ID', nextUserId);
-      localStorage.setItem('LOGIN_COUNT', '1');
-      localStorage.setItem('PROFILE_COMPLETED', '0');
-    } catch {}
-    setJwt(nextToken);
+    if (nextToken) {
+      try { localStorage.setItem('BQS_TOKEN', nextToken); } catch {}
+      try {
+        if (nextUserId) localStorage.setItem('BQS__ID', nextUserId);
+        localStorage.setItem('LOGIN_COUNT', '1');
+        localStorage.setItem('PROFILE_COMPLETED', '0');
+      } catch {}
+      setJwt(nextToken);
+    } else {
+      try { localStorage.removeItem('BQS_TOKEN'); } catch {}
+      try {
+        if (nextUserId) localStorage.setItem('BQS__ID', nextUserId);
+        localStorage.setItem('LOGIN_COUNT', '0');
+        localStorage.setItem('PROFILE_COMPLETED', '0');
+      } catch {}
+      setJwt('');
+    }
     if (nextUserId) setUserId(nextUserId);
   }, [biginId, leadState.loading, leadState.loaded, leadState.data, dispatch, navigate]);
 
   const profile = useSelector((s) => s.user.profile);
   const pic = useSelector((s) => s.user.profilePic);
   const profilePicUrl = pic?.profilePicUrl;
-  const [previewUrl, setPreviewUrl] = useState('');
   const { isStarted, value } = profile || {};
-  const { profileData, email, phone } = value || {};
+  const { profileData, email } = value || {};
+  const storedUser = useMemo(() => value?.user || value?.data?.user || {}, [value]);
+  const storedPlayerProfile = useMemo(
+    () => storedUser?.playerProfile || value?.playerProfile || value?.data?.playerProfile || {},
+    [storedUser, value]
+  );
+  const phone = useMemo(
+    () => value?.phone || storedUser?.phone || value?.data?.phone || value?.data?.user?.phone || {},
+    [value, storedUser]
+  );
 
-  // Derive role label from API response (robust against different shapes)
   const roleLabel = useMemo(() => {
     const lead = leadState.data || {};
     const leadProfile = lead.profile || {};
@@ -305,18 +326,25 @@ export default function UpdateProfile() {
         : leadRole?.roleName || leadRole?.name ||
           (Array.isArray(leadRole) && leadRole.length ? leadRole[0]?.roleName || leadRole[0]?.name : '');
 
-    const userRole = value?.role || profileData?.role || value?.userRole || value?.roles;
+    const userRoleSource =
+      value?.role ||
+      profileData?.role ||
+      value?.userRole ||
+      value?.roles ||
+      storedUser.role ||
+      storedUser.userRole ||
+      storedPlayerProfile.role;
     let name = '';
-    if (typeof userRole === 'string') name = userRole;
-    else if (userRole && typeof userRole === 'object') {
-      if (userRole.roleName) name = userRole.roleName;
-      else if (userRole.name) name = userRole.name;
-    } else if (Array.isArray(userRole) && userRole.length) {
-      name = userRole[0]?.roleName || userRole[0]?.name || '';
+    if (typeof userRoleSource === 'string') name = userRoleSource;
+    else if (userRoleSource && typeof userRoleSource === 'object') {
+      if (userRoleSource.roleName) name = userRoleSource.roleName;
+      else if (userRoleSource.name) name = userRoleSource.name;
+    } else if (Array.isArray(userRoleSource) && userRoleSource.length) {
+      name = userRoleSource[0]?.roleName || userRoleSource[0]?.name || '';
     }
 
     return name || leadRoleName || 'Player';
-  }, [value, profileData, leadState.data]);
+  }, [value, profileData, storedUser, storedPlayerProfile, leadState.data]);
 
   const roleType = useMemo(() => {
     const lower = (roleLabel || '').toLowerCase();
@@ -333,73 +361,260 @@ export default function UpdateProfile() {
     const lead = leadState.data || {};
     const leadProfile = lead.profile || {};
     const leadGaming = leadProfile.gamingProfile || lead.gamingProfile || {};
+    const leadPlayerProfile = lead.playerProfile || {};
+    const leadPlayerGaming = leadPlayerProfile.gamingProfile || {};
+    const leadPlayerNameParts = splitFullName(leadPlayerProfile.fullName || '');
     const leadName = leadProfile.name || lead.name || {};
-    const leadEmail = lead.email || leadProfile.email || leadProfile.organizationEmail || '';
-    const leadPhone = lead.phone || leadProfile.phone || {};
-    const leadOrgName = leadProfile.organizationName || lead.organizationName || '';
-    const leadPreferredSport = leadProfile.preferredSport || lead.preferredSport || '';
-    const leadLocation = leadProfile.location || lead.location || '';
-    const leadContactName = leadProfile.contactName || lead.contactName || '';
-    const leadWebsite = leadProfile.website || lead.website || '';
-    const leadDob = leadProfile.dob || lead.dob || '';
-    const leadHeight = leadProfile.height || lead.height || '';
-    const leadWeight = leadProfile.weight || lead.weight || '';
-    const leadGender = leadProfile.gender || lead.gender || '';
+    const leadEmail = lead.email || leadProfile.email || leadProfile.organizationEmail || leadPlayerProfile.email || '';
+    const leadPhone =
+      lead.phone ||
+      leadProfile.phone ||
+      leadProfile.contactNumber ||
+      lead.contactNumber ||
+      leadProfile.mobile ||
+      lead.mobile ||
+      leadPlayerProfile.phone ||
+      {};
+    const leadOrgName =
+      leadProfile.organizationName ||
+      lead.organizationName ||
+      leadProfile.companyName ||
+      lead.companyName ||
+      leadProfile.businessName ||
+      lead.businessName ||
+      leadPlayerProfile.organizationName ||
+      '';
+    const leadPreferredSport =
+      leadProfile.preferredSport ||
+      lead.preferredSport ||
+      leadGaming.preferredSport ||
+      leadProfile.primarySport ||
+      lead.primarySport ||
+      leadPlayerProfile.preferredSport ||
+      '';
+    const leadLocation = leadProfile.location || lead.location || leadProfile.city || lead.city || leadProfile.region || lead.region || leadProfile.state || lead.state || '';
+    const leadContactName = leadProfile.contactName || lead.contactName || leadProfile.primaryContact || lead.primaryContact || leadProfile.contactPerson || lead.contactPerson || '';
+    const leadWebsite = leadProfile.website || lead.website || leadProfile.webSite || lead.webSite || leadProfile.websiteUrl || lead.websiteUrl || '';
+    const leadDob = leadProfile.dob || lead.dob || leadProfile.dateOfBirth || lead.dateOfBirth || leadPlayerProfile.dob || '';
+    const leadHeight = leadProfile.height || lead.height || leadProfile.profileHeight || lead.profileHeight || leadPlayerProfile.height || '';
+    const leadWeight = leadProfile.weight || lead.weight || leadProfile.profileWeight || lead.profileWeight || leadPlayerProfile.weight || '';
+    const leadGender = leadProfile.gender || lead.gender || leadProfile.profileGender || lead.profileGender || leadPlayerProfile.gender || '';
 
-    const full = buildFullName(
-      profileData?.name?.firstName || leadName.firstName,
-      profileData?.name?.middleName || leadName.middleName,
-      profileData?.name?.lastName || leadName.lastName
-    );
-    const cc = (phone?.cc || leadPhone.cc) ? `${phone?.cc || leadPhone.cc} ` : '';
-    const phoneDisplay = phone?.number ? `${cc}${phone.number}` : leadPhone.number ? `${cc}${leadPhone.number}` : '';
+    const apiProfile = profileData || {};
+    const apiName = apiProfile.name || {};
+    const apiGaming = apiProfile.gamingProfile || {};
+    const apiEmailObj = email && typeof email === 'object' ? email : {};
+    const apiEmailString = typeof email === 'string' ? email : '';
+    const apiPhone = phone || {};
+    const apiPlayer = storedPlayerProfile || {};
+    const apiPlayerName = apiPlayer.name || {};
+    const apiPlayerGaming = apiPlayer.gamingProfile || {};
+
+    const nameFirst =
+      apiName.firstName ||
+      apiPlayerName.firstName ||
+      storedUser.firstName ||
+      leadName.firstName ||
+      leadPlayerNameParts.firstName;
+    const nameMiddle =
+      apiName.middleName ||
+      apiPlayerName.middleName ||
+      storedUser.middleName ||
+      leadName.middleName ||
+      leadPlayerNameParts.middleName;
+    const nameLast =
+      apiName.lastName ||
+      apiPlayerName.lastName ||
+      storedUser.lastName ||
+      leadName.lastName ||
+      leadPlayerNameParts.lastName;
+
+    const derivedFull = buildFullName(nameFirst, nameMiddle, nameLast);
+    const fallbackFull =
+      apiPlayer.fullName ||
+      apiProfile.fullName ||
+      storedUser.fullName ||
+      leadPlayerProfile.fullName ||
+      leadProfile.fullName ||
+      lead.fullName ||
+      '';
+
+    const ccValue =
+      apiPhone?.cc ||
+      apiPhone?.countryCode ||
+      leadPhone.cc ||
+      leadPhone.countryCode ||
+      '';
+    const numberValue =
+      apiPhone?.number ??
+      apiPhone?.phoneNumber ??
+      leadPhone.number ??
+      leadPhone.phoneNumber ??
+      '';
+    const phoneCc = toText(ccValue).trim();
+    const phoneNumber = toText(numberValue).trim();
+    const phoneDisplay = phoneNumber ? `${phoneCc ? `${phoneCc} ` : ''}${phoneNumber}`.trim() : '';
+
     const preferredSport =
       leadPreferredSport ||
-      profileData?.preferredSport ||
-      profileData?.gamingProfile?.preferredSport ||
+      apiProfile?.preferredSport ||
+      apiGaming?.preferredSport ||
+      apiProfile?.primarySport ||
+      apiPlayer.preferredSport ||
+      apiPlayerGaming?.preferredSport ||
       value?.preferredSport ||
       value?.profile?.preferredSport ||
       '';
 
-    const finalExp = leadGaming.exp || profileData?.gamingProfile?.exp || profileData?.experienceYears || profileData?.gamingProfile?.experienceYears || '';
-    const finalAreas = leadGaming.areasOfImprovement || profileData?.gamingProfile?.areasOfImprovement || [];
-    const finalCoach = leadGaming.coachName || profileData?.gamingProfile?.coachName || '';
-    const finalAcademy = leadGaming.academyName || profileData?.gamingProfile?.academyName || '';
-    const finalGoal = leadGaming.goal || profileData?.gamingProfile?.goal || '';
-    const finalInjury = leadGaming.injurySummary || profileData?.gamingProfile?.injurySummary || '';
+    const expCandidates = [
+      leadGaming.exp,
+      leadGaming.experienceYears,
+      leadPlayerGaming.exp,
+      leadPlayerGaming.experienceYears,
+      apiGaming?.exp,
+      apiGaming?.experienceYears,
+      apiProfile?.experienceYears,
+      apiPlayer.experienceYears,
+      apiPlayer.exp,
+    ];
+    let rawExp = '';
+    for (const candidate of expCandidates) {
+      if (candidate !== undefined && candidate !== null) {
+        if (typeof candidate === 'string') {
+          if (candidate.trim()) {
+            rawExp = candidate;
+            break;
+          }
+        } else {
+          rawExp = candidate;
+          break;
+        }
+      }
+    }
+    const expText = toText(rawExp);
+
+    const resolvedAreas =
+      leadGaming.areasOfImprovement ||
+      leadPlayerGaming.areasOfImprovement ||
+      apiGaming?.areasOfImprovement ||
+      apiPlayer.areasOfImprovement ||
+      apiPlayerGaming?.areasOfImprovement ||
+      '';
+    const finalAreasArray = normalizeAreas(resolvedAreas);
+
+    const finalCoach =
+      leadGaming.coachName ||
+      leadPlayerGaming.coachName ||
+      apiGaming?.coachName ||
+      apiPlayer.coachName ||
+      '';
+    const finalAcademy =
+      leadGaming.academyName ||
+      leadPlayerGaming.academyName ||
+      apiGaming?.academyName ||
+      apiPlayer.academyName ||
+      '';
+    const finalGoal =
+      leadGaming.goal ||
+      leadPlayerGaming.goal ||
+      apiGaming?.goal ||
+      apiPlayer.goal ||
+      '';
+    const finalInjury =
+      leadGaming.injurySummary ||
+      leadPlayerGaming.injurySummary ||
+      apiGaming?.injurySummary ||
+      apiPlayer.injurySummary ||
+      '';
+
+    const dobCandidate =
+      normalizeDob(leadDob) ||
+      normalizeDob(apiProfile?.dob) ||
+      normalizeDob(apiPlayer.dob) ||
+      normalizeDob(storedUser.dob);
+    const finalDob = dobCandidate || '';
+
+    const genderCandidate =
+      leadGender ||
+      apiProfile?.gender ||
+      apiPlayer.gender ||
+      storedUser.gender ||
+      '';
+    const finalGender = normalizeGender(genderCandidate);
+
+    const heightCandidate =
+      leadHeight ||
+      apiProfile?.height ||
+      apiPlayer.height ||
+      '';
+    const finalHeight = toText(heightCandidate);
+
+    const weightCandidate =
+      leadWeight ||
+      apiProfile?.weight ||
+      apiPlayer.weight ||
+      '';
+    const finalWeight = toText(weightCandidate);
+
+    const emailValue =
+      leadEmail ||
+      apiEmailObj.email ||
+      apiEmailString ||
+      apiProfile?.email ||
+      apiPlayer.email ||
+      leadPlayerProfile.email ||
+      storedUser.email ||
+      '';
 
     return {
-      fullname: full || leadProfile.fullName || lead.fullName || '',
-      dob: leadDob || profileData?.dob || '',
-      gender: leadGender || profileData?.gender || '',
-      height: leadHeight || profileData?.height || '',
-      weight: leadWeight || profileData?.weight || '',
-      email: leadEmail || email?.email || '',
+      fullname: derivedFull || fallbackFull,
+      dob: finalDob,
+      gender: finalGender,
+      height: finalHeight,
+      weight: finalWeight,
+      email: emailValue,
       phoneDisplay,
+      phoneCc,
+      phoneNumber,
       preferredSport,
-      exp: finalExp,
-      areasText: finalAreas.join(', '),
+      exp: expText,
+      areasText: finalAreasArray.join(', '),
       coachName: finalCoach,
       academyName: finalAcademy,
       goal: finalGoal,
       injurySummary: finalInjury,
-      organizationName: leadOrgName || profileData?.organizationName || value?.profile?.organizationName || '',
-      contactName: leadContactName || profileData?.contactName || value?.profile?.contactName || '',
-      location: leadLocation || profileData?.location || value?.profile?.location || '',
-      experienceYears: finalExp,
-      website: leadWebsite || profileData?.website || value?.profile?.website || '',
+      organizationName:
+        leadOrgName ||
+        apiProfile?.organizationName ||
+        value?.profile?.organizationName ||
+        storedUser.organizationName ||
+        '',
+      contactName:
+        leadContactName ||
+        apiProfile?.contactName ||
+        value?.profile?.contactName ||
+        storedUser.contactName ||
+        '',
+      location:
+        leadLocation ||
+        apiProfile?.location ||
+        value?.profile?.location ||
+        storedUser.location ||
+        '',
+      experienceYears: expText,
+      website:
+        leadWebsite ||
+        apiProfile?.website ||
+        value?.profile?.website ||
+        storedUser.website ||
+        '',
     };
-  }, [profileData, email, phone, value, leadState.data]);
+  }, [profileData, email, phone, value, leadState.data, storedPlayerProfile, storedUser]);
 
   const [form, setForm] = useState(initial);
   const [touched, setTouched] = useState({});
   const [saving, setSaving] = useState(false);
   const clickedRef = useRef(false);
-
-  const hasProfileImage = useMemo(
-    () => Boolean(previewUrl || (pic && !pic?.isProfilePicError && pic?.profilePicUrl)),
-    [previewUrl, pic]
-  );
 
   useEffect(() => { setForm(initial); }, [initial]);
 
@@ -430,9 +645,8 @@ export default function UpdateProfile() {
       if (!form.preferredSport) e.preferredSport = 'Preferred sport is required';
       if (!form.location) e.location = 'Location is required';
     }
-    if ((isCoach || isOrganization) && !hasProfileImage) e.profileImage = 'Profile image is required';
     return e;
-  }, [form, isCoach, isOrganization, isPlayer, hasProfileImage]);
+  }, [form, isCoach, isOrganization, isPlayer]);
 
   const requiredOK = Object.keys(reqErrors).length === 0;
 
@@ -491,25 +705,6 @@ export default function UpdateProfile() {
   };
   const onBlur = (e) => { const { name } = e.target; setTouched((p) => ({ ...p, [name]: true })); };
   const showErr = (k) => Boolean((touched[k] || clickedRef.current) && reqErrors[k]);
-
-  const onPickAvatar = (e) => {
-    const f = e?.target?.files?.[0];
-    if (!f || !jwt) return;
-    try { setPreviewUrl(URL.createObjectURL(f)); } catch {}
-    dispatch(UpdateUserProfilePic(jwt, f));
-  };
-
-  // Clear preview when Redux pic updates successfully
-  useEffect(() => {
-    if (profilePicUrl) {
-      setPreviewUrl('');
-    }
-  }, [profilePicUrl]);
-
-  const handleLogout = () => {
-    if (!jwt) { try { localStorage.clear(); } catch {} navigate('/'); return; }
-    userLogout(jwt).finally(() => { try { localStorage.clear(); } catch {} navigate('/'); });
-  };
 
   const handleSave = async () => {
     clickedRef.current = true;
@@ -581,12 +776,16 @@ export default function UpdateProfile() {
       };
     }
 
+    const phonePayload = {
+      cc: (form.phoneCc || '').trim(),
+      number: (form.phoneNumber || '').trim(),
+    };
+
     const leadPayload = {
-      biginId,
       role: roleType,
       email: form.email,
       fullname: form.fullname,
-      phone: form.phoneDisplay || '',
+      phone: phonePayload,
       preferredSport: form.preferredSport,
       organizationName: form.organizationName,
       contactName: form.contactName,
@@ -610,7 +809,7 @@ export default function UpdateProfile() {
       if (biginId) {
         const headers = { 'Content-Type': 'application/json' };
         if (jwt) headers.Authorization = `Bearer ${jwt}`;
-        const res = await fetch(`${POST_LEADGEN_PROFILE}?biginId=${encodeURIComponent(biginId)}`, {
+        const res = await fetch(POST_LEADGEN_PROFILE, {
           method: 'POST',
           headers,
           body: JSON.stringify(leadPayload),
@@ -647,15 +846,11 @@ export default function UpdateProfile() {
     <div className="updateProfile_con">
       {shouldGate && (
         <div className="updateProfile_banner" role="status" aria-live="polite">
-          Please complete your profile to continue
+          Please complete your profile to finish the Sign Up process.
         </div>
       )}
       <div className="updateProfile_header">
         <h1 className="heading" data-testid="update-profile-heading">Complete Your Profile</h1>
-        <button className='logout_button' onClick={handleLogout}>
-          <i className="fa-solid fa-arrow-right-from-bracket" aria-hidden></i>
-          <span>Log Out</span>
-        </button>
       </div>
 
       {/* Privacy message moved next to Phone field */}
@@ -668,21 +863,6 @@ export default function UpdateProfile() {
         <div className="content_con">
           <div className="content_box">
             <div className="content_header"><h2>Personal Details</h2><span className="role_badge" aria-label="User role">{roleLabel}</span></div>
-            <div className="photo_container">
-              <div className="img_cont">
-                {pic?.isProfileStarted ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                    <CircularProgress size={28} />
-                    <p style={{ marginTop: 8 }}>Loading Img…</p>
-                  </Box>
-                ) : (
-                  <div className="image-box" style={{ backgroundImage: `url(${previewUrl || (pic?.isProfilePicError ? '' : pic?.profilePicUrl)})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
-                )}
-              </div>
-              <label htmlFor="avatar">Change</label>
-              <input id="avatar" type="file" accept="image/*" onChange={onPickAvatar} data-testid="avatar-input" aria-describedby={showErr('profileImage') ? 'err-profile-image' : undefined} />
-              {showErr('profileImage') && <div className="error-text" id="err-profile-image" aria-live="polite">{reqErrors.profileImage}</div>}
-            </div>
 
             <div className="personal-fields-container">
               {isPlayer && (
@@ -798,7 +978,7 @@ export default function UpdateProfile() {
 
               <div className="input-field-cont">
                 <label htmlFor="email">Email {!form.email && <span className="required-pill">Required</span>}</label>
-                <input id="email" name="email" type="text" value={form.email} onChange={onChange} onBlur={onBlur} disabled={locks.email} data-testid="email" aria-invalid={showErr('email')} aria-describedby={showErr('email') ? 'err-email' : undefined} />
+                <input id="email" name="email" type="text" value={form.email} onChange={onChange} onBlur={onBlur} disabled readOnly data-testid="email" aria-invalid={showErr('email')} aria-describedby={showErr('email') ? 'err-email' : undefined} />
                 {showErr('email') && <div className="error-text" id="err-email" aria-live="polite">{reqErrors.email}</div>}
               </div>
 
