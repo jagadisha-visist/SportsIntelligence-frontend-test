@@ -415,6 +415,12 @@ const LoginPage = ({ onCancelDialog }) => {
         maxLength: 9,
         pattern: /^\d{9}$/,
         message: 'Dutch phone number must be exactly 9 digits'
+      },
+      '+971': { // UAE
+        minLength: 9,
+        maxLength: 9,
+        pattern: /^\d{9}$/,
+        message: 'UAE phone number must be exactly 9 digits'
       }
     };
     
