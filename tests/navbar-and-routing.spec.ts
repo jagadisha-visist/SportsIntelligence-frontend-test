@@ -20,6 +20,7 @@ test.describe('Navbar and hash routing', () => {
       localStorage.setItem('BQS_TOKEN', 'tok');
       localStorage.setItem('BQS__ID', 'u1');
       localStorage.setItem('BQS_ROLE', 'player');
+      localStorage.setItem('PROFILE_COMPLETED', '1');
     });
     await page.goto('/#/');
 

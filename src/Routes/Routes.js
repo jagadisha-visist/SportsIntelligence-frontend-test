@@ -135,7 +135,7 @@ export default function Routers() {
       <ScrollToTop />
       <GAListener />
       <RemoveTrailingSlash />
-      <ProfileGate />
+      {env === "users" && <ProfileGate />}
       <Nav />
       <Routes>
         <Route index element={<Home />} />
@@ -145,7 +145,7 @@ export default function Routers() {
         <Route path="/playground" element={<Playground />} />
         {/* Explore Products: public route */}
         <Route path="/explore" element={<ExploreProducts />} />
-        {env === "users" ? (
+        {env !== "standalone" ? (
           <>
             {/* Update Profile: top-level route for profile completion */}
             <Route path="update-profile" element={<UpdateProfile />} />
@@ -203,7 +203,7 @@ export default function Routers() {
               <Route path="academy-reports" element={<UsersPostsTable />} />
             </Route>
           </>
-        ) : env === "standalone" ? (
+        ) : (
           <>
             <Route path="game-posts" element={<GamePostOutlet />}>
               <Route index element={<Navigate to="game-videos" replace />} />
@@ -224,8 +224,6 @@ export default function Routers() {
             </Route>
             <Route path="*" element={<Navigate to="/" />} />
           </>
-        ) : (
-          <Route path="*" element={<Navigate to="/" />} />
         )}
       </Routes>
       <Footer />
