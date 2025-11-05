@@ -223,8 +223,12 @@ export default function UpdateProfile() {
   const resetAuthRef = useRef(false);
 
   useEffect(() => {
-    if (biginId) {
-      try { sessionStorage.setItem('ALLOW_PROFILE_UPDATE', '1'); } catch {}
+    let allow = false;
+    try { allow = sessionStorage.getItem('ALLOW_PROFILE_UPDATE') === '1'; } catch {}
+    if (biginId || allow) {
+      if (biginId) {
+        try { sessionStorage.setItem('ALLOW_PROFILE_UPDATE', '1'); } catch {}
+      }
       return;
     }
     try { sessionStorage.removeItem('ALLOW_PROFILE_UPDATE'); } catch {}
@@ -241,6 +245,8 @@ export default function UpdateProfile() {
     try {
       localStorage.removeItem('BQS_TOKEN');
       localStorage.removeItem('BQS__ID');
+      localStorage.removeItem('PROFILE_COMPLETED');
+      localStorage.removeItem('LOGIN_COUNT');
     } catch {}
     setJwt('');
     setUserId('');
@@ -888,6 +894,7 @@ export default function UpdateProfile() {
       }
 
       try { localStorage.setItem('PROFILE_COMPLETED', '1'); } catch {}
+      try { sessionStorage.removeItem('ALLOW_PROFILE_UPDATE'); } catch {}
       navigate('/');
       dispatch(setIsLoginDialog(true));
     } catch (error) {

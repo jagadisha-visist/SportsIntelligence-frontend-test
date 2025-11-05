@@ -318,6 +318,7 @@ const Profile = () => {
                     return;
                 }
                 try { localStorage.setItem('PROFILE_COMPLETED', '1'); } catch {}
+                try { sessionStorage.removeItem('ALLOW_PROFILE_UPDATE'); } catch {}
                 setisButtonDisable(true);
                 navigate('/');
                 dispatch(setIsLoginDialog(true));

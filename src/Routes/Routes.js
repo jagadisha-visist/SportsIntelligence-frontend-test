@@ -89,12 +89,17 @@ const ProfileGate = () => {
   const hasName = Boolean(name?.firstName && name?.lastName);
   const isComplete = Boolean(email && hasName && gender && dobValid);
 
-  const shouldGate = !profileCompletedFlag && (loginCount <= 1 || !isComplete);
-  const bypass = ['/update-profile', '/subscription-pricing'].includes(location.pathname);
-
-  if (shouldGate && !bypass) {
-    return <Navigate to="/update-profile" replace />;
+  if (isComplete && !profileCompletedFlag) {
+    try { localStorage.setItem('PROFILE_COMPLETED', '1'); } catch {}
   }
+
+  let allowUpdate = false;
+  try { allowUpdate = sessionStorage.getItem('ALLOW_PROFILE_UPDATE') === '1'; } catch {}
+
+  if (!allowUpdate && location.pathname !== '/update-profile') {
+    try { sessionStorage.removeItem('ALLOW_PROFILE_UPDATE'); } catch {}
+  }
+
   return null;
 };
 
