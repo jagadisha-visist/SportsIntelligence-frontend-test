@@ -66,10 +66,11 @@ function App() {
 
   // Rehydrate user profile on app load/refresh if token exists (works on all routes including Playground)
   useEffect(() => {
-    if (jwtToken) {
-      try { dispatch(getUserProfile(jwtToken)); } catch {}
-      try { dispatch(getUserProfilePic(jwtToken)); } catch {}
-    }
+    if (!jwtToken) return;
+    const hash = typeof window !== 'undefined' ? window.location.hash || '' : '';
+    if (hash.includes('update-profile') && hash.includes('biginId=')) return;
+    try { dispatch(getUserProfile(jwtToken)); } catch {}
+    try { dispatch(getUserProfilePic(jwtToken)); } catch {}
   }, [jwtToken, dispatch]);
 
   return (

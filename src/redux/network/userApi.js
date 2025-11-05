@@ -11,6 +11,18 @@ import { clear_User } from '../reducers/userSlice';
 import * as USER_ACTION from "../reducers/userSlice";
 
 
+const isUpdateProfileLink = () => {
+    if (typeof window === 'undefined') return false;
+    const hash = String(window.location?.hash || '');
+    return hash.includes('update-profile') && hash.includes('biginId=');
+};
+
+const bypassAuthRedirect = (dispatch) => {
+    if (!isUpdateProfileLink()) return false;
+    try { dispatch(setIsLoginDialog(false)); } catch {}
+    return true;
+};
+
 export const getUserProfile = (jwtToken) => {
     console.log("HITTING - getUserProfile", jwtToken);
     return dispatch => {
@@ -27,35 +39,35 @@ export const getUserProfile = (jwtToken) => {
             // console.log("get profile response", res)
             if (!res.ok) {
                 if (res.status === 401) {
-                    // Unauthorized
+                    if (bypassAuthRedirect(dispatch)) {
+                        return Promise.reject(new Error('Unauthorized for update profile'));
+                    }
                     const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
                     const hasToken = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
                     if (isPlayground && !hasToken) {
-                        // Explore mode: Suppress redirect/login on public route; keep auth state intact
                         return Promise.reject(new Error('Unauthorized on public route'));
                     }
-                    // Try refreshing token once before clearing session
                     return refreshToken(jwtToken)
                         .then(r => r.json())
                         .then(resp => {
                             if (resp && resp.code === 200 && resp?.data?.token?.token) {
                                 try { localStorage.setItem('BQS_TOKEN', resp.data.token.token); } catch {}
-                                // Retry profile with new token
                                 dispatch(getUserProfile(resp.data.token.token));
-                                // Stop this chain; the retry will handle success/failure
                                 return Promise.reject(new Error('Retried after refresh'));
                             }
-                            // Refresh failed: proceed to logout flow
-                            window.location = LOGIN_REDIRECT;
-                            dispatch(setIsLoginDialog(true));
-                            try { localStorage.clear(); } catch {}
+                            if (!bypassAuthRedirect(dispatch)) {
+                                window.location = LOGIN_REDIRECT;
+                                dispatch(setIsLoginDialog(true));
+                                try { localStorage.clear(); } catch {}
+                            }
                             return Promise.reject(new Error('Unauthorized after refresh'));
                         })
                         .catch(() => {
-                            // Network/parse issues: fallback to logout
-                            window.location = LOGIN_REDIRECT;
-                            dispatch(setIsLoginDialog(true));
-                            try { localStorage.clear(); } catch {}
+                            if (!bypassAuthRedirect(dispatch)) {
+                                window.location = LOGIN_REDIRECT;
+                                dispatch(setIsLoginDialog(true));
+                                try { localStorage.clear(); } catch {}
+                            }
                             return Promise.reject(new Error('Unauthorized after refresh (catch)'));
                         });
                 } else {
@@ -86,11 +98,10 @@ export const getUserProfile = (jwtToken) => {
 }
 
 export const UpdateUserProfile = (jwtToken, formData) => {
-    // console.log("HITTING - UpdateUserProfile", jwtToken, formData);
     return dispatch => {
         dispatch(USER_ACTION.isStarted_UpdateProfile());
-        var apiUrl = new URL(PUT_UPDATE_USER_INFO);
-        fetch(apiUrl, {
+        const apiUrl = new URL(PUT_UPDATE_USER_INFO);
+        return fetch(apiUrl, {
             method: "POST",
             headers: {
                 "Authorization": `Bearer ${jwtToken}`,
@@ -98,35 +109,32 @@ export const UpdateUserProfile = (jwtToken, formData) => {
             },
             body: JSON.stringify(formData)
         }).then(res => {
-            // console.log(res)
             if (!res.ok) {
                 if (res.status === 401) {
-                    // Unauthorized
-                    window.location = LOGIN_REDIRECT;
-                    dispatch(setIsLoginDialog(true))
-                    localStorage.clear()
-                    dispatch(clear_User())
-                } else {
-                    throw new Error(res.statusText);
+                    if (!bypassAuthRedirect(dispatch)) {
+                        window.location = LOGIN_REDIRECT;
+                        dispatch(setIsLoginDialog(true))
+                        localStorage.clear()
+                        dispatch(clear_User())
+                    }
+                    return Promise.reject(new Error('Unauthorized'));
                 }
+                throw new Error(res.statusText);
             }
-            return res.json();
+            return res.json().catch(() => ({}));
         }).then(response => {
-            // console.log(response)
-            if (response.code === 200) {
-                // dispatch(setAlertMessage(response.message))
-                // dispatch(setAlertType("success"))
-                // dispatch(getUserProfile(jwtToken))
+            if (response && response.code === 200) {
                 dispatch(USER_ACTION.success_GetProfile(response.data));
-            } else {
-                dispatch(setAlertMessage(response.message))
-                dispatch(setAlertType("error"))
-                // dispatch(getUserProfilePic(jwtToken))
+                return { success: true, data: response.data };
             }
-
+            const message = response?.message || 'Unable to update profile.';
+            dispatch(setAlertMessage(message))
+            dispatch(setAlertType("error"))
+            return { success: false, message };
         }).catch(error => {
             dispatch(USER_ACTION.error_GetProfilePic(error.message));
             dispatch(setAlertType("error"))
+            throw error;
         });
     }
 }
@@ -135,45 +143,45 @@ export const getUserProfilePic = (jwtToken) => {
     // console.log("HITTING - getUserProfilePic", jwtToken);
     return dispatch => {
         dispatch(USER_ACTION.isStarted_GetProfilePic());
-        var apiUrl = new URL(GET_USER_PIC);
+        const apiUrl = new URL(`${GET_USER_PIC}?t=${Date.now()}`);
         fetch(apiUrl, {
             method: "GET",
             headers: {
                 'Authorization': `Bearer ${jwtToken}`,
-                'Content-Type': 'image/jpeg'
             },
+            cache: 'no-store',
         })
             .then(res => {
-                console.log("response- getUserProfilePic", res);
                 if (!res.ok) {
                     if (res.status === 401) {
-                        // Unauthorized
+                        if (bypassAuthRedirect(dispatch)) {
+                            return Promise.reject(new Error('Unauthorized for update profile'));
+                        }
 
                         const isPlayground = (typeof window !== 'undefined') && String(window.location?.hash || '').includes('#/playground');
                         const hasToken = (() => { try { return !!localStorage.getItem('BQS_TOKEN'); } catch { return false; } })();
                         if (isPlayground && !hasToken) {
-                            // Explore mode: Suppress redirect on public route; keep auth state intact
                             return Promise.reject(new Error('Unauthorized on public route'));
                         }
-                        // Try refresh once then retry pic fetch
                         return refreshToken(jwtToken)
                             .then(r => r.json())
                             .then(resp => {
                                 if (resp && resp.code === 200 && resp?.data?.token?.token) {
                                     const newTok = resp.data.token.token;
                                     try { localStorage.setItem('BQS_TOKEN', newTok); } catch {}
-                                    // Retry the same call with new token
-                                    return fetch(new URL(GET_USER_PIC), {
+                                    const bust = new URL(`${GET_USER_PIC}?t=${Date.now()}`);
+                                    return fetch(bust, {
                                         method: 'GET',
                                         headers: {
                                             'Authorization': `Bearer ${newTok}`,
-                                            'Content-Type': 'image/jpeg'
                                         }
                                     });
                                 }
-                                window.location = LOGIN_REDIRECT;
-                                dispatch(setIsLoginDialog(true));
-                                try { localStorage.clear(); } catch {}
+                                if (!bypassAuthRedirect(dispatch)) {
+                                    window.location = LOGIN_REDIRECT;
+                                    dispatch(setIsLoginDialog(true));
+                                    try { localStorage.clear(); } catch {}
+                                }
                                 return Promise.reject(new Error('Unauthorized after refresh'));
                             })
                             .then(r2 => {
@@ -189,14 +197,15 @@ export const getUserProfilePic = (jwtToken) => {
                                     const res64 = fr.result;
                                     dispatch(USER_ACTION.success_GetProfilePic(res64));
                                 });
-                                // Short-circuit further then-chain since we handled dispatch here
                                 return Promise.reject(new Error('handled'));
                             })
                             .catch((e) => {
                                 if (String(e?.message || '') === 'handled') return Promise.reject(e);
-                                window.location = LOGIN_REDIRECT;
-                                dispatch(setIsLoginDialog(true));
-                                try { localStorage.clear(); } catch {}
+                                if (!bypassAuthRedirect(dispatch)) {
+                                    window.location = LOGIN_REDIRECT;
+                                    dispatch(setIsLoginDialog(true));
+                                    try { localStorage.clear(); } catch {}
+                                }
                                 return Promise.reject(new Error('Unauthorized after refresh (catch)'));
                             });
 
@@ -211,9 +220,9 @@ export const getUserProfilePic = (jwtToken) => {
             })
             .then(blob => {
                 // console.log(blob)
-
                 if (blob.size === 0) {
-                    throw new Error('Empty response received');
+                    // Instead of erroring, retry a couple of times to avoid showing blank
+                    return dispatch(refreshUserProfilePicWithRetry(jwtToken, 2, 600));
                 }
                 const file = new File([blob], 'image', { type: "image/jpeg" })
                 const fr = new FileReader()
@@ -234,46 +243,67 @@ export const getUserProfilePic = (jwtToken) => {
     }
 }
 
+// Retry helper to fetch updated profile pic a few times (handles slow propagation)
+export const refreshUserProfilePicWithRetry = (jwtToken, attempts = 3, delayMs = 600) => {
+    return async (dispatch, getState) => {
+        const getUrl = () => (getState()?.user?.profilePic?.profilePicUrl || '');
+        const prevUrl = getUrl();
+        for (let i = 0; i < attempts; i++) {
+            await dispatch(getUserProfilePic(jwtToken));
+            await new Promise((r) => setTimeout(r, delayMs));
+            const curUrl = getUrl();
+            if (curUrl && curUrl !== prevUrl) break; // stop once updated
+        }
+    };
+};
+
 export const UpdateUserProfilePic = (jwtToken, file) => {
     console.log("HITTING - UpdateUserProfilePic", jwtToken);
     return dispatch => {
         dispatch(USER_ACTION.isStarted_GetProfilePic());
-        var apiUrl = new URL(POST_UPDATE_USER_PIC);
+        const apiUrl = new URL(POST_UPDATE_USER_PIC);
+
+        const fd = new FormData();
+        fd.append('file', file, file.name);
+
         fetch(apiUrl, {
             method: "POST",
             headers: {
                 "Authorization": "Bearer " + jwtToken,
-                filename: file.name,
-                streamsize: file.size.toString(),
             },
-            body: file
-        }).then(res => {
+            body: fd,
+        }).then(async res => {
             console.log(res)
             if (!res.ok) {
                 if (res.status === 401) {
-                    // Unauthorized
-                    window.location = LOGIN_REDIRECT;
-                    dispatch(setIsLoginDialog(true))
-                    localStorage.clear()
+                    if (!bypassAuthRedirect(dispatch)) {
+                        window.location = LOGIN_REDIRECT;
+                        dispatch(setIsLoginDialog(true))
+                        localStorage.clear()
+                    }
                     return
                 } else {
                     throw new Error(res.statusText);
                 }
             }
 
-            return res.json();
-        }).then(response => {
-            console.log(response)
-            if (response.code === 200) {
-                // dispatch(setAlertMessage(response.message))
-                // dispatch(setAlertType("success"))
-                dispatch(getUserProfilePic(jwtToken))
-            } else {
-                dispatch(setAlertMessage(response.message))
-                dispatch(setAlertType("error"))
-                dispatch(getUserProfilePic(jwtToken))
+            // Some backends return empty body or plain text. Try JSON safely.
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (ct.includes('application/json')) {
+                try {
+                    const json = await res.json();
+                    console.log(json);
+                    if (json && json.code && Number(json.code) !== 200) {
+                        dispatch(setAlertMessage(json.message));
+                        dispatch(setAlertType("error"));
+                    }
+                } catch (e) {
+                    // swallow JSON parse error; treat as success path
+                }
             }
 
+            // In all OK cases, refresh the profile pic with a few retries to avoid stale cache
+            dispatch(refreshUserProfilePicWithRetry(jwtToken, 3, 600))
         }).catch(error => {
             console.error(error.message);
             // dispatch(USER_ACTION.error_GetProfilePic(error.message));

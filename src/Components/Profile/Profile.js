@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { UpdateUserProfile, UpdateUserProfilePic, getUserProfile, getUserProfilePic } from '../../redux/network/userApi'
 import { useNavigate } from 'react-router-dom'
 import { setAlertMessage, setAlertType } from '../../redux/reducers/alertSlice'
+import { setIsLoginDialog } from '../../redux/reducers/loginSlice'
 import { FaRegEdit } from "react-icons/fa";
 import ReactGA from 'react-ga4';
 
@@ -78,18 +79,21 @@ const Profile = () => {
 
     const initialState = useMemo(() => {
         return {
-            email: email?.email,
-            dob: profileData?.dob,
-            gender: profileData?.gender,
-            height: profileData?.height,
-            fullname: getFullname(profileData?.name?.firstName, profileData?.name?.middleName, profileData?.name?.lastName),
-            weight: profileData?.weight,
+            email: email?.email || '',
+            dob: profileData?.dob || '',
+            gender: profileData?.gender || '',
+            height: profileData?.height || '',
+            fullname: getFullname(profileData?.name?.firstName, profileData?.name?.middleName, profileData?.name?.lastName) || '',
+            weight: profileData?.weight || '',
             areasOfImprovement: profileData?.gamingProfile?.areasOfImprovement || [],
-            exp: profileData?.gamingProfile?.exp,
-            goal: profileData?.gamingProfile?.goal,
-            injurySummary: profileData?.gamingProfile?.injurySummary,
+            exp: profileData?.gamingProfile?.exp || '',
+            goal: profileData?.gamingProfile?.goal || '',
+            injurySummary: profileData?.gamingProfile?.injurySummary || '',
+            areasOfImprovementOthers: profileData?.gamingProfile?.areasOfImprovementOthers || '',
+            preferredSport: profileData?.gamingProfile?.preferredSport || '',
+            academyName: profileData?.gamingProfile?.AcadyName || profileData?.gamingProfile?.academyName || '',
+            coachName: profileData?.gamingProfile?.Coach || profileData?.gamingProfile?.coachName || '',
             _id: UserId
-
         };
     }, [userData]);
 
@@ -253,40 +257,76 @@ const Profile = () => {
 
         //Update API Call
 
-        // Construct the name object conditionally
-        const name = {};
+        const phoneNumberRaw = phone?.number ?? phone?.value ?? phone?.mobile ?? '';
+        const phoneCcRaw = phone?.cc ?? phone?.countryCode ?? '+91';
+        const normalizedCc = (() => {
+            const val = phoneCcRaw ? `${phoneCcRaw}` : '+91';
+            return val.startsWith('+') ? val : `+${val}`;
+        })();
+        const phonePayload = {
+            cc: normalizedCc,
+            number: phoneNumberRaw ? `${phoneNumberRaw}` : ''
+        };
+
+        const resolvedRoleRaw = profileData?.role || value?.role || '';
+        const resolvedRole = typeof resolvedRoleRaw === 'string' && resolvedRoleRaw.trim()
+            ? resolvedRoleRaw
+            : (resolvedRoleRaw?.roleName || resolvedRoleRaw?.name || 'player');
+
+        const heightInput = formData.height === null || formData.height === undefined ? '' : `${formData.height}`.trim();
+        const parsedHeight = Number(heightInput);
+        const heightValue = heightInput === '' ? '' : (Number.isNaN(parsedHeight) ? heightInput : parsedHeight);
+        const weightInput = formData.weight === null || formData.weight === undefined ? '' : `${formData.weight}`.trim();
+        const parsedWeight = Number(weightInput);
+        const weightValue = weightInput === '' ? '' : (Number.isNaN(parsedWeight) ? weightInput : parsedWeight);
+        const name = { firstName: firstName || '' };
         if (middleName) name.middleName = middleName;
         if (lastName) name.lastName = lastName;
-
-
+        const areas = Array.isArray(formData.areasOfImprovement) ? formData.areasOfImprovement : [];
         const body = {
+            phone: phonePayload,
             email: {
                 email: formData.email
             },
+            role: typeof resolvedRole === 'string' && resolvedRole.trim() ? resolvedRole.trim() : 'player',
             profileData: {
+                name,
                 dob: formData.dob,
                 gender: formData.gender,
-                height: formData.height,
-                name: {
-                    firstName: firstName,
-                    middleName: middleName,
-                    lastName: lastName,
-                },
-                weight: formData.weight,
+                weight: weightValue,
+                height: heightValue,
                 gamingProfile: {
-                    areasOfImprovement: formData.areasOfImprovement,
                     exp: formData.exp,
                     goal: formData.goal,
                     injurySummary: formData.injurySummary,
-                    _id: UserId
+                    areasOfImprovement: areas,
+                    areasOfImprovementOthers: formData.areasOfImprovementOthers || '',
+                    preferredSport: formData.preferredSport || '',
+                    AcadyName: formData.academyName || '',
+                    Coach: formData.coachName || ''
                 }
-            },
-
+            }
         }
 
         console.log("Body", body)
         dispatch(UpdateUserProfile(jwtToken, body))
-        try { ReactGA.event({ category: 'Profile', action: 'profile_save' }); } catch {}
+            .then((result) => {
+                if (!result || !result.success) {
+                    const message = result?.message || 'Unable to save profile. Please try again.';
+                    dispatch(setAlertMessage(message));
+                    dispatch(setAlertType("error"));
+                    return;
+                }
+                try { localStorage.setItem('PROFILE_COMPLETED', '1'); } catch {}
+                setisButtonDisable(true);
+                navigate('/');
+                dispatch(setIsLoginDialog(true));
+                try { ReactGA.event({ category: 'Profile', action: 'profile_save' }); } catch {}
+            })
+            .catch((error) => {
+                dispatch(setAlertMessage(error?.message || 'Unable to save profile. Please try again.'));
+                dispatch(setAlertType("error"));
+            });
     }
 
     const handleAreaOfImprovement = (item) => {

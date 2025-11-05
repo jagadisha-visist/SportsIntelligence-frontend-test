@@ -1,10 +1,24 @@
 export const SNACKBAR_TIMEOUT = 5;  //seconds
 export const LOGIN_REDIRECT = `/`;
 
-export const BORQS_URL = process.env.REACT_APP_BORQS_URL;
+const inferDefaultHost = (fallback = 'visist.ai') => {
+    try {
+      const host = typeof window !== 'undefined' && window.location ? window.location.hostname : '';
+      if (/poc/i.test(host)) return 'poc.visist.ai';
+      if (/(staging|stage)/i.test(host)) return 'staging.visist.ai';
+      return fallback; // production
+    } catch {
+      return fallback;
+    }
+  };
+
+const DEFAULT_BORQS_HOST = process.env.REACT_APP_BORQS_HOST || inferDefaultHost('poc.visist.ai');
+
+export const BORQS_URL = process.env.REACT_APP_BORQS_URL || `https://${DEFAULT_BORQS_HOST}`;
 export const LLM_GATEWAY_URL = process.env.REACT_APP_LLM_GATEWAY_URL;
 
 export const POST_REGISTRATION_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
+export const POST_OTP_REGISTRATION = `${BORQS_URL}/assetmgmt/user/otp-registration`;
 export const POST_REGISTER = `${BORQS_URL}/assetmgmt/user/register`;
 export const POST_REGISTER_LOGIN = `${BORQS_URL}/assetmgmt/user/register-login`;
 export const POST_LOGIN_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
@@ -12,6 +26,8 @@ export const POST_LOGIN_OTP_VERIFY = `${BORQS_URL}/assetmgmt/user/login`;
 export const POST_CALENDAR_TEMPLATE_EP = `${BORQS_URL}/assetmgmt/user/logout`;
 export const POST_REFRESH_TOKEN = `${BORQS_URL}/assetmgmt/user/token/refresh`;
 export const GET_USER_INFO = `${BORQS_URL}/assetmgmt/user`;
+export const GET_LEADGEN_PROFILE = `${BORQS_URL}/assetmgmt/leadgen/profiledata`;
+export const POST_LEADGEN_PROFILE = `${BORQS_URL}/assetmgmt/leadgen/signup`;
 export const PUT_UPDATE_USER_INFO = `${BORQS_URL}/assetmgmt/user`;
 export const POST_USER_LOGOUT = `${BORQS_URL}/assetmgmt/user/logout`;
 export const POST_UPDATE_USER_PIC = `${BORQS_URL}/assetmgmt/user/profile-pic`;
@@ -52,17 +68,7 @@ export const LLM_GATEWAY_SUMMARY_REPORT_API = `${LLM_GATEWAY_URL}/posts/combined
 
 // Environment-aware host inference for poc/staging/production.
 // Priority: explicit URL (REACT_APP_*_API_URL) > explicit host (REACT_APP_*_HOST) > hostname inference > hard default
-const inferDefaultHost = (fallback = 'visist.ai') => {
-    try {
-      const host = typeof window !== 'undefined' && window.location ? window.location.hostname : '';
-      if (/poc/i.test(host)) return 'poc.visist.ai';
-      if (/(staging|stage)/i.test(host)) return 'staging.visist.ai';
-      return fallback; // production
-    } catch {
-      return fallback;
-    }
-  };
-  
+
   // Defaults used if explicit env URLs are not provided
   const DEFAULT_AUTH_HOST = process.env.REACT_APP_AUTH_HOST || inferDefaultHost('visist.ai');
   const DEFAULT_BFF_HOST = process.env.REACT_APP_BFF_HOST || inferDefaultHost('visist.ai');
