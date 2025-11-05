@@ -781,7 +781,7 @@ export default function UpdateProfile() {
       areasOfImprovement: areas,
       areasOfImprovementOthers: '',
       preferredSport: form.preferredSport || '',
-      academyName: form.academyName || '',
+      acadyName: form.academyName || '',
       coach: form.coachName || '',
     };
 
@@ -850,9 +850,11 @@ export default function UpdateProfile() {
           throw new Error('Registration session expired. Please request OTP again.');
         }
         setOtpState((prev) => ({ ...prev, verifying: true, error: '' }));
+        const registerHeaders = { 'Content-Type': 'application/json' };
+        if (jwt) registerHeaders.Authorization = `Bearer ${jwt}`;
         const res = await fetch(`${POST_REGISTER}/${registrationId}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: registerHeaders,
           body: JSON.stringify({
             otpToken: {
               type: 'registration',

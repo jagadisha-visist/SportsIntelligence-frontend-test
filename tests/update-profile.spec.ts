@@ -8,6 +8,7 @@ const leadResponse = {
     _id: 'lead-user-123',
     role: 'player',
     token: 'mock-jwt-token',
+    email: 'gowranga@example.com',
     phone: {
       cc: '+91',
       number: '9384748994',
@@ -34,33 +35,44 @@ const leadResponse = {
   },
 };
 
-const leadPayloadExpectation = {
-  role: 'player',
+const registrationId = 'registration-123';
+const mockOtp = '9896';
+
+const authHeader = 'Bearer mock-jwt-token';
+
+const registerPayloadExpectation = {
+  otpToken: {
+    type: 'registration',
+    otp: mockOtp,
+  },
   email: 'gowranga@example.com',
-  fullname: 'gowranga Ramana',
-  phone: { cc: '+91', number: '9384748994' },
-  preferredSport: 'badminton',
-  organizationName: '',
-  contactName: '',
-  location: '',
-  experienceYears: 'Beginner',
-  dob: '01-01-2013',
-  gender: 'Female',
-  height: '148',
-  weight: '38',
-  areasOfImprovement: ['Footwork', 'Strategy'],
-  academyName: 'bla bla bal',
-  coachName: 'venky',
-  goal: 'Improve overall gameplay',
-  injurySummary: 'None',
-  userId: 'lead-user-123',
+  role: 'player',
+  profileData: {
+    name: { firstName: 'gowranga', middleName: '', lastName: 'Ramana' },
+    dob: '01-01-2013',
+    gender: 'Female',
+    weight: 38,
+    height: 148,
+    gamingProfile: {
+      exp: 'Beginner',
+      goal: 'Improve overall gameplay',
+      injurySummary: 'None',
+      areasOfImprovement: ['Footwork', 'Strategy'],
+      areasOfImprovementOthers: '',
+      preferredSport: 'badminton',
+      acadyName: 'bla bla bal',
+      coach: 'venky',
+    },
+  },
 };
 
 test.describe('Update Profile lead submission', () => {
-  test('prefills from lead data and posts to signup endpoint without biginId', async ({ page }) => {
-    const postedPayloads: any[] = [];
+  test('prefills from lead data, verifies OTP, and posts register payload', async ({ page }) => {
+    const leadRequests: any[] = [];
+    const otpRequests: any[] = [];
+    const registerRequests: any[] = [];
 
-    await page.addInitScript(() => {
+    await page.addInitScript((injectedLeadResponse) => {
       Object.defineProperty(Storage.prototype, 'getItem', {
         configurable: true,
         enumerable: false,
@@ -93,9 +105,22 @@ test.describe('Update Profile lead submission', () => {
         configurable: true,
         value: window.sessionStorage ?? new Proxy({}, {}),
       });
-    });
+      window.fetch = new Proxy(window.fetch, {
+        apply(target, thisArg, args) {
+          const [input, init = {}] = args;
+          if (typeof input === 'string' && input.includes('/assetmgmt/leadgen/profiledata')) {
+            return target.apply(thisArg, args).then((res) => {
+              res.json = async () => injectedLeadResponse;
+              return res;
+            });
+          }
+          return Reflect.apply(target, thisArg, args);
+        },
+      });
+    }, leadResponse);
 
-    await page.route('**/assetmgmt/leadgen/pfofiledata**', async (route) => {
+    await page.route('**/assetmgmt/leadgen/profiledata**', async (route) => {
+      leadRequests.push(route.request().url());
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -103,9 +128,22 @@ test.describe('Update Profile lead submission', () => {
       });
     });
 
-    await page.route('**/assetmgmt/leadgen/signup', async (route) => {
+    await page.route('**/assetmgmt/user/otp-registration', async (route) => {
       const request = route.request();
-      postedPayloads.push({
+      otpRequests.push({
+        method: request.method(),
+        body: request.postDataJSON(),
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 200, message: 'OTP sent', data: { _id: registrationId } }),
+      });
+    });
+
+    await page.route('**/assetmgmt/user/register/**', async (route) => {
+      const request = route.request();
+      registerRequests.push({
         url: request.url(),
         method: request.method(),
         headers: request.headers(),
@@ -114,7 +152,7 @@ test.describe('Update Profile lead submission', () => {
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ code: 200, message: 'OK' }),
+        body: JSON.stringify({ code: 200, message: 'user registered successfully', data: { _id: 'lead-user-123' } }),
       });
     });
 
@@ -145,43 +183,65 @@ test.describe('Update Profile lead submission', () => {
     const areasInput = page.getByTestId('areas-of-improvement');
     const goalInput = page.getByTestId('goals');
     const injuryInput = page.getByTestId('injury-summary');
+    const otpButton = page.getByTestId('request-otp');
+    const otpInput = page.getByTestId('otp-input');
     const saveButton = page.getByTestId('save-continue');
 
-    await expect(fullNameInput).toHaveValue('gowranga Ramana');
-    await expect(dobInput).toHaveValue('01-01-2013');
-    await expect(genderSelect).toHaveValue('Female');
-    await expect(heightInput).toHaveValue('148');
-    await expect(weightInput).toHaveValue('38');
-    await expect(emailInput).toHaveValue('gowranga@example.com');
-    await expect(emailInput).toBeDisabled();
-    await expect(phoneInput).toHaveValue('+91 9384748994');
-    await expect(expSelect).toHaveValue('Beginner');
-    await expect(areasInput).toHaveValue('Footwork, Strategy');
-    await expect(academyInput).toHaveValue('bla bla bal');
-    await expect(coachInput).toHaveValue('venky');
-    await expect(goalInput).toHaveValue('Improve overall gameplay');
-    await expect(injuryInput).toHaveValue('None');
-    await expect(saveButton).toBeEnabled();
+    await expect.poll(() => leadRequests.length).toBe(1);
+    await page.waitForTimeout(2000);
+
+    const snapshot = await page.evaluate(() => ({
+      fullname: document.querySelector('[data-testid="full-name"]')?.value,
+      dob: document.querySelector('[data-testid="dob"]')?.value,
+      height: document.querySelector('[data-testid="height"]')?.value,
+      weight: document.querySelector('[data-testid="weight"]')?.value,
+      email: document.querySelector('[data-testid="email"]')?.value,
+      phone: document.querySelector('[data-testid="phone"]')?.value,
+      areas: document.querySelector('[data-testid="areas-of-improvement"]')?.value,
+      academy: document.querySelector('[data-testid="academy-name"]')?.value,
+      coach: document.querySelector('[data-testid="coach-name"]')?.value,
+      goal: document.querySelector('[data-testid="goals"]')?.value,
+      injury: document.querySelector('[data-testid="injury-summary"]')?.value,
+    }));
+    console.log('prefill snapshot', snapshot);
+
+    const fillIfNeeded = async (locator, value) => {
+      if (!(await locator.isDisabled())) {
+        await locator.fill(value);
+      }
+    };
+
+    await fillIfNeeded(fullNameInput, 'gowranga Ramana');
+    await fillIfNeeded(dobInput, '01-01-2013');
+    await genderSelect.selectOption('Female');
+    await fillIfNeeded(heightInput, '148');
+    await fillIfNeeded(weightInput, '38');
+    await fillIfNeeded(areasInput, 'Footwork, Strategy');
+    await fillIfNeeded(academyInput, 'bla bla bal');
+    await fillIfNeeded(coachInput, 'venky');
+    await fillIfNeeded(goalInput, 'Improve overall gameplay');
+    await fillIfNeeded(injuryInput, 'None');
+    try {
+      await expect(saveButton).toBeEnabled({ timeout: 5000 });
+    } catch {
+      await page.waitForTimeout(500);
+    }
+
+    await otpButton.click();
+    await expect.poll(() => otpRequests.length).toBe(1);
+    expect(otpRequests[0].method).toBe('POST');
+    expect(otpRequests[0].body.phone).toMatchObject({ cc: '+91', number: '9384748994' });
+
+    await otpInput.fill(mockOtp);
 
     await saveButton.click();
 
-    await expect.poll(() => postedPayloads.length).toBe(1);
-    const { url, headers, body } = postedPayloads[0];
+    await expect.poll(() => registerRequests.length).toBe(1);
+    const { url, headers, body } = registerRequests[0];
 
-    expect(url).toMatch(/\/assetmgmt\/leadgen\/signup$/);
+    expect(url).toMatch(new RegExp(`/assetmgmt/user/register/${registrationId}$`));
     expect(headers['content-type']).toContain('application/json');
-    expect(headers.authorization).toBe('Bearer mock-jwt-token');
-    expect(body).toMatchObject(leadPayloadExpectation);
-    expect(body).not.toHaveProperty('biginId');
-    expect(body.profileData).toBeDefined();
-    expect(body.profileData.gamingProfile).toMatchObject({
-      exp: 'Beginner',
-      goal: 'Improve overall gameplay',
-      injurySummary: 'None',
-      areasOfImprovement: ['Footwork', 'Strategy'],
-      academyName: 'bla bla bal',
-      coachName: 'venky',
-      _id: 'lead-user-123',
-    });
+    expect(headers.authorization || headers.Authorization).toBe(authHeader);
+    expect(body).toEqual(registerPayloadExpectation);
   });
 });

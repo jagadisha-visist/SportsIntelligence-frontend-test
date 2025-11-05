@@ -7,7 +7,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import UpdateProfile from './UpdateProfile';
 import userReducer from '../../../redux/reducers/userSlice';
 import alertReducer from '../../../redux/reducers/alertSlice';
-import { POST_LEADGEN_PROFILE } from '../../../config/endpoints';
+import { POST_OTP_REGISTRATION, POST_REGISTER } from '../../../config/endpoints';
 
 const renderWithProviders = () => {
   const store = configureStore({
@@ -60,24 +60,81 @@ describe('UpdateProfile integration', () => {
     },
   };
 
+  const registrationId = 'registration-123';
+  const mockOtp = '9896';
+  const registerPayloadExpectation = {
+    otpToken: {
+      type: 'registration',
+      otp: mockOtp,
+    },
+    email: 'gowranga@example.com',
+    role: 'player',
+    profileData: {
+      name: { firstName: 'gowranga', middleName: '', lastName: 'Ramana' },
+      dob: '01-01-2013',
+      gender: 'Female',
+      weight: 38,
+      height: 148,
+      gamingProfile: {
+        exp: 'Beginner',
+        goal: 'Improve overall gameplay',
+        injurySummary: 'None',
+        areasOfImprovement: ['Footwork', 'Strategy'],
+        areasOfImprovementOthers: '',
+        preferredSport: 'badminton',
+        acadyName: 'bla bla bal',
+        coach: 'venky',
+      },
+    },
+  };
+
+  let otpCalls = [];
+  let registerCalls = [];
+
   beforeEach(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     window.location.hash = '#/update-profile?biginId=1104534000000435140';
     jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
 
+    otpCalls = [];
+    registerCalls = [];
+
     global.fetch = jest
       .fn()
-      .mockResolvedValueOnce({
-        ok: true,
-        json: async () => leadResponse,
-      })
-      .mockResolvedValueOnce({
-        ok: true,
-        headers: {
-          get: () => 'application/json',
-        },
-        json: async () => ({ code: 200 }),
+      .mockImplementation((url, options = {}) => {
+        if (String(url).includes('/assetmgmt/leadgen/profiledata')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => leadResponse,
+          });
+        }
+        if (String(url).includes(POST_OTP_REGISTRATION)) {
+          otpCalls.push({ method: options.method, body: JSON.parse(options.body) });
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ code: 200, message: 'OTP sent successfully', data: { _id: registrationId } }),
+          });
+        }
+        if (String(url).includes(POST_REGISTER)) {
+          registerCalls.push({
+            url,
+            method: options.method,
+            headers: options.headers,
+            body: JSON.parse(options.body),
+          });
+          return Promise.resolve({
+            ok: true,
+            json: async () => ({ code: 200, message: 'user registered successfully', data: { _id: 'lead-user-123' } }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          headers: {
+            get: () => 'application/json',
+          },
+          json: async () => ({ code: 200, data: {} }),
+        });
       });
   });
 
@@ -86,10 +143,10 @@ describe('UpdateProfile integration', () => {
     jest.resetAllMocks();
   });
 
-  it('prefills lead data and posts to signup endpoint without biginId', async () => {
+  it('prefills lead data, requests OTP, and posts register payload', async () => {
     renderWithProviders();
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
 
     const fullNameInput = await screen.findByTestId('full-name');
     const dobInput = screen.getByTestId('dob');
@@ -104,6 +161,8 @@ describe('UpdateProfile integration', () => {
     const coachInput = screen.getByTestId('coach-name');
     const goalInput = screen.getByTestId('goals');
     const injuryInput = screen.getByTestId('injury-summary');
+    const otpButton = screen.getByTestId('request-otp');
+    const otpInput = screen.getByTestId('otp-input');
     const saveButton = screen.getByTestId('save-continue');
 
     expect(fullNameInput).toHaveValue('gowranga Ramana');
@@ -123,46 +182,28 @@ describe('UpdateProfile integration', () => {
     expect(injuryInput).toHaveValue('None');
     expect(saveButton).not.toBeDisabled();
 
+    fireEvent.click(otpButton);
+
+    await waitFor(() => expect(otpCalls).toHaveLength(1));
+    expect(otpCalls[0]).toMatchObject({
+      method: 'POST',
+      body: {
+        phone: {
+          cc: '+91',
+          number: '9384748994',
+        },
+      },
+    });
+
+    fireEvent.change(otpInput, { target: { value: mockOtp } });
+
     fireEvent.click(saveButton);
 
-    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(registerCalls).toHaveLength(1));
 
-    const [, postCall] = global.fetch.mock.calls;
-    expect(postCall[0]).toBe(POST_LEADGEN_PROFILE);
-
-    const requestInit = postCall[1];
-    expect(requestInit.method).toBe('PUT');
-    expect(requestInit.headers['Content-Type']).toBe('application/json');
-
-    const payload = JSON.parse(requestInit.body);
-    expect(payload).not.toHaveProperty('biginId');
-    expect(payload).toMatchObject({
-      role: 'player',
-      email: 'gowranga@example.com',
-      fullname: 'gowranga Ramana',
-      phone: { cc: '+91', number: '9384748994' },
-      preferredSport: 'badminton',
-      dob: '01-01-2013',
-      gender: 'Female',
-      height: '148',
-      weight: '38',
-      areasOfImprovement: ['Footwork', 'Strategy'],
-      academyName: 'bla bla bal',
-      coachName: 'venky',
-      goal: 'Improve overall gameplay',
-      injurySummary: 'None',
-      userId: 'lead-user-123',
-    });
-
-    expect(payload.profileData).toBeDefined();
-    expect(payload.profileData.gamingProfile).toMatchObject({
-      exp: 'Beginner',
-      goal: 'Improve overall gameplay',
-      injurySummary: 'None',
-      areasOfImprovement: ['Footwork', 'Strategy'],
-      academyName: 'bla bla bal',
-      coachName: 'venky',
-      _id: 'lead-user-123',
-    });
+    const registerCall = registerCalls[0];
+    expect(registerCall.method).toBe('POST');
+    expect(registerCall.url).toContain(`${POST_REGISTER}/${registrationId}`);
+    expect(registerCall.body).toEqual(registerPayloadExpectation);
   });
 });
