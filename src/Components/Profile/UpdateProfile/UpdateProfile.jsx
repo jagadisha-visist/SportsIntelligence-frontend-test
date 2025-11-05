@@ -766,15 +766,30 @@ export default function UpdateProfile() {
   }, [profileData, email]);
 
   const handleOtpChange = (index, value) => {
-    const digit = value.replace(/\D/g, '').slice(-1);
+    const cleaned = (value || '').replace(/\D/g, '');
     setOtpState((prev) => {
       const chars = prev.otp.split('').slice(0, OTP_LENGTH);
       while (chars.length < OTP_LENGTH) chars.push('');
-      chars[index] = digit || '';
+      if (cleaned.length > 1) {
+        cleaned
+          .slice(0, OTP_LENGTH - index)
+          .split('')
+          .forEach((char, offset) => {
+            const target = index + offset;
+            if (target < OTP_LENGTH) chars[target] = char;
+          });
+      } else {
+        chars[index] = cleaned || '';
+      }
       return { ...prev, otp: chars.join(''), error: '' };
     });
-    if (digit && index < OTP_LENGTH - 1) otpInputRefs.current[index + 1]?.focus();
-    if (!digit && index > 0) otpInputRefs.current[index]?.value || otpInputRefs.current[index - 1]?.focus();
+    if (cleaned.length > 1) {
+      const nextIndex = Math.min(index + cleaned.length - 1, OTP_LENGTH - 1);
+      otpInputRefs.current[nextIndex]?.focus();
+      return;
+    }
+    if (cleaned && index < OTP_LENGTH - 1) otpInputRefs.current[index + 1]?.focus();
+    if (!cleaned && index > 0) otpInputRefs.current[index]?.value || otpInputRefs.current[index - 1]?.focus();
   };
 
   const handleOtpKeyDown = (e, index) => {
@@ -911,12 +926,18 @@ export default function UpdateProfile() {
 
     setSaving(true);
     try {
+      let otpPayload = (otpState.otp || '').trim();
       if (!otpState.verified) {
         if (!otpState.requested) {
           throw new Error('Please request an OTP before saving.');
         }
-        if (!otpState.otp.trim()) {
+        const effectiveOtp = otpPayload || otpInputRefs.current.map((input) => (input?.value || '').trim()).join('');
+        if (!effectiveOtp) {
           throw new Error('Please enter the OTP sent to your phone.');
+        }
+        otpPayload = effectiveOtp;
+        if (effectiveOtp !== otpState.otp) {
+          setOtpState((prev) => ({ ...prev, otp: effectiveOtp }));
         }
       }
 
@@ -934,7 +955,7 @@ export default function UpdateProfile() {
           body: JSON.stringify({
             otpToken: {
               type: 'registration',
-              otp: otpState.otp.trim(),
+              otp: otpPayload.trim(),
             },
             email: form.email,
             role: roleType,
@@ -1138,7 +1159,8 @@ export default function UpdateProfile() {
                           type="text"
                           inputMode="numeric"
                           pattern="[0-9]*"
-                          maxLength={1}
+                          maxLength={idx === 0 ? OTP_LENGTH : 1}
+                          data-testid={idx === 0 ? 'otp-input' : undefined}
                           value={(otpState.otp || '')[idx] || ''}
                           onChange={(e) => handleOtpChange(idx, e.target.value)}
                           onKeyDown={(e) => handleOtpKeyDown(e, idx)}
