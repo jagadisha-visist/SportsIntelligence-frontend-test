@@ -16,6 +16,7 @@ import { GET_LEADGEN_PROFILE, POST_OTP_REGISTRATION, POST_REGISTER } from '../..
 const emailRegex = /^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$/;
 
 const createOtpState = (overrides = {}) => ({ requesting: false, verifying: false, requested: false, verified: false, error: '', otp: '', registrationId: '', ...overrides });
+const OTP_LENGTH = 4;
 
 const buildFullName = (f, m, l) => {
   let s = '';
@@ -221,6 +222,8 @@ export default function UpdateProfile() {
   const autoAuthRef = useRef(false);
   const linkGuardRef = useRef(false);
   const resetAuthRef = useRef(false);
+  const otpInputRefs = useRef([]);
+  const [showDemo, setShowDemo] = useState(false);
 
   useEffect(() => {
     let allow = false;
@@ -374,6 +377,31 @@ export default function UpdateProfile() {
   const isCoach = roleType === 'coach';
   const isOrganization = roleType === 'organization';
   const isPlayer = roleType === 'player';
+
+  useEffect(() => {
+    if (showDemo) {
+      const sampleOtp = '1234'.slice(0, OTP_LENGTH);
+      setOtpState(createOtpState({ requested: true, otp: sampleOtp }));
+      setTouched((prev) => ({ ...prev, otp: true }));
+    }
+  }, [showDemo]);
+
+  const enableDemo = () => {
+    setShowDemo(true);
+    setForm((prev) => ({
+      ...prev,
+      fullname: prev.fullname || 'Alex Johnson',
+      dob: prev.dob || '12-08-2000',
+      gender: prev.gender || 'Male',
+      phoneDisplay: prev.phoneDisplay || '+91 9876543210',
+      phoneCc: prev.phoneCc || '+91',
+      phoneNumber: prev.phoneNumber || '9876543210',
+      email: prev.email || 'alex.johnson@example.com',
+      preferredSport: prev.preferredSport || 'Badminton',
+      exp: prev.exp || 'Intermediate',
+    }));
+    setTouched((prev) => ({ ...prev, fullname: true, dob: true, gender: true }));
+  };
 
   const initial = useMemo(() => {
     const lead = leadState.data || {};
@@ -630,6 +658,23 @@ export default function UpdateProfile() {
   }, [profileData, email, phone, value, leadState.data, storedPlayerProfile, storedUser]);
 
   const [form, setForm] = useState(initial);
+
+  useEffect(() => {
+    if (showDemo) {
+      setForm((prev) => ({
+        ...prev,
+        fullname: prev.fullname || 'Alex Johnson',
+        dob: prev.dob || '12-08-2000',
+        gender: prev.gender || 'Male',
+        phoneDisplay: prev.phoneDisplay || '+91 9876543210',
+        phoneCc: prev.phoneCc || '+91',
+        phoneNumber: prev.phoneNumber || '9876543210',
+        email: prev.email || 'alex.johnson@example.com',
+        preferredSport: prev.preferredSport || 'Badminton',
+        exp: prev.exp || 'Intermediate',
+      }));
+    }
+  }, [showDemo]);
   const [touched, setTouched] = useState({});
   const [saving, setSaving] = useState(false);
   const [otpState, setOtpState] = useState(() => createOtpState());
@@ -720,10 +765,50 @@ export default function UpdateProfile() {
     return !completedFlag && (loginCount <= 1 || !isComplete);
   }, [profileData, email]);
 
+  const handleOtpChange = (index, value) => {
+    const cleaned = (value || '').replace(/\D/g, '');
+    setOtpState((prev) => {
+      const chars = prev.otp.split('').slice(0, OTP_LENGTH);
+      while (chars.length < OTP_LENGTH) chars.push('');
+      if (cleaned.length > 1) {
+        cleaned
+          .slice(0, OTP_LENGTH - index)
+          .split('')
+          .forEach((char, offset) => {
+            const target = index + offset;
+            if (target < OTP_LENGTH) chars[target] = char;
+          });
+      } else {
+        chars[index] = cleaned || '';
+      }
+      return { ...prev, otp: chars.join(''), error: '' };
+    });
+    if (cleaned.length > 1) {
+      const nextIndex = Math.min(index + cleaned.length - 1, OTP_LENGTH - 1);
+      otpInputRefs.current[nextIndex]?.focus();
+      return;
+    }
+    if (cleaned && index < OTP_LENGTH - 1) otpInputRefs.current[index + 1]?.focus();
+    if (!cleaned && index > 0) otpInputRefs.current[index]?.value || otpInputRefs.current[index - 1]?.focus();
+  };
+
+  const handleOtpKeyDown = (e, index) => {
+    if (e.key === 'Backspace' && !otpState.otp[index] && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+    }
+    if (e.key === 'ArrowLeft' && index > 0) {
+      otpInputRefs.current[index - 1]?.focus();
+      e.preventDefault();
+    }
+    if (e.key === 'ArrowRight' && index < OTP_LENGTH - 1) {
+      otpInputRefs.current[index + 1]?.focus();
+      e.preventDefault();
+    }
+  };
+
   const onChange = (e) => {
     const { name, value } = e.target;
     if (name === 'otp') {
-      setOtpState((prev) => ({ ...prev, otp: value, error: '' }));
       return;
     }
     if (locks[name]) return;
@@ -841,12 +926,18 @@ export default function UpdateProfile() {
 
     setSaving(true);
     try {
+      let otpPayload = (otpState.otp || '').trim();
       if (!otpState.verified) {
         if (!otpState.requested) {
           throw new Error('Please request an OTP before saving.');
         }
-        if (!otpState.otp.trim()) {
+        const effectiveOtp = otpPayload || otpInputRefs.current.map((input) => (input?.value || '').trim()).join('');
+        if (!effectiveOtp) {
           throw new Error('Please enter the OTP sent to your phone.');
+        }
+        otpPayload = effectiveOtp;
+        if (effectiveOtp !== otpState.otp) {
+          setOtpState((prev) => ({ ...prev, otp: effectiveOtp }));
         }
       }
 
@@ -864,7 +955,7 @@ export default function UpdateProfile() {
           body: JSON.stringify({
             otpToken: {
               type: 'registration',
-              otp: otpState.otp.trim(),
+              otp: otpPayload.trim(),
             },
             email: form.email,
             role: roleType,
@@ -917,6 +1008,11 @@ export default function UpdateProfile() {
       )}
       <div className="updateProfile_header">
         <h1 className="heading" data-testid="update-profile-heading">Complete Your Profile</h1>
+        {!showDemo ? (
+          <button type="button" className="demo-btn" onClick={enableDemo}>Load Sample Data</button>
+        ) : (
+          <span className="demo-indicator">Sample preview</span>
+        )}
       </div>
 
       {/* Privacy message moved next to Phone field */}
@@ -1038,25 +1134,47 @@ export default function UpdateProfile() {
               )}
 
               <div className="input-field-cont">
-                <label htmlFor="phone">Phone Number</label>
-                <div className="otp-request-row">
+                <label htmlFor="phone">Phone Number {!form.phoneDisplay && <span className="required-pill">Required</span>}</label>
+                <div className="otp-request-row" role="group" aria-label="Phone verification">
                   <input id="phone" name="phone" type="text" value={form.phoneDisplay || ''} readOnly data-testid="phone" aria-describedby={otpState.error ? 'otp-error' : undefined} />
                   {!otpState.verified && (
-                    <button type="button" className="secondary" onClick={requestOtp} disabled={otpState.requesting} data-testid="request-otp">
+                    <button
+                      type="button"
+                      className="otp-request-btn"
+                      onClick={requestOtp}
+                      disabled={otpState.requesting}
+                      data-testid="request-otp"
+                    >
                       {otpState.requesting ? 'Sending…' : otpState.requested ? 'Resend OTP' : 'Request OTP'}
                     </button>
                   )}
+                  {!otpState.verified && (
+                    <div className="otp-inputs" role="group" aria-label="Enter OTP">
+                      {Array.from({ length: OTP_LENGTH }).map((_, idx) => (
+                        <input
+                          key={idx}
+                          ref={(el) => (otpInputRefs.current[idx] = el)}
+                          className="otp-digit"
+                          name="otp"
+                          type="text"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={idx === 0 ? OTP_LENGTH : 1}
+                          data-testid={idx === 0 ? 'otp-input' : undefined}
+                          value={(otpState.otp || '')[idx] || ''}
+                          onChange={(e) => handleOtpChange(idx, e.target.value)}
+                          onKeyDown={(e) => handleOtpKeyDown(e, idx)}
+                          aria-invalid={Boolean(otpState.error)}
+                          aria-describedby={otpState.error ? 'otp-error' : undefined}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {!otpState.verified && (
-                  <div className="otp-entry">
-                    <label htmlFor="otp">Enter OTP</label>
-                    <input id="otp" name="otp" type="text" value={otpState.otp} onChange={onChange} onBlur={onBlur} placeholder="Enter the 4-digit code" data-testid="otp-input" aria-invalid={Boolean(otpState.error)} aria-describedby={otpState.error ? 'otp-error' : undefined} />
-                    {otpState.error && (
-                      <div className="error-text" id="otp-error" aria-live="polite">{otpState.error}</div>
-                    )}
-                    {otpState.verified && <div className="success-text" role="status">Phone verified</div>}
-                  </div>
+                {!otpState.verified && otpState.error && (
+                  <div className="error-text" id="otp-error" aria-live="polite">{otpState.error}</div>
                 )}
+                {otpState.verified && <div className="success-text" role="status">Phone verified</div>}
               </div>
 
               <div className="input-field-cont">
