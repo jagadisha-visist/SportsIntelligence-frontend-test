@@ -18,6 +18,7 @@ export const BORQS_URL = process.env.REACT_APP_BORQS_URL || `https://${DEFAULT_B
 export const LLM_GATEWAY_URL = process.env.REACT_APP_LLM_GATEWAY_URL;
 
 export const POST_REGISTRATION_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
+export const POST_OTP_REGISTRATION = `${BORQS_URL}/assetmgmt/user/otp-registration`;
 export const POST_REGISTER = `${BORQS_URL}/assetmgmt/user/register`;
 export const POST_REGISTER_LOGIN = `${BORQS_URL}/assetmgmt/user/register-login`;
 export const POST_LOGIN_OTP = `${BORQS_URL}/assetmgmt/user/otp`;
@@ -25,7 +26,7 @@ export const POST_LOGIN_OTP_VERIFY = `${BORQS_URL}/assetmgmt/user/login`;
 export const POST_CALENDAR_TEMPLATE_EP = `${BORQS_URL}/assetmgmt/user/logout`;
 export const POST_REFRESH_TOKEN = `${BORQS_URL}/assetmgmt/user/token/refresh`;
 export const GET_USER_INFO = `${BORQS_URL}/assetmgmt/user`;
-export const GET_LEADGEN_PROFILE = `${BORQS_URL}/assetmgmt/leadgen/pfofiledata`;
+export const GET_LEADGEN_PROFILE = `${BORQS_URL}/assetmgmt/leadgen/profiledata`;
 export const POST_LEADGEN_PROFILE = `${BORQS_URL}/assetmgmt/leadgen/signup`;
 export const PUT_UPDATE_USER_INFO = `${BORQS_URL}/assetmgmt/user`;
 export const POST_USER_LOGOUT = `${BORQS_URL}/assetmgmt/user/logout`;

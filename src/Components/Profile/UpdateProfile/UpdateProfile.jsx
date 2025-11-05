@@ -10,9 +10,12 @@ import {
   UpdateUserProfile,
 } from '../../../redux/network/userApi';
 import { setAlertMessage, setAlertType } from '../../../redux/reducers/alertSlice';
-import { GET_LEADGEN_PROFILE, POST_LEADGEN_PROFILE } from '../../../config/endpoints';
+import { setIsLoginDialog } from '../../../redux/reducers/loginSlice';
+import { GET_LEADGEN_PROFILE, POST_OTP_REGISTRATION, POST_REGISTER } from '../../../config/endpoints';
 
 const emailRegex = /^[\w-]+(\.[\w-]+)*@([\w-]+\.)+[a-zA-Z]{2,7}$/;
+
+const createOtpState = (overrides = {}) => ({ requesting: false, verifying: false, requested: false, verified: false, error: '', otp: '', registrationId: '', ...overrides });
 
 const buildFullName = (f, m, l) => {
   let s = '';
@@ -76,6 +79,15 @@ const normalizeAreas = (areas) => {
   if (Array.isArray(areas)) return areas;
   if (typeof areas === 'string') return areas.split(',').map((s) => s.trim()).filter(Boolean);
   return [];
+};
+
+const toNumberIfNumeric = (val) => {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'number') return val;
+  const trimmed = String(val).trim();
+  if (!trimmed) return '';
+  const num = Number(trimmed);
+  return Number.isFinite(num) ? num : val;
 };
 
 const asString = (val) => {
@@ -614,9 +626,13 @@ export default function UpdateProfile() {
   const [form, setForm] = useState(initial);
   const [touched, setTouched] = useState({});
   const [saving, setSaving] = useState(false);
+  const [otpState, setOtpState] = useState(() => createOtpState());
   const clickedRef = useRef(false);
 
-  useEffect(() => { setForm(initial); }, [initial]);
+  useEffect(() => {
+    setForm(initial);
+    setOtpState(createOtpState());
+  }, [initial]);
 
   const reqErrors = useMemo(() => {
     const e = {};
@@ -700,11 +716,49 @@ export default function UpdateProfile() {
 
   const onChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'otp') {
+      setOtpState((prev) => ({ ...prev, otp: value, error: '' }));
+      return;
+    }
     if (locks[name]) return;
     setForm((p) => ({ ...p, [name]: value }));
   };
-  const onBlur = (e) => { const { name } = e.target; setTouched((p) => ({ ...p, [name]: true })); };
+  const onBlur = (e) => { const { name } = e.target; if (name !== 'otp') setTouched((p) => ({ ...p, [name]: true })); };
   const showErr = (k) => Boolean((touched[k] || clickedRef.current) && reqErrors[k]);
+
+  const requestOtp = async () => {
+    const trimmedNumber = (form.phoneNumber || '').trim();
+    if (!trimmedNumber) {
+      setOtpState((prev) => ({ ...prev, error: 'Phone number not available. Please contact support.' }));
+      return;
+    }
+    try {
+      setOtpState(createOtpState({ requesting: true, registrationId: otpState.registrationId }));
+      const res = await fetch(POST_OTP_REGISTRATION, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: {
+            cc: (form.phoneCc || '+91').startsWith('+') ? form.phoneCc || '+91' : `+${form.phoneCc || '+91'}`,
+            number: trimmedNumber,
+          },
+        }),
+      });
+      if (!res.ok) {
+        throw new Error('Unable to send OTP. Please try again.');
+      }
+      const json = await res.json();
+      if (!json || json.code !== 200) {
+        throw new Error(json?.message || 'Unable to send OTP. Please try again.');
+      }
+      setOtpState(createOtpState({ requested: true, registrationId: json?.data?._id || json?.data?.registrationId || '' }));
+      try { dispatch(setAlertMessage('OTP sent successfully. Please enter the code.')); dispatch(setAlertType('success')); } catch {}
+    } catch (error) {
+      setOtpState((prev) => ({ ...prev, requesting: false, requested: false, error: error?.message || 'Unable to send OTP. Please try again.', otp: '' }));
+      dispatch(setAlertMessage(error?.message || 'Unable to send OTP. Please try again.'));
+      dispatch(setAlertType('error'));
+    }
+  };
 
   const handleSave = async () => {
     clickedRef.current = true;
@@ -718,6 +772,18 @@ export default function UpdateProfile() {
 
     const { firstName, middleName, lastName } = splitFullName(form.fullname || '');
     const areas = (form.areasText || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const heightValue = toNumberIfNumeric(form.height);
+    const weightValue = toNumberIfNumeric(form.weight);
+    const gamingProfilePayload = {
+      exp: form.exp || '',
+      goal: form.goal || '',
+      injurySummary: form.injurySummary || '',
+      areasOfImprovement: areas,
+      areasOfImprovementOthers: '',
+      preferredSport: form.preferredSport || '',
+      academyName: form.academyName || '',
+      coach: form.coachName || '',
+    };
 
     if (!biginId && leadState.data) {
       dispatch(setAlertMessage('Profile data already submitted. Please contact support for changes.'));
@@ -729,28 +795,19 @@ export default function UpdateProfile() {
 
     if (isPlayer) {
       body = {
-        email: { email: form.email },
+        email: form.email,
         profileData: {
+          name: { firstName, middleName, lastName },
           dob: form.dob,
           gender: form.gender,
-          height: form.height,
-          preferredSport: form.preferredSport,
-          name: { firstName, middleName, lastName },
-          weight: form.weight,
-          gamingProfile: {
-            areasOfImprovement: areas,
-            exp: form.exp,
-            academyName: form.academyName,
-            goal: form.goal,
-            injurySummary: form.injurySummary,
-            coachName: form.coachName,
-            _id: userId,
-          },
+          weight: weightValue,
+          height: heightValue,
+          gamingProfile: gamingProfilePayload,
         },
       };
     } else if (isCoach) {
       body = {
-        email: { email: form.email },
+        email: form.email,
         profileData: {
           name: { firstName, middleName, lastName },
           preferredSport: form.preferredSport,
@@ -761,7 +818,7 @@ export default function UpdateProfile() {
       };
     } else if (isOrganization) {
       body = {
-        email: { email: form.email },
+        email: form.email,
         profileData: {
           organizationName: form.organizationName,
           contactName: form.contactName,
@@ -772,67 +829,67 @@ export default function UpdateProfile() {
       };
     } else {
       body = {
-        email: { email: form.email },
+        email: form.email,
       };
     }
 
-    const phonePayload = {
-      cc: (form.phoneCc || '').trim(),
-      number: (form.phoneNumber || '').trim(),
-    };
-
-    const leadPayload = {
-      role: roleType,
-      email: { email: form.email },
-      fullname: form.fullname,
-      phone: phonePayload,
-      preferredSport: form.preferredSport,
-      organizationName: form.organizationName,
-      contactName: form.contactName,
-      location: form.location,
-      experienceYears: form.experienceYears,
-      dob: form.dob,
-      gender: form.gender,
-      height: form.height,
-      weight: form.weight,
-      areasOfImprovement: areas,
-      academyName: form.academyName,
-      coachName: form.coachName,
-      goal: form.goal,
-      injurySummary: form.injurySummary,
-      profileData: body.profileData || {},
-      userId,
-    };
-
     setSaving(true);
     try {
-      if (biginId) {
-        const headers = { 'Content-Type': 'application/json' };
-        if (jwt) headers.Authorization = `Bearer ${jwt}`;
-        const res = await fetch(POST_LEADGEN_PROFILE, {
-          method: 'PUT',
-          headers,
-          body: JSON.stringify(leadPayload),
+      if (!otpState.verified) {
+        if (!otpState.requested) {
+          throw new Error('Please request an OTP before saving.');
+        }
+        if (!otpState.otp.trim()) {
+          throw new Error('Please enter the OTP sent to your phone.');
+        }
+      }
+
+      if (!otpState.verified) {
+        const registrationId = otpState.registrationId || userId;
+        if (!registrationId) {
+          throw new Error('Registration session expired. Please request OTP again.');
+        }
+        setOtpState((prev) => ({ ...prev, verifying: true, error: '' }));
+        const res = await fetch(`${POST_REGISTER}/${registrationId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            otpToken: {
+              type: 'registration',
+              otp: otpState.otp.trim(),
+            },
+            email: form.email,
+            role: roleType,
+            profileData: body.profileData || {},
+          }),
         });
         if (!res.ok) {
-          throw new Error('Unable to save profile details. Please try again.');
+          throw new Error('Unable to verify OTP. Please try again.');
         }
-        const ct = res.headers.get('content-type') || '';
-        if (ct.includes('application/json')) {
-          const json = await res.json();
-          if (json && json.code && Number(json.code) !== 200) {
-            throw new Error(json.message || 'Unable to save profile details. Please try again.');
-          }
+        const json = await res.json();
+        if (!json || json.code !== 200) {
+          throw new Error(json?.message || 'Unable to verify OTP. Please try again.');
+        }
+        setOtpState((prev) => ({ ...prev, verifying: false, verified: true, error: '', registrationId: json?.data?._id || prev.registrationId }));
+        const resolvedId = json?.data?.userId || json?.data?._id || '';
+        if (resolvedId) {
+          setUserId(resolvedId);
+          try { localStorage.setItem('BQS__ID', resolvedId); } catch {}
         }
       }
 
       if (jwt) {
-        dispatch(UpdateUserProfile(jwt, body));
+        const updated = await dispatch(UpdateUserProfile(jwt, body));
+        if (!updated || !updated.success) {
+          throw new Error(updated?.message || 'Unable to update profile.');
+        }
       }
 
       try { localStorage.setItem('PROFILE_COMPLETED', '1'); } catch {}
-      navigate('/profile/personal_details');
+      navigate('/');
+      dispatch(setIsLoginDialog(true));
     } catch (error) {
+      setOtpState((prev) => ({ ...prev, verifying: false }));
       dispatch(setAlertMessage(error?.message || 'Unable to save profile. Please try again.'));
       dispatch(setAlertType('error'));
     } finally {
@@ -973,7 +1030,24 @@ export default function UpdateProfile() {
 
               <div className="input-field-cont">
                 <label htmlFor="phone">Phone Number</label>
-                <input id="phone" name="phone" type="text" value={form.phoneDisplay || ''} readOnly data-testid="phone" />
+                <div className="otp-request-row">
+                  <input id="phone" name="phone" type="text" value={form.phoneDisplay || ''} readOnly data-testid="phone" aria-describedby={otpState.error ? 'otp-error' : undefined} />
+                  {!otpState.verified && (
+                    <button type="button" className="secondary" onClick={requestOtp} disabled={otpState.requesting} data-testid="request-otp">
+                      {otpState.requesting ? 'Sending…' : otpState.requested ? 'Resend OTP' : 'Request OTP'}
+                    </button>
+                  )}
+                </div>
+                {!otpState.verified && (
+                  <div className="otp-entry">
+                    <label htmlFor="otp">Enter OTP</label>
+                    <input id="otp" name="otp" type="text" value={otpState.otp} onChange={onChange} onBlur={onBlur} placeholder="Enter the 4-digit code" data-testid="otp-input" aria-invalid={Boolean(otpState.error)} aria-describedby={otpState.error ? 'otp-error' : undefined} />
+                    {otpState.error && (
+                      <div className="error-text" id="otp-error" aria-live="polite">{otpState.error}</div>
+                    )}
+                    {otpState.verified && <div className="success-text" role="status">Phone verified</div>}
+                  </div>
+                )}
               </div>
 
               <div className="input-field-cont">
