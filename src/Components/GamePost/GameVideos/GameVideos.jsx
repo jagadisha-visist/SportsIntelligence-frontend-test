@@ -96,8 +96,9 @@ const getTimeRange = (range) => {
 }
 
 const GameVideos = () => {
-    const { pathname } = useLocation();
-    console.log("location", pathname)
+    const location = useLocation();
+    const { pathname, state } = location;
+    const [newVideoDataFromUpload, setNewVideoDataFromUpload] = useState(state?.newVideoData || null);
 
     const dispatch = useDispatch();
     const navigate = useNavigate();
@@ -284,17 +285,49 @@ const GameVideos = () => {
     // Refresh list when upload dialog closes (after an upload completes)
     useEffect(() => {
         const wasOpen = prevUploadDialogOpenRef.current;
-        if (wasOpen && !isUploadDialogOpen) {
-            // Dialog just closed -> refresh counts and videos
-            if (jwtToken && userId) {
-                dispatch(getAllPostCounts(jwtToken, { condition: constructConditions }));
-                if (apiPayload) {
-                    dispatch(getVideos(jwtToken, apiPayload));
-                }
-            }
+        if (wasOpen && !isUploadDialogOpen && jwtToken && userId) {
+            goToPage(1);
+            const refreshedPayload = {
+                condition: constructConditions,
+                sort: {
+                    updatedAt: -1,
+                },
+                skip: 0,
+                limit: VIDEO_SEARCH_API_LIMIT,
+            };
+            dispatch(getAllPostCounts(jwtToken, { condition: constructConditions }));
+            dispatch(getVideos(jwtToken, refreshedPayload));
         }
         prevUploadDialogOpenRef.current = isUploadDialogOpen;
-    }, [isUploadDialogOpen, jwtToken, userId, apiPayload, constructConditions, dispatch]);
+    }, [isUploadDialogOpen, jwtToken, userId, constructConditions, dispatch, goToPage]);
+
+    useEffect(() => {
+        if (!newVideoDataFromUpload) {
+            return;
+        }
+
+        if (jwtToken && userId) {
+            goToPage(1);
+            const refreshedPayload = {
+                condition: constructConditions,
+                sort: {
+                    updatedAt: -1,
+                },
+                skip: 0,
+                limit: VIDEO_SEARCH_API_LIMIT,
+            };
+            dispatch(getAllPostCounts(jwtToken, { condition: constructConditions }));
+            dispatch(getVideos(jwtToken, refreshedPayload));
+        }
+
+        if (location.state?.newVideoData) {
+            const nextState = { ...location.state };
+            delete nextState.newVideoData;
+            navigate(location.pathname, { replace: true, state: nextState });
+        }
+
+        setNewVideoDataFromUpload(null);
+    }, [newVideoDataFromUpload, jwtToken, userId, constructConditions, dispatch, goToPage, location, navigate]);
 
     // Update pagination state when video data changes - optimized
     useEffect(() => {
