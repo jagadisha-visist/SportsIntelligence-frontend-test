@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-deployment
+  labels:
+    app: sports-frontend
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: sports-frontend
+  template:
+    metadata:
+      labels:
+        app: sports-frontend
+    spec:
+      containers:
+        - name: poc-frontend-container
+          image: poc-frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          env:
+            - name: REACT_APP_API_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: fe-config
+                  key: REACT_APP_API_URL
+
